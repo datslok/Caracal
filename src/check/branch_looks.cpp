@@ -184,12 +184,11 @@ void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
         return;
     }
     for (const std::uint32_t branch : pickedFrom(local)) {
-        // A window lies where its list does.
+        // A window lies where its list does. What is worked out to reach it comes after the question which branch ran:
+        // in the other, a position may be out of range.
         const std::optional<Operand> windowed = windowChanging(branch, at);
-        const Operand lies = windowed ? whereItLies(*windowed) : Operand{};
-        const Place place =
-            windowed ? Place{.local = lies.placeLocal.value_or(lies.id), .path = lies.placePath} : looks.at(branch);
-        if (!liesInChecked(place, at)) {
+        const ListPlace lies = windowed ? placeOfList(*windowed).value() : placeOfPart(looks.at(branch));
+        if (!tellsHolders && !liesInChecked(lies, at)) {
             continue;
         }
         const program::InstructionId ran =
@@ -198,6 +197,7 @@ void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
         if (windowed) {
             checkHolder(*windowed, at);
         } else {
+            const Place place = looks.at(branch);
             checkChanged(place.local, place.path, false, at);
         }
         emit({.op = Op::ifEnd});
@@ -206,8 +206,8 @@ void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
 
 // Whether a struct with checks holds the place, or may; not one reached through a `mut` parameter, its caller's to
 // check.
-bool BodyChecker::liesInChecked(const Place& place, base::Span at) {
-    return std::ranges::any_of(everyPlace(placeOfPart(place)), [&](const ListPlace& one) {
+bool BodyChecker::liesInChecked(const ListPlace& place, base::Span at) {
+    return std::ranges::any_of(everyPlace(place), [&](const ListPlace& one) {
         const program::Local root = body().locals[program::LocalId{.value = one.variable}];
         Type type = root.type;
         return !root.byAddress && std::ranges::any_of(one.path, [&](std::uint32_t step) {

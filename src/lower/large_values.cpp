@@ -86,7 +86,7 @@ private:
         isInside.assign(function.locals.size(), false);
         for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
             const Instruction& instruction = at(index);
-            if (instruction.op == Op::lookAtResult) {
+            if (instruction.op == Op::lookAtResult || instruction.op == Op::lookAtHolder) {
                 noteGiven(instruction);
                 continue;
             }

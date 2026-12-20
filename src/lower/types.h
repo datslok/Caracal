@@ -5,6 +5,7 @@
 #include "program/types.h"
 
 #include <llvm/IR/DataLayout.h>
+#include <llvm/IR/DerivedTypes.h>
 #include <llvm/IR/Type.h>
 
 #include <cstdint>
@@ -32,6 +33,9 @@ public:
     // Whether the caller gives a place for the result first: a large one, or one given back by its place, which a new
     // one is written to.
     bool takesResultPlace(const program::Program& program, const program::Function& function);
+    // What a function tells its caller of a window it gives back (Function::toldHolders): the number of the input it
+    // lies in, then where each struct lies, null for none. Its place comes after the parameters.
+    llvm::StructType* told(const program::Function& function);
     std::uint64_t bytes(program::Type type);
 
 private:

@@ -767,9 +767,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Windows, no type written: in place, named with `mut`, looped, given on: `windows-given-back`
                 - [x] Tests: each form, picked, nested calls, rows, structs' checks, overlaps; only looks told why
                 - [x] The checker: a window given back is one into its argument, or over what the call gave
-            - [ ] Bug: `start(fleet, 1)[0] = 99` skips the `check` of the ship it changes: `checks-through-given-windows`
+            - [x] Bug: `start(fleet, 1)[0] = 99` skips the `check` of the ship it changes: `checks-through-given-windows`
                 - [x] Tests: a ship in a fleet, one of two fields, through two functions, a call of itself, a default
-                - [ ] The function tells its caller which structs with checks lie around the window, as it runs
+                - [x] The function tells its caller which structs with checks lie around the window, as it runs
+                - [x] Found by it: `fill(ship.points[0 .. 0], 3)` skipped the check; a window not picked was reached
             - [ ] Bug: `shrink(mut s: Scene) := s.ball.radius = -1` never checks `s.ball`, at the call or inside
             - [ ] Structs holding lists, `pick(fleet, 1).fuel = 9`, already given back by where they lie
             - [ ] Rows' elements, `row(grid, 1)[0] = 99`

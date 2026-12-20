@@ -37,6 +37,12 @@ bool Types::takesResultPlace(const program::Program& program, const program::Fun
     return isLarge(function.returnType) || program::givesPlace(program, function);
 }
 
+llvm::StructType* Types::told(const program::Function& function) {
+    std::vector<llvm::Type*> parts = {llvm::Type::getInt32Ty(context)};
+    parts.resize(1 + function.toldHolders->size(), llvm::PointerType::get(context, 0));
+    return llvm::StructType::get(context, parts);
+}
+
 std::uint64_t Types::bytes(Type type) {
     return layout.getTypeAllocSize(inMemory(type)).getFixedValue();
 }

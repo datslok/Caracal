@@ -207,12 +207,14 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
                               .known = looksGivenBy(called),
                               .result = value.id,
                               .isLocal = !given.empty(),
-                              .passed = passed});
+                              .passed = passed,
+                              .made = result});
     }
     if (!given.empty()) {
         givenLooks.at(value.id).calledCopy = called;
-        if (context.program.types.isList(type) && givesWindows(called)) {
-            return windowGivenBack(value, given, passed);
+        const CopyInfo& gives = context.copies[called];
+        if (context.program.types.isList(type) && gives.state == BodyState::done && givesOnlyWindows(gives)) {
+            return windowGivenBack(value, given, passed, result);
         }
     }
     return value;
@@ -422,7 +424,7 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
         result = {.value = value.id};
         noteGivesNew();
     }
-    std::optional<std::uint32_t> ofItself;
+    const EarlyCall* ofItself = nullptr;
     for (EarlyCall& call : earlyCalls) {
         // Of a part of what it gives, only what it was known to give is taken: checked once its body is.
         const bool isResult = isPlace
@@ -432,7 +434,7 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
             call.givenBack = true;
             handOverArguments(call, value.type, found);
             if (call.called == copy && call.isLocal && call.result == value.id) {
-                ofItself = call.result;
+                ofItself = &call;
             }
         }
     }
@@ -443,11 +445,13 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
                        .second = own.variable,
                        .third = addPath(own.path)});
         // What a call of itself gives is new only if another `return` gives a new one.
-        if (own.variable != ofItself) {
+        if (ofItself == nullptr || own.variable != ofItself->result) {
             noteGivesNew();
         }
     }
-    if (isPlace && !ofItself) {
+    if (ofItself != nullptr) {
+        tellHoldersOfItself(*ofItself, ofItself->made);
+    } else if (isPlace) {
         noteWayBack(value);
     }
     for (const ListPlace& place : found.looked) {
@@ -542,6 +546,9 @@ void BodyChecker::settleLooksInto() {
             if (!std::ranges::contains(body().looksInto, place.variable)) {
                 body().looksInto.push_back(place.variable);
             }
+        }
+        if (context.checksLists && givesOnlyWindows(context.copies[*copy])) {
+            body().toldHolders = checkedAround(looksInto, context.copies[*copy].parameterTypes);
         }
     }
     for (const EarlyCall& call : earlyCalls) {

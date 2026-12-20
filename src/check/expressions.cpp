@@ -2102,7 +2102,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                 cutLooksInto(placeOfContents(argument).value(), FlowEvent::By::given, argument.span, name,
                              context.program.types.isList(changedType));
             }
-            checkChanged(changed, argument.placePath, true, callee.span);
+            if (windowLook(argument) != nullptr) {
+                checkHolder(argument, callee.span);
+            } else {
+                checkChanged(changed, argument.placePath, true, callee.span);
+            }
             // A change that gives something back, `counted.next()`, was of use.
             if (returns == Type::nothing) {
                 noteChangedCopy(changed, argument.span);

@@ -293,6 +293,64 @@ Crew(left = Ship(points = [3, 2], least = 0), right = Ship(points = [10, 20], le
 )");
 }
 
+// Of two lists a function was given, the one its window lies in is the one checked, also handed on by another function
+// and by a call of itself the other way round: each port has its own `most`.
+TEST(theListAWindowGivenBackLiesInIsTheOneChecked) {
+    const std::string source = R"(Port := struct
+    speeds: List[i64]
+    most: i64
+    check speeds[0] < most
+World := struct
+    name: i64
+    port: Port
+either(mut a: List[i64], mut b: List[i64], first: bool) := if first then a[0 .. 0] else b[0 .. 0]
+wrapped(mut ws: List[World], first: bool) := either(ws[0].port.speeds, ws[1].port.speeds, first)
+deeper(mut ws: List[World], first: bool, n: i64) :=
+    if n == 0 then return wrapped(ws, first)
+    return deeper(ws, first, n - 1)
+turned(mut a: World, mut b: World, n: i64) :=
+    if n == 0 then return a.port.speeds[0 .. 0]
+    return turned(b, a, n - 1)
+ws := [World(1, Port([5], 10)), World(2, Port([50], 100))]
+v := World(1, Port([5], 10))
+w := World(2, Port([50], 100))
+)";
+    const std::vector<std::string> stopped = {
+        "wrapped(ws, true)[0] = 15",     "wrapped(ws, false)[0] = 150", "deeper(ws, true, 2)[0] = 15",
+        "deeper(ws, false, 2)[0] = 150", "turned(v, w, 0)[0] = 15",     "turned(v, w, 1)[0] = 150",
+        "turned(v, w, 2)[0] = 15",
+    };
+    int number = 0;
+    for (const std::string& line : stopped) {
+        const ProgramRun run = buildAndRun("givenBackEither" + std::to_string(number++), source + line + "\n");
+        CHECK_EQUAL(line + " " + std::to_string(run.exitCode), line + " " + std::to_string(runtimeErrorExitCode));
+        CHECK(run.errors.contains("check failed: speeds[0] < most"));
+    }
+    CHECK_EQUAL(outputAtEveryLimit("givenBackEitherFine", source + R"(wrapped(ws, false)[0] = 15
+deeper(ws, true, 3)[0] = 6
+turned(v, w, 1)[0] = 16
+turned(v, w, 2)[0] = 7
+print(ws[0].port.speeds, ws[1].port.speeds, v.port.speeds, w.port.speeds)
+)"),
+                "[6] [15] [7] [16]\n");
+}
+
+// Two structs around one window, both broken by the change: the inner one is told, as for a change written out.
+TEST(theInnerStructAroundAWindowGivenBackIsCheckedFirst) {
+    const ProgramRun run = buildAndRun("givenBackInnerFirst", R"(Ship := struct
+    points: List[i64]
+    check points[0] > 0
+Fleet := struct
+    ships: List[Ship]
+    check ships[0].points[0] != -1
+deep(mut all: List[Fleet]) := all[0].ships[0].points[0 .. 0]
+all := [Fleet([Ship([1])])]
+deep(all)[0] = -1
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.contains("check failed: points[0] > 0"));
+}
+
 // Large structs read before a change through the window are the ones from before it.
 TEST(aLargeStructReadBeforeAChangeThroughAWindowGivenBack) {
     CHECK_EQUAL(outputAtEveryLimit("givenBackLarge", R"(Body := struct
