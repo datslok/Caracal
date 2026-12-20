@@ -35,6 +35,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, its type settled by its first typed use, what was emitted meanwhile retyped |
 | `given_broken.cpp` | One of either given a mistake, `xs.append(typo)`: the mistake is told alone ([lists.md](lists.md)) |
 | `missing_colon.cpp` | `a = 5` with no `a`: told once, `a` then a broken name |
+| `unread_lines.cpp` | What a line that couldn't be read may have done ([parser.md](parser.md)) |
 | `waiting_structs.cpp` | `s := Stack()`, its `T` said by a later line ([struct-blanks.md](struct-blanks.md)) |
 | `list_arguments.cpp` | Lists given to a call: what may be given, and nothing in one changed meanwhile |
 | `moves.cpp` | `b := a` handing a list over, and what uses `a` after it ([lists.md](lists.md)) |
