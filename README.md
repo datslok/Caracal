@@ -146,8 +146,10 @@ plot(t, θ)
 On Windows, with Git, Python, [MSYS2](https://www.msys2.org) and these UCRT64 packages:
 
 ```
-pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-llvm mingw-w64-ucrt-x86_64-clang
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-llvm mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-clang
 ```
+
+LLVM, lld and Clang must be 23.1 (the build asks for that version, [docs/architecture/build.md](docs/architecture/build.md)). If an old package list offers another, install them by version from MSYS2's repository with `pacman -U`.
 
 Then, from the repo root in PowerShell, with `C:\msys64\ucrt64\bin` first on the `PATH` and none of MSYS2's other folders:
 
