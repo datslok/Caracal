@@ -48,7 +48,6 @@ orLooked(u, v)[0] = 1
 # message at 1: look-cant-change: `written(u)` can't change: `-> look` says `written` gives it only to look at (10)
 # help: for one of your own, name a copy: `written(u).copy()`
 written(u) = [1, 2, 3]
-# message at 1: not-built-yet: changing a whole list `row` gives back isn't built yet, only a window or a struct (12)
 row(grid)[0] = 1
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
 made()[0] = 1
@@ -64,7 +63,6 @@ pick(fleet).fuel = 1
 # help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
 # help: for one of your own, name a copy: `looked(u).copy()`
 a := mut looked(u)
-# message at 10: not-built-yet: changing a whole list `row` gives back isn't built yet, only a window or a struct (9)
 b := mut row(grid)
 # message at 10: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (6)
 c := mut made()

@@ -219,9 +219,9 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
     if (!given.empty()) {
         givenLooks.at(value.id).calledCopy = called;
         const CopyInfo& gives = context.copies[called];
-        if (gives.state == BodyState::done && givesWayBack(gives, type)) {
+        if (gives.state == BodyState::done && givesWayBack(gives)) {
             if (context.program.types.isList(type)) {
-                return windowGivenBack(value, given, passed, result);
+                return windowGivenBack(value, given, passed, result, gives.givesWholes);
             }
             noteWaysBack(value, given, passed, result);
             lookedParts.at(value.id).holder = changeableHolder(passed[given.front().variable]);
@@ -351,8 +351,9 @@ diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
     const GivenLook& given = givenLooks.at(value.id);
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
-        given.isWindow ? std::format("`{}` is a window into {}, so it can't be moved", name, describeWindowed(given))
-                       : std::format("`{}` may be {}, so it can't be moved", name, describeGiven(given)),
+        given.isWhole    ? std::format("`{}` is {}, so it can't be moved", name, describeWindowed(given))
+        : given.isWindow ? std::format("`{}` is a window into {}, so it can't be moved", name, describeWindowed(given))
+                         : std::format("`{}` may be {}, so it can't be moved", name, describeGiven(given)),
         {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
 }
 
@@ -564,8 +565,7 @@ void BodyChecker::settleLooksInto() {
                 body().looksInto.push_back(place.variable);
             }
         }
-        if (context.checksLists && !looksInto.empty() &&
-            givesWayBack(context.copies[*copy], *context.copies[*copy].returnType)) {
+        if (context.checksLists && givesWayBack(context.copies[*copy])) {
             body().toldHolders = checkedAround(looksInto, context.copies[*copy].parameterTypes);
         }
     }

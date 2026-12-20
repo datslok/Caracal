@@ -5,25 +5,46 @@ again(mut grid: List[List[i64]], i: i64) := row(grid, i)
 looked(grid: List[List[i64]], i: i64) := grid[i]
 grow(mut xs: List[i64]) := xs.append(1)
 replace(mut xs: List[i64]) := xs = [1]
-addTo(mut a: List[i64], b: List[i64]) := a[0] += b[0]
 grid := [[1, 2], [3, 4]]
 other := [5, 6]
+# message at 1: not-built-yet: `row(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (12)
 row(grid, 1).append(5)
+# message at 1: not-built-yet: `again(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (14)
 again(grid, 1).clear()
+# message at 1: not-built-yet: `row(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (12)
 row(grid, 1) = [7, 8]
+# message at 1: not-built-yet: `row(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (12)
 row(grid, 1) = 0
+# message at 6: not-built-yet: `grow` changes the size of its list, and giving it one a function gave back isn't built yet (12)
 grow(row(grid, 1))
+# message at 9: not-built-yet: `replace` changes the size of its list, and giving it one a function gave back isn't built yet (12)
 replace(row(grid, 1))
+# message at 1: look-cant-change: `looked(grid, 1)` can't change: `looked` only looks at a list inside `grid` (18)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `looked(grid, 1).copy()`
 looked(grid, 1)[0] = 1
 r := mut row(grid, 1)
+# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
 r.append(5)
+# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
 r = [7, 8]
-r, n := [7, 8], 5
+n := 0
+# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
+r, n = [7, 8], 5
+# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
 r, other[0 ..] = other[0 ..], r
+# message at 10: moved-out-of-list: `r` is a list inside `grid`, so it can't be moved (1)
+# help: copy it: `r.copy()`
+# fix maybe: 11 (0) ".copy()"
 moved := r
-addTo(r, grid[0])
-picked := if len(other) > 1 then mut row(grid, 0) else mut other
+picked := if len(other) > 1 then mut row(grid, 0) else mut other[0 .. 1]
+# message at 1: not-built-yet: `picked` may be a whole list a function gave back, and only changing its elements is built yet (6)
 picked = [1]
+# message at 1: not-built-yet: `picked` may be a whole list a function gave back, and only changing its elements is built yet (6)
 picked.append(1)
 only := row(grid, 1)
+# message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (7)
+# help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
+# fix maybe: 27:9 (0) "mut "
+# help: for a list of your own, copy it: `only := row(grid, 1).copy()`
 only[0] = 1

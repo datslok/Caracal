@@ -56,19 +56,32 @@ void BodyChecker::noteWayBack(const Operand& value) {
         gives.givesOnlyLooks = true;
         return;
     }
-    const bool isWhole = windowsOf(value).empty();
-    gives.givesWholes = gives.givesWholes || isWhole;
-    // A whole list's caller gets its three numbers, so it changes nothing yet.
-    if (!isWhole || !context.program.types.isList(value.type)) {
-        tellHolders(value);
-    }
+    gives.givesWholes = gives.givesWholes || windowsOf(value).empty() || wholeGivenBack(value);
+    tellHolders(value);
 }
 
-// Whether all a copy gives back, its body checked, changes what it was given: windows, or structs and tuples, which are
-// given by where they lie. A written `-> look` may give a new one.
-bool BodyChecker::givesWayBack(const CopyInfo& gives, Type returns) const {
-    return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks &&
-           !(gives.givesWholes && context.program.types.isList(returns));
+// Whether a call gave back the value as a whole list, or may have, or one side of an `if` that picked it.
+bool BodyChecker::wholeGivenBack(const Operand& value) const {
+    return value.kind == OperandKind::local && std::ranges::any_of(pickedFrom(value.id), [&](std::uint32_t branch) {
+               const auto found = givenLooks.find(branch);
+               return found != givenLooks.end() && found->second.isWhole;
+           });
+}
+
+// Its caller has the list's three numbers, not where they lie, so its elements may change, but not its size yet.
+std::optional<ErrorCause> BodyChecker::refuseWholeChanged(const Operand& target) {
+    if (!wholeGivenBack(target)) {
+        return std::nullopt;
+    }
+    return context.reportError(
+        diagnostics::Kind::notBuiltYet, target.span,
+        std::format("`{}` {} a whole list a function gave back, and only changing its elements is built yet",
+                    context.textOf(target.span), pickedLooks.contains(target.id) ? "may be" : "is"));
+}
+
+// Whether all a copy gives back, its body checked, changes what it was given. A written `-> look` may give a new one.
+bool BodyChecker::givesWayBack(const CopyInfo& gives) {
+    return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks;
 }
 
 // The call's result remembers the arguments a change to it changes, `given` being the places in them it may lie in.
@@ -116,11 +129,12 @@ bool BodyChecker::nameWayBack(const Operand& binding, const Operand& value, base
 // the places in the arguments it may lie in. Where they are several, or inside a list, it is one over all of the list
 // the call gave, so each rule of a window in a window holds.
 Operand BodyChecker::windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
-                                     const std::vector<Operand>& passed, program::InstructionId call) {
+                                     const std::vector<Operand>& passed, program::InstructionId call, bool isWhole) {
     if (given.size() == 1 && !given.front().inList()) {
         const Operand list = partOfArgument(passed[given.front().variable], given.front().path, result.type);
         GivenLook& windowed = givenLooks.at(result.id);
         windowed.isWindow = true;
+        windowed.isWhole = isWhole;
         windowed.list = list;
         windowed.ends = materialize(result, result.type);
         lookedParts.at(result.id).holder = changeableHolder(list);
@@ -132,6 +146,7 @@ Operand BodyChecker::windowGivenBack(const Operand& result, const std::vector<Li
     const Operand look = lookAtGiven({{.variable = 0}}, false, whole, result.type, {result}, result.span);
     GivenLook& windowed = givenLooks.at(look.id);
     windowed.isWindow = true;
+    windowed.isWhole = isWhole;
     windowed.list = result;
     windowed.ends = whole;
     lookedParts.at(look.id).holder = holder;
@@ -196,11 +211,6 @@ std::optional<diagnostics::Reported> BodyChecker::reportNoWayBack(const Operand&
         return context.reportError(
             diagnostics::Kind::notBuiltYet, value.span,
             std::format("changing what `{}` gives back isn't built yet inside `{}` itself", name, name), {copied});
-    }
-    if (gives.givesWholes && !gives.givesNew && !gives.givesOnlyLooks) {
-        return context.reportError(
-            diagnostics::Kind::notBuiltYet, value.span,
-            std::format("changing a whole list `{}` gives back isn't built yet, only a window or a struct", name));
     }
     const std::string given = describePlaceGiven(found->second, typeOfLocal(local));
     const std::string why = gives.givesNew ? std::format("`{}` may give back a new one, not {}", name, given)

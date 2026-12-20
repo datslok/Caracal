@@ -780,9 +780,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Structs holding lists, `pick(fleet, 1).fuel = 9`, given back by where they lie: `structs-given-back`
                 - [x] Tests: a field, its list, whole, named with `mut`, picked, through two calls; checks around it
                 - [x] The checker: a struct given back changes as the arguments it may lie in do
-            - [ ] Rows' elements, `row(grid, 1)[0] = 99`: `rows-given-back`
+            - [x] Rows' elements, `row(grid, 1)[0] = 99`: `rows-given-back`
                 - [x] Tests: in place, named, looped, picked, through two calls; checks; growing one told
-                - [ ] The checker: a whole list given back is a window over all of it, its size not to change yet
+                - [x] Found by it: a struct given back, a default left out, crashed the debug compiler
+                - [x] The checker: a whole list given back is a window over all of it, its size not to change yet
             - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one
             - [ ] Rows that grow, `row(grid, 1).append(5)`, the same way, where no return type is written
             - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`

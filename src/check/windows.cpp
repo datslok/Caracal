@@ -97,6 +97,9 @@ std::vector<const BodyChecker::GivenLook*> BodyChecker::windowsOf(const Operand&
 // `part = [7, 8]` and `part = 0`, where an `if` picked `part`, write into the window of the side that ran; a whole
 // list on some side is refused, as `=` would overwrite one and replace the other (the user's rule, intervals.md).
 bool BodyChecker::refuseMixedPick(const Operand& target, const Operand& value) {
+    if (refuseWholeChanged(target)) {
+        return true;
+    }
     if (!windowsOf(target).empty()) {
         return false;
     }
@@ -158,6 +161,9 @@ const BodyChecker::GivenLook* BodyChecker::pickedWindow(const Operand& value) {
 
 // A window never changes size, nor what an `if` picked with a window on one side. None if the target is neither.
 std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target) {
+    if (const std::optional<ErrorCause> told = refuseWholeChanged(target)) {
+        return told;
+    }
     const GivenLook* window = windowLook(target);
     const GivenLook* picked = window == nullptr ? pickedWindow(target) : nullptr;
     if (window == nullptr && picked == nullptr) {

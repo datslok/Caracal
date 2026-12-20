@@ -146,7 +146,8 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const OrderedArgum
         }
         const bool isPicked = pickedWindow(argument) != nullptr;
         if (windowLook(argument) != nullptr || isPicked) {
-            context.windowCalls.given.push_back({.to = to, .argument = argument.span, .isPicked = isPicked});
+            context.windowCalls.given.push_back(
+                {.to = to, .argument = argument.span, .isPicked = isPicked, .isWhole = wholeGivenBack(argument)});
         } else if (copy && argument.kind == OperandKind::local && argument.id < parameterCount()) {
             context.windowCalls.handed.push_back(
                 {.from = {.copy = *copy, .parameter = argument.id}, .to = to, .at = callSpan});
@@ -168,7 +169,14 @@ void settleWindowCalls(Context& context) {
         if (told.contains(place)) {
             continue;
         }
-        if (resizing.contains(given.to)) {
+        if (given.isWhole && (resizing.contains(given.to) || replacing.contains(given.to))) {
+            context.collector.report(
+                {.kind = diagnostics::Kind::notBuiltYet,
+                 .span = given.argument,
+                 .message = std::format(
+                     "`{}` changes the size of its list, and giving it one a function gave back isn't built yet",
+                     functionOf(context, given.to.copy))});
+        } else if (resizing.contains(given.to)) {
             context.collector.report(cantResize(context, given, resizing));
         } else if (replacing.contains(given.to)) {
             context.collector.report(

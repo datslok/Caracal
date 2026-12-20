@@ -248,14 +248,18 @@ std::vector<Shown> shownBy(const std::string& output, std::size_t cases) {
     return shown;
 }
 
-// How it is reached, a program each, as all in one take too long: written out, by a name, or given back by a function.
-enum class Reached { written, named, givenBack };
+// How it is reached, a program each, as all in one take too long: written out, by a name, by one an `if`
+// picked or a loop gives, or given back by a function.
+enum class Reached { written, named, inTurn, givenBack };
 
 Reached reachedHow(const Place& place) {
     if (place.isGivenBack()) {
         return Reached::givenBack;
     }
-    return place.before.empty() ? Reached::written : Reached::named;
+    if (place.before.empty()) {
+        return Reached::written;
+    }
+    return place.before.contains(" if ") || place.before.starts_with("for ") ? Reached::inTurn : Reached::named;
 }
 
 void checkEveryChange(const std::string& name, Who who, Reached reached) {
@@ -325,4 +329,12 @@ TEST(everyChangeInTheScriptToWhatAFunctionGaveBackIsChecked) {
 
 TEST(everyChangeInAFunctionToWhatAFunctionGaveBackIsChecked) {
     checkEveryChange("everyChangeFunctionGiven", Who::function, Reached::givenBack);
+}
+
+TEST(everyChangeInTheScriptToAPickOrInALoopIsChecked) {
+    checkEveryChange("everyChangeScriptInTurn", Who::script, Reached::inTurn);
+}
+
+TEST(everyChangeInAFunctionToAPickOrInALoopIsChecked) {
+    checkEveryChange("everyChangeFunctionInTurn", Who::function, Reached::inTurn);
 }

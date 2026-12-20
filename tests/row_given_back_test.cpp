@@ -32,14 +32,19 @@ print(grid[1])
 own := row(grid, 1).copy()
 own.append(6)
 print(len(own), len(grid[1]))
-print(row(grid, 0), len(row(grid, 1)))
+print(row(grid, 0))
+addTo(mut a: List[i64], b: List[i64]) := a[0] += b[0]
+low := mut row(grid, 0)
+addTo(low, grid[1])
+print(grid[0])
 )"),
                 R"([1, 2] [99, 4, 6]
 [7, 8] [7, 8]
 [8, 9] [198, 8, 12]
 [4, 0, 5]
 4 3
-[8, 9] 3
+[8, 9]
+[12, 9]
 )");
 }
 
