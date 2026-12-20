@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <format>
+#include <utility>
 
 namespace check {
 
@@ -204,13 +205,14 @@ void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
     }
 }
 
-// Whether a struct with checks holds the place, or may; not one reached through a `mut` parameter, its caller's to
-// check.
+// Whether a struct with checks holds the place, or may. A `mut` parameter itself is its caller's to check; a struct
+// inside it is checked here, or noted for the caller (checkChanged).
 bool BodyChecker::liesInChecked(const ListPlace& place, base::Span at) {
     return std::ranges::any_of(everyPlace(place), [&](const ListPlace& one) {
         const program::Local root = body().locals[program::LocalId{.value = one.variable}];
         Type type = root.type;
-        return !root.byAddress && std::ranges::any_of(one.path, [&](std::uint32_t step) {
+        bool isCallers = root.byAddress;
+        return std::ranges::any_of(one.path, [&](std::uint32_t step) {
             const Type whole = type;
             const program::BuiltType& shape = context.program.types.shape(whole);
             if (step != ListPlace::anElement) {
@@ -218,7 +220,7 @@ bool BodyChecker::liesInChecked(const ListPlace& place, base::Span at) {
             } else if (context.program.types.isList(whole)) {
                 type = shape.element;
             }
-            return hasChecks(whole, at);
+            return !std::exchange(isCallers, false) && hasChecks(whole, at);
         });
     });
 }

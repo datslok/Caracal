@@ -95,7 +95,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 
 ## Every two uses on one line
 
-How `tests/every_use_test.cpp` tries every two uses of places on one line: [every-use.md](every-use.md).
+How `tests/every_use_test.cpp` tries every two uses of places on one line: [every-use.md](every-use.md). Its sibling, for structs' checks: [every-change.md](every-change.md).
 
 ## Random programs
 
