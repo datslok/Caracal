@@ -780,10 +780,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Structs holding lists, `pick(fleet, 1).fuel = 9`, given back by where they lie: `structs-given-back`
                 - [x] Tests: a field, its list, whole, named with `mut`, picked, through two calls; checks around it
                 - [x] The checker: a struct given back changes as the arguments it may lie in do
-            - [ ] What a function gives back changed inside itself, `s := mut down(fleet, n - 1)` in `down`
             - [ ] Rows' elements, `row(grid, 1)[0] = 99`
             - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one
             - [ ] Rows that grow, `row(grid, 1).append(5)`, the same way, where no return type is written
+            - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
             - [ ] Written `-> mut List[i64]`, on functions and methods, then in function types and interfaces
             - [ ] Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`?
         - [ ] The random programs write windows
