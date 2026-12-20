@@ -1,0 +1,34 @@
+# What looks into a list that moves, or into a struct that is replaced, can't be used after, whether it changed by its
+# own name or by that of a struct a function gave back (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+pick(mut fleet: List[Ship], i: i64) := fleet[i]
+same(mut ship: Ship) := ship
+fleet := [Ship(1, [1]), Ship(2, [2, 2])]
+a := Ship(5, [5])
+s := mut pick(fleet, 1)
+x := mut fleet[1].points[0]
+# message at 1: looked-into: `x` still looks into `s.points`, so `s.points` can't change size here; `x` is used on line 13 (18)
+# help: do this after the last use of `x`
+s.points.append(1)
+x = 3
+y := mut s.points[0]
+# message at 1: looked-into: `y` still looks into a list inside `fleet`, so no list there can change size here; `y` is used on line 16 (25)
+# help: do this after the last use of `y`
+fleet[1].points.append(1)
+y = 3
+z := mut s.points[0 .. 0]
+# message at 1: looked-into: `z` still looks into `s`, so `s` can't be replaced here; `z` is used on line 19 (1)
+# help: do this after the last use of `z`
+s = Ship(4, [4])
+z[0] = 3
+# message at 1: looked-into: `s` still looks into `fleet`, so `fleet` can't change size here; `s` is used on line 21 (25)
+# help: do this after the last use of `s`
+fleet.append(Ship(7, []))
+s.fuel = 1
+t := mut same(a)
+# message at 1: looked-into: `t` still looks into `a`, so `a` can't be replaced here; `t` is used on line 24 (1)
+# help: do this after the last use of `t`
+a = Ship(6, [])
+t.fuel = 1

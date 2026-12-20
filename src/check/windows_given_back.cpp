@@ -1,7 +1,8 @@
-// A window a function gives back, `middle(u)[0] = 99` (the user's rule, docs/design/returned-lists.md): where every
-// `return` gives a window into something given `mut`, the call's result is a window into the list it lies in; where
-// that may be one of several, over all of what the call gave, whose changes are ones of the arguments it may lie in
-// (docs/architecture/windows.md).
+// A window or a struct a function gives back, `middle(u)[0] = 99` and `pick(fleet, 1).fuel = 9` (the user's rule,
+// docs/design/returned-lists.md). A struct is given by where it lies, so a change only has to ask the arguments it may
+// lie in (docs/architecture/returned-lists.md). Where every `return` gives a window into something given `mut`, the
+// call's result is a window into the list it lies in; where that may be one of several, over all of what the call gave,
+// whose changes are ones of the arguments it may lie in (docs/architecture/windows.md).
 
 #include "check/checker.h"
 
@@ -24,9 +25,20 @@ bool BodyChecker::changesItsPlace(const Operand& value) {
             return changesItsPlace({.kind = OperandKind::local, .type = typeOfLocal(branch), .id = branch});
         });
     }
-    if (const GivenLook* given = givenLook(value)) {
+    // One side of a choice with no name, which looks at a whole variable.
+    if (value.kind == OperandKind::local && !lookedParts.contains(value.id) && roles[value.id] == LocalRole::look) {
+        if (const auto side = lookHolders.find(value.id); side != lookHolders.end()) {
+            return changesItsPlace(Operand(side->second));
+        }
+    }
+    const std::uint32_t local = value.placeLocal.value_or(value.id);
+    if (value.placeLocal && unnamedChoices.contains(local)) {
+        return changesItsPlace({.kind = OperandKind::local, .type = typeOfLocal(local), .id = local});
+    }
+    if (const GivenLook* given = givenLook(value); given != nullptr && roles[local] != LocalRole::variable) {
         const std::optional<Operand> list = windowChanging(value.id, value.span);
-        return list ? changesItsPlace(*list) : !given->changed.empty();
+        // One named without `mut` only reads.
+        return list ? changesItsPlace(*list) : !given->changed.empty() && unnamedChoices.contains(local);
     }
     if (const std::optional<ElementPlace> element = elementPlace(value)) {
         return changesItsPlace(holderOf(*element, value.span));
@@ -42,17 +54,62 @@ void BodyChecker::noteWayBack(const Operand& value) {
     CopyInfo& gives = context.copies[*copy];
     if (!changesItsPlace(value)) {
         gives.givesOnlyLooks = true;
-    } else if (windowsOf(value).empty()) {
-        gives.givesWholes = true;
-    } else {
+        return;
+    }
+    const bool isWhole = windowsOf(value).empty();
+    gives.givesWholes = gives.givesWholes || isWhole;
+    // A whole list's caller gets its three numbers, so it changes nothing yet.
+    if (!isWhole || !context.program.types.isList(value.type)) {
         tellHolders(value);
     }
 }
 
-// Whether all a copy gives back, its body checked, is windows that change what it was given. A written `-> look` may
-// give a new list.
-bool BodyChecker::givesOnlyWindows(const CopyInfo& gives) {
-    return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks && !gives.givesWholes;
+// Whether all a copy gives back, its body checked, changes what it was given: windows, or structs and tuples, which are
+// given by where they lie. A written `-> look` may give a new one.
+bool BodyChecker::givesWayBack(const CopyInfo& gives, Type returns) const {
+    return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks &&
+           !(gives.givesWholes && context.program.types.isList(returns));
+}
+
+// The call's result remembers the arguments a change to it changes, `given` being the places in them it may lie in.
+void BodyChecker::noteWaysBack(const Operand& result, const std::vector<ListPlace>& given,
+                               const std::vector<Operand>& passed, program::InstructionId call) {
+    std::vector<InputChanged> changed;
+    for (const ListPlace& place : given) {
+        // In order, so a parameter's places stand together.
+        if (changed.empty() || place.variable != changed.back().parameter) {
+            changed.push_back({.parameter = place.variable,
+                               .value = passed[place.variable],
+                               .isResult = place.path.empty() && !context.program.types.isList(result.type)});
+        }
+    }
+    GivenLook& look = givenLooks.at(result.id);
+    look.changed = std::move(changed);
+    if (context.checksLists) {
+        std::vector<Type> inputs;
+        for (const Operand& argument : passed) {
+            inputs.push_back(argument.type);
+        }
+        look.call = call;
+        look.checkedAround = checkedAround(given, inputs);
+    }
+}
+
+// `s := mut pick(fleet, 1)`: the name is the struct itself, if the arguments may change. False if the value isn't one
+// a call gave back so.
+bool BodyChecker::nameWayBack(const Operand& binding, const Operand& value, base::Position mutAt) {
+    const GivenLook* given = givenLook(value);
+    if (given == nullptr || given->changed.empty() || !unnamedChoices.contains(value.id)) {
+        return false;
+    }
+    if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(value, false); !changed) {
+        newBrokenLocal({.value = binding.id}, Type::nothing, binding.span.start, changed.error());
+        return true;
+    }
+    roles[value.id] = LocalRole::variable;
+    lookedParts.at(value.id).mutAt = mutAt;
+    nameGivenLook(binding, value, std::nullopt);
+    return true;
 }
 
 // The call's result as a window into the one list it lies in, its ends known to the running program alone. `given` are
@@ -69,24 +126,8 @@ Operand BodyChecker::windowGivenBack(const Operand& result, const std::vector<Li
         lookedParts.at(result.id).holder = changeableHolder(list);
         return result;
     }
-    std::vector<InputChanged>& changed = givenLooks.at(result.id).changed;
-    std::uint32_t last = static_cast<std::uint32_t>(passed.size());
-    for (const ListPlace& place : given) {
-        // In order, so a parameter's places stand together.
-        if (place.variable != last) {
-            changed.push_back({.parameter = place.variable, .value = passed[place.variable]});
-            last = place.variable;
-        }
-    }
-    const std::optional<std::uint32_t> holder = changeableHolder(changed.front().value);
-    if (context.checksLists) {
-        std::vector<Type> inputs;
-        for (const Operand& argument : passed) {
-            inputs.push_back(argument.type);
-        }
-        givenLooks.at(result.id).call = call;
-        givenLooks.at(result.id).checkedAround = checkedAround(given, inputs);
-    }
+    noteWaysBack(result, given, passed, call);
+    const std::optional<std::uint32_t> holder = changeableHolder(givenLooks.at(result.id).changed.front().value);
     const program::InstructionId whole = materialize(result, result.type);
     const Operand look = lookAtGiven({{.variable = 0}}, false, whole, result.type, {result}, result.span);
     GivenLook& windowed = givenLooks.at(look.id);
@@ -119,8 +160,16 @@ std::string BodyChecker::describeWindowed(const GivenLook& window) const {
     if (!isOver && !window.calledCopy) {
         return std::format("`{}`", context.textOf(window.list.span));
     }
-    const std::string said = describeGiven(isOver ? *given : window);
-    return said.starts_with("inside ") ? "a list " + said : said;
+    return describePlaceGiven(isOver ? *given : window, window.list.type);
+}
+
+// The same for anything of the type a call gave back: "`a`", "a list inside `grid`", "one inside `fleet`".
+std::string BodyChecker::describePlaceGiven(const GivenLook& look, Type type) const {
+    const std::string said = describeGiven(look);
+    if (!said.starts_with("inside ")) {
+        return said;
+    }
+    return (context.program.types.isList(type) ? "a list " : "one ") + said;
 }
 
 // `looked(u)[0] = 1`: why a change through what a call gave back would change nothing, or isn't built yet. None if the
@@ -129,11 +178,11 @@ std::optional<diagnostics::Reported> BodyChecker::reportNoWayBack(const Operand&
     const std::uint32_t local = value.placeLocal.value_or(value.id);
     const bool isLocal = value.kind == OperandKind::local || value.placeLocal;
     const auto found = isLocal ? givenLooks.find(local) : givenLooks.end();
-    if (found == givenLooks.end() || !found->second.calledCopy || !unnamedChoices.contains(local)) {
+    if (found == givenLooks.end() || !found->second.calledCopy || !found->second.changed.empty() ||
+        !unnamedChoices.contains(local)) {
         return std::nullopt;
     }
-    const GivenLook* given = &found->second;
-    const CopyInfo& gives = context.copies[*given->calledCopy];
+    const CopyInfo& gives = context.copies[*found->second.calledCopy];
     const FunctionInfo& called = context.functions[gives.definition];
     const std::string_view name = context.nameOf(called);
     const std::string_view written = context.textOf(unnamedChoices.at(local).span);
@@ -143,15 +192,19 @@ std::optional<diagnostics::Reported> BodyChecker::reportNoWayBack(const Operand&
             diagnostics::Kind::lookCantChange, value.span,
             std::format("`{}` can't change: `-> look` says `{}` gives it only to look at", written, name), {copied});
     }
+    if (gives.state != BodyState::done) {
+        return context.reportError(
+            diagnostics::Kind::notBuiltYet, value.span,
+            std::format("changing what `{}` gives back isn't built yet inside `{}` itself", name, name), {copied});
+    }
     if (gives.givesWholes && !gives.givesNew && !gives.givesOnlyLooks) {
         return context.reportError(
             diagnostics::Kind::notBuiltYet, value.span,
-            std::format("changing what `{}` gives back, {}, is only built for windows so far, as `u[1 .. 3]`", name,
-                        describeGiven(*given)));
+            std::format("changing a whole list `{}` gives back isn't built yet, only a window or a struct", name));
     }
-    const std::string why = gives.givesNew
-                                ? std::format("`{}` may give back a new one, not {}", name, describeGiven(*given))
-                                : std::format("`{}` only looks at {}", name, describeGiven(*given));
+    const std::string given = describePlaceGiven(found->second, typeOfLocal(local));
+    const std::string why = gives.givesNew ? std::format("`{}` may give back a new one, not {}", name, given)
+                                           : std::format("`{}` only looks at {}", name, given);
     std::vector<diagnostics::Help> help;
     if (!gives.givesNew) {
         help.push_back({.text = std::format("to change it through `{}`, write `mut` on its parameter, {}", name,

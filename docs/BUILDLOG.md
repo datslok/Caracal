@@ -134,3 +134,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found at its first run: in a function, nothing an `if` picked was checked inside a `mut` parameter, a window's struct or the struct around one, as everything under a parameter was taken for the caller's.
 - Left out: exchanges in a loop, where the second ball gets what the first had.
 - Planted bugs caught: 3 of 3.
+
+### `structs-given-back` (Dec 20 2026)
+
+- `pick(fleet, 1).fuel = 9` was refused though the struct already came back by where it lies: only the checker had to learn that a change through it is one of its arguments, so it costs nothing while running.
+- The windows' parts did most of it: which `return`s may change, the arguments remembered, the structs with checks told of. Now one path for both.
+- Found by the every-change table: `s = Ship(...)` by a `mut` name was refused as "`s` still looks into `s`".
+- Found by trying lines by hand: changing what `down` gives back inside `down` was told as only looking; now `not-built-yet`.
+- The table went over 10 s with eight more places, so it is six tests now, by how the struct is reached.
+- Planted bugs caught: 6 of 6.

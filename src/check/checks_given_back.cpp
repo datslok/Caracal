@@ -71,7 +71,7 @@ void BodyChecker::checkOrTell(Type type, std::uint32_t local, std::vector<std::u
     callChecks(type, values, at);
 }
 
-// After a change through a window a call gave back: the structs its function told of, then, of the arguments it may lie
+// After a change through what a call gave back: the structs its function told of, then, of the arguments it may lie
 // in, the one it does.
 void BodyChecker::checkGivenHolders(const GivenLook& given, base::Span at) {
     // Copies: a check's copy made here may move them.
@@ -101,7 +101,7 @@ void BodyChecker::checkGivenHolders(const GivenLook& given, base::Span at) {
         if (context.program.types.isList(value.type)) {
             checkHolder(value, at);
         } else {
-            checkChanged(value.placeLocal.value_or(value.id), value.placePath, true, at);
+            checkChanged(value.placeLocal.value_or(value.id), value.placePath, !argument.isResult, at);
         }
         if (isOneOfSeveral) {
             emit({.op = Op::ifEnd});

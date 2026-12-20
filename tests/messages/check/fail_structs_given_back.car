@@ -1,0 +1,52 @@
+# A struct a function gives back (docs/design/returned-lists.md): changed only if named with `mut`, and then as the
+# argument it lies in, never moved out of it.
+Ship := struct
+    fuel: i64
+    points: List[i64]
+pick(mut fleet: List[Ship], i: i64) := fleet[i]
+same(mut ship: Ship) := ship
+bump(mut a: Ship, b: Ship) := a.fuel += b.fuel
+named(mut fleet: List[Ship]) :=
+    ship := pick(fleet, 0)
+    return ship
+fleet := [Ship(1, [1]), Ship(2, [2, 2])]
+a := Ship(5, [5])
+only := pick(fleet, 1)
+# message at 1: look-cant-change: `only` can't change here: it may be inside `fleet` (9)
+# help: to change `pick(fleet, 1)` itself, write `only := mut pick(fleet, 1)`
+# fix maybe: 14:9 (0) "mut "
+# help: for one of your own, copy it: `only := pick(fleet, 1).copy()`
+# fix maybe: 14:23 (0) ".copy()"
+only.fuel = 3
+s := mut pick(fleet, 1)
+# message at 9: mut-overlap: `bump` changes `a` and looks at `b`, but here `fleet[0]` may be `s` (8)
+# help: to look at it as it is before the call, copy it: `fleet[0].copy()`
+# fix maybe: 17 (0) ".copy()"
+bump(s, fleet[0])
+# message at 10: moved-out-of-list: `s.points` is part of `s`, which may be inside `fleet`, so it can't be moved (8)
+# help: copy it: `s.points.copy()`
+# fix maybe: 18 (0) ".copy()"
+kept := [s.points]
+# message at 10: moved-out-of-list: `s` may be inside `fleet`, so it can't be moved (1)
+# help: copy it: `s.copy()`
+# fix maybe: 11 (0) ".copy()"
+moved := s
+t := mut same(a)
+# message at 9: mut-overlap: `bump` changes `a` and looks at `b`, but here `a` may be `t` (1)
+# help: to look at it as it is before the call, copy it: `a.copy()`
+# fix maybe: 10 (0) ".copy()"
+bump(t, a)
+# message at 22: resized-in-loop: `t.points` can't change size while the loop on line 22 runs over `a.points` (18)
+# help: add the new elements to another list, and append them after the loop
+for n in a.points do t.points.append(n)
+# message at 22: resized-in-loop: `a.points` can't change size while the loop on line 23 runs over `t.points` (18)
+# help: add the new elements to another list, and append them after the loop
+for n in t.points do a.points.append(n)
+trade(mut a: Ship, mut b: Ship) := a.fuel, b.fuel = b.fuel, a.fuel
+# message at 28: mut-overlap: this may change the size of `fleet` after `pick(fleet, 0)` was looked up, earlier on this line (5)
+# help: make the change on a line of its own first
+trade(pick(fleet, 0), pick(fleet, 1))
+# message at 1: look-cant-change: `named(fleet)` can't change: `named` only looks at one inside `fleet` (17)
+# help: to change it through `named`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `named(fleet).copy()`
+named(fleet).fuel = 1

@@ -322,7 +322,7 @@ struct CopyInfo {
     std::vector<ListPlace> looksInto = {};
     // Whether it may also give a new one, none of its inputs.
     bool givesNew = false;
-    // Whether some `return` gives an input, or a part of one, only to look at, or one that may change but is no window.
+    // Whether some `return` gives an input, or a part of one, only to look at, or a whole one that may change.
     bool givesOnlyLooks = false;
     bool givesWholes = false;
     // The structs with checks inside its `mut` parameters that it may have changed, the inner ones first: its caller
@@ -1242,6 +1242,8 @@ private:
     struct InputChanged {
         std::uint32_t parameter;
         Operand value;
+        // The call gave back the argument itself, if it is this one, not a part of it.
+        bool isResult = false;
     };
     // What a call gave back, by its local: the arguments it may be, or parts of them, and each as messages say it,
     // "`a.points`" or "inside `grid`".
@@ -1259,7 +1261,8 @@ private:
         bool changes = false;
         // The copy whose call gave it; none for a window, or what an interface asks for.
         std::optional<std::uint32_t> calledCopy = std::nullopt;
-        // The arguments a change to it changes, for what a window given back is one over; else empty.
+        // The arguments a change to it changes, for a struct or tuple given back, or what a window given back is one
+        // over; else empty.
         std::vector<InputChanged> changed = {};
         // Then the call, and the structs with checks its function may tell of (checkedAround).
         program::InstructionId call = {};
@@ -1585,11 +1588,15 @@ private:
     // windows_given_back.cpp: `middle(u)[0] = 99`.
     bool changesItsPlace(const Operand& value);
     void noteWayBack(const Operand& value);
-    static bool givesOnlyWindows(const CopyInfo& gives);
+    bool givesWayBack(const CopyInfo& gives, program::Type returns) const;
+    void noteWaysBack(const Operand& result, const std::vector<ListPlace>& given, const std::vector<Operand>& passed,
+                      program::InstructionId call);
+    bool nameWayBack(const Operand& binding, const Operand& value, base::Position mutAt);
     Operand windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
                             const std::vector<Operand>& passed, program::InstructionId call);
     Operand partOfArgument(const Operand& argument, const std::vector<std::uint32_t>& path, program::Type type);
     std::string describeWindowed(const GivenLook& window) const;
+    std::string describePlaceGiven(const GivenLook& look, program::Type type) const;
     std::optional<diagnostics::Reported> reportNoWayBack(const Operand& value);
     // checks_given_back.cpp: a struct with checks around a window given back, which only the function knows.
     bool hasCheckLines(program::Type type) const;

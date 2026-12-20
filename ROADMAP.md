@@ -777,9 +777,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] A table test: a struct with a `check` changed in every way there is (the user's choice): `every-change-checked`
                 - [x] Tests: 16 places, 42 changes, in the script and in a function; the checks print what they see
                 - [x] Found by it: in a function, what an `if` picked isn't checked: windows, and the struct around one
-            - [ ] Structs holding lists, `pick(fleet, 1).fuel = 9`, given back by where they lie: `structs-given-back`
+            - [x] Structs holding lists, `pick(fleet, 1).fuel = 9`, given back by where they lie: `structs-given-back`
                 - [x] Tests: a field, its list, whole, named with `mut`, picked, through two calls; checks around it
-                - [ ] The checker: a struct given back changes as the arguments it may lie in do
+                - [x] The checker: a struct given back changes as the arguments it may lie in do
+            - [ ] What a function gives back changed inside itself, `s := mut down(fleet, n - 1)` in `down`
             - [ ] Rows' elements, `row(grid, 1)[0] = 99`
             - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one
             - [ ] Rows that grow, `row(grid, 1).append(5)`, the same way, where no return type is written

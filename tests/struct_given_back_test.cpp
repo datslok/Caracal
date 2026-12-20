@@ -45,7 +45,6 @@ own.points.append(100)
 print(len(fleet[0].points), len(own.points))
 )"),
                 R"(10
-[2, 2, 3]
 [7, 2, 3]
 5
 5 [5, 6]
@@ -146,4 +145,72 @@ inner(all, 1, 1).fuel = 95
 print(fleet[0].fuel, all[1].ships[0].fuel, all[1].ships[1].fuel)
 )"),
                 "4 80 95\n");
+}
+
+// Two sides of an `if`, a name replaced whole and a window through it; a checked struct itself runs its check
+// when built, after the call and after the change.
+TEST(aStructGivenBackIsPickedReplacedAndLookedInto) {
+    CHECK_EQUAL(outputAtEveryLimit("structGivenBackNamed", ships + R"(same(mut s: Ship) := s
+Told := struct
+    n: i64
+    points: List[i64]
+    check told(n)
+told(n: i64) -> bool :=
+    print(-1, n)
+    return true
+itself(mut t: Told) := t
+a := Ship(1, [1])
+fleet := [Ship(2, [2, 2])]
+s := if a.fuel > 3 then mut same(a) else mut pick(fleet, 0)
+s.points.append(3)
+s = Ship(8, [8, 9])
+s.points[0 .. 0] = [7]
+s.fuel += 1
+print(fleet[0].fuel, fleet[0].points, a.fuel)
+t := mut same(a)
+t = Ship(4, [4])
+t.fuel += 1
+print(a.fuel, a.points)
+told1 := Told(1, [1])
+itself(told1).n = 2
+print(told1.n)
+)"),
+                R"(9 [7, 9] 1
+5 [4]
+-1 1
+-1 1
+-1 2
+2
+)");
+}
+
+// A large struct read before a change through one given back is the one from before it.
+TEST(aLargeStructReadBeforeAChangeThroughOneGivenBack) {
+    CHECK_EQUAL(outputAtEveryLimit("structGivenBackLarge", R"(Body := struct
+    a: f64
+    b: f64
+    c: f64
+    d: f64
+    e: f64
+    trail: List[i64]
+Pair := struct
+    one: (f64, f64, f64, f64, f64, f64)
+    trail: List[i64]
+itself(mut p: Pair) := p
+first(p: (f64, f64, f64, f64, f64, f64), n: f64) := p[0] + n
+pick(mut ps: List[Body], i: i64) := ps[i]
+changed(mut p: Pair) :=
+    p.one = (10.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+    return 1.0
+p := Pair((1.0, 1.0, 1.0, 1.0, 1.0, 1.0), [1])
+s := mut itself(p)
+print(first(p.one, changed(s)), p.one[0])
+ps := [Body(1, 1, 1, 1, 1, [1]), Body(2, 2, 2, 2, 2, [2])]
+pick(ps, 1).a = 5.0
+pick(ps, 1).trail.append(3)
+print(ps[1].a, ps[1].e, ps[1].trail)
+)"),
+                R"(2.0 10.0
+5.0 2.0 [2, 3]
+)");
 }
