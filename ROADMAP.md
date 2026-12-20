@@ -771,7 +771,10 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: a ship in a fleet, one of two fields, through two functions, a call of itself, a default
                 - [x] The function tells its caller which structs with checks lie around the window, as it runs
                 - [x] Found by it: `fill(ship.points[0 .. 0], 3)` skipped the check; a window not picked was reached
-            - [ ] Bug: `shrink(mut s: Scene) := s.ball.radius = -1` never checks `s.ball`, at the call or inside
+            - [x] Bug: `shrink(mut s: Scene) := s.ball.radius = -1` never checks `s.ball`: `checks-inside-mut`
+                - [x] Tests: each way a function reaches a struct inside its parameter; the inner one checked first
+                - [x] Each function notes which structs with checks it changes inside; its caller checks those
+            - [ ] A table test: a struct with a `check` changed in every way there is (the user's choice): `every-change-checked`
             - [ ] Structs holding lists, `pick(fleet, 1).fuel = 9`, already given back by where they lie
             - [ ] Rows' elements, `row(grid, 1)[0] = 99`
             - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one

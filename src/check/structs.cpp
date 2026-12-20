@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <format>
+#include <tuple>
 #include <vector>
 
 // Structs (docs/design/structs.md). One is built by the rules of a call (expressions.cpp, arguments.cpp) and shares the
@@ -175,15 +176,14 @@ Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<O
 /*
  * Once a change ends (docs/design/checks.md): the checks of each struct holding the part changed, innermost first, its
  * fields read where they lie; with `whole`, of the part too, which a `mut` call may have changed inside. One reached
- * through a `mut` parameter is its caller's, checked when the call returns. A look's holders come after, as the list it
- * lies in may be a struct's. Grows with the path, not the struct. With `tellsHolders`, each is told to the caller.
+ * through a `mut` parameter is its caller's, noted for it and checked when the call returns (checkInside). A look's
+ * holders come after, as the list it lies in may be a struct's. Grows with the path, not the struct. With
+ * `tellsHolders`, each is told to the caller.
  */
 void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at) {
     const program::Local changed = body().locals[program::LocalId{.value = local}];
-    if (changed.byAddress) {
-        if (!tellsHolders) {
-            return;
-        }
+    const bool isCallers = changed.byAddress && !tellsHolders;
+    if (changed.byAddress && tellsHolders) {
         emit({.op = Op::tellInput, .first = local});
     }
     std::vector<Type> held = {changed.type};
@@ -193,21 +193,101 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
     // A parameter itself is the caller's to check.
     const std::size_t outermost = changed.byAddress ? 1 : 0;
     for (std::size_t depth = whole ? path.size() + 1 : path.size(); depth-- > outermost;) {
-        if (!hasChecks(held[depth], at)) {
-            continue;
+        const std::vector<std::uint32_t> fieldPath(path.begin(), path.begin() + static_cast<long>(depth));
+        if (!isCallers) {
+            checkAt(local, fieldPath, held[depth], at);
+        } else if (hasCheckLines(held[depth])) {
+            noteChangedInside({.variable = local, .path = fieldPath});
         }
-        std::vector<std::uint32_t> fieldPath(path.begin(), path.begin() + static_cast<long>(depth));
-        if (context.program.types.holdsList(held[depth])) {
-            // Its check reads every field, so none may be moved away.
-            flowEvents.push_back(
-                {.at = nextInstruction(), .kind = FlowEvent::Kind::uses, .item = local, .span = at, .path = fieldPath});
-        }
-        checkOrTell(held[depth], local, std::move(fieldPath), at);
     }
     if (const auto holder = lookHolders.find(local); holder != lookHolders.end()) {
         checkHolder(Operand(holder->second), at);
     }
     checkPicked(local, at);
+}
+
+// The checks of the struct lying there, if it has any.
+void BodyChecker::checkAt(std::uint32_t local, const std::vector<std::uint32_t>& path, Type type, base::Span at) {
+    if (!hasChecks(type, at)) {
+        return;
+    }
+    if (context.program.types.holdsList(type)) {
+        // Its check reads every field, so none may be moved away.
+        flowEvents.push_back(
+            {.at = nextInstruction(), .kind = FlowEvent::Kind::uses, .item = local, .span = at, .path = path});
+    }
+    checkOrTell(type, local, path, at);
+}
+
+// In one order whatever the body's (rule 9), what lies inside another before it.
+void BodyChecker::noteChangedInside(const ListPlace& place) {
+    if (!copy) {
+        return;
+    }
+    std::vector<ListPlace>& noted = context.copies[*copy].changedInside;
+    const auto before = [](const ListPlace& one, const ListPlace& other) {
+        const std::size_t oneDepth = one.path.size();
+        const std::size_t otherDepth = other.path.size();
+        return std::tie(one.variable, otherDepth, one.path) < std::tie(other.variable, oneDepth, other.path);
+    };
+    const auto at = std::ranges::lower_bound(noted, place, before);
+    if (at == noted.end() || *at != place) {
+        noted.insert(at, place);
+    }
+}
+
+// Where structs with checks lie in a value of the type, the inner ones first; not in its lists, whose elements are
+// checked where they are changed.
+std::vector<std::vector<std::uint32_t>> BodyChecker::checkedInside(Type type) const {
+    std::vector<std::vector<std::uint32_t>> found;
+    if (!context.program.types.hasParts(type) || context.isPlaceholder(type)) {
+        return found;
+    }
+    const std::vector<Type>& parts = context.program.types.shape(type).parts;
+    for (std::uint32_t part = 0; part < parts.size(); ++part) {
+        for (std::vector<std::uint32_t>& path : checkedInside(parts[part])) {
+            path.insert(path.begin(), part);
+            found.push_back(std::move(path));
+        }
+        if (hasCheckLines(parts[part])) {
+            found.push_back({part});
+        }
+    }
+    return found;
+}
+
+/*
+ * After a `mut` call: the structs with checks inside the argument that the function changed, before the argument itself
+ * (checkChanged). Where its body isn't checked yet, as in a call of itself, all there are. Grows with what the function
+ * changes, not with the struct.
+ */
+void BodyChecker::checkInside(const Operand& argument, std::uint32_t parameter, std::optional<std::uint32_t> called,
+                              base::Span at) {
+    std::vector<std::vector<std::uint32_t>> inside;
+    if (called && context.copies[*called].state == BodyState::done) {
+        for (const ListPlace& place : context.copies[*called].changedInside) {
+            if (place.variable == parameter) {
+                inside.push_back(place.path);
+            }
+        }
+    } else {
+        inside = checkedInside(argument.type);
+    }
+    const std::uint32_t local = argument.placeLocal.value_or(argument.id);
+    const bool isCallers = body().locals[program::LocalId{.value = local}].byAddress;
+    for (const std::vector<std::uint32_t>& steps : inside) {
+        Type type = argument.type;
+        for (const std::uint32_t step : steps) {
+            type = context.program.types.shape(type).parts[step];
+        }
+        std::vector<std::uint32_t> path = argument.placePath;
+        path.append_range(steps);
+        if (isCallers) {
+            noteChangedInside({.variable = local, .path = std::move(path)});
+        } else {
+            checkAt(local, path, type, at);
+        }
+    }
 }
 
 // A list, or a part holding one, changed inside: the structs it lies in are checked, as for any change in them. Costs

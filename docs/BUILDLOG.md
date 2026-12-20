@@ -257,3 +257,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by its tests, in `main` already: a window given to a function that changes it was never checked after; the check after an `if`'s pick worked out the other side's position, stopping with "index 1 is out of range" in a right program.
 - Found, its own step: a struct with checks inside a `mut` parameter, `s.ball.radius = -1`, is checked neither in the function nor at the call.
 - Planted bugs caught: 6 of 6.
+
+### `checks-inside-mut` (Dec 20 2026)
+
+- `shrink(mut s: Scene) := s.ball.radius = -1` left a `Ball` its own `check` forbids: the function left the checking to its caller, whose walk goes outwards from `s` only. Since structs' checks were built, in every form tried (17).
+- Each function notes the structs inside its `mut` parameters it changes, and its caller checks those. Left out: the caller checking every struct inside the argument, as a call on a large struct would pay for parts never touched.
+- Planted bugs caught: 3 of 3.
