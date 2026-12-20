@@ -774,7 +774,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Bug: `shrink(mut s: Scene) := s.ball.radius = -1` never checks `s.ball`: `checks-inside-mut`
                 - [x] Tests: each way a function reaches a struct inside its parameter; the inner one checked first
                 - [x] Each function notes which structs with checks it changes inside; its caller checks those
-            - [ ] A table test: a struct with a `check` changed in every way there is (the user's choice): `every-change-checked`
+            - [x] A table test: a struct with a `check` changed in every way there is (the user's choice): `every-change-checked`
+                - [x] Tests: 16 places, 42 changes, in the script and in a function; the checks print what they see
+                - [x] Found by it: in a function, what an `if` picked isn't checked: windows, and the struct around one
             - [ ] Structs holding lists, `pick(fleet, 1).fuel = 9`, already given back by where they lie
             - [ ] Rows' elements, `row(grid, 1)[0] = 99`
             - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one

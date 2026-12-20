@@ -102,6 +102,7 @@ add_executable(tests
     number_types_test.cpp
     every_type_test.cpp
     every_use_test.cpp
+    every_change_test.cpp
     wrap_test.cpp
     decimal_powers_test.cpp
     maths_functions_test.cpp
