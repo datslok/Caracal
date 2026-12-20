@@ -201,6 +201,98 @@ print(s, free)
                 "Ship(points = [3, 2]) [-1, 2]\n");
 }
 
+// A struct around the window that only the function knows, in a list or on one side of an `if`, is checked too: each
+// has its own `least`, so checking another one shows.
+TEST(aStructOnlyTheFunctionKnowsIsCheckedAfterAChangeThroughItsWindow) {
+    const std::string source = R"(Ship := struct
+    points: List[i64]
+    least: i64
+    check points[0] > least
+Crew := struct
+    left: Ship
+    right: Ship
+Fleet := struct
+    ships: List[Ship]
+    most: i64
+    check ships[0].points[0] < most
+    start(mut self, i: i64) := self.ships[i].points[0 .. 0]
+head(mut fleet: List[Ship], i: i64) := fleet[i].points[0 .. 0]
+again(mut fleet: List[Ship], i: i64) := head(fleet, i)
+inner(mut all: List[Fleet], i: i64, j: i64) := head(all[i].ships, j)
+deep(mut all: List[Fleet], i: i64, j: i64) := all[i].ships[j].points[0 .. 0]
+side(mut c: Crew, left: bool) := if left then c.left.points[0 .. 0] else c.right.points[0 .. 0]
+usual(mut fleet: List[Ship], i: i64 = 1) := fleet[i].points[0 .. 0]
+down(mut fleet: List[Ship], i: i64, n: i64) :=
+    if n == 0 then return fleet[i].points[0 .. 0]
+    return down(fleet, i, n - 1)
+found(mut fleet: List[Ship], above: i64) :=
+    for s in mut fleet do
+        if s.points[0] > above then return s.points[0 .. 0]
+    return fleet[0].points[0 .. 0]
+picked(mut fleet: List[Ship], first: bool) :=
+    part := if first then mut fleet[0].points[0 .. 0] else mut fleet[1].points[0 .. 0]
+    return part
+fill(mut xs: List[i64], n: i64) :=
+    for x in mut xs do x = n
+fleet := [Ship([1, 2], 0), Ship([10, 20], 5)]
+crew := Crew(Ship([1, 2], 0), Ship([10, 20], 5))
+all := [Fleet([Ship([1, 2], 0)], 4), Fleet([Ship([10, 20], 5), Ship([7, 8], 3)], 50)]
+)";
+    const std::string ship = "check failed: points[0] > least";
+    const std::string whole = "check failed: ships[0].points[0] < most";
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"head(fleet, 1)[0] = 3\n", ship},
+        {"head(fleet, 1) = 3\n", ship},
+        {"head(fleet, 1) = [3]\n", ship},
+        {"fill(head(fleet, 1), 3)\n", ship},
+        {"m := mut head(fleet, 1)\nm[0] = 3\n", ship},
+        {"for x in mut head(fleet, 1) do x = 3\n", ship},
+        {"n := 0\nhead(fleet, 1)[0], n = 3, 4\n", ship},
+        {"again(fleet, 1)[0] = 3\n", ship},
+        {"side(crew, false)[0] = 3\n", ship},
+        {"usual(fleet)[0] = 3\n", ship},
+        {"down(fleet, 1, 3)[0] = 3\n", ship},
+        {"found(fleet, 5)[0] = 3\n", ship},
+        {"picked(fleet, false)[0] = 3\n", ship},
+        {"p := if len(fleet) > 5 then mut head(fleet, 0) else mut head(fleet, 1)\np[0] = 3\n", ship},
+        {"all[1].start(0)[0] = 3\n", ship},
+        {"all[1].start(0)[0] = 60\n", whole},
+        {"inner(all, 1, 0)[0] = 3\n", ship},
+        {"inner(all, 1, 0)[0] = 60\n", whole},
+        {"deep(all, 1, 1)[0] = 2\n", ship},
+        {"deep(all, 1, 0)[0] = 60\n", whole},
+    };
+    int number = 0;
+    for (const auto& [line, failed] : cases) {
+        const ProgramRun run =
+            buildAndRun("givenBackInside" + std::to_string(number++), source + line + "print(fleet, crew, all)\n");
+        CHECK_EQUAL(line + std::to_string(run.exitCode), line + std::to_string(runtimeErrorExitCode));
+        CHECK(run.errors.contains(failed));
+        CHECK_EQUAL(run.output, "");
+    }
+    CHECK_EQUAL(outputAtEveryLimit("givenBackInsideFine", source + R"(head(fleet, 0)[0] = 3
+print(fleet)
+side(crew, true)[0] = 3
+print(crew)
+down(fleet, 0, 2)[0] = 4
+found(fleet, 100)[0] += 1
+picked(fleet, true)[0] += 1
+print(fleet)
+deep(all, 1, 1)[0] = 60
+inner(all, 0, 0)[0] = 3
+print(all)
+head(fleet, 1)[0] = 6
+)"),
+                R"([Ship(points = [3, 2], least = 0), Ship(points = [10, 20], least = 5)]
+Crew(left = Ship(points = [3, 2], least = 0), right = Ship(points = [10, 20], least = 5))
+[Ship(points = [6, 2], least = 0), Ship(points = [10, 20], least = 5)]
+[
+    Fleet(ships = [Ship(points = [3, 2], least = 0)], most = 4),
+    Fleet(ships = [Ship(points = [10, 20], least = 5), Ship(points = [60, 8], least = 3)], most = 50)
+]
+)");
+}
+
 // Large structs read before a change through the window are the ones from before it.
 TEST(aLargeStructReadBeforeAChangeThroughAWindowGivenBack) {
     CHECK_EQUAL(outputAtEveryLimit("givenBackLarge", R"(Body := struct
