@@ -364,8 +364,8 @@ Operand BodyChecker::undefined(base::NameId name, base::Span span) {
     }
     // In a method, a name its struct has too is its own, `self.` forgotten, rather than the script's variable.
     if (info != nullptr && info->methodOf) {
-        if (const std::optional<diagnostics::Reported> lone = reportedLonePart(name, span)) {
-            return Operand::broken(*lone, span);
+        if (std::optional<diagnostics::Help> lone = lonePart(name, span)) {
+            return Operand::broken(context.reportUnknown(name, span, std::move(lone)), span);
         }
     }
     if (info != nullptr && scriptVariable) {
@@ -380,10 +380,13 @@ Operand BodyChecker::undefined(base::NameId name, base::Span span) {
                                                  .edits = {{.span = span, .text = written}}}}});
         return boolOperand(text == "True", span);
     }
-    if (const std::optional<diagnostics::Reported> lone = reportedLonePart(name, span)) {
-        return Operand::broken(*lone, span);
+    std::optional<diagnostics::Help> meant = meantInstead(name, span);
+    if (!meant) {
+        if (const std::optional<diagnostics::Reported> colon = reportedMissingColon(name, span)) {
+            return Operand::broken(*colon, span);
+        }
     }
-    return Operand::broken(context.reportUnknown(name, span), span);
+    return Operand::broken(context.reportUnknown(name, span, std::move(meant)), span);
 }
 
 Operand BodyChecker::annotation(const Operand& type) {
@@ -1577,7 +1580,9 @@ Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
         if (base.resizedBy) {
             return Operand::broken(reportResized(base), span);
         }
-        const std::optional<ErrorCause> told = use == ElementUse::read            ? readWaiting(base, span)
+        const bool callsUnknown = use == ElementUse::read && callsUnknownOnRow(base);
+        const std::optional<ErrorCause> told = callsUnknown                       ? std::nullopt
+                                               : use == ElementUse::read          ? readWaiting(base, span)
                                                : use == ElementUse::changedInside ? changeInside(base, span)
                                                                                   : std::nullopt;
         if (told) {
@@ -1675,7 +1680,7 @@ Operand BodyChecker::call(std::uint32_t node) {
         result = callFunction(callee, withReceiver(callee, std::move(arguments)), span);
         break;
     case OperandKind::error:
-        result = callee;
+        result = unknownCallBroken(callee, arguments, causeOf(callee));
         break;
     case OperandKind::structWithBlanks:
         result = callFunction(callee, arguments, span);
@@ -1693,8 +1698,9 @@ Operand BodyChecker::call(std::uint32_t node) {
         if (typeOf(callee) && arguments.empty()) {
             help.push_back({.text = "it's a value: take out the `()`"});
         }
-        result = Operand::broken(context.reportError(diagnostics::Kind::notCallable, callee.span,
-                                                     "this can't be called; it isn't a function", std::move(help)));
+        result = unknownCallBroken(callee, arguments,
+                                   context.reportError(diagnostics::Kind::notCallable, callee.span,
+                                                       "this can't be called; it isn't a function", std::move(help)));
         break;
     }
     if (callee.givesNoValue && result.kind != OperandKind::error) {

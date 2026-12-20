@@ -460,6 +460,25 @@ std::optional<ErrorCause> BodyChecker::readWaiting(Operand& list, base::Span spa
     return std::nullopt;
 }
 
+bool BodyChecker::holdsUnknown(const Operand& value) const {
+    if (isWaiting(value)) {
+        return listsAroundNothing(waitingLists.at(value.id).kind).has_value();
+    }
+    const std::optional<Type> type = typeOf(value);
+    return type && context.program.types.isList(*type) && isOfUnknownType(context.program.types.shape(*type).element);
+}
+
+// `rows[0]` at the cursor in `rows[0].appendd(1)`, the rows known to be lists and nothing more: the name is the
+// mistake, not that nothing is known.
+bool BodyChecker::callsUnknownOnRow(const Operand& list) const {
+    if (!isWaiting(list) || listsAroundNothing(waitingLists.at(list.id).kind).value_or(0) < 2) {
+        return false;
+    }
+    return context.node(cursor + 1).kind == parse::NodeKind::dotName &&
+           context.node(cursor + 2).kind == parse::NodeKind::callStart &&
+           !isListMethod(context.names.text(context.nameAt(cursor + 1)));
+}
+
 // `rows[0]` in `rows[0][1] = 2.5` or `rows[0].append(1)` is no read, but with nothing known of it there is nothing to
 // change in it, told.
 std::optional<ErrorCause> BodyChecker::changeInside(const Operand& list, base::Span span) {

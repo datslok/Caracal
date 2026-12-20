@@ -40,6 +40,17 @@ void BodyChecker::noteCallBroken(const FunctionInfo& called, const std::vector<O
     }
 }
 
+// `fil(xs)` or `xs.appendd(1.0)`: the function meant may change whatever it was given, and what it was called on.
+Operand BodyChecker::unknownCallBroken(const Operand& callee, const std::vector<Operand>& arguments,
+                                       const ErrorCause& told) {
+    for (const std::vector<Operand>* given : {&callee.writtenParts, &arguments}) {
+        for (const Operand& each : *given) {
+            noteGivenBroken(each, told);
+        }
+    }
+    return Operand::broken(told);
+}
+
 // `xs, n = broken`: each name and place among the targets.
 void BodyChecker::noteTargetsGivenBroken(std::uint32_t target, const ErrorCause& told) {
     const parse::NodeKind kind = context.node(target).kind;

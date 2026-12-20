@@ -16,6 +16,7 @@ using program::Type;
 void BodyChecker::changeSeveral(std::uint32_t node) {
     statementReturns(false);
     const UnpackedLine line = takeUnpackedLine(node);
+    reportMissingColons(node, line.targets);
     std::vector<Change> changes;
     for (std::size_t index = 0; index < line.targets.size(); ++index) {
         const std::size_t from = line.bare ? index : 0;

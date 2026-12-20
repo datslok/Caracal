@@ -378,11 +378,14 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     if (const std::expected<void, ErrorCause> value = isValue(tuple); !value) {
         return Operand::broken(value.error(), span);
     }
-    if (typeOf(tuple) && context.program.types.isStruct(tuple.type)) {
-        return fieldNamed(node, tuple, span);
-    }
-    if (typeOf(tuple) && context.program.types.isList(tuple.type)) {
-        return listMethodNamed(node, tuple, span);
+    const bool isStruct = typeOf(tuple) && context.program.types.isStruct(tuple.type);
+    if (isStruct || (typeOf(tuple) && context.program.types.isList(tuple.type))) {
+        Operand named = isStruct ? fieldNamed(node, tuple, span) : listMethodNamed(node, tuple, span);
+        if (named.kind == OperandKind::error) {
+            // What a call of it would have changed (unknownCallBroken).
+            named.writtenParts = {tuple};
+        }
+        return named;
     }
     if (!context.program.types.isTuple(tuple.type)) {
         return Operand::broken(

@@ -22,6 +22,7 @@ add_library(check STATIC
     lists.cpp
     looks.cpp
     branch_looks.cpp
+    missing_colon.cpp
     moves.cpp
     maths.cpp
     methods.cpp

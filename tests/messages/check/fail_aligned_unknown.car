@@ -1,0 +1,37 @@
+# `aligned` beside a list whose type nothing has said yet says nothing: it may hold lists of numbers.
+Stack[T] := struct
+    items: List[T] = []
+table := []
+# message at 15: unknown-name: `speed` isn't defined (5)
+table.append([speed, 1.0])
+print(table, aligned = true)
+appended := []
+# message at 17: unknown-name: `speed` isn't defined (5)
+appended.append(speed)
+print(appended, aligned = true)
+# message at 1: list-type-unknown: `never` is never given anything, so its type is unknown (5)
+# help: write its type, as in `never: List[f64] = []`
+never := []
+print(never, aligned = true)
+s := Stack()
+# message at 17: unknown-name: `speed` isn't defined (5)
+s.items.append([speed])
+print(s.items, aligned = true)
+
+# Once it is known to be no grid, it is told.
+numbers := []
+# message at 16: unknown-name: `speed` isn't defined (5)
+numbers.append(speed)
+numbers.append(1.0)
+# message at 16: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
+# help: take out `aligned = true`
+print(numbers, aligned = true)
+whole := []
+whole.append(1)
+# message at 14: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
+# help: take out `aligned = true`
+print(whole, aligned = true)
+print(never, 5, aligned = true)
+# message at 10: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
+# help: take out `aligned = true`
+print(5, aligned = true)

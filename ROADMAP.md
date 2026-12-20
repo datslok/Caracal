@@ -779,6 +779,11 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] `xs := []` then `xs.append(typo)` tells the typo alone, not "never given anything" too: `one-mistake-one-message`
         - [x] Tests: a list or struct still waiting given a mistake, by each line that gives; given nothing, told as before
         - [x] The checker: what is given a mistake while its type waits keeps the cause, and says nothing of its own
+        - [x] Its cousins, found by the same tester: `one-message-cousins`
+            - [x] Tests: a misspelled call given a waiting list, `aligned` beside one, `a = 5` with no `a`
+            - [x] `xs.appendd(1.0)`, `fil(xs)` tell the name alone
+            - [x] `aligned` is quiet while nothing says what the list holds; it refused a right program too
+            - [x] `a = 5` with no `a` is told once, with the help `a := 5`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
