@@ -156,3 +156,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user's choice A for the mistake at 3: the C++ library's checks on in the release build too, as three bugs had passed its tests that debug's stop.
 - Measured first, in a trial build: the front end 4% slower, the suite the same.
 - In `CMakeLists.txt`, not the release preset: a build folder already set up, on the laptop too, never reads its preset again.
+
+### The laptop set up, and `readme-lld` (Dec 20 2026)
+
+- A fresh laptop: MSYS2's package list from Sep 26 offered LLVM 22.1.8 only; LLVM, lld and Clang 23.1.3-1 installed by version from MSYS2's repository with `pacman -U`, the list not refreshed. The README now names lld and how.
+- The Store's `python` placeholder came before Anaconda (WindowsApps is in the system `PATH` too), so git's hooks failed; the user turned off its two app execution aliases.
+- Measured on the laptop: the every-use table parts take 6-11.5 s run together (3.8 s at most at home), past the 10 s limit; all pass at 60 s. Defender adds about 15-20 ms to a new program's first start, so it isn't the cause.
+- The user chose a 30 s limit on the laptop only (`CLAUDE.local.md`), not more parts nor the one-case tier: home is unchanged. With it, 1348 tests, 0 failed.
