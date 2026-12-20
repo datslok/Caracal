@@ -235,3 +235,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The tester's `a = 5`, four messages for one `:`, first looked like a question of telling a name once or at each use. It was another mistake: the names now count as made by that line, and misspellings stay told at each use.
 - Left: a list printed with `aligned` before anything is known, then given plain numbers, isn't told; it prints as ever.
 - Planted bugs caught: 11 of 11.
+
+### `unread-lines` (Dec 20 2026)
+
+- The same tester again: `return x / 2 * 3` got its message about brackets, then the function's call "gives no value", as the dropped line left a function with no `return`.
+- One cause, six untrue messages: "gives no value", "gives nothing" of a function given to another, "doesn't return a value on every path", "calls itself before any `return`", "never given anything" and "isn't defined" for a name made in a skipped `if`. A function with no block below it did the first and third too.
+- Planted bugs caught: 6 of 6.
+- Each line of every example broken in turn, by script: 317 of 325 programs gave one message. Left: a field that couldn't be read, then `Vec2(1, 2)` "has 1 field, but was given 2"; and a broken `Body := struct` line, then an empty list's type.

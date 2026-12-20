@@ -51,6 +51,7 @@ add_library(check STATIC
     several_changed.cpp
     swaps.cpp
     unpacking.cpp
+    unread_lines.cpp
     unseen_names.cpp
 )
 target_link_libraries(check PUBLIC parse program PRIVATE unicode runtime)

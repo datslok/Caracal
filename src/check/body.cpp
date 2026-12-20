@@ -590,8 +590,10 @@ void BodyChecker::visit(std::uint32_t node) {
         loopJump(node);
         return;
     case parse::NodeKind::errorStatement:
+        skipUnreadLine(node);
         return;
     case parse::NodeKind::invalidDefinition: {
+        noteNamesUnread(context.node(node).token, context.tree.errorReceipts.at({.value = node}));
         const base::NameId name = context.nameAt(node);
         const BindingKind kind = context.scopes.find(name).kind;
         if (kind == BindingKind::none || kind == BindingKind::partial) {
@@ -603,6 +605,10 @@ void BodyChecker::visit(std::uint32_t node) {
         startBlock();
         return;
     case parse::NodeKind::block:
+        if (const auto missing = context.tree.errorReceipts.find({.value = node});
+            missing != context.tree.errorReceipts.end()) {
+            noteMayHaveReturned(missing->second);
+        }
         endBlock();
         return;
     case parse::NodeKind::ifStart:

@@ -1673,6 +1673,11 @@ private:
     void noteCallBroken(const FunctionInfo& called, const std::vector<Operand>& arguments, const ErrorCause& told);
     void noteTargetsGivenBroken(std::uint32_t target, const ErrorCause& told);
     Operand unknownCallBroken(const Operand& callee, const std::vector<Operand>& arguments, const ErrorCause& told);
+    // unread_lines.cpp: `return x / 2 * 3`, which the parser gave up on.
+    void skipUnreadLine(std::uint32_t node);
+    void noteMayHaveReturned(const ErrorCause& told);
+    void noteNamesUnread(lex::TokenIndex first, const ErrorCause& told);
+    void breakNamesMade(lex::TokenIndex first, const ErrorCause& told);
     // Whether nothing says yet what a list holds.
     bool holdsUnknown(const Operand& value) const;
     bool callsUnknownOnRow(const Operand& list) const;
