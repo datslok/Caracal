@@ -752,6 +752,8 @@ struct WindowGiven {
     base::Span argument;
     // An `if` picked it, a window on one side at least.
     bool isPicked = false;
+    // A call gave it back as a whole list, which counts as a window.
+    bool isWhole = false;
 };
 // Settled once every body is checked, so a call may come before the body, or be inside it, calling itself.
 struct WindowCalls {
@@ -1254,6 +1256,8 @@ private:
         bool mayBeNew = true;
         // A window into its one place, `u[1 .. 3]`, made by no call.
         bool isWindow = false;
+        // A window over all of a list, which a call gave back whole, or may have.
+        bool isWhole = false;
         // A window's list as written, and whether the window may change it: unnamed in a change, or named with `mut`.
         Operand list = {};
         // A window's interval, its ends.
@@ -1588,12 +1592,14 @@ private:
     // windows_given_back.cpp: `middle(u)[0] = 99`.
     bool changesItsPlace(const Operand& value);
     void noteWayBack(const Operand& value);
-    bool givesWayBack(const CopyInfo& gives, program::Type returns) const;
+    bool wholeGivenBack(const Operand& value) const;
+    std::optional<ErrorCause> refuseWholeChanged(const Operand& target);
+    static bool givesWayBack(const CopyInfo& gives);
     void noteWaysBack(const Operand& result, const std::vector<ListPlace>& given, const std::vector<Operand>& passed,
                       program::InstructionId call);
     bool nameWayBack(const Operand& binding, const Operand& value, base::Position mutAt);
     Operand windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
-                            const std::vector<Operand>& passed, program::InstructionId call);
+                            const std::vector<Operand>& passed, program::InstructionId call, bool isWhole);
     Operand partOfArgument(const Operand& argument, const std::vector<std::uint32_t>& path, program::Type type);
     std::string describeWindowed(const GivenLook& window) const;
     std::string describePlaceGiven(const GivenLook& look, program::Type type) const;

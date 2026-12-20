@@ -28,6 +28,7 @@ Ball := struct
     set(mut self, r: i64) := self.n = r
     setFirst(mut self, r: i64) := self.points[0] = r
     start(mut self) := self.points[0 .. 0]
+    all(mut self) := self.points
 Box := struct
     ball: Ball
     check told(2, ball.id, ball.n, ball.points)
@@ -53,6 +54,8 @@ more(mut xs: List[i64], r: i64) := xs.append(r)
 head(mut xs: List[i64]) := xs[0 .. 0]
 headOf(mut b: Ball) := b.points[0 .. 0]
 headTwo(mut b: Ball) := headOf(b)
+allOf(mut b: Ball) := b.points
+allTwo(mut b: Ball) := allOf(b)
 made(id: i64) := Ball(id, 0, [0, 0])
 ballIn(mut balls: List[Ball], i: i64) := balls[i]
 ballOf(mut w: World, i: i64) := w.boxes[i].ball
@@ -146,6 +149,11 @@ const std::vector<std::string> changes = {
     "@.start()[0] = r",
     "fill(headOf(@), r)",
     "x# := mut headOf(@)\nx#[0] = r",
+    "allOf(@)[0] = r",
+    "allTwo(@)[0] = r",
+    "@.all()[0] = r",
+    "fill(allOf(@), r)",
+    "x# := mut allOf(@)\nx#[0] = r",
     "x# := if i == 1 then mut headOf(@) else mut head(other)\nx#[0] = r",
 };
 const std::vector<std::string> exchanges = {
@@ -240,14 +248,18 @@ std::vector<Shown> shownBy(const std::string& output, std::size_t cases) {
     return shown;
 }
 
-// How it is reached, a program each, as all in one take too long: written out, by a name, or given back by a function.
-enum class Reached { written, named, givenBack };
+// How it is reached, a program each, as all in one take too long: written out, by a name, by one an `if`
+// picked or a loop gives, or given back by a function.
+enum class Reached { written, named, inTurn, givenBack };
 
 Reached reachedHow(const Place& place) {
     if (place.isGivenBack()) {
         return Reached::givenBack;
     }
-    return place.before.empty() ? Reached::written : Reached::named;
+    if (place.before.empty()) {
+        return Reached::written;
+    }
+    return place.before.contains(" if ") || place.before.starts_with("for ") ? Reached::inTurn : Reached::named;
 }
 
 void checkEveryChange(const std::string& name, Who who, Reached reached) {
@@ -317,4 +329,12 @@ TEST(everyChangeInTheScriptToWhatAFunctionGaveBackIsChecked) {
 
 TEST(everyChangeInAFunctionToWhatAFunctionGaveBackIsChecked) {
     checkEveryChange("everyChangeFunctionGiven", Who::function, Reached::givenBack);
+}
+
+TEST(everyChangeInTheScriptToAPickOrInALoopIsChecked) {
+    checkEveryChange("everyChangeScriptInTurn", Who::script, Reached::inTurn);
+}
+
+TEST(everyChangeInAFunctionToAPickOrInALoopIsChecked) {
+    checkEveryChange("everyChangeFunctionInTurn", Who::function, Reached::inTurn);
 }

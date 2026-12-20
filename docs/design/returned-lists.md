@@ -100,7 +100,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 
   Held in a name, it is named with `mut` to change, `m := mut middle(u)`, as `row := mut grid[1]` (the user's choice, Dec 17 2026, [intervals](intervals.md)); `u` may be used beside it, as beside `m := mut u[1 .. 3]`, but can't change size (the user's choice, Dec 20 2026: the same window, so the same rules; weighed: Rust's, `u` untouched until `m`'s last use, as first written here, so `m` never changes on a line not naming it). **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice is already a window, so `u[1 .. 3][0] = 99` changes `u` with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)).
 
-  As built for windows, no type written (Dec 20 2026, told to the user, not reviewed); rows and numbers wait:
+  As built for windows, no type written (Dec 20 2026, told to the user, not reviewed); numbers wait:
   - **Everything a window does:** `middle(u) = [7, 8, 9]`, `= 0`, `for x in mut middle(u)`, `double(middle(u))`, picked by an `if` with `mut`. It can't change size: "`middle(u)` is a window into `u`".
   - **It changes only if every `return` gives a window that may change:** one named in the function says `mut` there too, `part := mut u[1 .. 3]`. Else "`looked(u)` can't change: `looked` only looks at `u`", or "`orNew` may give back a new one, not `u`".
   - **Overlaps** with another window of `u` are compared while running, as its ends don't show; beside `u` itself it is an error, as `u[1 .. 3]` is.
@@ -119,6 +119,8 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 
   - **Its checks and those around it run** after each change. While `s` is used, `fleet` can't change size.
   - **Changing what a function gives back inside itself** isn't built yet.
+
+  As built for whole lists (Dec 20 2026, told to the user, not reviewed): with `row(mut grid, i) := grid[i]`, the elements change, `row(grid, 1)[0] = 99`, `for x in mut row(grid, 1)`, `r := mut row(grid, 1)`. Growing or replacing the row, `.append(5)` or `= [7, 8]`, isn't built yet.
 - **Rule (the user's, Dec 17 2026): a written return type says `-> mut` when the part given back can be changed,** as `-> look` says it only reads; with no type written, it is worked out:
 
   ```

@@ -114,6 +114,7 @@ Fleet := struct
 set(mut s: Ship, n: i64) := s.fuel = n
 pick(mut fleet: List[Ship], i: i64) := fleet[i]
 inner(mut all: List[Fleet], i: i64, j: i64) := all[i].ships[j]
+usual(mut all: List[Fleet], i: i64 = 1, j: i64 = 0) := all[i].ships[j]
 either(mut a: Ship, mut b: Ship, first: bool) := if first then a else b
 fleet := [Ship(5, 0, [1]), Ship(50, 10, [2])]
 all := [Fleet([Ship(5, 0, [1])], 9), Fleet([Ship(50, 10, [2]), Ship(7, 6, [3])], 90)]
@@ -129,6 +130,8 @@ all := [Fleet([Ship(5, 0, [1])], 9), Fleet([Ship(50, 10, [2]), Ship(7, 6, [3])],
         {"all[1].ship(0).fuel = 95\n", whole},
         {"inner(all, 1, 0).fuel = 95\n", whole},
         {"inner(all, 1, 1).fuel = 5\n", ship},
+        {"usual(all).fuel = 95\n", whole},
+        {"usual(all).fuel = 4\n", ship},
         {"inner(all, 1, 0) = Ship(95, 0, [])\n", whole},
     };
     int number = 0;

@@ -143,3 +143,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by trying lines by hand: changing what `down` gives back inside `down` was told as only looking; now `not-built-yet`.
 - The table went over 10 s with eight more places, so it is six tests now, by how the struct is reached.
 - Planted bugs caught: 6 of 6.
+
+### `rows-given-back` (Dec 20 2026)
+
+- `row(grid, 1)[0] = 99`: the caller has the row's three numbers, as a window's, so a whole list given back counts as a window over all of it, and nothing is new while running.
+- What it can't count as a window for is `row(grid, 1) = [7, 8]`, which must replace the row where a window would be overwritten: told as not built yet, with everything else that changes its size.
+- Found by running the debug tests by a wider name: the merged `structs-given-back` read a filler's return type before it was known, for a window or struct given back with a default left out (`usual(fleet)[0] = 3`). Debug's checks stopped the compiler; the release suite passed.
+- Planted bugs caught: 3 of 3.
