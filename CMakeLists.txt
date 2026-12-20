@@ -20,6 +20,11 @@ find_package(LLD REQUIRED CONFIG)
 
 add_compile_options(-Wall -Wextra)
 
+# The C++ library's own checks, in every build: an empty value read or a position past the end stops the compiler
+# instead of going on with a wrong one (the user's choice, docs/design/building.md). Here, not in the preset, which a
+# build folder set up before wouldn't read again.
+add_compile_definitions(_GLIBCXX_ASSERTIONS)
+
 # __FILE__ relative to the repo (tests/x.cpp, not the full path): short, clickable failure messages, and no folder
 # names of this machine in the program (rule 7).
 add_compile_options(-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=)

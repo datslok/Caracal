@@ -150,3 +150,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - What it can't count as a window for is `row(grid, 1) = [7, 8]`, which must replace the row where a window would be overwritten: told as not built yet, with everything else that changes its size.
 - Found by running the debug tests by a wider name: the merged `structs-given-back` read a filler's return type before it was known, for a window or struct given back with a default left out (`usual(fleet)[0] = 3`). Debug's checks stopped the compiler; the release suite passed.
 - Planted bugs caught: 3 of 3.
+
+### `release-library-checks` (Dec 20 2026)
+
+- The user's choice A for the mistake at 3: the C++ library's checks on in the release build too, as three bugs had passed its tests that debug's stop.
+- Measured first, in a trial build: the front end 4% slower, the suite the same.
+- In `CMakeLists.txt`, not the release preset: a build folder already set up, on the laptop too, never reads its preset again.

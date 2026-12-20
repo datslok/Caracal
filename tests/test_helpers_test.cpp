@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -109,11 +110,17 @@ TEST(eachWayATestEndsHasItsOwnWord) {
                 "CRASHED adds, exit code 0xC0000005\n");
 }
 
-// The next five pass at once, except in the tests.exe the tests after them start.
+// The next six pass at once, except in the tests.exe the tests after them start.
 TEST(misbehavingCrash) {
     if (asked()) {
         TerminateProcess(GetCurrentProcess(), 0xC0000005);
     }
+}
+
+// The library's own check stops it, in the release build too (docs/architecture/build.md).
+TEST(misbehavingEmptyRead) {
+    const std::optional<int> value = asked() ? std::nullopt : std::optional(1);
+    CHECK_EQUAL(*value, 1);
 }
 
 TEST(misbehavingHang) {
@@ -144,18 +151,20 @@ TEST(aCrashOrAHangCostsItsOwnTestOnly) {
     CHECK(!run.ending.timedOut);
     CHECK_EQUAL(run.ending.exitCode, 1);
     const std::size_t crash = run.output.find("CRASHED misbehavingCrash, exit code 0xC0000005");
+    const std::size_t emptyRead = run.output.find("CRASHED misbehavingEmptyRead, exit code ");
     const std::size_t hang = run.output.find("TIMED OUT misbehavingHang after 1 s; waiting since ");
     const std::size_t wait = run.output.find("TIMED OUT misbehavingWait after 1 s; waiting since ");
     const std::size_t failure = run.output.find("FAILED misbehavingFailure");
     CHECK(failure != std::string::npos);
     // In the order of their file, whichever ended first.
-    CHECK(crash < hang);
+    CHECK(crash < emptyRead);
+    CHECK(emptyRead < hang);
     CHECK(hang < wait);
     CHECK(wait < failure);
     // Each says what it was waiting for: its own code, or the program it ran.
     CHECK(run.output.find(" for: the test's own code", hang) < wait);
     CHECK(run.output.find(" for: cmd.exe to end", wait) < failure);
-    CHECK(run.output.find("5 tests, 4 failed") != std::string::npos);
+    CHECK(run.output.find("6 tests, 5 failed") != std::string::npos);
     CHECK(run.output.find("misbehavingNot") == std::string::npos);
 }
 
@@ -163,7 +172,7 @@ TEST(oneHelperAtATimeFindsTheSame) {
     const NestedRun run = runMisbehaving("misbehaving_one", L"--at-once 1 --timeout 1 misbehaving");
     CHECK(!run.ending.timedOut);
     CHECK_EQUAL(run.ending.exitCode, 1);
-    CHECK(run.output.find("5 tests, 4 failed") != std::string::npos);
+    CHECK(run.output.find("6 tests, 5 failed") != std::string::npos);
 }
 
 TEST(anOptionWithNoNumberIsRefused) {
