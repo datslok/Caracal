@@ -32,6 +32,12 @@ ListPlace partOf(const ListPlace& whole, const std::vector<std::uint32_t>& path)
     return part;
 }
 
+// The help that writes `mut` before the value at `at`.
+diagnostics::Help mutBefore(std::string text, base::Span at) {
+    const base::Span before = {.start = at.start, .length = 0};
+    return {.text = std::move(text), .fix = diagnostics::Fix{.edits = {{.span = before, .text = "mut "}}}};
+}
+
 } // namespace
 
 const BodyChecker::GivenLook* BodyChecker::givenLook(const Operand& value) const {
@@ -213,8 +219,12 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
     if (!given.empty()) {
         givenLooks.at(value.id).calledCopy = called;
         const CopyInfo& gives = context.copies[called];
-        if (context.program.types.isList(type) && gives.state == BodyState::done && givesOnlyWindows(gives)) {
-            return windowGivenBack(value, given, passed, result);
+        if (gives.state == BodyState::done && givesWayBack(gives, type)) {
+            if (context.program.types.isList(type)) {
+                return windowGivenBack(value, given, passed, result);
+            }
+            noteWaysBack(value, given, passed, result);
+            lookedParts.at(value.id).holder = changeableHolder(passed[given.front().variable]);
         }
     }
     return value;
@@ -320,13 +330,20 @@ diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Sp
     const std::string_view name = nameOfLocal(local);
     const std::string given = describeGiven(givenLooks.at(local));
     const std::string_view what = context.program.types.isList(typeOfLocal(local)) ? "a list" : "one";
+    const CopiedPart& looked = lookedParts.at(local);
+    const std::string_view written = context.textOf(looked.value);
+    std::vector<diagnostics::Help> help;
+    if (!givenLooks.at(local).changed.empty() && looked.holder) {
+        help.push_back(
+            mutBefore(std::format("to change `{0}` itself, write `{1} := mut {0}`", written, name), looked.value));
+    }
+    help.push_back(
+        copyInstead(std::format("for {} of your own, copy it: `{} := {}.copy()`", what, name, written), looked.value));
     return context.reportError(diagnostics::Kind::lookCantChange, span,
                                changer.empty()
                                    ? std::format("`{}` can't change here: it may be {}", name, given)
                                    : std::format("`{}` changes `{}`, which may be {}", changer, name, given),
-                               {copyInstead(std::format("for {} of your own, copy it: `{} := {}.copy()`", what, name,
-                                                        context.textOf(lookedParts.at(local).value)),
-                                            lookedParts.at(local).value)});
+                               std::move(help));
 }
 
 diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
@@ -547,7 +564,8 @@ void BodyChecker::settleLooksInto() {
                 body().looksInto.push_back(place.variable);
             }
         }
-        if (context.checksLists && givesOnlyWindows(context.copies[*copy])) {
+        if (context.checksLists && !looksInto.empty() &&
+            givesWayBack(context.copies[*copy], *context.copies[*copy].returnType)) {
             body().toldHolders = checkedAround(looksInto, context.copies[*copy].parameterTypes);
         }
     }

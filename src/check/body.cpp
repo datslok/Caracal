@@ -1274,10 +1274,13 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
             target.kind == OperandKind::local ? windowChanging(target.id, target.span) : std::nullopt) {
         return changeableLocal(*list, false, changer);
     }
-    // What a call gave back changes as each argument it may lie in does.
-    if (const GivenLook* given = givenLook(target); given != nullptr && !given->changed.empty()) {
+    // What a call gave back, or a part of it, changes as each argument it may lie in does.
+    const std::uint32_t root = target.placeLocal.value_or(target.id);
+    const bool isRooted = target.kind == OperandKind::local || target.placeLocal.has_value();
+    const auto given = isRooted && unnamedChoices.contains(root) ? givenLooks.find(root) : givenLooks.end();
+    if (given != givenLooks.end() && !given->second.changed.empty()) {
         // A copy: asking may add looks.
-        for (const InputChanged& changed : std::vector<InputChanged>(given->changed)) {
+        for (const InputChanged& changed : std::vector<InputChanged>(given->second.changed)) {
             Operand argument = changed.value;
             argument.span = target.span;
             if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, changer);
@@ -1285,7 +1288,7 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
                 return changed;
             }
         }
-        return target.id;
+        return root;
     }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();

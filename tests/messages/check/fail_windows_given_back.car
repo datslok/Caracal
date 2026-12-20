@@ -1,5 +1,5 @@
-# A window a function gives back (docs/design/returned-lists.md): it keeps its size and its list's, and changes nothing
-# where the function only looks, or may give something else back.
+# A window or a struct a function gives back (docs/design/returned-lists.md): a window keeps its size and its list's,
+# and neither changes anything where the function only looks, or may give something else back.
 middle(mut u: List[i64]) := u[1 .. 3]
 looked(u: List[i64]) := u[1 .. 3]
 named(mut u: List[i64]) :=
@@ -14,7 +14,14 @@ made() := [1, 2]
 Ship := struct
     fuel: i64
     points: List[i64]
-pick(mut fleet: List[Ship]) := fleet[0]
+pick(fleet: List[Ship]) := fleet[0]
+orNewShip(mut ship: Ship) := if ship.fuel > 3 then ship else Ship(0, [])
+down(mut fleet: List[Ship], n: i64) :=
+    if n == 0 then return fleet[0]
+    # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (23)
+    # help: for one of your own, name a copy: `down(fleet, n - 1).copy()`
+    down(fleet, n - 1).fuel = 1
+    return fleet[0]
 u := [1, 2, 3, 4, 5]
 v := [6, 7]
 grid := [[1], [2]]
@@ -41,7 +48,7 @@ orLooked(u, v)[0] = 1
 # message at 1: look-cant-change: `written(u)` can't change: `-> look` says `written` gives it only to look at (10)
 # help: for one of your own, name a copy: `written(u).copy()`
 written(u) = [1, 2, 3]
-# message at 1: not-built-yet: changing what `row` gives back, inside `grid`, is only built for windows so far, as `u[1 .. 3]` (12)
+# message at 1: not-built-yet: changing a whole list `row` gives back isn't built yet, only a window or a struct (12)
 row(grid)[0] = 1
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
 made()[0] = 1
@@ -49,20 +56,22 @@ made()[0] = 1
 # help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
 # help: for one of your own, name a copy: `looked(u).copy()`
 for x in mut looked(u) do x = 1
-# message at 1: not-built-yet: changing what `pick` gives back, inside `fleet`, is only built for windows so far, as `u[1 .. 3]` (16)
+# message at 1: look-cant-change: `pick(fleet)` can't change: `pick` only looks at one inside `fleet` (16)
+# help: to change it through `pick`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `pick(fleet).copy()`
 pick(fleet).fuel = 1
 # message at 10: look-cant-change: `looked(u)` can't change: `looked` only looks at `u` (9)
 # help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
 # help: for one of your own, name a copy: `looked(u).copy()`
 a := mut looked(u)
-# message at 10: not-built-yet: changing what `row` gives back, inside `grid`, is only built for windows so far, as `u[1 .. 3]` (9)
+# message at 10: not-built-yet: changing a whole list `row` gives back isn't built yet, only a window or a struct (9)
 b := mut row(grid)
 # message at 10: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (6)
 c := mut made()
 d := middle(u)
 # message at 1: look-cant-change: `d` can't change here: it only looks at `middle(u)` (4)
 # help: to change `middle(u)` itself, write `d := mut middle(u)`
-# fix maybe: 36:6 (0) "mut "
+# fix maybe: 41:6 (0) "mut "
 # help: for a list of your own, copy it: `d := middle(u).copy()`
 d[0] = 1
 # Beside the whole list it lies in, as `u[1 .. 3]` is.
@@ -89,3 +98,7 @@ t.append(1)
 # help: copy it: `t.copy()`
 # fix maybe: 11 (0) ".copy()"
 moved := t
+# message at 1: look-cant-change: `orNewShip(ship)` can't change: `orNewShip` may give back a new one, not `ship` (20)
+# help: for one of your own, name a copy: `orNewShip(ship).copy()`
+orNewShip(ship).fuel = 1
+down(fleet, 1).fuel = 1

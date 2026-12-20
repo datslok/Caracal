@@ -203,6 +203,9 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
     if (const auto holder = lookHolders.find(local); holder != lookHolders.end()) {
         checkHolder(Operand(holder->second), at);
     }
+    if (const auto given = givenLooks.find(local); given != givenLooks.end() && !given->second.changed.empty()) {
+        checkGivenHolders(given->second, at);
+    }
     checkPicked(local, at);
 }
 

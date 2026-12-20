@@ -54,6 +54,11 @@ head(mut xs: List[i64]) := xs[0 .. 0]
 headOf(mut b: Ball) := b.points[0 .. 0]
 headTwo(mut b: Ball) := headOf(b)
 made(id: i64) := Ball(id, 0, [0, 0])
+ballIn(mut balls: List[Ball], i: i64) := balls[i]
+ballOf(mut w: World, i: i64) := w.boxes[i].ball
+ballAgain(mut w: World, i: i64) := ballOf(w, i)
+boxIn(mut boxes: List[Box], i: i64) := boxes[i]
+either(mut w: World, n: i64) := if n == 0 then w.ball else w.box.ball
 world() :=
     balls := [made(3), made(4)]
     boxes := [Box(made(5)), Box(made(6))]
@@ -68,6 +73,10 @@ struct Place {
     // The line naming it before, or a loop's, the change then its body.
     std::string before = "";
     bool inBox = false;
+
+    bool isGivenBack() const {
+        return (before + code).contains("(w#");
+    }
 };
 
 const std::vector<Place> places = {
@@ -78,6 +87,14 @@ const std::vector<Place> places = {
     {.code = "w#.boxes[i].ball", .inBox = true},
     {.code = "w#.rows[1][i]"},
     {.code = "w#.pair[0]"},
+    {.code = "ballIn(w#.balls, i)"},
+    {.code = "ballOf(w#, i)", .inBox = true},
+    {.code = "ballAgain(w#, i)", .inBox = true},
+    {.code = "boxIn(w#.boxes, i).ball", .inBox = true},
+    {.code = "either(w#, i)", .inBox = true},
+    {.code = "b#", .before = "b# := mut ballOf(w#, i)", .inBox = true},
+    {.code = "b#.ball", .before = "b# := mut boxIn(w#.boxes, i)", .inBox = true},
+    {.code = "b#", .before = "b# := if i == 0 then mut ballIn(w#.balls, 0) else mut ballOf(w#, i)", .inBox = true},
     {.code = "b#", .before = "b# := mut w#.box.ball", .inBox = true},
     {.code = "b#", .before = "b# := mut w#.boxes[i].ball", .inBox = true},
     {.code = "b#.ball", .before = "b# := mut w#.boxes[i]", .inBox = true},
@@ -157,6 +174,11 @@ struct Case {
     Place place;
     std::string change;
 
+    // A call naming its list twice on a line is refused, as the first may change the list's size before the second.
+    bool isRefused() const {
+        return place.code.contains('(') && change.find('@') != change.rfind('@');
+    }
+
     bool isLoop() const {
         return place.before.starts_with("for ");
     }
@@ -218,10 +240,20 @@ std::vector<Shown> shownBy(const std::string& output, std::size_t cases) {
     return shown;
 }
 
-void checkEveryChange(const std::string& name, Who who, bool named) {
+// How it is reached, a program each, as all in one take too long: written out, by a name, or given back by a function.
+enum class Reached { written, named, givenBack };
+
+Reached reachedHow(const Place& place) {
+    if (place.isGivenBack()) {
+        return Reached::givenBack;
+    }
+    return place.before.empty() ? Reached::written : Reached::named;
+}
+
+void checkEveryChange(const std::string& name, Who who, Reached reached) {
     std::vector<Case> cases;
     for (const Place& place : places) {
-        if (place.before.empty() == named) {
+        if (reachedHow(place) != reached) {
             continue;
         }
         for (const std::string& change : changes) {
@@ -232,6 +264,7 @@ void checkEveryChange(const std::string& name, Who who, bool named) {
                 cases.push_back({.place = place, .change = change});
             }
         }
+        std::erase_if(cases, [](const Case& one) { return one.isRefused(); });
     }
     const ProgramRun run = buildAndRun(name, program(cases, who));
     CHECK_EQUAL(run.errors, "");
@@ -263,17 +296,25 @@ void checkEveryChange(const std::string& name, Who who, bool named) {
 } // namespace
 
 TEST(everyChangeInTheScriptIsChecked) {
-    checkEveryChange("everyChangeScript", Who::script, false);
+    checkEveryChange("everyChangeScript", Who::script, Reached::written);
 }
 
 TEST(everyChangeInTheScriptByANameIsChecked) {
-    checkEveryChange("everyChangeScriptNamed", Who::script, true);
+    checkEveryChange("everyChangeScriptNamed", Who::script, Reached::named);
 }
 
 TEST(everyChangeInAFunctionIsChecked) {
-    checkEveryChange("everyChangeFunction", Who::function, false);
+    checkEveryChange("everyChangeFunction", Who::function, Reached::written);
 }
 
 TEST(everyChangeInAFunctionByANameIsChecked) {
-    checkEveryChange("everyChangeFunctionNamed", Who::function, true);
+    checkEveryChange("everyChangeFunctionNamed", Who::function, Reached::named);
+}
+
+TEST(everyChangeInTheScriptToWhatAFunctionGaveBackIsChecked) {
+    checkEveryChange("everyChangeScriptGiven", Who::script, Reached::givenBack);
+}
+
+TEST(everyChangeInAFunctionToWhatAFunctionGaveBackIsChecked) {
+    checkEveryChange("everyChangeFunctionGiven", Who::function, Reached::givenBack);
 }

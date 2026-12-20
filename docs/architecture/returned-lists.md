@@ -1,6 +1,6 @@
 # Lists given back, in the checker
 
-Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`, `tests/returned_part_test.cpp`, `tests/written_look_test.cpp`
+Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`, `tests/returned_part_test.cpp`, `tests/struct_given_back_test.cpp`, `tests/written_look_test.cpp`
 
 How a function hands a new list, or one it was given, to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
 
@@ -41,5 +41,9 @@ Three numbers without room won't do, as a field changed later must show. So the 
 - **A new one goes in a place the caller gives** (`takesResultPlace`), whose address comes back then. The caller empties its lists before the call and frees them after the result's last use, so an input given back costs it nothing and no flag says which it was. It is the call's `namelessSlots`, in the frame for the whole function.
 - **The result's local** lies there (`Op::lookAtResult`, `Local::isLook`), so reading, picking by an `if` and protecting are a look's. A large value read through it counts changes to every argument it may be ([large-structs.md](large-structs.md)).
 - **In the function,** a `return` gives the input's address (`addressOf`), then compares it with each own one it may be (`handOverPlace`): that one is moved to the caller's place and left empty. An own one that another call made lies in that call's place (`resultOf`).
+- **Changed through,** `pick(fleet, 1).fuel = 9`, where every `return` gives one that may change (`givesWayBack`, [windows.md](windows.md)): the call's local remembers the arguments it may lie in (`noteWaysBack`), and a change asks each whether it may change. Nothing is new while running, as the local lies there already.
+  - **Named with `mut`** (`nameWayBack`) it gets a variable's role, so everything that changes a look at an element works on it. Replaced whole by its own name it shows the new one, so that cuts the other looks, not itself (`cutLooksInto`).
+  - **Checks:** its own as any look's, then those only the function knows and the argument's (`checkGivenHolders`), but not the argument again where it is what was given back (`InputChanged::isResult`).
+  - **Inside the function itself** not all its returns are known yet, so a change there is `not-built-yet`.
 - **A function giving back no input** may still pick among its own through another: it moves the one picked to its result's place, and gives it as any value (`valueToReturn`).
 - **Its cost** doesn't grow with the struct or its lists, but for a new one, moved once as before; a function that gives back no input is compiled as before.
