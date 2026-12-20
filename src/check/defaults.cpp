@@ -39,8 +39,8 @@ void BodyChecker::checkDefaults() {
             Operand value = asValue(pop());
             const bool isEmpty = mayBecome(value, asked);
             // Asked once, as asking tells what isn't a value, or can't be kept.
-            const bool usable =
-                isEmpty || (value.kind != OperandKind::error && isValue(value) && !mayOwn(value, "", asked));
+            const bool usable = isEmpty || (value.kind != OperandKind::error && !typeFromBroken(value, asked) &&
+                                            isValue(value) && !mayOwn(value, "", asked));
             if (usable && asked != Type::nothing && !meets(value, asked)) {
                 reportMisfit(value, asked, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
@@ -231,6 +231,10 @@ void BodyChecker::takeDefault(std::size_t parameter) {
     const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
     std::optional<Type> declared = info->parameterTypes[parameter];
     const std::optional<Type> written = declared ? declared : info->parameterPatterns[parameter];
+    if (typeFromBroken(value, written)) {
+        fail(context.brokenTypes.causeOf(*written));
+        return;
+    }
     const bool isEmpty = written && mayBecome(value, *written);
     if (const std::expected<void, ErrorCause> isOne = isEmpty ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {

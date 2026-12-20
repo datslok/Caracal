@@ -16,6 +16,9 @@ void BodyChecker::returnValue(const Operand& returned) {
         reportGivesNothing(value);
         return;
     }
+    if (info->returnWritten && typeFromBroken(value, info->writtenReturnType)) {
+        return;
+    }
     // `Stack()` waits for a return that says what it holds, as one given to a name waits for a later line.
     if (!info->returnWritten && value.kind == OperandKind::writtenTuple && hasNoType(value)) {
         value = returnedWaitingStruct(value);

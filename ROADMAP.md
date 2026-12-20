@@ -787,9 +787,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A line that couldn't be read says nothing untrue of what it may have done: `unread-lines`
             - [x] Tests: a `return`, a list's type and an `if`'s names lost with the line; other mistakes told as before
             - [x] The checker: the line's function, and what the line names, keep the mistake's cause
-        - [ ] Each line of every example broken in turn gives one message (the user's choice, Dec 20 2026): `broken-lines-test`
+        - [x] Each line of every example broken in turn gives one message (the user's choice, Dec 20 2026): `broken-lines-test`
             - [x] Tests: the examples' lines; a field that couldn't be read; `[]` where the type written is a mistake
-            - [ ] The checker: both told once
+            - [x] The checker: both told once
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)

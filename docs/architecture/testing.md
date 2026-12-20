@@ -69,6 +69,10 @@ prnt(42)
 - **Where the files are:** found from `tests.exe`'s own place, `build/<preset>/`, two folders down from the repo, so no folder of this machine is built into it (rule 7): `repoFolder()` finds it for the message files, lessons and examples.
 - **Cost:** the run grows with the number of files, the update with the files that changed.
 
+## Broken examples
+
+`aBrokenLineOfAnExampleGivesOneMessage` (`tests/broken_lines_test.cpp`; the user's choice, Dec 20 2026, after a tester found three such cases) puts a ` $`, which no line can hold, at the end of each line of each example in turn, and wants one message: what the rest of the program misses for want of that line is not told too. Front end only, in this process. A new example is tried by itself; the cost grows with the examples' lines, each a check of its whole file.
+
 ## Lesson tests
 
 Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/lessons_test.cpp` reads each lesson's ```` ```car ```` blocks with the ```` ```output ```` and ```` ```error ```` blocks right after them (`tests/lesson_examples.h`), runs each program through the real `caracal.exe` from a folder of its own (`runCaracal`, `tests/process_helpers.h`, with `--set color=never` and a 10 s timeout), and compares standard output, standard error and the exit code exactly.

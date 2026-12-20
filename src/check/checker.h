@@ -159,6 +159,8 @@ struct FunctionInfo {
     std::vector<std::optional<ErrorCause>> parameterClashes = {};
     // A parameter had a wrong type, or a struct's field couldn't be read: its calls are accepted in silence.
     std::optional<ErrorCause> brokenSignature = std::nullopt;
+    // A struct's line that couldn't be read, maybe a field: how many it has, and their names, aren't known.
+    std::optional<ErrorCause> unreadMember = std::nullopt;
     bool returnWritten = false;
     // Written `-> look List[f64]`: its calls hold every input the first line allows (docs/design/returned-lists.md).
     bool returnsLook = false;
@@ -1670,6 +1672,7 @@ private:
     ErrorCause breakWaiting(std::uint32_t local, ErrorCause told);
     // given_broken.cpp: `xs.append(speed)`, `xs` still waiting and no `speed`.
     void noteGivenBroken(const Operand& target, const ErrorCause& told);
+    bool typeFromBroken(const Operand& value, std::optional<program::Type> written);
     void noteCallBroken(const FunctionInfo& called, const std::vector<Operand>& arguments, const ErrorCause& told);
     void noteTargetsGivenBroken(std::uint32_t target, const ErrorCause& told);
     Operand unknownCallBroken(const Operand& callee, const std::vector<Operand>& arguments, const ErrorCause& told);

@@ -1925,6 +1925,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         Operand& argument = arguments.values[next++];
         const std::optional<Type> parameterType = called.parameterTypes[index];
         const std::optional<Type> written = parameterType ? parameterType : called.parameterPatterns[index];
+        if (typeFromBroken(argument, written)) {
+            note(context.brokenTypes.causeOf(*written));
+            continue;
+        }
         const bool isEmpty = written && mayBecome(argument, *written);
         // A field, or a `keep` parameter, keeps what it is given; a filler hands on what its call gave it.
         const bool kept = called.builds || keptBy(called, index);
