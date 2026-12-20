@@ -226,3 +226,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Wider than reported: about 20 kinds of line did it, `xs = typo`, `xs = 5`, `add(xs, typo)`, unpacking, rows, returns and structs.
 - The list isn't taken as broken at once: a later line may still say its type, so later mistakes are still found.
 - Planted bugs caught: 6 of 6.
+
+### `one-message-cousins` (Dec 20 2026)
+
+- The same tester tried the fix and brought two cousins: `xs.appendd(1.0)` and `fil(xs)` still said "never given anything" first, and `aligned` complained about a list whose only mistake was a typo in a row.
+- `aligned` also refused a right program, `print(table, aligned = true)` before the first `table.append([1.0])`: it took "nothing known yet" for "no grid".
+- `rows[0].appendd(1.0)`, its rows empty, hid the typo behind "given only empty lists before this"; now the typo is told.
+- The tester's `a = 5`, four messages for one `:`, first looked like a question of telling a name once or at each use. It was another mistake: the names now count as made by that line, and misspellings stay told at each use.
+- Left: a list printed with `aligned` before anything is known, then given plain numbers, isn't told; it prints as ever.
+- Planted bugs caught: 11 of 11.

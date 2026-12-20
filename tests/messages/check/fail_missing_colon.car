@@ -1,5 +1,8 @@
 # `a = 5` where no `a` was ever made: the `:` was forgotten. Told once, as later uses of `a` mean what that line would
 # have made (docs/design/syntax.md).
+# message at 1: unknown-name: `a` isn't defined (1)
+# help: to make it, write `a := 5`
+# fix maybe: 3 (0) ":"
 a = 5
 print(a)
 b := a + 1
@@ -8,55 +11,136 @@ a = 6
 a += 1
 
 # Several at once: one colon, one message.
+# message at 1: unknown-name: `c` and `d` aren't defined (4)
+# help: to make them, write `c, d := 1, 2`
+# fix maybe: 6 (0) ":"
 c, d = 1, 2
 print(c + d)
+# message at 1: unknown-name: `e` and `f` aren't defined (9)
+# help: to make them, write `(e, _), f := (1, 2), 3`
+# fix maybe: 11 (0) ":"
 (e, _), f = (1, 2), 3
 print(e + f)
 pair := (1, 2)
+# message at 1: unknown-name: `g` and `h` aren't defined (4)
+# help: to make them, write `g, h := pair`
+# fix maybe: 6 (0) ":"
 g, h = pair
 print(g + h)
 
 # In a branch it lives as a `:=` there would.
 if b > 1 then
+    # message at 5: unknown-name: `i` isn't defined (1)
+    # help: to make it, write `i := 1`
+    # fix maybe: 7 (0) ":"
     i = 1
 else
+    # message at 5: unknown-name: `i` isn't defined (1)
+    # help: to make it, write `i := 2`
+    # fix maybe: 7 (0) ":"
     i = 2
 print(i)
 if b > 1 then
+    # message at 5: unknown-name: `j` isn't defined (1)
+    # help: to make it, write `j := 1`
+    # fix maybe: 7 (0) ":"
     j = 1
+# message at 7: defined-in-some-branches: `j` is defined only in some branches of the `if` on line 25, so it doesn't live on after it (1)
 print(j)
 doubled(n) :=
+    # message at 5: unknown-name: `k` isn't defined (1)
+    # note at 31:7: n is an i64 in this copy, made by the call (10)
+    # help: to make it, write `k := n * 2`
+    # fix maybe: 7 (0) ":"
     k = n * 2
     return k + 1
 print(doubled(2))
 uncalled(n) :=
+    # message at 5: unknown-name: `k` isn't defined (1)
+    # help: to make it, write `k := n * 2`
+    # fix maybe: 7 (0) ":"
     k = n * 2
     return k + 1
 
 # The value has its own mistakes told.
+# message at 1: unknown-name: `l` isn't defined (1)
+# help: to make it, write `l := missing`
+# fix maybe: 3 (0) ":"
+# message at 5: unknown-name: `missing` isn't defined (7)
 l = missing
 print(l)
 
 # No colon is meant: a close name is the likelier mistake, and each place is told; `+=` changes what is there; a value
 # reading the name says it was thought to be made; one name of the two is there already.
 velocity := 3.0
+# message at 1: unknown-name: `velocty` isn't defined (7)
+# help: did you mean `velocity`? It's defined on line 42
+# fix maybe: 1 (7) "velocity"
 velocty = 4.0
+# message at 7: unknown-name: `velocty` isn't defined (7)
+# help: did you mean `velocity`? It's defined on line 42
+# fix maybe: 7 (7) "velocity"
 print(velocty)
+# message at 1: unknown-name: `total` isn't defined (5)
 total += 1
+# message at 7: unknown-name: `total` isn't defined (5)
 print(total)
+# message at 1: unknown-name: `count` isn't defined (5)
+# message at 9: unknown-name: `count` isn't defined (5)
 count = count + 1
+# message at 7: unknown-name: `count` isn't defined (5)
 print(count)
+# message at 4: unknown-name: `m` isn't defined (1)
 b, m = 1, 2
+# message at 7: unknown-name: `m` isn't defined (1)
 print(m)
+# message at 1: unknown-name: `o` isn't defined (1)
+# message at 4: unknown-name: `p` isn't defined (1)
+# message at 8: unknown-name: `p` isn't defined (1)
 o, p = p, 1
+# message at 1: unknown-name: `velocty` isn't defined (7)
+# help: did you mean `velocity`? It's defined on line 42
+# fix maybe: 1 (7) "velocity"
+# message at 10: unknown-name: `q` isn't defined (1)
 velocty, q = 1, 2
 position := (low := 1, high := 2)
+# message at 1: unknown-name: `low` isn't defined (3)
+# help: it's a part of `position`: write `position.low`
+# fix maybe: 1 (3) "position.low"
 low = 3
+# message at 1: unknown-name: `low` isn't defined (3)
+# help: it's a part of `position`: write `position.low`
+# fix maybe: 1 (3) "position.low"
+# message at 6: unknown-name: `r` isn't defined (1)
 low, r = 3, 4
 # A name given twice is no line `:=` could make.
+# message at 1: unknown-name: `s` isn't defined (1)
+# message at 4: unknown-name: `s` isn't defined (1)
 s, s = 1, 2
 scriptOnly := 1
 inside() :=
+    # message at 5: script-variable-in-function: `inside` can't see the script's variable `scriptOnly`, defined on line 58 (10)
+    # help: it never changes, so it can be a const: `const scriptOnly := 1`
+    # fix maybe: 58:1 (0) "const "
+    # help: or pass it in as a parameter
     scriptOnly = 2
     return 1
 print(inside())
+# A value over several lines is left out of the help; one with branches or a function is written whole.
+# message at 1: unknown-name: `grid` isn't defined (4)
+# help: to make it, write `grid := ...`
+# fix maybe: 6 (0) ":"
+grid = [
+    [1, 2],
+    [3, 4]
+]
+print(grid[0])
+# message at 1: unknown-name: `t` isn't defined (1)
+# help: to make it, write `t := if b > 1 then 3 else 4`
+# fix maybe: 3 (0) ":"
+t = if b > 1 then 3 else 4
+# message at 1: unknown-name: `half` isn't defined (4)
+# help: to make it, write `half := x => x / 2`
+# fix maybe: 6 (0) ":"
+half = x => x / 2
+print(half(t))

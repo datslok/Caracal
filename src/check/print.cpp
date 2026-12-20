@@ -260,8 +260,8 @@ std::expected<void, diagnostics::Reported> BodyChecker::optionFits(const Operand
     return {};
 }
 
-// `all` and `aligned` take true or false, and go only where a value may be what they are for
-// (docs/design/list-printing.md).
+// `all` and `aligned` take true or false, and go only where a value may be what they are for, as a list whose type
+// nothing has said yet may be (docs/design/list-printing.md).
 std::expected<void, diagnostics::Reported> BodyChecker::switchFits(const SwitchOption& option,
                                                                    const std::vector<Operand>& values) {
     const Operand& given = *option.given;
@@ -273,7 +273,7 @@ std::expected<void, diagnostics::Reported> BodyChecker::switchFits(const SwitchO
     }
     const bool anyFor = std::ranges::any_of(values, [&](const Operand& value) {
         const Type type = defaultType(value);
-        return (context.program.types.*option.isFor)(type) || context.isPlaceholder(type);
+        return (context.program.types.*option.isFor)(type) || context.isPlaceholder(type) || holdsUnknown(value);
     });
     if (anyFor) {
         return {};

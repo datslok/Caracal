@@ -441,7 +441,7 @@ std::string Context::describe(program::Type type) const {
     return program::withArticle(name);
 }
 
-diagnostics::Reported Context::reportUnknown(base::NameId name, base::Span span) {
+std::optional<diagnostics::Help> Context::closeName(base::NameId name, base::Span span) const {
     std::vector<std::string_view> candidates;
     std::vector<std::string> where;
     for (const BuiltIn& builtIn : builtIns()) {
@@ -455,14 +455,37 @@ diagnostics::Reported Context::reportUnknown(base::NameId name, base::Span span)
             where.push_back(std::format("It's defined on line {}", lineOf(binding.definedAt)));
         }
     }
+    const std::optional<std::size_t> closest = closestName(names.text(name), candidates);
+    if (!closest) {
+        return std::nullopt;
+    }
+    const std::string_view candidate = candidates[*closest];
+    return diagnostics::Help{.text = std::format("did you mean `{}`? {}", candidate, where[*closest]),
+                             .fix = diagnostics::Fix{.edits = {{.span = span, .text = std::string(candidate)}}}};
+}
+
+diagnostics::Reported Context::reportUnknown(base::NameId name, base::Span span) {
+    return reportUnknown(name, span, closeName(name, span));
+}
+
+diagnostics::Reported Context::reportUnknown(base::NameId name, base::Span span,
+                                             std::optional<diagnostics::Help> meant) {
     std::vector<diagnostics::Help> help;
-    if (const std::optional<std::size_t> closest = closestName(names.text(name), candidates)) {
-        const std::string_view candidate = candidates[*closest];
-        help.push_back({.text = std::format("did you mean `{}`? {}", candidate, where[*closest]),
-                        .fix = diagnostics::Fix{.edits = {{.span = span, .text = std::string(candidate)}}}});
+    if (meant) {
+        help.push_back(std::move(*meant));
     }
     return reportError(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", names.text(name)),
                        std::move(help));
+}
+
+// From `start` to where the last of these nodes ends.
+base::Span Context::spanUpTo(base::Position start, std::uint32_t begin, std::uint32_t end) const {
+    std::uint32_t last = start.value;
+    for (std::uint32_t node = begin; node < end; ++node) {
+        const base::Span span = nodeSpan(node);
+        last = std::max(last, span.start.value + span.length);
+    }
+    return {.start = start, .length = last - start.value};
 }
 
 std::string listed(const std::vector<std::string_view>& names) {

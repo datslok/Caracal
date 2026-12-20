@@ -49,18 +49,15 @@ std::optional<diagnostics::Help> constInstead(const Context& context, const Scri
     if (variable.changes || !variable.definition) {
         return std::nullopt;
     }
-    std::uint32_t end = variable.definedAt.value;
+    const auto begin = static_cast<std::uint32_t>(variable.definition->begin);
     // The last node is the definition itself.
-    for (auto node = static_cast<std::uint32_t>(variable.definition->begin); node + 1 < variable.definition->end;
-         ++node) {
+    const auto end = static_cast<std::uint32_t>(variable.definition->end) - 1;
+    for (std::uint32_t node = begin; node < end; ++node) {
         if (!fitsAConst(context, node)) {
             return std::nullopt;
         }
-        const base::Span span = context.nodeSpan(node);
-        end = std::max(end, span.start.value + span.length);
     }
-    const std::string_view line =
-        context.textOf({.start = variable.definedAt, .length = end - variable.definedAt.value});
+    const std::string_view line = context.textOf(context.spanUpTo(variable.definedAt, begin, end));
     if (line.contains('\n')) {
         return std::nullopt;
     }
@@ -85,8 +82,8 @@ diagnostics::Reported BodyChecker::reportScriptVariable(base::NameId name, base:
                                std::move(help));
 }
 
-// `low` alone, when a tuple or struct in reach has a part of that name: the first one defined. Whether it was reported.
-std::optional<diagnostics::Reported> BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
+// `low` alone, when a tuple or struct in reach has a part of that name: the first one defined, written out.
+std::optional<diagnostics::Help> BodyChecker::lonePart(base::NameId name, base::Span span) {
     for (const base::NameId inReach : context.scopes.namesInReach()) {
         const Binding& binding = context.scopes.find(inReach);
         if (binding.kind != BindingKind::local || brokenLocals.contains(binding.id)) {
@@ -100,16 +97,20 @@ std::optional<diagnostics::Reported> BodyChecker::reportedLonePart(base::NameId 
         }
         const std::string_view tuple = context.names.text(inReach);
         const std::string part = std::format("{}.{}", tuple, context.names.text(name));
-        return context.reportError(diagnostics::Kind::unknownName, span,
-                                   std::format("`{}` isn't defined", context.names.text(name)),
-                                   {{.text = std::format("it's a {} of `{}`: write `{}`",
-                                                         isMethod                              ? "method"
-                                                         : context.program.types.isTuple(type) ? "part"
-                                                                                               : "field",
-                                                         tuple, part),
-                                     .fix = diagnostics::Fix{.edits = {{.span = span, .text = part}}}}});
+        return diagnostics::Help{.text = std::format("it's a {} of `{}`: write `{}`",
+                                                     isMethod                              ? "method"
+                                                     : context.program.types.isTuple(type) ? "part"
+                                                                                           : "field",
+                                                     tuple, part),
+                                 .fix = diagnostics::Fix{.edits = {{.span = span, .text = part}}}};
     }
     return std::nullopt;
+}
+
+// What a name defined nowhere in reach most likely is; none when nothing in reach is like it.
+std::optional<diagnostics::Help> BodyChecker::meantInstead(base::NameId name, base::Span span) {
+    const std::optional<diagnostics::Help> part = lonePart(name, span);
+    return part ? part : context.closeName(name, span);
 }
 
 } // namespace check

@@ -611,6 +611,7 @@ bool isEmptyList(const Operand& operand);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 // Whether a list's method of that name changes it, so `rows[0].append(1)` is no read of `rows`.
 bool changesItsList(std::string_view method);
+bool isListMethod(std::string_view name);
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 
 // Where a variable or a part of one is: its local, and the parts' numbers leading to it.
@@ -881,6 +882,10 @@ struct Context {
     base::Span nodeSpan(std::uint32_t nodeIndex) const {
         return spanOf(node(nodeIndex).token);
     }
+    base::Span spanUpTo(base::Position start, std::uint32_t begin, std::uint32_t end) const;
+    lex::TokenKind tokenAfter(std::uint32_t nodeIndex) const {
+        return tokens.tokens[{.value = node(nodeIndex).token.value + 1}].kind();
+    }
     std::uint32_t lineOf(base::Position position) const;
     std::string_view textOf(base::Span span) const;
 
@@ -1041,6 +1046,8 @@ struct Context {
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     diagnostics::Reported reportUnknown(base::NameId name, base::Span span);
+    diagnostics::Reported reportUnknown(base::NameId name, base::Span span, std::optional<diagnostics::Help> meant);
+    std::optional<diagnostics::Help> closeName(base::NameId name, base::Span span) const;
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
     // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md).
@@ -1665,6 +1672,10 @@ private:
     void noteGivenBroken(const Operand& target, const ErrorCause& told);
     void noteCallBroken(const FunctionInfo& called, const std::vector<Operand>& arguments, const ErrorCause& told);
     void noteTargetsGivenBroken(std::uint32_t target, const ErrorCause& told);
+    Operand unknownCallBroken(const Operand& callee, const std::vector<Operand>& arguments, const ErrorCause& told);
+    // Whether nothing says yet what a list holds.
+    bool holdsUnknown(const Operand& value) const;
+    bool callsUnknownOnRow(const Operand& list) const;
     ErrorCause reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span);
     diagnostics::Reported reportUntypedChoice(std::uint32_t local);
     std::optional<ErrorCause> readWaiting(Operand& list, base::Span span);
@@ -2158,7 +2169,16 @@ private:
 
     // unseen_names.cpp
     diagnostics::Reported reportScriptVariable(base::NameId name, base::Span span, const ScriptVariable& variable);
-    std::optional<diagnostics::Reported> reportedLonePart(base::NameId name, base::Span span);
+    std::optional<diagnostics::Help> lonePart(base::NameId name, base::Span span);
+    std::optional<diagnostics::Help> meantInstead(base::NameId name, base::Span span);
+
+    // missing_colon.cpp: `a = 5` where no `a` was ever made.
+    std::optional<std::uint32_t> assignmentOf(std::uint32_t target) const;
+    diagnostics::Reported reportMissingColon(const std::vector<base::NameId>& names, base::Span targets,
+                                             std::uint32_t firstNode, std::uint32_t assignment);
+    std::optional<diagnostics::Reported> reportedMissingColon(base::NameId name, base::Span span);
+    void reportMissingColons(std::uint32_t assignment, const std::vector<std::uint32_t>& targets);
+    bool addUnmadeNames(std::uint32_t target, std::vector<base::NameId>& names) const;
     // A filler's body (defaults.cpp): its given parameters bound in order up to a default, each default defined as its
     // parameter once worked out, then the call of the definition's copy, which may pause for it.
     void startFilling();

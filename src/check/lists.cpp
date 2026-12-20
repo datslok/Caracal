@@ -499,8 +499,12 @@ std::string_view nameOf(ListMethod method) {
 
 } // namespace
 
+bool isListMethod(std::string_view name) {
+    return std::ranges::find(listMethodNames, name) != listMethodNames.end();
+}
+
 bool changesItsList(std::string_view method) {
-    return method != nameOf(ListMethod::copy) && std::ranges::find(listMethodNames, method) != listMethodNames.end();
+    return method != nameOf(ListMethod::copy) && isListMethod(method);
 }
 
 // `xs.append`: a list's method by its name; a misspelt one gets the closest as a fix. A list has no fields.
