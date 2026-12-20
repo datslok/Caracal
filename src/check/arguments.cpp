@@ -69,7 +69,9 @@ BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, c
     // The first mistake's cause: every mistake is told.
     std::optional<ErrorCause> broken;
     const auto told = [&](ErrorCause cause) { broken = broken.value_or(cause); };
-    if (placed > count) {
+    if (placed > count && called.unreadMember) {
+        told(*called.unreadMember);
+    } else if (placed > count) {
         // A method's `self`, or an unnamed function's own value, isn't written in the brackets, so it isn't counted.
         const std::size_t unwritten = called.methodOf || called.isUnnamed ? 1 : 0;
         const std::size_t takes = count - unwritten;
@@ -101,7 +103,7 @@ BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, c
         }
         const std::optional<std::size_t> parameter = parameterNamed(called, *argument.argumentName);
         if (!parameter) {
-            told(reportUnknownParameter(argument, called, settled));
+            told(called.unreadMember ? *called.unreadMember : reportUnknownParameter(argument, called, settled));
             continue;
         }
         if (given[*parameter]) {

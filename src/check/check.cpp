@@ -1108,7 +1108,8 @@ void readFields(Context& context, FunctionInfo& info) {
             info.checks.push_back(line);
         } else {
             // A line that couldn't be read.
-            info.breakSignature(context.tree.errorReceipts.at({.value = line}));
+            info.unreadMember = context.tree.errorReceipts.at({.value = line});
+            info.breakSignature(*info.unreadMember);
         }
     }
     if (info.parameterNames.empty() && !info.brokenSignature) {

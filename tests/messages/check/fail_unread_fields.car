@@ -1,0 +1,28 @@
+# A struct's line that couldn't be read may have been a field, so nothing is told of fields it seems to lack.
+Point := struct
+    x: f64
+    # message at 12: unexpected-character: unexpected character `$` (1)
+    y: f64 $
+    weight: f64 = 1.0
+byPlace := Point(1, 2, 3)
+byName := Point(x = 1, y = 2)
+print(byPlace.y, byName)
+Pair[T] := struct
+    first: T
+    # message at 15: unexpected-character: unexpected character `$` (1)
+    second: T $
+pair := Pair(1, 2)
+named := Pair(first = 1, second = 2)
+print(pair.second, named)
+# What is wrong whatever the line held is told.
+# message at 23: given-twice: `x` is given twice (1)
+twice := Point(x = 1, x = 2)
+# message at 12: missing-argument: `x` is missing (5)
+without := Point(weight = 2)
+# Where every line was read, as before.
+Whole := struct
+    x: f64
+# message at 12: wrong-argument-count: `Whole` has 1 field, but was given 2 (5)
+tooMany := Whole(1, 2)
+# message at 25: unknown-parameter: `Whole` has no field `y` (1)
+unknown := Whole(x = 1, y = 2)

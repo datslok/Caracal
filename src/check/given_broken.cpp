@@ -29,6 +29,16 @@ void BodyChecker::noteGivenBroken(const Operand& target, const ErrorCause& told)
     }
 }
 
+// Whether the value's type was to come from a written one that is a mistake, `ships: List[Shp] = []`: that is told, so
+// what the value holds is not asked.
+bool BodyChecker::typeFromBroken(const Operand& value, std::optional<program::Type> written) {
+    if (!written || !isBroken(*written)) {
+        return false;
+    }
+    noteGivenBroken(value, context.brokenTypes.causeOf(*written));
+    return hasNoType(value) || isWaiting(value);
+}
+
 // A call with a mistake in it: what it would have changed may have been given its type there.
 void BodyChecker::noteCallBroken(const FunctionInfo& called, const std::vector<Operand>& arguments,
                                  const ErrorCause& told) {

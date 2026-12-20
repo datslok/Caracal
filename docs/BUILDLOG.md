@@ -242,3 +242,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - One cause, six untrue messages: "gives no value", "gives nothing" of a function given to another, "doesn't return a value on every path", "calls itself before any `return`", "never given anything" and "isn't defined" for a name made in a skipped `if`. A function with no block below it did the first and third too.
 - Planted bugs caught: 6 of 6.
 - Each line of every example broken in turn, by script: 317 of 325 programs gave one message. Left: a field that couldn't be read, then `Vec2(1, 2)` "has 1 field, but was given 2"; and a broken `Body := struct` line, then an empty list's type.
+
+### `broken-lines-test` (Dec 20 2026)
+
+- The user's choice after the tester's third find: a test breaks each line of every example in turn and wants one message.
+- The last 8 of 325 fixed: a struct's field that couldn't be read, and `[]` where the type written is a mistake. The second was wider than the examples showed: a default, an argument, a `return`, `Stack()` and a list still waiting, with any misspelled type.
+- Planted bugs caught: 3 of 3.

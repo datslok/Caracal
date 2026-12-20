@@ -25,6 +25,7 @@ add_executable(tests
     blank_operator_test.cpp
     big_integer_test.cpp
     bool_memory_test.cpp
+    broken_lines_test.cpp
     broken_type_test.cpp
     stage_times_test.cpp
     time_report_test.cpp
