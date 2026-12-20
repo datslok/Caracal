@@ -1,0 +1,29 @@
+# A whole list a function gives back (docs/design/returned-lists.md): its elements change the list it is, but changing
+# its size or replacing it isn't built yet, however it is written.
+row(mut grid: List[List[i64]], i: i64) := grid[i]
+again(mut grid: List[List[i64]], i: i64) := row(grid, i)
+looked(grid: List[List[i64]], i: i64) := grid[i]
+grow(mut xs: List[i64]) := xs.append(1)
+replace(mut xs: List[i64]) := xs = [1]
+addTo(mut a: List[i64], b: List[i64]) := a[0] += b[0]
+grid := [[1, 2], [3, 4]]
+other := [5, 6]
+row(grid, 1).append(5)
+again(grid, 1).clear()
+row(grid, 1) = [7, 8]
+row(grid, 1) = 0
+grow(row(grid, 1))
+replace(row(grid, 1))
+looked(grid, 1)[0] = 1
+r := mut row(grid, 1)
+r.append(5)
+r = [7, 8]
+r, n := [7, 8], 5
+r, other[0 ..] = other[0 ..], r
+moved := r
+addTo(r, grid[0])
+picked := if len(other) > 1 then mut row(grid, 0) else mut other
+picked = [1]
+picked.append(1)
+only := row(grid, 1)
+only[0] = 1

@@ -28,6 +28,7 @@ Ball := struct
     set(mut self, r: i64) := self.n = r
     setFirst(mut self, r: i64) := self.points[0] = r
     start(mut self) := self.points[0 .. 0]
+    all(mut self) := self.points
 Box := struct
     ball: Ball
     check told(2, ball.id, ball.n, ball.points)
@@ -53,6 +54,8 @@ more(mut xs: List[i64], r: i64) := xs.append(r)
 head(mut xs: List[i64]) := xs[0 .. 0]
 headOf(mut b: Ball) := b.points[0 .. 0]
 headTwo(mut b: Ball) := headOf(b)
+allOf(mut b: Ball) := b.points
+allTwo(mut b: Ball) := allOf(b)
 made(id: i64) := Ball(id, 0, [0, 0])
 ballIn(mut balls: List[Ball], i: i64) := balls[i]
 ballOf(mut w: World, i: i64) := w.boxes[i].ball
@@ -146,6 +149,11 @@ const std::vector<std::string> changes = {
     "@.start()[0] = r",
     "fill(headOf(@), r)",
     "x# := mut headOf(@)\nx#[0] = r",
+    "allOf(@)[0] = r",
+    "allTwo(@)[0] = r",
+    "@.all()[0] = r",
+    "fill(allOf(@), r)",
+    "x# := mut allOf(@)\nx#[0] = r",
     "x# := if i == 1 then mut headOf(@) else mut head(other)\nx#[0] = r",
 };
 const std::vector<std::string> exchanges = {
