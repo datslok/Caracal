@@ -2105,6 +2105,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             if (windowLook(argument) != nullptr) {
                 checkHolder(argument, callee.span);
             } else {
+                checkInside(argument, static_cast<std::uint32_t>(index), made, callee.span);
                 checkChanged(changed, argument.placePath, true, callee.span);
             }
             // A change that gives something back, `counted.next()`, was of use.

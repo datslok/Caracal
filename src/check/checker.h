@@ -325,6 +325,9 @@ struct CopyInfo {
     // Whether some `return` gives an input, or a part of one, only to look at, or one that may change but is no window.
     bool givesOnlyLooks = false;
     bool givesWholes = false;
+    // The structs with checks inside its `mut` parameters that it may have changed, the inner ones first: its caller
+    // checks them once it returns, as it does the parameter itself (docs/design/checks.md).
+    std::vector<ListPlace> changedInside = {};
 };
 
 // A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
@@ -1753,6 +1756,11 @@ private:
     std::optional<Operand> copyNamed(std::uint32_t node, const Operand& whole);
     void checkHolder(const Operand& list, base::Span at);
     void checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at);
+    void checkAt(std::uint32_t local, const std::vector<std::uint32_t>& path, program::Type type, base::Span at);
+    void noteChangedInside(const ListPlace& place);
+    std::vector<std::vector<std::uint32_t>> checkedInside(program::Type type) const;
+    void checkInside(const Operand& argument, std::uint32_t parameter, std::optional<std::uint32_t> called,
+                     base::Span at);
     // One `check` line's condition, left by its range: true, or the program stops.
     void takeCheck();
     Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,
