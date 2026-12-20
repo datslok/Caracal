@@ -1,0 +1,149 @@
+# A line that couldn't be read, and any block skipped with it, may have done anything: returned, given a list its type,
+# made a name. So nothing is told for want of it: one mistake, one message.
+returned(x: f64) :=
+    # message at 18: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    return x / 2 * 3
+print(1 + returned(4.0))
+unclosed(x: f64) :=
+    # message at 12: unclosed-bracket: this `(` is never closed (1)
+    # help: close it, or indent the next line more
+    return (x + 1
+print(1 + unclosed(4.0))
+misspelled(x: f64) :=
+    # message at 12: expected-end-of-line: expected the end of the line; one statement goes on a line (1)
+    retrun x
+print(1 + misspelled(4.0))
+untyped(x) :=
+    # message at 18: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    return x / 2 * 3
+print(1 + untyped(4.0))
+typed(x: f64) -> f64 :=
+    # message at 18: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    return x / 2 * 3
+print(1 + typed(4.0))
+inLoop(x: f64) :=
+    # message at 17: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    while x / 2 * 3 > 1 do
+        return x
+print(1 + inLoop(4.0))
+noBody(x: f64) -> f64 :=
+# message at 1: expected-block: expected an indented block below the line ending in `:=` (5)
+print(1 + noBody(4.0))
+noBodyUntyped(x: f64) :=
+# message at 1: expected-block: expected an indented block below the line ending in `:=` (5)
+print(1 + noBodyUntyped(4.0))
+apply(f: f64 -> f64, x: f64) := f(x)
+print(apply(returned, 2.0))
+
+# A call of itself below the line.
+factorial(n: i64) :=
+    # message at 14: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    if n / 2 * 3 < 2 then
+        return 1
+    return n * factorial(n - 1)
+print(1 + factorial(3))
+
+Half := struct
+    x: f64
+    ratio(self) :=
+        # message at 27: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+        # help: write `(a / b) * c` or `a / (b * c)`
+        return self.x / 2 * 3
+    sure(self) -> f64 :=
+        # message at 27: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+        # help: write `(a / b) * c` or `a / (b * c)`
+        return self.x / 2 * 3
+half := Half(1.0)
+print(1 + half.ratio() + half.sure())
+
+# A list or a struct named on the line may have been given its type there.
+given := []
+# message at 22: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+given.append(6.0 / 2 * 3)
+print(given)
+inBlock := []
+# message at 10: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+if 3 / 2 * 3 > 1 then
+    print(1)
+elif half.x > 1.0 then
+    inBlock.append(1)
+print(inBlock)
+Stack[T] := struct
+    items: List[T] = []
+stack := Stack()
+# message at 28: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+stack.items.append(6.0 / 2 * 3)
+print(stack)
+fill(mut xs: List[f64]) -> i64 :=
+    xs.append(1.0)
+    return 1
+filled := []
+# message at 27: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+count := fill(filled) / 2 * 3
+print(filled)
+listBack(n: i64) :=
+    xs := []
+    # message at 21: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    xs.append(n / 2 * 3)
+    return xs
+print(listBack(2))
+emptyOrNot(n: i64) :=
+    if n < 2 then
+        return []
+    # message at 19: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+    # help: write `(a / b) * c` or `a / (b * c)`
+    return [n / 2 * 3]
+print(emptyOrNot(2))
+
+# What the branches of a skipped `if` make.
+# message at 15: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+if half.x / 2 * 3 > 1 then
+    y := 1
+    a, b := 1, 2
+else
+    y := 2
+    a, b := 3, 4
+print(y + a + b)
+
+# Other mistakes are still told: a list the line doesn't name, a path the line isn't on, a loop's own name after it, a
+# `return` that gives another type.
+# message at 1: list-type-unknown: `never` is never given anything, so its type is unknown (5)
+# help: write its type, as in `never: List[f64] = []`
+never := []
+# message at 13: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+print(1 / 2 * 3)
+# message at 1: missing-return: `otherPath` doesn't return a value on every path (9)
+otherPath(x: f64) -> f64 :=
+    if x > 1.0 then
+        # message at 22: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+        # help: write `(a / b) * c` or `a / (b * c)`
+        return x / 2 * 3
+print(otherPath(1.0))
+# message at 13: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
+while 1 / 2 * 3 > 1 do
+    inside := 1
+# message at 7: unknown-name: `inside` isn't defined (6)
+print(inside)
+twoTypes(x: f64) :=
+    if x > 1.0 then
+        # message at 22: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+        # help: write `(a / b) * c` or `a / (b * c)`
+        return x / 2 * 3
+    elif x > 0.0 then
+        return x
+    # message at 12: return-types-differ: `twoTypes` returns an f64 on line 101 but a bool on line 102 (4)
+    return true
+print(twoTypes(1.0))

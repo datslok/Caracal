@@ -784,6 +784,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] `xs.appendd(1.0)`, `fil(xs)` tell the name alone
             - [x] `aligned` is quiet while nothing says what the list holds; it refused a right program too
             - [x] `a = 5` with no `a` is told once, with the help `a := 5`
+        - [ ] A line that couldn't be read says nothing untrue of what it may have done: `unread-lines`
+            - [x] Tests: a `return`, a list's type and an `if`'s names lost with the line; other mistakes told as before
+            - [ ] The checker: the line's function, and what the line names, keep the mistake's cause
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
