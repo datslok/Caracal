@@ -91,6 +91,7 @@ add_executable(tests
     struct_test.cpp
     embedding_test.cpp
     struct_check_test.cpp
+    struct_given_back_test.cpp
     program_text.cpp
     suggest_test.cpp
     message_files.cpp

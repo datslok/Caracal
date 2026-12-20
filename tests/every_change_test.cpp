@@ -54,6 +54,11 @@ head(mut xs: List[i64]) := xs[0 .. 0]
 headOf(mut b: Ball) := b.points[0 .. 0]
 headTwo(mut b: Ball) := headOf(b)
 made(id: i64) := Ball(id, 0, [0, 0])
+ballIn(mut balls: List[Ball], i: i64) := balls[i]
+ballOf(mut w: World, i: i64) := w.boxes[i].ball
+ballAgain(mut w: World, i: i64) := ballOf(w, i)
+boxIn(mut boxes: List[Box], i: i64) := boxes[i]
+either(mut w: World, n: i64) := if n == 0 then w.ball else w.box.ball
 world() :=
     balls := [made(3), made(4)]
     boxes := [Box(made(5)), Box(made(6))]
@@ -78,6 +83,14 @@ const std::vector<Place> places = {
     {.code = "w#.boxes[i].ball", .inBox = true},
     {.code = "w#.rows[1][i]"},
     {.code = "w#.pair[0]"},
+    {.code = "ballIn(w#.balls, i)"},
+    {.code = "ballOf(w#, i)", .inBox = true},
+    {.code = "ballAgain(w#, i)", .inBox = true},
+    {.code = "boxIn(w#.boxes, i).ball", .inBox = true},
+    {.code = "either(w#, i)", .inBox = true},
+    {.code = "b#", .before = "b# := mut ballOf(w#, i)", .inBox = true},
+    {.code = "b#.ball", .before = "b# := mut boxIn(w#.boxes, i)", .inBox = true},
+    {.code = "b#", .before = "b# := if i == 0 then mut ballIn(w#.balls, 0) else mut ballOf(w#, i)", .inBox = true},
     {.code = "b#", .before = "b# := mut w#.box.ball", .inBox = true},
     {.code = "b#", .before = "b# := mut w#.boxes[i].ball", .inBox = true},
     {.code = "b#.ball", .before = "b# := mut w#.boxes[i]", .inBox = true},
