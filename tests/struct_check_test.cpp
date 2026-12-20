@@ -186,6 +186,123 @@ called from program.car:20:1
     CHECK_EQUAL(function.exitCode, runtimeErrorExitCode);
 }
 
+// A struct with checks inside the one a `mut` call is given is checked too when the call returns, however the function
+// reaches it.
+TEST(aStructInsideWhatAMutCallChangesIsChecked) {
+    const std::string source = R"(Ball := struct
+    radius: i64
+    check radius >= 0
+Pair := struct
+    a: Ball
+    b: Ball
+    setB(mut self, r: i64) := self.b.radius = r
+World := struct
+    pair: Pair
+    many: List[Pair]
+put(mut b: Ball, r: i64) := b.radius = r
+number(mut n: i64, r: i64) := n = r
+direct(mut s: Pair) := s.b.radius = -1
+untyped(mut s) := s.b.radius = -1
+usual(mut s: Pair, r: i64 = -1) := s.b.radius = r
+deep(mut w: World) := w.pair.setB(-1)
+given(mut w: World) := put(w.pair.b, -1)
+oneNumber(mut w: World) := number(w.pair.b.radius, -1)
+named(mut s: Pair) :=
+    b := mut s.b
+    b.radius = -1
+several(mut s: Pair) :=
+    n := 0
+    s.b.radius, n = -1, 3
+itself(mut s: Pair, n: i64) -> nothing :=
+    if n > 0 then
+        itself(s, n - 1)
+    else
+        s.b.radius = -1
+one(mut s: Pair, n: i64) -> nothing :=
+    if n > 0 then other(s, n - 1)
+other(mut s: Pair, n: i64) -> nothing :=
+    if n > 0 then
+        one(s, n)
+    else
+        s.b.radius = -1
+called(h: (mut Pair) -> nothing, mut s: Pair) := h(s)
+part(mut t: (Ball, i64)) := t[0].radius = -1
+answers(mut s: Pair) :=
+    s.b.radius = -1
+    return 3
+late(mut s: Pair) :=
+    s.b.radius = -1
+    s.b.radius = 5
+s := Pair(Ball(1), Ball(2))
+w := World(Pair(Ball(1), Ball(2)), [Pair(Ball(1), Ball(2)), Pair(Ball(3), Ball(4))])
+t := (Ball(1), 2)
+)";
+    const std::vector<std::string> stopped = {
+        "direct(s)",
+        "untyped(s)",
+        "usual(s)",
+        "s.setB(-1)",
+        "w.many[1].setB(-1)",
+        "w.pair.setB(-1)",
+        "deep(w)",
+        "given(w)",
+        "oneNumber(w)",
+        "named(s)",
+        "several(s)",
+        "itself(s, 2)",
+        "one(s, 1)",
+        "called(direct, s)",
+        "part(t)",
+        "print(answers(s))",
+        "for p in mut w.many do p.setB(-1)",
+    };
+    int number = 0;
+    for (const std::string& line : stopped) {
+        const ProgramRun run = buildAndRun("checkInside" + std::to_string(number++), source + line + "\nprint(s)\n");
+        CHECK_EQUAL(line + " " + std::to_string(run.exitCode), line + " " + std::to_string(runtimeErrorExitCode));
+        CHECK(run.errors.starts_with(R"(error at run time: check failed: radius >= 0
+ --> program.car:3:11 in Ball.check
+called from program.car:)"));
+        CHECK_EQUAL(run.output, "");
+    }
+    const ProgramRun fine = buildAndRun("checkInsideFine", source + "late(s)\nw.pair.setB(7)\nprint(s, w.pair)\n");
+    CHECK_EQUAL(fine.errors, "");
+    CHECK_EQUAL(fine.output,
+                R"(Pair(a = Ball(radius = 1), b = Ball(radius = 5)) Pair(a = Ball(radius = 1), b = Ball(radius = 7))
+)");
+}
+
+// The struct inside is checked before the one around it, as after a change written out.
+TEST(theStructInsideAMutCallsIsCheckedFirst) {
+    const ProgramRun run = buildAndRun("checkInsideFirst", R"(Ball := struct
+    radius: i64
+    check radius >= 0
+Scene := struct
+    ball: Ball
+    check ball.radius != -1
+Show := struct
+    scene: Scene
+    check scene.ball.radius > -2
+shrink(mut s: Show) := s.scene.ball.radius = -1
+s := Show(Scene(Ball(1)))
+shrink(s)
+)");
+    CHECK(run.errors.starts_with("error at run time: check failed: radius >= 0\n"));
+    const ProgramRun middle = buildAndRun("checkInsideMiddle", R"(Ball := struct
+    radius: i64
+Scene := struct
+    ball: Ball
+    check ball.radius >= 0
+Show := struct
+    scene: Scene
+    check scene.ball.radius != -1
+shrink(mut s: Show) := s.scene.ball.radius = -1
+s := Show(Scene(Ball(1)))
+shrink(s)
+)");
+    CHECK(middle.errors.starts_with("error at run time: check failed: ball.radius >= 0\n"));
+}
+
 // A struct in a function's own variable is checked there; a `mut` call on its field checks the field's struct.
 TEST(aVariableInAFunctionIsChecked) {
     const ProgramRun run = buildAndRun("checkInFunction", R"(Circle := struct
