@@ -1,0 +1,25 @@
+# `aligned` beside a list whose type nothing has said yet says nothing: it may hold lists of numbers.
+Stack[T] := struct
+    items: List[T] = []
+table := []
+table.append([speed, 1.0])
+print(table, aligned = true)
+appended := []
+appended.append(speed)
+print(appended, aligned = true)
+never := []
+print(never, aligned = true)
+s := Stack()
+s.items.append([speed])
+print(s.items, aligned = true)
+
+# Once it is known to be no grid, it is told.
+numbers := []
+numbers.append(speed)
+numbers.append(1.0)
+print(numbers, aligned = true)
+whole := []
+whole.append(1)
+print(whole, aligned = true)
+print(never, 5, aligned = true)
+print(5, aligned = true)

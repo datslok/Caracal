@@ -1,0 +1,45 @@
+# A list or struct whose type nothing has said yet, given to a call whose name is wrong: the name alone is told, as the
+# call meant may have said the type (one mistake, one message).
+Stack[T] := struct
+    items: List[T] = []
+    push(mut self, x: T) := self.items.append(x)
+Holder := struct
+    size: i64
+fill(mut ys) := ys.append(1.0)
+number := 5
+
+appended := []
+appended.appendd(1.0)
+print(appended)
+rows := []
+rows.append([])
+rows[0].appendd(1.0)
+filled := []
+fil(filled)
+print(filled)
+second := []
+fil(1, second)
+called := []
+number(called)
+s := Stack()
+s.pushh(1.0)
+print(s)
+t := Stack()
+t.items.appendd(1.0)
+v := Stack()
+fil(v)
+early := []
+early.appendd(1.0)
+first := early[0]
+
+# A later line still says the type, and what disagrees with it is told.
+later := []
+later.appendd(1)
+later.append(1.5)
+later.append(true)
+
+# A name only read could give nothing, so both are told.
+never := []
+n := never.lenn
+neverStack := Stack()
+m := neverStack.sizee

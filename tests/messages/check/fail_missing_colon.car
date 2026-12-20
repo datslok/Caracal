@@ -1,0 +1,62 @@
+# `a = 5` where no `a` was ever made: the `:` was forgotten. Told once, as later uses of `a` mean what that line would
+# have made (docs/design/syntax.md).
+a = 5
+print(a)
+b := a + 1
+print(b)
+a = 6
+a += 1
+
+# Several at once: one colon, one message.
+c, d = 1, 2
+print(c + d)
+(e, _), f = (1, 2), 3
+print(e + f)
+pair := (1, 2)
+g, h = pair
+print(g + h)
+
+# In a branch it lives as a `:=` there would.
+if b > 1 then
+    i = 1
+else
+    i = 2
+print(i)
+if b > 1 then
+    j = 1
+print(j)
+doubled(n) :=
+    k = n * 2
+    return k + 1
+print(doubled(2))
+uncalled(n) :=
+    k = n * 2
+    return k + 1
+
+# The value has its own mistakes told.
+l = missing
+print(l)
+
+# No colon is meant: a close name is the likelier mistake, and each place is told; `+=` changes what is there; a value
+# reading the name says it was thought to be made; one name of the two is there already.
+velocity := 3.0
+velocty = 4.0
+print(velocty)
+total += 1
+print(total)
+count = count + 1
+print(count)
+b, m = 1, 2
+print(m)
+o, p = p, 1
+velocty, q = 1, 2
+position := (low := 1, high := 2)
+low = 3
+low, r = 3, 4
+# A name given twice is no line `:=` could make.
+s, s = 1, 2
+scriptOnly := 1
+inside() :=
+    scriptOnly = 2
+    return 1
+print(inside())

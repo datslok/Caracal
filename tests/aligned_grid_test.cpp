@@ -221,3 +221,17 @@ print(grid, aligned = true, all = true)
 )"),
                 expected + "]\n");
 }
+
+// Nothing has said what the list holds yet, so it may be a grid.
+TEST(alignedMayComeBeforeTheFirstRow) {
+    CHECK_EQUAL(printed("alignedWaiting", R"(table := []
+print(table, aligned = true)
+table.append([1.5, 10.0])
+print(table, aligned = true)
+)"),
+                R"([]
+[
+    [1.5, 10.0]
+]
+)");
+}
