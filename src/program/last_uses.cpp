@@ -218,7 +218,7 @@ private:
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else if (instruction.op == Op::lookAtPart) {
                 itemsOfLocal[instruction.first] = ofLocal(instruction.second);
-            } else if (instruction.op == Op::lookAtResult) {
+            } else if (instruction.op == Op::lookAtResult || instruction.op == Op::lookAtHolder) {
                 // An argument's, or the new one the call made.
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else if (instruction.op == Op::forStart && isLook(instruction.first)) {

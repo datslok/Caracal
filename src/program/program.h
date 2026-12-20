@@ -252,6 +252,19 @@ enum class Op : std::uint8_t {
     lookAtPart,
     // Makes the local `first` (Local::isLook) what the call `second` gave the place of (givesPlace); gives nothing.
     lookAtResult,
+    // Where a function gives back a window, what it tells its caller (Function::toldHolders), so the caller can check
+    // the structs around the window after changing it; nothing where the function tells nothing. The input it lies in,
+    // the parameter `first`.
+    tellInput,
+    // A struct with checks around it, of the instruction's type, which lies at the addressOf `first`.
+    tellHolder,
+    // All that the call `first` of the function itself told.
+    tellAsCall,
+    // The caller's side. Makes the local `first` (Local::isLook) the struct of its type that the call `second` told of;
+    // a bool, false if it told of none.
+    lookAtHolder,
+    // Whether what the call `first` gave lies in its argument `second`, a bool; true where it told nothing.
+    liesInInput,
     // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
     appendToList,
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
@@ -367,6 +380,9 @@ struct Function {
     std::vector<bool> keeps = {};
     // The parameters whose lists its result may be, or lie in: those last as long as the result is used.
     std::vector<std::uint32_t> looksInto = {};
+    // Of one giving back windows that change what it was given: the structs with checks that may lie around them inside
+    // an input, which it tells its caller of (tellHolder). None where nothing is told.
+    std::optional<std::vector<Type>> toldHolders = std::nullopt;
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
     // Its own, numbered from 0, so bodies may be checked in any order, one paused while another is checked

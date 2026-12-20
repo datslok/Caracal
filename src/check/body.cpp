@@ -1275,8 +1275,10 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
         return changeableLocal(*list, false, changer);
     }
     // What a call gave back changes as each argument it may lie in does.
-    if (const std::vector<Operand> given = changedByGiven(target); !given.empty()) {
-        for (Operand argument : given) {
+    if (const GivenLook* given = givenLook(target); given != nullptr && !given->changed.empty()) {
+        // A copy: asking may add looks.
+        for (const InputChanged& changed : std::vector<InputChanged>(given->changed)) {
+            Operand argument = changed.value;
             argument.span = target.span;
             if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, changer);
                 !changed) {

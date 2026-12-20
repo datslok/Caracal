@@ -137,8 +137,7 @@ bool BodyChecker::hasChecks(Type type, base::Span at) {
     if (!standInOf(type)) {
         return checksOf(type, at).has_value();
     }
-    return !scratch && !uncalledBody && context.program.types.isStruct(type) && !context.isPlaceholder(type) &&
-           !structInfo(type).checks.empty() && !structInfo(type).brokenSignature;
+    return !scratch && !uncalledBody && hasCheckLines(type);
 }
 
 // The checks called with each field's value, `at` the place a failure's call stack shows.
@@ -177,18 +176,23 @@ Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<O
  * Once a change ends (docs/design/checks.md): the checks of each struct holding the part changed, innermost first, its
  * fields read where they lie; with `whole`, of the part too, which a `mut` call may have changed inside. One reached
  * through a `mut` parameter is its caller's, checked when the call returns. A look's holders come after, as the list it
- * lies in may be a struct's. Grows with the path, not the struct.
+ * lies in may be a struct's. Grows with the path, not the struct. With `tellsHolders`, each is told to the caller.
  */
 void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at) {
     const program::Local changed = body().locals[program::LocalId{.value = local}];
     if (changed.byAddress) {
-        return;
+        if (!tellsHolders) {
+            return;
+        }
+        emit({.op = Op::tellInput, .first = local});
     }
     std::vector<Type> held = {changed.type};
     for (const std::uint32_t part : path) {
         held.push_back(context.program.types.shape(held.back()).parts[part]);
     }
-    for (std::size_t depth = whole ? path.size() + 1 : path.size(); depth-- > 0;) {
+    // A parameter itself is the caller's to check.
+    const std::size_t outermost = changed.byAddress ? 1 : 0;
+    for (std::size_t depth = whole ? path.size() + 1 : path.size(); depth-- > outermost;) {
         if (!hasChecks(held[depth], at)) {
             continue;
         }
@@ -198,15 +202,7 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
             flowEvents.push_back(
                 {.at = nextInstruction(), .kind = FlowEvent::Kind::uses, .item = local, .span = at, .path = fieldPath});
         }
-        fieldPath.push_back(0);
-        const std::vector<Type>& fieldTypes = context.program.types.shape(held[depth]).parts;
-        std::vector<program::InstructionId> values;
-        for (std::uint32_t field = 0; field < fieldTypes.size(); ++field) {
-            fieldPath.back() = field;
-            values.push_back(
-                emit({.op = Op::readPlace, .type = fieldTypes[field], .first = local, .second = addPath(fieldPath)}));
-        }
-        callChecks(held[depth], values, at);
+        checkOrTell(held[depth], local, std::move(fieldPath), at);
     }
     if (const auto holder = lookHolders.find(local); holder != lookHolders.end()) {
         checkHolder(Operand(holder->second), at);
@@ -226,15 +222,8 @@ void BodyChecker::checkHolder(const Operand& list, base::Span at) {
             checkHolder(*windowed, at);
             return;
         }
-        // Each argument as after the call: which of them the window lies in only the run knows, and a check only reads.
-        if (const std::vector<Operand> given = changedByGiven(place); !given.empty()) {
-            for (const Operand& argument : given) {
-                if (holdsList(argument) && context.program.types.isList(argument.type)) {
-                    checkHolder(argument, at);
-                } else {
-                    checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, at);
-                }
-            }
+        if (const GivenLook* given = givenLook(place); given != nullptr && !given->changed.empty()) {
+            checkGivenHolders(*given, at);
             return;
         }
     }

@@ -38,6 +38,9 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, T
             parameters.push_back(types.isByAddress(program, function, parameter) ? llvm::PointerType::get(context, 0)
                                                                                  : types.of(local.type));
         }
+        if (function.toldHolders) {
+            parameters.push_back(llvm::PointerType::get(context, 0));
+        }
         llvm::Type* returned = givesPlace    ? llvm::PointerType::get(context, 0)
                                : largeResult ? llvm::Type::getVoidTy(context)
                                              : types.of(function.returnType);

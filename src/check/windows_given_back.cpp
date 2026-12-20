@@ -11,6 +11,7 @@
 namespace check {
 
 using program::Op;
+using program::Type;
 
 // Whether changing the value changes what it lies in, by the permissions of each name on the way, as far as a place is
 // known: an unnamed choice may where each side does.
@@ -43,21 +44,22 @@ void BodyChecker::noteWayBack(const Operand& value) {
         gives.givesOnlyLooks = true;
     } else if (windowsOf(value).empty()) {
         gives.givesWholes = true;
+    } else {
+        tellHolders(value);
     }
 }
 
-// Whether all a copy gives back is windows that change what it was given. A written `-> look` may give a new list.
-bool BodyChecker::givesWindows(std::uint32_t called) const {
-    const CopyInfo& gives = context.copies[called];
-    return gives.state == BodyState::done && !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks &&
-           !gives.givesWholes;
+// Whether all a copy gives back, its body checked, is windows that change what it was given. A written `-> look` may
+// give a new list.
+bool BodyChecker::givesOnlyWindows(const CopyInfo& gives) {
+    return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks && !gives.givesWholes;
 }
 
 // The call's result as a window into the one list it lies in, its ends known to the running program alone. `given` are
 // the places in the arguments it may lie in. Where they are several, or inside a list, it is one over all of the list
 // the call gave, so each rule of a window in a window holds.
 Operand BodyChecker::windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
-                                     const std::vector<Operand>& passed) {
+                                     const std::vector<Operand>& passed, program::InstructionId call) {
     if (given.size() == 1 && !given.front().inList()) {
         const Operand list = partOfArgument(passed[given.front().variable], given.front().path, result.type);
         GivenLook& windowed = givenLooks.at(result.id);
@@ -67,16 +69,24 @@ Operand BodyChecker::windowGivenBack(const Operand& result, const std::vector<Li
         lookedParts.at(result.id).holder = changeableHolder(list);
         return result;
     }
-    std::vector<Operand>& changed = givenLooks.at(result.id).changed;
+    std::vector<InputChanged>& changed = givenLooks.at(result.id).changed;
     std::uint32_t last = static_cast<std::uint32_t>(passed.size());
     for (const ListPlace& place : given) {
         // In order, so a parameter's places stand together.
         if (place.variable != last) {
-            changed.push_back(passed[place.variable]);
+            changed.push_back({.parameter = place.variable, .value = passed[place.variable]});
             last = place.variable;
         }
     }
-    const std::optional<std::uint32_t> holder = changeableHolder(changed.front());
+    const std::optional<std::uint32_t> holder = changeableHolder(changed.front().value);
+    if (context.checksLists) {
+        std::vector<Type> inputs;
+        for (const Operand& argument : passed) {
+            inputs.push_back(argument.type);
+        }
+        givenLooks.at(result.id).call = call;
+        givenLooks.at(result.id).checkedAround = checkedAround(given, inputs);
+    }
     const program::InstructionId whole = materialize(result, result.type);
     const Operand look = lookAtGiven({{.variable = 0}}, false, whole, result.type, {result}, result.span);
     GivenLook& windowed = givenLooks.at(look.id);
@@ -100,12 +110,6 @@ Operand BodyChecker::partOfArgument(const Operand& argument, const std::vector<s
                                               .first = argument.placeLocal.value_or(argument.id),
                                               .second = addPath(whole)});
     return named(valueOperand(read, type, argument.span));
-}
-
-// The arguments a window given back changes, each where it stands; empty for any other value.
-std::vector<Operand> BodyChecker::changedByGiven(const Operand& value) const {
-    const GivenLook* given = givenLook(value);
-    return given == nullptr ? std::vector<Operand>{} : given->changed;
 }
 
 // What a window lies in, as messages say it: "`u`", "`a` or `b`", "a list inside `grid`".

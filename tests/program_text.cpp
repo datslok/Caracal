@@ -33,6 +33,16 @@ const char* opName(Op op) {
         return "lookAtPart";
     case Op::lookAtResult:
         return "lookAtResult";
+    case Op::tellInput:
+        return "tellInput";
+    case Op::tellHolder:
+        return "tellHolder";
+    case Op::tellAsCall:
+        return "tellAsCall";
+    case Op::lookAtHolder:
+        return "lookAtHolder";
+    case Op::liesInInput:
+        return "liesInInput";
     case Op::tradePlaces:
         return "tradePlaces";
     case Op::tradeWindows:
@@ -279,6 +289,19 @@ std::vector<std::string> programText(const program::Program& program, const base
         case Op::inRange:
         case Op::choiceEnd:
             line += std::format(" {} {}", value(instruction.first), value(instruction.second));
+            break;
+        case Op::tellInput:
+            line += " " + local(instruction.first);
+            break;
+        case Op::tellHolder:
+        case Op::tellAsCall:
+            line += " " + value(instruction.first);
+            break;
+        case Op::lookAtHolder:
+            line += std::format(" {} {}", local(instruction.first), value(instruction.second));
+            break;
+        case Op::liesInInput:
+            line += std::format(" {} {}", value(instruction.first), instruction.second);
             break;
         case Op::makeRange:
             line += std::format(" {} by {}", value(instruction.first), value(instruction.second));

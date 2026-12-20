@@ -248,3 +248,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user's choice after the tester's third find: a test breaks each line of every example in turn and wants one message.
 - The last 8 of 325 fixed: a struct's field that couldn't be read, and `[]` where the type written is a mistake. The second was wider than the examples showed: a default, an argument, a `return`, `Stack()` and a list still waiting, with any misspelled type.
 - Planted bugs caught: 3 of 3.
+
+### `checks-through-given-windows` (Dec 20 2026)
+
+- Found while planning rows, structs and numbers given back: a change through a window a function gave back skipped the `check` of a struct only the function knows, `fleet[i]`. Rows and numbers would have had the same hole.
+- The function tells its caller where each such struct lies. Left out: checking every struct in the list, whose cost grows with the list; refusing the change, as the same line written out is fine.
+- One address for each struct type wasn't enough: `wrapped(ws, first) := either(ws[0].port.speeds, ws[1].port.speeds, first)` has two worlds of one type, so the function also tells which input the window lies in.
+- Found by its tests, in `main` already: a window given to a function that changes it was never checked after; the check after an `if`'s pick worked out the other side's position, stopping with "index 1 is out of range" in a right program.
+- Found, its own step: a struct with checks inside a `mut` parameter, `s.ball.radius = -1`, is checked neither in the function nor at the call.
+- Planted bugs caught: 6 of 6.

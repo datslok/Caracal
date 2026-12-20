@@ -229,6 +229,14 @@ private:
     llvm::Value* placeToReturn(std::uint32_t instruction);
     llvm::Value* valueToReturn(std::uint32_t instruction);
     llvm::Value* handOverPlace(llvm::Value* given, llvm::Value* own, program::Type type);
+    // told_holders.cpp: the structs with checks around a window given back (program::Function::toldHolders).
+    llvm::Value* placeForTold(const program::Function& called);
+    llvm::Value* toldPart(llvm::Value* place, const program::Function& teller, program::Type holder);
+    void tellInput(const program::Instruction& instruction);
+    void tellHolder(const program::Instruction& instruction);
+    void tellAsCall(const program::Instruction& instruction);
+    llvm::Value* lookAtHolder(const program::Instruction& instruction);
+    llvm::Value* liesInInput(const program::Instruction& instruction);
 
     bool givenByAddress(std::uint32_t local) const;
     llvm::Value* newPlace(program::Type type);
@@ -273,6 +281,8 @@ private:
     std::map<std::uint32_t, llvm::Value*> namelessSlots;
     // Where what a call gave lies, by the call (program::givesPlace): an argument, or the new one in its namelessSlots.
     std::map<std::uint32_t, llvm::Value*> givenPlaces;
+    // Where a call told of the structs around what it gave, by the call.
+    std::map<std::uint32_t, llvm::Value*> toldPlaces;
     // The call a look is the result of, by the look's local (Op::lookAtResult).
     std::map<std::uint32_t, std::uint32_t> resultOf;
     // Where a small result is kept whose place is all that is known, made when first asked for.

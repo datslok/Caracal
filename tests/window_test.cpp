@@ -616,3 +616,48 @@ ship.speeds[.. 1] = [-1, 0]
 called from program.car:7:1
 )");
 }
+
+// A window given to a function that changes it: the struct it lies in is checked once the function returns.
+TEST(aStructIsCheckedAfterAFunctionChangesAWindowIntoIt) {
+    const std::string source = R"(Ship := struct
+    points: List[i64]
+    least: i64
+    check points[0] > least
+fill(mut xs: List[i64], n: i64) :=
+    for x in mut xs do x = 0
+    xs[0] = n
+ship := Ship([10, 20], 5)
+fleet := [Ship([1, 2], 0), Ship([10, 20], 5)]
+)";
+    const std::vector<std::string> stopped = {
+        "fill(ship.points[0 .. 0], 3)",
+        "fill(fleet[1].points[0 .. 0], 3)",
+        "part := mut fleet[1].points[0 ..]\nfill(part, 3)",
+    };
+    int number = 0;
+    for (const std::string& line : stopped) {
+        const ProgramRun run = buildAndRun("windowFilled" + std::to_string(number++), source + line + "\n");
+        CHECK_EQUAL(line + " " + std::to_string(run.exitCode), line + " " + std::to_string(runtimeErrorExitCode));
+        CHECK(run.errors.contains("check failed: points[0] > least"));
+    }
+    CHECK_EQUAL(outputAtEveryLimit("windowFilledFine", source + R"(fill(ship.points[0 ..], 6)
+fill(fleet[0].points[0 .. 0], 3)
+print(ship.points, fleet[0].points)
+)"),
+                "[6, 0] [3, 2]\n");
+}
+
+// Of windows an `if` picked, only the one picked is reached for its struct's check: the other's position may not exist.
+TEST(theWindowNotPickedIsNeverReached) {
+    const std::string source = R"(Ship := struct
+    points: List[i64]
+    least: i64
+    check points[0] > least
+fleet := [Ship([10, 20], 5)]
+p := if len(fleet) == 1 then mut fleet[0].points[0 .. 0] else mut fleet[1].points[0 .. 0]
+)";
+    CHECK_EQUAL(outputAtEveryLimit("windowNotPicked", source + "p[0] = 6\nprint(fleet[0].points)\n"), "[6, 20]\n");
+    const ProgramRun run = buildAndRun("windowPickedChecked", source + "p[0] = 3\n");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.contains("check failed: points[0] > least"));
+}

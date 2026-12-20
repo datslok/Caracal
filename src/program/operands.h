@@ -26,6 +26,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::takePlace:
     case Op::lookAtPart:
     case Op::isPicked:
+    case Op::tellInput:
     case Op::readPlace:
     case Op::addressOf:
     case Op::choiceElse:
@@ -52,12 +53,16 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::copyList:
     case Op::giveLook:
     case Op::handOver:
+    case Op::tellHolder:
+    case Op::tellAsCall:
+    case Op::liesInInput:
     case Op::listLength:
     case Op::ifStart:
     case Op::exitUnless:
         visit(instruction.first);
         return;
     case Op::lookAtResult:
+    case Op::lookAtHolder:
     case Op::writeLocal:
     case Op::writePlace:
     case Op::appendToList:

@@ -1236,6 +1236,10 @@ private:
         std::vector<Operand> places;
     };
 
+    struct InputChanged {
+        std::uint32_t parameter;
+        Operand value;
+    };
     // What a call gave back, by its local: the arguments it may be, or parts of them, and each as messages say it,
     // "`a.points`" or "inside `grid`".
     struct GivenLook {
@@ -1253,7 +1257,10 @@ private:
         // The copy whose call gave it; none for a window, or what an interface asks for.
         std::optional<std::uint32_t> calledCopy = std::nullopt;
         // The arguments a change to it changes, for what a window given back is one over; else empty.
-        std::vector<Operand> changed = {};
+        std::vector<InputChanged> changed = {};
+        // Then the call, and the structs with checks its function may tell of (checkedAround).
+        program::InstructionId call = {};
+        std::vector<program::Type> checkedAround = {};
     };
     // What a list about to be returned may be: an input or a part of one, and the function's own or a part of it, in no
     // list.
@@ -1270,6 +1277,7 @@ private:
         std::uint32_t result;
         bool isLocal;
         std::vector<Operand> passed;
+        program::InstructionId made;
         bool givenBack = false;
         bool isCopied = false;
     };
@@ -1574,13 +1582,20 @@ private:
     // windows_given_back.cpp: `middle(u)[0] = 99`.
     bool changesItsPlace(const Operand& value);
     void noteWayBack(const Operand& value);
-    bool givesWindows(std::uint32_t called) const;
+    static bool givesOnlyWindows(const CopyInfo& gives);
     Operand windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
-                            const std::vector<Operand>& passed);
+                            const std::vector<Operand>& passed, program::InstructionId call);
     Operand partOfArgument(const Operand& argument, const std::vector<std::uint32_t>& path, program::Type type);
-    std::vector<Operand> changedByGiven(const Operand& value) const;
     std::string describeWindowed(const GivenLook& window) const;
     std::optional<diagnostics::Reported> reportNoWayBack(const Operand& value);
+    // checks_given_back.cpp: a struct with checks around a window given back, which only the function knows.
+    bool hasCheckLines(program::Type type) const;
+    std::vector<program::Type> checkedAround(const std::vector<ListPlace>& places,
+                                             const std::vector<program::Type>& inputs);
+    void tellHolders(const Operand& value);
+    void checkOrTell(program::Type type, std::uint32_t local, std::vector<std::uint32_t> path, base::Span at);
+    void checkGivenHolders(const GivenLook& given, base::Span at);
+    void tellHoldersOfItself(const EarlyCall& call, program::InstructionId made);
     // window_calls.cpp: windows given to functions that change them.
     void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
                          base::Span callSpan);
@@ -2031,7 +2046,7 @@ private:
     void noteSidesMoved(const UnnamedChoice& choice, MovedInto into, const std::string& to);
     std::string_view nameOfLocal(std::uint32_t local);
     void checkPicked(std::uint32_t local, base::Span at);
-    bool liesInChecked(const Place& place, base::Span at);
+    bool liesInChecked(const ListPlace& place, base::Span at);
     diagnostics::Reported reportNotAfterIf(const Partial& partial, std::string_view name, base::Span span);
     std::uint32_t nextInstruction();
     void noteNamed(std::uint32_t local, base::Span span);
@@ -2320,6 +2335,9 @@ private:
     // By a look's local, for one at an element whose position its line says.
     std::map<std::uint32_t, ElementLook> elementLooks = {};
     std::map<std::uint32_t, Operand> lookHolders = {};
+    // Whether the walk out of a changed place (checkHolder) tells the caller of each struct with checks instead of
+    // checking it: only within tellHolders.
+    bool tellsHolders = false;
     // By a value with no name a part was moved out of: the nameless variable it was given for that.
     std::map<std::uint32_t, std::uint32_t> takenApart = {};
     // By a look: what it looks at, as written, and the variable holding that, if it may change.

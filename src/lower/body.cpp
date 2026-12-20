@@ -116,6 +116,12 @@ void BodyLowerer::lower() {
             namelessSlots.emplace(index, builder.CreateAlloca(parts.types.inMemory(typeOfValue(index))));
         }
     }
+    for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
+        const program::Instruction& call = function.instructions[program::InstructionId{.value = index}];
+        if (call.op == Op::call && calledBy(call).toldHolders) {
+            toldPlaces.emplace(index, builder.CreateAlloca(parts.types.told(calledBy(call))));
+        }
+    }
     for (const program::LastUse& empty : lastUses.empty) {
         const std::uint32_t made = empty.owner.made.value;
         if (!empty.owner.local && !namelessSlots.contains(made)) {
@@ -352,6 +358,19 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         resultOf.emplace(instruction.first, instruction.second);
         pick(instruction.first);
         return nullptr;
+    case Op::tellInput:
+        tellInput(instruction);
+        return nullptr;
+    case Op::tellHolder:
+        tellHolder(instruction);
+        return nullptr;
+    case Op::tellAsCall:
+        tellAsCall(instruction);
+        return nullptr;
+    case Op::lookAtHolder:
+        return lookAtHolder(instruction);
+    case Op::liesInInput:
+        return liesInInput(instruction);
     case Op::lookAtPart:
         slots[instruction.first] = placeOf(instruction.second, instruction.third);
         pick(instruction.first);
@@ -1171,6 +1190,9 @@ llvm::Value* BodyLowerer::call(const program::Instruction& instruction) {
         const std::uint32_t argument = parts.program.arguments[instruction.second + index].value;
         const bool isPlace = givesPlace && std::ranges::contains(called.looksInto, index);
         arguments.push_back(isPlace ? lyingWhere(argument) : valueOf(argument));
+    }
+    if (called.toldHolders) {
+        arguments.push_back(placeForTold(called));
     }
     // Never merged with another call (one in each branch of an `if`), which would lose its line in the call stack.
     llvm::CallInst* result = builder.CreateCall(parts.functions[instruction.first], arguments);
