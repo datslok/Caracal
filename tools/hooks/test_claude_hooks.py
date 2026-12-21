@@ -284,6 +284,57 @@ class MainBranch(unittest.TestCase):
         self.assertEqual(claude_hooks.commit_branch("git commit", "feature"), "feature")
 
 
+class UntidiedRoadmap(unittest.TestCase):
+    TIDY = "## Now\n\n- **Phase:** 5: Errors\n- **Next:** `try`\n\n## Phase 5: Errors\n\n- [ ] `try`"
+    FINISHED = TIDY + "\n- [x] Built: `errors`"
+
+    # The refusal of a line run on a branch, main unless told, each branch's roadmap given by its name.
+    def problem(self, line, branch="main", **roadmaps):
+        return claude_hooks.unmoved_steps_problem(line, branch, lambda name: roadmaps.get(name, ""))
+
+    # Finished steps left in the roadmap of the branch merged, however the merge is written.
+    def test_a_branch_with_finished_steps_left_is_refused(self):
+        for line in ["git merge --no-ff lexer", 'git merge --no-ff lexer -m "Merge lexer: words"',
+                     'git merge --no-ff -m "Merge lexer" lexer', "git merge --no-ff -F m.txt lexer",
+                     'git merge --no-ff -qm "Merge lexer" lexer', "git status && git merge --no-ff lexer"]:
+            self.assertIsNotNone(self.problem(line, lexer=self.FINISHED), line)
+
+    # The refusal names the branch, what is wrong and the script that puts it right.
+    def test_refusal_says_what_to_do(self):
+        problem = self.problem("git merge --no-ff lexer", lexer=self.FINISHED)
+        for words in ["lexer", "Built: `errors`", "tools/roadmap.py"]:
+            self.assertIn(words, problem)
+
+    def test_now_out_of_date_is_refused(self):
+        self.assertIn('"Now"', self.problem("git merge --no-ff lexer", lexer=self.TIDY.replace("**Next:** `try`", "**Next:** x")))
+
+    def test_a_tidy_roadmap_passes(self):
+        self.assertIsNone(self.problem('git merge --no-ff lexer -m "x"', lexer=self.TIDY))
+
+    # A message's file isn't the branch, and a branch git can't find is git's to refuse.
+    def test_only_the_branch_is_read(self):
+        self.assertIsNone(self.problem("git merge --no-ff lexer -F notes", lexer=self.TIDY, notes=self.FINISHED))
+        self.assertIsNone(self.problem("git merge --no-ff gone"))
+
+    # Steps are finished on a branch before they are moved, so only main is kept tidy; a merge begun is let end.
+    def test_other_commands_pass(self):
+        self.assertIsNone(self.problem("git merge main", branch="lexer", main=self.FINISHED))
+        for line in ["git merge --abort", "git merge --continue", "git log lexer", "git push origin lexer"]:
+            self.assertIsNone(self.problem(line, lexer=self.FINISHED), line)
+
+    # The commands check reads the branch's own roadmap from git, not the files checked out.
+    def test_the_commands_check_asks(self):
+        self.addCleanup(clear_mark)
+        clear_mark()
+        answers = {("rev-parse", "--abbrev-ref", "HEAD"): "main", ("show", "lexer:ROADMAP.md"): self.FINISHED}
+        with unittest.mock.patch.object(claude_hooks, "changed_paths", return_value=[]), \
+                unittest.mock.patch.object(claude_hooks, "git", side_effect=lambda *words: answers.get(words, "")), \
+                unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr, \
+                self.assertRaises(SystemExit):
+            claude_hooks.check_commands({"tool_input": {"command": "git merge --no-ff lexer"}})
+        self.assertIn("Built: `errors`", stderr.getvalue())
+
+
 class UncommittedFiles(unittest.TestCase):
     # A merge or push sent beside a commit that failed ran without it, leaving main on GitHub with tests but not their
     # code (docs/MISTAKES_FIXED.md).
