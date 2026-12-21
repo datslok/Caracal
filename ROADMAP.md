@@ -328,7 +328,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Their tests, written first; 147 s to 24: `test-helpers`
     - [x] The Python tests 8 at once too, after the C++ ones, 27 s to 5
         - [x] Their runner's tests, written first: `python-tests-at-once`
-- [ ] This file holds only what is ahead ([ROADMAP_SHAPE.md](docs/research/ROADMAP_SHAPE.md)); proposed, the user to confirm
+- [ ] This file holds only what is ahead ([ROADMAP_SHAPE.md](docs/research/ROADMAP_SHAPE.md))
     - [x] Researched: how others keep a plan and its finished work apart: `research-roadmap-shape`
     - [x] A script moves finished steps to a file per phase, their path kept, and writes "Now": `roadmap-script`
         - [x] Tests: moved word for word, nothing lost, links, a full file, "Now", what is refused
