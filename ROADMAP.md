@@ -83,6 +83,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] The compiler's own code
     - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
     - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
+- [ ] Finished steps' files start at part 1, `phase-5-part-1.md` ([ROADMAP_SHAPE.md](docs/research/ROADMAP_SHAPE.md)): `phases-from-part-1`
 - [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
     - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
     - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`, and of a list, `min(xs)`

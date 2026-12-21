@@ -89,7 +89,7 @@ Milestone: a thousand particles.
 - Units of measure
 """
 
-PHASE_3 = """# Phase 3: finished steps
+PHASE_3 = """# Phase 3: finished steps, part 1
 
 Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.
 
@@ -98,7 +98,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Powers, `^` ([POWERS.md](../research/POWERS.md)): `powers`
 """
 
-PHASE_4 = """# Phase 4: finished steps
+PHASE_4 = """# Phase 4: finished steps, part 1
 
 Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.
 
@@ -152,16 +152,16 @@ class Moving(RoadmapTest):
         self.write(BEFORE)
         self.assertEqual(self.tidy()[0], 0)
         self.assertEqual(self.read(), AFTER)
-        self.assertEqual(self.finished_files(), ["phase-3.md", "phase-4.md"])
-        self.assertEqual(self.read("docs/roadmap/phase-3.md"), PHASE_3)
-        self.assertEqual(self.read("docs/roadmap/phase-4.md"), PHASE_4)
+        self.assertEqual(self.finished_files(), ["phase-3-part-1.md", "phase-4-part-1.md"])
+        self.assertEqual(self.read("docs/roadmap/phase-3-part-1.md"), PHASE_3)
+        self.assertEqual(self.read("docs/roadmap/phase-4-part-1.md"), PHASE_4)
 
     def test_a_second_run_changes_nothing(self):
         self.write(BEFORE)
         self.tidy()
         self.tidy()
         self.assertEqual(self.read(), AFTER)
-        self.assertEqual(self.read("docs/roadmap/phase-4.md"), PHASE_4)
+        self.assertEqual(self.read("docs/roadmap/phase-4-part-1.md"), PHASE_4)
 
     # The history already there keeps every byte; a group going on under the same steps has no second heading.
     def test_later_steps_are_added_at_the_end(self):
@@ -169,10 +169,10 @@ class Moving(RoadmapTest):
         self.tidy()
         self.write(self.read().replace("- [ ] Text", "    - [x] Joined: `joined`\n- [ ] Text"))
         self.tidy()
-        self.assertEqual(self.read("docs/roadmap/phase-4.md"), PHASE_4 + "- [x] Joined: `joined`\n")
+        self.assertEqual(self.read("docs/roadmap/phase-4-part-1.md"), PHASE_4 + "- [x] Joined: `joined`\n")
         self.write(self.read().replace("- [ ] Text", "- [x] Text: `text`"))
         self.tidy()
-        self.assertEqual(self.read("docs/roadmap/phase-4.md"),
+        self.assertEqual(self.read("docs/roadmap/phase-4-part-1.md"),
                          PHASE_4 + "- [x] Joined: `joined`\n\n**Phase 4**\n\n- [x] Text: `text`\n")
 
     def test_a_step_moves_with_the_parts_it_has_left(self):
@@ -181,31 +181,31 @@ class Moving(RoadmapTest):
         done = self.read().replace("- [ ] Slices", "- [x] Slices").replace("- [ ] Given", "- [x] Given")
         self.write(done.replace("- [ ] In random", "- [x] In random"))
         self.tidy()
-        self.assertEqual(self.read("docs/roadmap/phase-4.md"), PHASE_4 + "- [x] Slices\n    - [x] Given back\n"
+        self.assertEqual(self.read("docs/roadmap/phase-4-part-1.md"), PHASE_4 + "- [x] Slices\n    - [x] Given back\n"
                          "    - [x] In random programs\n")
 
     def test_a_line_going_on_below_its_step_moves_with_it(self):
         self.write(BEFORE.replace("    - [x] Moved: `list-moves`\n", "    - [x] Moved,\n      and copied\n"))
         self.tidy()
-        self.assertTrue(self.read("docs/roadmap/phase-4.md").endswith("- [x] Moved,\n  and copied\n"))
+        self.assertTrue(self.read("docs/roadmap/phase-4-part-1.md").endswith("- [x] Moved,\n  and copied\n"))
         self.assertNotIn("and copied", self.read())
 
     def test_links_are_written_from_the_new_folder(self):
         self.write(BEFORE.replace("- [x] Structs: `structs`", "- [x] [a](docs/x.md#y), [b](README.md), [c](https://d.e/f)"))
         self.tidy()
         self.assertIn("- [x] [a](../x.md#y), [b](../../README.md), [c](https://d.e/f)\n",
-                      self.read("docs/roadmap/phase-4.md"))
+                      self.read("docs/roadmap/phase-4-part-1.md"))
 
     def test_links_in_the_path_too(self):
         self.write(BEFORE.replace("- [ ] Lists", "- [ ] Lists ([LISTS.md](docs/research/LISTS.md))"))
         self.tidy()
-        self.assertIn("**Lists ([LISTS.md](../research/LISTS.md)) > Slices**\n", self.read("docs/roadmap/phase-4.md"))
+        self.assertIn("**Lists ([LISTS.md](../research/LISTS.md)) > Slices**\n", self.read("docs/roadmap/phase-4-part-1.md"))
 
     # `sum[T](a: T)` is code, not a link.
     def test_code_that_looks_like_a_link_stays(self):
         self.write(BEFORE.replace("- [x] Structs: `structs`", "- [x] `sum[T](a: T)` ([how](docs/x.md)), `[T](b: T)`"))
         self.tidy()
-        self.assertIn("- [x] `sum[T](a: T)` ([how](../x.md)), `[T](b: T)`\n", self.read("docs/roadmap/phase-4.md"))
+        self.assertIn("- [x] `sum[T](a: T)` ([how](../x.md)), `[T](b: T)`\n", self.read("docs/roadmap/phase-4-part-1.md"))
 
 
 class NothingLost(RoadmapTest):
@@ -264,10 +264,10 @@ class Parts(RoadmapTest):
     # A full file is left as it is; the next steps start a part of their own, their path said again.
     def test_a_full_file_goes_on_in_a_new_part(self):
         full = PHASE_4 + "x" * roadmap.LOG_PART_KILOBYTES * 1024 + "\n"
-        self.write(full, "docs/roadmap/phase-4.md")
+        self.write(full, "docs/roadmap/phase-4-part-1.md")
         self.write(AFTER.replace("- [ ] Text", "    - [x] Joined: `joined`\n- [ ] Text"))
         self.tidy()
-        self.assertEqual(self.read("docs/roadmap/phase-4.md"), full)
+        self.assertEqual(self.read("docs/roadmap/phase-4-part-1.md"), full)
         part = self.read("docs/roadmap/phase-4-part-2.md")
         self.assertTrue(part.startswith("# Phase 4: finished steps, part 2\n"))
         self.assertTrue(part.endswith("\n\n**Lists**\n\n- [x] Joined: `joined`\n"))
@@ -276,16 +276,16 @@ class Parts(RoadmapTest):
     def test_no_part_passes_its_budget(self):
         step = "- [x] Text\n"
         room = roadmap.LOG_PART_KILOBYTES * 1024 - len(PHASE_4.encode("utf-8")) - len(step) - 1
-        self.write(PHASE_4 + "x" * (room - 1) + "\n", "docs/roadmap/phase-4.md")
+        self.write(PHASE_4 + "x" * (room - 1) + "\n", "docs/roadmap/phase-4-part-1.md")
         self.write(AFTER.replace("- [ ] Text", "- [x] Text"))
         self.tidy()
-        self.assertEqual(self.finished_files(), ["phase-4-part-2.md", "phase-4.md"])
+        self.assertEqual(self.finished_files(), ["phase-4-part-1.md", "phase-4-part-2.md"])
 
     # Part 10 comes after part 9, which sorting by name would turn round.
     def test_steps_are_added_to_the_last_part(self):
         for number in (2, 9, 10):
             self.write(f"part {number}\n", f"docs/roadmap/phase-4-part-{number}.md")
-        self.write("first\n", "docs/roadmap/phase-4.md")
+        self.write("first\n", "docs/roadmap/phase-4-part-1.md")
         self.write(AFTER.replace("- [ ] Text", "- [x] Text"))
         self.tidy()
         self.assertEqual(self.read("docs/roadmap/phase-4-part-9.md"), "part 9\n")
