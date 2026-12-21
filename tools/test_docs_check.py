@@ -61,6 +61,7 @@ class Budgets(RepoTest):
             "docs/design/syntax.md": "x" * 20 * 1024,
             "docs/BUILDLOG.md": "x" * 30 * 1024,
             "docs/buildlog/phase-01.md": "x" * 30 * 1024,
+            "docs/roadmap/phase-1.md": "x" * 30 * 1024,
         })
         self.assertEqual(docs_check.check_budgets(root), [])
 
@@ -79,6 +80,7 @@ class Budgets(RepoTest):
             "docs/design/syntax.md": 20,
             "docs/BUILDLOG.md": 30,
             "docs/buildlog/phase-01.md": 30,
+            "docs/roadmap/phase-1.md": 30,
         }
         for path, kilobytes in cases.items():
             with self.subTest(path=path):
@@ -757,6 +759,17 @@ class MistakeFixNames(RepoTest):
         root = self.repo({"ROADMAP.md": self.ROADMAP, "docs/MISTAKES.md": self.MISTAKES,
                           "docs/MISTAKES_FIXED.md": self.FIXED})
         self.assertOneProblem(docs_check.check_mistake_fix_names(root), "ROADMAP.md:5", "`lost-fix`")
+
+    # Finished steps leave ROADMAP.md for their phase's file, where most ticked fixes stand.
+    def test_a_fix_among_the_finished_steps_is_read_too(self):
+        root = self.repo({"ROADMAP.md": "# Roadmap\n", "docs/MISTAKES.md": self.MISTAKES,
+                          "docs/MISTAKES_FIXED.md": self.FIXED, "docs/roadmap/phase-1.md": self.ROADMAP,
+                          "docs/roadmap/phase-4-part-2.md": "- [x] A mistake at 6: another: `second-lost`\n"})
+        problems = docs_check.check_mistake_fix_names(root)
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn("docs/roadmap/phase-1.md:5", problems[0])
+        self.assertIn("`lost-fix`", problems[0])
+        self.assertIn("docs/roadmap/phase-4-part-2.md:1", problems[1])
 
     def test_named_fixes_pass(self):
         roadmap = self.ROADMAP.replace("    - [x] A mistake at 4: a substep's fix: `lost-fix`\n", "")
