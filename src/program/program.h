@@ -380,6 +380,8 @@ struct Function {
     std::vector<bool> keeps = {};
     // The parameters whose lists its result may be, or lie in: those last as long as the result is used.
     std::vector<std::uint32_t> looksInto = {};
+    // Its caller changes what it gives back where that lies, `cell(u, 1) = 99`.
+    bool givesPlaces = false;
     // Of one giving back windows that change what it was given: the structs with checks that may lie around them inside
     // an input, which it tells its caller of (tellHolder). None where nothing is told.
     std::optional<std::vector<Type>> toldHolders = std::nullopt;
@@ -410,11 +412,11 @@ struct Program {
     FunctionId script;
 };
 
-// Whether it gives back where its result lies, a struct or tuple holding lists that may be one it was given, or a
-// number its caller changes (docs/architecture/returned-lists.md). A list is given back as its three numbers, whoever's
-// it is.
+// Whether it gives back where its result lies: a struct or tuple holding lists that may be one it was given, or what
+// its caller changes (docs/architecture/returned-lists.md). Any other list is given back as its three numbers,
+// whoever's it is.
 inline bool givesPlace(const Program& program, const Function& function) {
-    return !function.looksInto.empty() && !program.types.isList(function.returnType);
+    return !function.looksInto.empty() && (function.givesPlaces || !program.types.isList(function.returnType));
 }
 
 } // namespace program

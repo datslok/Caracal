@@ -120,7 +120,18 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **Its checks and those around it run** after each change. While `s` is used, `fleet` can't change size.
   - **Changing what a function gives back inside itself** isn't built yet.
 
-  As built for whole lists (Dec 20 2026, told to the user, not reviewed): with `row(mut grid, i) := grid[i]`, the elements change, `row(grid, 1)[0] = 99`, `for x in mut row(grid, 1)`, `r := mut row(grid, 1)`. Growing or replacing the row, `.append(5)` or `= [7, 8]`, isn't built yet.
+  As built for whole lists (Dec 21 2026, told to the user, not reviewed), as for `grid[1]` itself:
+
+  ```
+  row(mut grid, i) := grid[i]
+
+  row(grid, 1)[0] = 99         # grid[1] itself
+  row(grid, 1).append(5)       # it may grow
+  row(grid, 1) = [7, 8]        # and be replaced, not written into
+  r := mut row(grid, 1)
+  ```
+
+  - **What may be a window keeps its size:** given by `if all then u else u[1 ..]`, or `same(u[0 .. 1])`. The first is refused `=` too, as [one an `if` picked](intervals.md) is.
 
   As built for numbers, and structs and tuples without lists (Dec 21 2026, told to the user, not reviewed):
 

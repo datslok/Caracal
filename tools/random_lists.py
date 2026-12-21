@@ -192,6 +192,11 @@ class Maker:
             self.put("grow(xs, n)")
             self.put("return xs", kept=True)
         self.put("rowAt(rows, i) := rows[i]", "def rowAt(rows, i): return rows[i]")
+        # Given back to change, itself or through a call of itself.
+        with self.block("rowIn(mut rows: List[List[i64]], i: i64, n: i64) :=", "def rowIn(rows, i, n):"):
+            with self.block("if n <= 6"):
+                self.put("return rows[i]", kept=True)
+            self.put("return rowIn(rows, i, n - 4)", kept=True)
         with self.block(self.first_line("firstLong(rows: List[List[i64]], n: i64)",
                                         "firstLong(rows: List[List[i64]], n: i64) -> look List[i64]"),
                         "def firstLong(rows, n):"):
@@ -717,8 +722,12 @@ class GridMaker(Maker):
             self.put(f"print({g})")
         else:
             with self.with_row(g, i):
-                self.put(f"stepOne({g}[{i}], {self.stepper()})")
+                self.put(f"stepOne({self.row_to_change(g, i)}, {self.stepper()})")
             self.put(f"print({g})")
+
+    # Row i to change, by its position or given back by a function.
+    def row_to_change(self, grid, i):
+        return f"rowIn({grid}, {i}, {self.digit()})" if self.chance(0.5) else f"{grid}[{i}]"
 
     # The block runs only if row i is there.
     def with_row(self, grid, i):
@@ -738,8 +747,10 @@ class GridMaker(Maker):
     def set_row(self):
         g, a, i, n = self.grid(), self.row(), self.digit() % 3, self.digit()
         with self.with_row(g, i):
-            self.put(f"{g}[{i}] = {a}")
+            row = self.row_to_change(g, i)
+            self.put(f"{row} = {a}", f"{row}[:] = {a}" if row.startswith("rowIn") else None)
             self.put(f"{a} = [{n}, {n + 1}]")
+            self.put(f"{self.row_to_change(g, i)}.append({n})")
 
     def copy_row(self):
         g, h = self.random.sample("gh", 2)
@@ -763,7 +774,7 @@ class GridMaker(Maker):
     def change_row(self):
         g, i, n, row = self.grid(), self.digit() % 3, self.digit(), self.new_name("row")
         with self.with_row(g, i):
-            self.put(f"{row} := mut {g}[{i}]")
+            self.put(f"{row} := mut {self.row_to_change(g, i)}")
             self.put(f"{row}.append({n})")
             self.put(f"{row}[0] = {n + 1}")
             if self.chance(0.5):

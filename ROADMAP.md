@@ -791,7 +791,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one: `numbers-given-back`
                 - [x] Tests: in place, by a function, named with `mut`, parts, picked, through calls; checks; the list kept
                 - [x] The checker: a call that is changed calls a second copy, giving back where its value lies
-            - [ ] Rows that grow, `row(grid, 1).append(5)`, the same way, where no return type is written
+            - [x] Rows that grow or are replaced, `row(grid, 1).append(5)`, no return type written: `rows-that-grow`
+                - [x] Tests: in place, by a function, named, picked, through calls; checks; rows apart; a window given on
+                - [x] The checker: a call whose row changes size calls the copy giving back where it lies
             - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
             - [ ] Written `-> mut List[i64]`, on functions and methods, then in function types and interfaces
             - [ ] Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`?

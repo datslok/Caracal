@@ -1,50 +1,123 @@
-# A whole list a function gives back (docs/design/returned-lists.md): its elements change the list it is, but changing
-# its size or replacing it isn't built yet, however it is written.
+# A whole list a function gives back (docs/design/returned-lists.md): it changes the list it is, its size too, where the
+# function gives a place it may change; one that may be a window keeps its size, however it is written.
 row(mut grid: List[List[i64]], i: i64) := grid[i]
-again(mut grid: List[List[i64]], i: i64) := row(grid, i)
 looked(grid: List[List[i64]], i: i64) := grid[i]
+same(mut u: List[i64]) := u
+some(mut u: List[i64], all: bool) := if all then u else u[1 ..]
+orNew(mut u: List[i64], all: bool) := if all then u else [0]
+either(mut a: List[i64], mut b: List[i64], first: bool) := if first then a else b
 grow(mut xs: List[i64]) := xs.append(1)
-replace(mut xs: List[i64]) := xs = [1]
+growSame(mut xs: List[i64]) := same(xs).append(1)
+growNamed(mut xs: List[i64]) :=
+    x := mut same(xs)
+    x.append(1)
+growOn(mut xs: List[i64]) := grow(same(xs))
+replaceSame(mut xs: List[i64]) := same(xs) = [1]
+down(mut grid: List[List[i64]], n: i64) :=
+    if n == 0 then return grid[0]
+    # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (17)
+    # help: for one of your own, name a copy: `down(grid, n - 1).copy()`
+    down(grid, n - 1).append(3)
+    return grid[n]
 grid := [[1, 2], [3, 4]]
+u := [1, 2, 3]
 other := [5, 6]
-# message at 1: not-built-yet: `row(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (12)
-row(grid, 1).append(5)
-# message at 1: not-built-yet: `again(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (14)
-again(grid, 1).clear()
-# message at 1: not-built-yet: `row(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (12)
-row(grid, 1) = [7, 8]
-# message at 1: not-built-yet: `row(grid, 1)` is a whole list a function gave back, and only changing its elements is built yet (12)
-row(grid, 1) = 0
-# message at 6: not-built-yet: `grow` changes the size of its list, and giving it one a function gave back isn't built yet (12)
-grow(row(grid, 1))
-# message at 9: not-built-yet: `replace` changes the size of its list, and giving it one a function gave back isn't built yet (12)
-replace(row(grid, 1))
+# message at 10: window-cant-resize: `growSame` adds to `xs`, but `u[0 .. 1]` is a window, which can't change size (9)
+# note at 10:32: `growSame` adds to it here (18)
+# help: for a list of its own, copy it: `u[0 .. 1].copy()`
+# fix maybe: 19 (0) ".copy()"
+growSame(u[0 .. 1])
+# message at 11: window-cant-resize: `growNamed` adds to `xs`, but `u[0 .. 1]` is a window, which can't change size (9)
+# note at 13:5: `growNamed` adds to it here (11)
+# help: for a list of its own, copy it: `u[0 .. 1].copy()`
+# fix maybe: 20 (0) ".copy()"
+growNamed(u[0 .. 1])
+# message at 8: window-cant-resize: `growOn` changes the size of `xs`, but `u[0 .. 1]` is a window, which can't change size (9)
+# note at 14:30: `growOn` gives it to `grow` here (14)
+# note at 9:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `u[0 .. 1].copy()`
+# fix maybe: 17 (0) ".copy()"
+growOn(u[0 .. 1])
+# message at 13: not-built-yet: giving a window to a function that replaces its list whole, as `replaceSame` does, isn't built yet (9)
+replaceSame(u[0 .. 1])
+# message at 1: window-cant-resize: `same(u[0 .. 1])` is a window into `u[0 .. 1]`, so it can't change size (15)
+same(u[0 .. 1]).append(5)
+# message at 6: window-cant-resize: `grow` adds to `xs`, but `same(u[0 .. 1])` is a window, which can't change size (15)
+# note at 9:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `same(u[0 .. 1]).copy()`
+# fix maybe: 21 (0) ".copy()"
+grow(same(u[0 .. 1]))
+# message at 1: window-cant-resize: `some(u, true)` may be a window into `u`, so it can't change size (13)
+some(u, true).append(5)
+# message at 1: window-cant-resize: `some(u, true)` may be a window or a whole list, so `=` would overwrite one and replace the other (13)
+# help: to overwrite either, write into all of it: `some(u, true)[0 ..] = [7, 8]`
+# fix maybe: 14 (0) "[0 ..]"
+some(u, true) = [7, 8]
+# message at 1: window-cant-resize: `some(u, true)` may be a window or a whole list, so `=` would overwrite one and replace the other (13)
+# help: to overwrite either, write into all of it: `some(u, true)[0 ..] = 0`
+# fix maybe: 14 (0) "[0 ..]"
+some(u, true) = 0
+# message at 6: window-cant-resize: `grow` adds to `xs`, but `some(u, true)` may be a window, which can't change size (13)
+# note at 9:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `some(u, true).copy()`
+# fix maybe: 19 (0) ".copy()"
+grow(some(u, true))
+# message at 1: window-cant-resize: `either(other, u[0 .. 1], true)` may be a window into `other` or `u[0 .. 1]`, so it can't change size (30)
+either(other, u[0 .. 1], true).append(5)
+# message at 1: window-cant-resize: `either(other, u[0 .. 1], true)` may be a window or a whole list, so `=` would overwrite one and replace the other (30)
+# help: to overwrite either, write into all of it: `either(other, u[0 .. 1], true)[0 ..] = [7, 8]`
+# fix maybe: 31 (0) "[0 ..]"
+either(other, u[0 .. 1], true) = [7, 8]
+# message at 1: look-cant-change: `orNew(u, true)` can't change: `orNew` may give back a new one, not `u` (14)
+# help: for one of your own, name a copy: `orNew(u, true).copy()`
+orNew(u, true).append(5)
 # message at 1: look-cant-change: `looked(grid, 1)` can't change: `looked` only looks at a list inside `grid` (18)
 # help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
 # help: for one of your own, name a copy: `looked(grid, 1).copy()`
 looked(grid, 1)[0] = 1
+# message at 1: look-cant-change: `looked(grid, 1)` can't change: `looked` only looks at a list inside `grid` (15)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `looked(grid, 1).copy()`
+looked(grid, 1).append(5)
+# message at 16: mismatched-types: `row(grid, 1)` is a List[i64], but this is a whole number (1)
+row(grid, 1) = 0
+# message at 16: mismatched-types: `row(grid, 1)` is a List[i64], but this is a list of decimals (5)
+row(grid, 1) = [0.5]
+# message at 19: mut-overlap: this may change the size of `grid` after `row(grid, 0)` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+# message at 34: mut-overlap: this may change the size of `grid` after `row(grid, 1)` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+row(grid, 0), row(grid, 1) = row(grid, 1), row(grid, 0)
 r := mut row(grid, 1)
-# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
 r.append(5)
-# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
-r = [7, 8]
-n := 0
-# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
-r, n = [7, 8], 5
-# message at 1: not-built-yet: `r` is a whole list a function gave back, and only changing its elements is built yet (1)
-r, other[0 ..] = other[0 ..], r
 # message at 10: moved-out-of-list: `r` is a list inside `grid`, so it can't be moved (1)
 # help: copy it: `r.copy()`
 # fix maybe: 11 (0) ".copy()"
 moved := r
+# message at 15: resized-in-loop: `r` can't change size while the loop on line 44 runs over it (11)
+# help: add the new elements to another list, and append them after the loop
+# help: to visit the new elements too, loop by position, as in `while i < len(r)`
+for x in r do r.append(x)
 picked := if len(other) > 1 then mut row(grid, 0) else mut other[0 .. 1]
-# message at 1: not-built-yet: `picked` may be a whole list a function gave back, and only changing its elements is built yet (6)
+# message at 1: window-cant-resize: `picked` may be a window or a whole list, so `=` would overwrite one and replace the other (6)
+# help: to overwrite either, write into all of it: `picked[0 ..] = [1]`
+# fix maybe: 7 (0) "[0 ..]"
 picked = [1]
-# message at 1: not-built-yet: `picked` may be a whole list a function gave back, and only changing its elements is built yet (6)
+# message at 1: window-cant-resize: `picked` may be a window into `other`, so it can't change size (6)
 picked.append(1)
 only := row(grid, 1)
 # message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (7)
 # help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
-# fix maybe: 27:9 (0) "mut "
+# fix maybe: 48:9 (0) "mut "
 # help: for a list of your own, copy it: `only := row(grid, 1).copy()`
 only[0] = 1
+# message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (4)
+# help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
+# fix maybe: 48:9 (0) "mut "
+# help: for a list of your own, copy it: `only := row(grid, 1).copy()`
+only.append(1)
+# message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (4)
+# help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
+# fix maybe: 48:9 (0) "mut "
+# help: for a list of your own, copy it: `only := row(grid, 1).copy()`
+only = [1]

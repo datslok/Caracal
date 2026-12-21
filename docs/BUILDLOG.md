@@ -177,3 +177,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Found by the user: a branch that changed one line of a skill was rebuilding everything. The docs-only shortcut stood aside for any `-Arguments`, and the laptop's runs always give `--timeout 30`.
 - `docs_only.py` now reads the arguments, where it can be tested, rather than the script; anything but a well-formed `--timeout` still asks for tests.
+
+### `rows-that-grow` (Dec 21 2026)
+
+- `row(grid, 1).append(5)` and `row(grid, 1) = [7, 8]`: the second copy that gives back where a number lies does it for a whole list, called only where its size may change.
+- Left out: the second copy for `row(grid, 1)[0] = 99` too, one way for both, as the three numbers are enough there and it would compile more.
+- Found by trying lines by hand: `same(xs).append(1)` in a function grew `xs` without the function being noted as growing it, so a window given for `xs` would have been grown; and `either(u, u[0 .. 1], first).append(5)`, a whole list or a window by its argument alone, stopped the compiler.
+- Seen, not fixed, older than this step: in a function with a `[T]`, what another `[T]` function gives back can't change, `at(g, 0)[0] = x`, "only a variable, or a part of one, can be changed"; with no types written it works.
+- The random programs change rows through `rowIn`, a function calling itself: 1000 print what Python prints.

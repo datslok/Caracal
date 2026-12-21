@@ -124,13 +124,17 @@ std::vector<ListPlace> Context::placesInGiven(const ListPlace& place, Type from,
     return {found};
 }
 
-// Whether what lies there may be an argument a call gave back, or lie in one.
-bool BodyChecker::comesFromGiven(const ListPlace& place) {
-    return givenLooks.contains(place.variable) ||
+// Whether what lies there may be an argument a call gave back, or lie in one. `byNumbers`: only a list given as its
+// three numbers, not by where it lies.
+bool BodyChecker::comesFromGiven(const ListPlace& place, bool byNumbers) {
+    const bool isGiven = givenLooks.contains(place.variable) &&
+                         !(byNumbers && body().locals[program::LocalId{.value = place.variable}].isLook);
+    return isGiven ||
            (pickedLooks.contains(place.variable) &&
             std::ranges::any_of(pickedFrom(place.variable), [&](std::uint32_t branch) {
                 const auto look = looks.find(branch);
-                return comesFromGiven(look == looks.end() ? ListPlace{.variable = branch} : placeOfPart(look->second));
+                return comesFromGiven(look == looks.end() ? ListPlace{.variable = branch} : placeOfPart(look->second),
+                                      byNumbers);
             }));
 }
 
@@ -205,9 +209,9 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
                               Type type, const std::vector<Operand>& passed, base::Span span) {
     const bool mayGrow = (context.program.types.holdsList(type) || context.copies[called].givesPlaces) &&
                          context.copies[called].state != BodyState::done;
-    const Operand value =
-        given.empty() ? valueOperand(result, type, span)
-                      : lookAtGiven(given, mayGrow || context.copies[called].givesNew, result, type, passed, span);
+    const Operand value = given.empty() ? valueOperand(result, type, span)
+                                        : lookAtGiven(given, mayGrow || context.copies[called].givesNew, result, type,
+                                                      passed, span, context.copies[called].givesPlaces);
     if (mayGrow) {
         earlyCalls.push_back({.called = called,
                               .span = span,
@@ -221,8 +225,8 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
         givenLooks.at(value.id).calledCopy = called;
         const CopyInfo& gives = context.copies[called];
         if (gives.state == BodyState::done && givesWayBack(gives)) {
-            if (context.program.types.isList(type)) {
-                return windowGivenBack(value, given, passed, result, gives.givesWholes);
+            if (context.program.types.isList(type) && !gives.givesPlaces) {
+                return windowGivenBack(value, given, passed, result, gives);
             }
             noteWaysBack(value, given, passed, result);
             lookedParts.at(value.id).holder = changeableHolder(passed[given.front().variable]);
@@ -233,9 +237,9 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
 
 // The call's result as a look at these places in its arguments.
 Operand BodyChecker::lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
-                                 Type type, const std::vector<Operand>& passed, base::Span span) {
+                                 Type type, const std::vector<Operand>& passed, base::Span span, bool isPlace) {
     const std::uint32_t local = addLocal({}, type, LocalRole::look).value;
-    if (context.program.types.isList(type)) {
+    if (context.program.types.isList(type) && !isPlace) {
         emit({.op = Op::writeLocal, .first = local, .second = result.value});
     } else {
         // Where it lies, so what changes there shows.
@@ -350,9 +354,12 @@ diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Sp
 diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
     const std::string_view name = context.textOf(value.span);
     const GivenLook& given = givenLooks.at(value.id);
+    const bool isPlace = body().locals[program::LocalId{.value = value.id}].isLook;
+    const bool isThere = isPlace && !given.mayBeNew && context.program.types.isList(value.type);
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
-        given.isWhole    ? std::format("`{}` is {}, so it can't be moved", name, describeWindowed(given))
+        isThere          ? std::format("`{}` is {}, so it can't be moved", name, describePlaceGiven(given, value.type))
+        : given.isWhole  ? std::format("`{}` is {}, so it can't be moved", name, describeWindowed(given))
         : given.isWindow ? std::format("`{}` is a window into {}, so it can't be moved", name, describeWindowed(given))
                          : std::format("`{}` may be {}, so it can't be moved", name, describeGiven(given)),
         {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
@@ -436,7 +443,7 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
     program::InstructionId result;
     const bool isPlace = placeOfList(value).has_value();
     if (isPlace) {
-        result = context.program.types.isList(value.type)
+        result = context.program.types.isList(value.type) && !givesPlaces()
                      ? emit({.op = Op::giveLook, .type = value.type, .first = materialize(value, value.type).value})
                      : addressOf(whereItLies(value));
     } else {

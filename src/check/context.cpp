@@ -119,7 +119,8 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                                            .namedByTypes = namedByTypes && !filler,
                                            .fillsDefaults = filler,
                                            .keepsGiven = filler && info.builds,
-                                           .keeps = givenKeeps(info, given)});
+                                           .keeps = givenKeeps(info, given),
+                                           .givesPlaces = givesPlaces});
     }
     const auto id = static_cast<std::uint32_t>(copies.size());
     // A filler's mistakes, in a default, are held with a note naming its call even with every type written.

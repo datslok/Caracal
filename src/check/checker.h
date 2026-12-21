@@ -325,8 +325,10 @@ struct CopyInfo {
     // Whether some `return` gives an input, or a part of one, only to look at, or a whole one that may change.
     bool givesOnlyLooks = false;
     bool givesWholes = false;
-    // Made for calls whose number or small struct the line changes, `cell(u, 1) = 99`: gives back where it lies
-    // (numbers_given_back.cpp).
+    // Whether some `return` gives a window that may change.
+    bool givesWindows = false;
+    // Made for calls whose number, small struct or whole list the line changes, `cell(u, 1) = 99`: gives back where it
+    // lies (numbers_given_back.cpp).
     bool givesPlaces = false;
     // A mistake told in its body: it then gets no such second copy, which would tell it again.
     std::optional<diagnostics::Reported> failed = std::nullopt;
@@ -755,10 +757,8 @@ struct ParameterHanded {
 struct WindowGiven {
     ListParameter to;
     base::Span argument;
-    // An `if` picked it, a window on one side at least.
+    // It may be a whole list: an `if` picked it, or a function gave it back, a window on one path at least.
     bool isPicked = false;
-    // A call gave it back as a whole list, which counts as a window.
-    bool isWhole = false;
 };
 // Settled once every body is checked, so a call may come before the body, or be inside it, calling itself.
 struct WindowCalls {
@@ -1266,8 +1266,9 @@ private:
         bool mayBeNew = true;
         // A window into its one place, `u[1 .. 3]`, made by no call.
         bool isWindow = false;
-        // A window over all of a list, which a call gave back whole, or may have.
+        // A window over all of a list, which a call gave back whole, or may have; and whether it may be a window too.
         bool isWhole = false;
+        bool isMixed = false;
         // A window's list as written, and whether the window may change it: unnamed in a change, or named with `mut`.
         Operand list = {};
         // A window's interval, its ends.
@@ -1400,13 +1401,13 @@ private:
     std::optional<Operand> joinedLists(const Operand& left, const Operand& right);
     // returned_looks.cpp: lists given back by the function they were given to.
     const GivenLook* givenLook(const Operand& value) const;
-    bool comesFromGiven(const ListPlace& place);
+    bool comesFromGiven(const ListPlace& place, bool byNumbers = false);
     std::vector<ListPlace> looksGivenBy(std::uint32_t called) const;
     std::vector<ListPlace> looksGivenBy(std::uint32_t called, const std::vector<program::Type>& given,
                                         program::Type returns);
     Operand callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span);
     Operand lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
-                        program::Type type, const std::vector<Operand>& passed, base::Span span);
+                        program::Type type, const std::vector<Operand>& passed, base::Span span, bool isPlace = false);
     program::InstructionId readFromKept(program::InstructionId read);
     void keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<program::Type>& types,
                        std::vector<Operand>& passed, bool givesPlaces = false);
@@ -1602,14 +1603,15 @@ private:
     // windows_given_back.cpp: `middle(u)[0] = 99`.
     bool changesItsPlace(const Operand& value);
     void noteWayBack(const Operand& value);
-    bool wholeGivenBack(const Operand& value) const;
-    std::optional<ErrorCause> refuseWholeChanged(const Operand& target);
+    bool mayBeWhole(const Operand& value);
+    bool isOnlyRead(const Operand& target);
+    const GivenLook* windowAmong(const Operand& value);
     static bool givesWayBack(const CopyInfo& gives);
     void noteWaysBack(const Operand& result, const std::vector<ListPlace>& given, const std::vector<Operand>& passed,
                       program::InstructionId call);
     bool nameWayBack(const Operand& binding, const Operand& value, base::Position mutAt);
     Operand windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
-                            const std::vector<Operand>& passed, program::InstructionId call, bool isWhole);
+                            const std::vector<Operand>& passed, program::InstructionId call, const CopyInfo& gives);
     Operand partOfArgument(const Operand& argument, const std::vector<std::uint32_t>& path, program::Type type);
     std::string describeWindowed(const GivenLook& window) const;
     std::string describePlaceGiven(const GivenLook& look, program::Type type) const;
@@ -1629,7 +1631,9 @@ private:
     bool mayBePlace(std::uint32_t node) const;
     void noteChangedArguments(std::uint32_t callStart);
     bool changesCall(std::uint32_t node, program::Type gives) const;
-    bool givesNumbers(std::uint32_t made) const;
+    bool changesWhole(std::uint32_t node) const;
+    bool mayGivePlace(std::uint32_t made) const;
+    bool givesWindowBack(std::uint32_t made, const std::vector<Operand>& passed);
     std::uint32_t placeCopyOf(std::uint32_t made, base::Span callSpan);
     bool givesPlaces() const;
     diagnostics::Help ownInstead(std::string_view written, program::Type type) const;
@@ -1638,6 +1642,7 @@ private:
     void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
                          base::Span callSpan);
     void noteSizeChange(const Operand& list, SizeChange change, base::Span at);
+    std::vector<std::uint32_t> parametersThatAre(const Operand& list);
     program::InstructionId listLength(const Operand& list);
     Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
