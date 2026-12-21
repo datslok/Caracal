@@ -41,6 +41,7 @@ add_executable(tests
     check_test.cpp
     copy_errors_test.cpp
     const_test.cpp
+    copy_test.cpp
     types_test.cpp
     interval_test.cpp
     large_struct_test.cpp

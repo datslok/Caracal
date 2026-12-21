@@ -13,13 +13,14 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   The old value is `first := ships[0].copy()`, the live one `first := mut ships[0]`. Where a `Ship` is small nothing changes: `first.fuel` is the old number.
 
   **Why:** the line gave the old number while a `Ship` was small and the new one once it held a list, so adding a field changed what other lines print, with no message. That is one line quietly meaning two things ([errors](errors.md)). Calls had the rule already: a big value looked at by a call can't be changed by a later argument of it ([parameters](parameters.md)). It costs nothing while running, as reading still copies nothing big. Weighed: kept as it was and taught, nothing ever refused, but the trap stays, in generic functions too. Left out: small names live too, as `old := u[i]` would change under its user; and a silent copy when needed, Nim's way, which breaks [the rule that big values copy only with `.copy()`](memory.md).
+- **`mut` is the word for a live name, also one only read** (the user's choice, Dec 21 2026): `mut` says "I can change this", not "I will", so `first := mut ships[0]`, never changed, says what it does and warns of nothing. **Why:** two words cover it, `ships[0].copy()` the old one and `mut ships[0]` the live one, the same for small and big. Weighed: the testers' `look ships[0]`, which adds only "and I promise not to change it"; it can come later without breaking a program.
 - **What it changes:** the path rule of Dec 11 let the numbers inside a look change; through a plain name they no longer may. The rule of Dec 14 stays, as both names say `mut`: two `mut` names may be one ship, and only calls are checked.
-- **Not built yet,** but for its first step, `.copy()` on every value.
+- **`.copy()` on every value, as built (Dec 21 2026, told to the user, not reviewed):** small structs and a `T`, the step's two, and with them tuples, numbers and true or false, as a `T` may be any of them. It is a value of its own: `mut ships[0].copy()` and `ships[0].copy().fuel = 3` are errors, and changing `own := ships[0].copy()` warns of nothing. A struct's own field or method called `copy` is found first, also where a `T` is that struct.
+- **The error itself isn't built yet.**
 
 ## Still open
 
 - **`ships[i]` beside `ships[j]`,** which may be one ship. Refusing it because it might be would be babysitting, and letting it through is the two meanings again, so what the rule leaves is a check while running, as calls have ([parameters](parameters.md)): a comparison, only where a big one is still used after the change. Measured in the particle box before it is decided.
-- **A word for a live name that only reads.** `first := mut ships[0]` says "I will change this", also when nothing does, so the line doesn't say what it does. The testers' `look ships[0]` is one answer, as `look` is already a word in return types. Until it is decided, `mut` is the only way.
 - **How deep:** whether changing `ships[0].crew` counts while only `first.fuel` is read.
 - **Loops:** `for ship in ships do`, where `ships[i]` changes inside.
 - **Windows:** `part := u[1 .. 3]` is a plain name too, and always live, so it never means two things; whether it stays so.
