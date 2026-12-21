@@ -189,3 +189,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `research-roadmap-shape` (Dec 21 2026)
 
 - The user asked whether to refactor the roadmap, then for research first: 756 of its 860 steps are finished, and bury the open ones ([ROADMAP_SHAPE.md](research/ROADMAP_SHAPE.md)). Nothing decided yet.
+
+### `roadmap-script` (Dec 21 2026)
+
+- The user chose a roadmap of open steps only, finished ones in a file per phase. `tools/roadmap.py` moves them word for word, each under the path of the steps it belonged to, and writes "Now" ([how](architecture/roadmap.md)).
+- Tried on a copy: 959 lines became 214, phase 4's finished steps three files. The real steps aren't moved yet.
+- Planted bugs caught: 6 of 6.

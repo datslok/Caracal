@@ -56,4 +56,9 @@ An agent starts each session knowing nothing, so the repo has to say where the w
 - **A file per big step** suits jobs that end soon. Ours don't: Lists alone would still be a file of about 500 lines, nearly all finished.
 - **Not for us:** a database or JSON, as the user reads the roadmap in the editor; GitHub's issues, as the hooks and the docs check read files in the repo.
 
+## Decided
+
+- **The user's choice, Dec 21 2026:** `ROADMAP.md` holds only what is open, with "Now" at the top; finished steps move to a file per phase, `docs/roadmap/phase-<N>.md`, in parts when full.
+- **Over a file per big step,** which keeps a step's finished and open parts together, but takes a second file to see what is next, and grows with what is finished.
+
 Not read: Rust's older roadmap RFC 1728 (the page failed twice), and Backlog.md's `MANIFESTO.md`.

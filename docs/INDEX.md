@@ -151,6 +151,7 @@
 | [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
 | [architecture/windows.md](architecture/windows.md) | Windows into a list, `u[1 .. 3]`: parsed, a look at its list, its ends checked while running, given to functions and back |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
+| [architecture/roadmap.md](architecture/roadmap.md) | How finished roadmap steps move to their phase's file, and "Now" is written |
 | [architecture/syntax-move.md](architecture/syntax-move.md) | How the syntax move script rewrites old block headers and parameters once, and keeps them out of the docs |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |
