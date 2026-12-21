@@ -119,6 +119,7 @@
 | [research/MATHS_FUNCTIONS.md](research/MATHS_FUNCTIONS.md) | Maths functions: rounding ties, decimals to whole numbers, `sqrt` of negatives, `sin` and `cos` correctly rounded and measured, `clamp`, the fast power, imports |
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
+| [research/READING_THROUGH_NAMES.md](research/READING_THROUGH_NAMES.md) | `first := ships[0]`, then `ships[0]` changed: the old value when a `Ship` is small, the new one when it holds a list; what was run, what is open |
 | [research/ROADMAP_SHAPE.md](research/ROADMAP_SHAPE.md) | How others keep a plan and its finished work apart: language projects, projects built with AI agents, plain text task lists |
 | [research/ERROR_RECEIPTS.md](research/ERROR_RECEIPTS.md) | Error values that prove a message was told: Rust's `ErrorGuaranteed` and delayed bugs, Swift's fallback message, Clang |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
