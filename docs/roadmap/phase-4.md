@@ -1,0 +1,287 @@
+# Phase 4: finished steps
+
+Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.
+
+**Phase 4**
+
+- [x] The README rewritten: a program that runs, the lessons listed (checked), what works today: `readme-rewrite`
+- [x] Mistakes split: those that can still happen, and those something automatic stops, uncounted: `mistakes-split`
+- [x] A hung test ends at its limit: the watchdog ends `tests.exe` at once, skipping LLVM's exit (testing.md): `watchdog-exit`
+- [x] The test window closes 10 s after a failure, not 60 (the user's choice): `failure-window`
+- [x] A test trying every two uses of a list on one line (every-use.md): right or refused: `every-use-test`
+    - [x] Found by it: `take(grid, grid[0])` and `a, b := grid, grid[0]` read a list already given away; refused
+- [x] A test trying every operation on every type ([EVERY_TYPE_TEST.md](../research/EVERY_TYPE_TEST.md)): right or refused, no crash: `every-type-test`
+    - [x] Found by it: `5 in pair`, a tuple, crashed the compiler; refused
+    - [x] Found by it: a function with over 4 KB of variables didn't link; our own `__chkstk`, as decided (building.md)
+- [x] Found by phase 3's review, each with its test
+    - [x] `x -> bool` and `x -> Interval[f64]` crash the compiler or print nonsense: refused, `cant-convert`: `review-bugs`
+    - [x] `x := 1e400` was 0.0; decided and built: an error, `y: f32 = 1e39` too (numbers.md): `review-bugs`
+    - [x] A call stack's `file.car:0:0` at `-O2`, where LLVM merged two calls: the real line: `review-bugs`
+    - [x] `stackOverflowRoomKilobytes` was ignored on a cache hit: every layer's settings join the key: `review-bugs`
+    - [x] The JSON form's summary also after a build without messages, as foundations.md says: `review-bugs`
+    - [x] Stale comments on powers (`program.h`, `front_speed.cpp`); `lex_speed` out of the hook's list: `review-bugs`
+    - [x] Decided, never built: `for _ in 0 ..< 3:` (names.md): `for-underscore`
+    - [x] Decided, never built: `wrap(a * b + c)`; written numbers inside go round too (wrapping.md): `wrap`
+    - [x] Decided, never built: help naming `r.low` for a lone `low`, and `const g := 9.81` for a script's variable: `help-lines`
+    - [x] Decided, never built: a message names its lesson, `caracal learn loops` (errors.md): `learn-command`
+    - [x] `caracal`'s own text to a console as characters, so Greek letters show (building.md): `learn-command`
+- [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
+- [x] Decimals, `sin` and powers as machine code made once: `projectile.car` builds in 22 ms, not 137 ([RUNTIME_OBJECTS.md](../research/RUNTIME_OBJECTS.md)): `runtime-build-time`
+- [x] Structs, interfaces, `mut` and its overlap rule
+    - [x] Researched ([STRUCTS.md](../research/STRUCTS.md), [OWNERSHIP.md](../research/OWNERSHIP.md)) and the first questions decided: `research-structs`
+        - [x] A function that stores a big value says `keep` on the parameter (parameters.md); the word reserved: `research-structs`
+        - [x] An operator may have several versions, picked by type; a function has one (structs.md): `research-structs`
+        - [x] An operator is defined as it is used, `(v: Vec2) * (k: f64) := ...` (structs.md): `research-structs`
+        - [x] Building a struct follows a call's rules: by name or position, defaults, none left out (structs.md): `research-structs`
+        - [x] `==` and printing work on every struct by themselves (structs.md): `research-structs`
+        - [x] A small value read and changed by one call is copied first, `ball.moveBy(ball.velocity)` (parameters.md): `research-structs`
+        - [x] A call writes nothing for `mut`, as for `keep` (parameters.md): `research-structs`
+        - [x] A struct fits an interface by its methods; it may say so, and is then checked (structs.md): `decide-interfaces`
+        - [x] It says so on a line of its own inside, `implements HasArea`; the word reserved (structs.md): `decide-interfaces`
+        - [x] `ThisType` in an interface is the type that fits it; the word reserved (structs.md): `this-type`
+    - [x] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md): `memory-copies`
+    - [x] Small structs: fields, building, reading, changing, copying, printing, `==` (structs.md): `small-structs`
+    - [x] A field and a method never share a name (structs.md): `methods-and-mut`
+    - [x] Methods and `mut` parameters, with the overlap rule (parameters.md): `methods-and-mut`
+    - [x] A large struct passed by address and copied with `memcpy` ([how](../architecture/large-structs.md)): `large-structs`
+    - [x] `a += b` is always `a = a + b`, for your own types too (structs.md): `own-operators`
+    - [x] Operators on your own types (structs.md): `own-operators`
+    - [x] A typed whole number meets a decimal in them, `v * n` (structs.md): `whole-meets-own-operator`
+    - [x] Interfaces as a parameter's type, `implements`, `ThisType` ([how](../architecture/interfaces.md)): `interfaces`
+    - [x] Found by it: a const calling a function with no types written was left out in silence; refused: `interfaces`
+    - [x] Their message says "doesn't implement", the user's choice (structs.md): `implement-wording`
+    - [x] An interface may ask for a field, `position: Vec2` (structs.md): `interface-fields`
+    - [x] Generics researched ([GENERICS.md](../research/GENERICS.md)): `research-generics`
+    - [x] `print` takes anything, also where an interface doesn't ask for it (structs.md): `decide-print-anything`
+    - [x] An interface may ask that a written number can be its type, for `2 * x` (structs.md): `decide-written-number-interface`
+    - [x] An untyped helper may be called there, and is checked too (structs.md): `decide-untyped-helper`
+    - [x] A whole number becomes a decimal wherever one is expected, `biggest(n, 2.5)` (numbers.md): `decide-whole-to-decimal`
+    - [x] That built: calls, variables, returns, fields, defaults, tuples: `whole-to-decimal`
+    - [x] `300 * x` with a u8 is an error at the call that brings the u8 (functions.md): `decide-number-too-big`
+    - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
+    - [x] That line of an interface, built with the check below: `interface-check`
+    - [x] A function taking an interface, or with a `T`, uses only what is asked for ([how](../architecture/interface-check.md)): `interface-check`
+    - [x] Ordering researched ([ORDERED.md](../research/ORDERED.md)): `research-ordered`
+    - [x] `<` gives `>`, and `<=` as "`<` or `==`", with a warning for missed ties (comparisons.md): `decide-less-or-equal`
+    - [x] Defining `<` on your own types, with `Ordered` built in (comparisons.md, interfaces.md): `own-order`
+- [x] `a if c else b` (syntax.md), researched ([CONDITIONAL_VALUES.md](../research/CONDITIONAL_VALUES.md)): `conditional-values`
+- [x] A formula goes on to an indented line, the operator last or first (lines.md): `unfinished-lines`
+    - [x] A line that only works out a value, `- p`, is an error (lines.md)
+    - [x] Long `if`, `while` and `for` lines, indented one level more than their block (lines.md)
+    - [x] The piecewise form: `else` on the next line, one value below `:=` without `return` (lines.md)
+- [x] Functions as values, `x => x^2` (function-values.md), [how](../architecture/function-values.md): `function-values`
+    - [x] Researched ([FUNCTION_VALUES.md](../research/FUNCTION_VALUES.md)): `research-function-values`
+    - [x] A variable inside one keeps the value of then, with a warning (function-values.md): `research-function-values`
+    - [x] Its body is one value, never a block (function-values.md): `research-function-values`
+    - [x] A function's type is written `f: f64 -> f64` (function-values.md): `research-function-values`
+    - [x] Passed by name, unnamed, kept in a variable, the types written; the warning; lesson 9: `function-values`
+- [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](../architecture/generics.md): `generic-blanks`
+- [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
+- [x] A mistake at count: plants and random programs refused in the background; a plant left in told: `plant-background-hooks`
+    - [x] Tests: blocked in the background only, the hook reading the flag; the session start naming the file
+- [x] A mistake at 3: each plant says what should change, `expect:`, or the plant tool refuses it: `plant-expect`
+    - [x] Tests: read per plant, never as a default; missing refused; shown beside the verdict
+- [x] A mistake at 3: each option's example is run before the user is asked (`plan-change` skill): `run-option-examples`
+- [x] Two possible bugs looked into: `two-possible-bugs`
+    - [x] GCC's dangling pointer warning in `BodyChecker::call`: no bug found, the line rewritten, the warning gone
+    - [x] A generic function giving back `x => k * x`, called from another generic one: was refused, fixed
+    - [x] Found by it: `grow(x) := (() => grow((x, 1)))()` kept the compiler running forever; stopped at the limit
+- [x] A hook blocks the test suite piped on, which hides its exit code (hooks.md): `suite-output-hook`
+- [x] Found by it: `adder[T: Times](k: T) := x => k + x` was accepted with no `+` asked for; refused: `asked-in-unnamed`
+    - [x] Found by it: a mistake in an uncalled `x => ...` was told once per body that made it, up to three times
+- [x] One shared tool plants bugs; it and the message updater start `tests.exe` from any Python (testing.md): `plant-tool`
+- [x] Mistakes at 3 left undecided are shown each session (docs-check.md): `mistake-proposals-check`
+- [x] A hook refuses a branch's code before its tests are committed (hooks.md): `tests-first-hook`
+- [x] Only docs changed: the suite's script runs the docs check alone (testing.md): `docs-only-suite`
+- [x] A commit runs its related tests, the whole suite only before merging (`add-test` skill): `suite-before-merge`
+- [x] The backup hook blocks any write into /tmp or above the repo, not only copies (hooks.md): `backup-hook-writes`
+- [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
+    - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`
+- [x] Every error value carries a receipt only telling an error gives ([research](../research/ERROR_RECEIPTS.md)): `error-receipts`
+    - [x] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
+    - [x] Error operands, and each broken flag, role and binding they come of, hold a receipt: `error-operands`
+        - [x] `Operand::broken`, the one maker; `Context::reportError`; the docs check's refusal, written and tested
+        - [x] The lexer's error tokens and the parser's failed lines keep their receipts, handed to the checker
+        - [x] Broken names: `Binding::broken`, the one maker; the docs check refuses others
+        - [x] The checker's broken flags, roles and types hold receipts; one unreachable throw left (research)
+            - [x] A filler binds each `T` once worked out; a default needing one nothing gives is told at the call
+            - [x] A field's default reading a name both a field and the script's is told, not silent
+            - [x] A fit needing a copy too deep is a misfit; found by it: a scratch copy's mistake covered by itself
+            - [x] Found: a default calling a function with no `->` stopped the compiler; a default's no-value told twice
+        - [x] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
+    - [x] Types left unknown after a message hold their cause, as `Type::error` and `Type::unknown`: `unknown-types`
+        - [x] Which way: an error type made only from a cause, Rust's (the user's choice, research)
+        - [x] `BrokenTypes` (broken_types.h) makes them and gives the cause back; the docs check refuses others
+        - [x] Parameters, fields, a struct holding itself and return types hold broken types; the neighbour fields gone
+        - [x] Found: a field holding its struct was asked for at a call; a broken base case told recursion too
+- [x] A blank in a function's type, `f: () -> T`, `f: T -> U` ([how](../architecture/function-values.md)): `function-type-blanks`
+    - [x] How others do it ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)); a `T` may be nothing (function-values.md)
+    - [x] An unnamed function may come before what settles its `T`, `apply(x => x * 2, 3)` (function-values.md)
+    - [x] Nothing held as a value, size zero: what a `T` is for a function giving nothing; an interface refuses it
+    - [x] A `T` read in a function's type, `f: T -> T`, `() -> T`, `T -> U`; the body checked where written
+    - [x] At a call, functions given last: each called with its known inputs, what it gives settling the rest
+    - [x] Lesson 13 shows `apply` and `made`; their messages in a fail file
+- [x] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
+    - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
+        - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`
+        - [x] A parameter `p: Pair` takes a `Pair` of anything (structs.md): `decide-any-pair`
+        - [x] An operator's blank comes first, `[T: Adds](a: Pair[T]) + (b: Pair[T])`: `decide-operator-blank`
+        - [x] A method may ask more of `T`, `total(self) where T: Adds` (structs.md): `decide-method-condition`
+        - [x] How to build them ([STRUCT_BLANKS.md](../research/STRUCT_BLANKS.md)): `research-struct-blanks`
+        - [x] Defined, built, printed, compared; `Pair[f32](1.5, 2.5)`, and `Pair[f64]` as a type ([how](../architecture/struct-blanks.md)): `struct-blanks`
+        - [x] A pair written in place takes the kind it meets, `p: Pair[f64] = Pair(1, 2)` (structs.md): `written-pairs`
+        - [x] A `T` inside a parameter's or a field's type, `p: Pair[T]` and `p: (T, T)`; `p: Pair`: `blanks-inside-types`
+        - [x] Found by it: a generic function given as a value that couldn't take its inputs left the line out in silence
+        - [x] Methods, with a `where` of their own, checked where they are written: `blank-methods`
+        - [x] Operators with a blank, `[T: Adds](a: Pair[T]) + (b: Pair[T])` ([how](../architecture/own-operators.md)): `blank-operators`
+        - [x] Found by it: two `p: Pair` given to one `T` were "a T in `a` and a T in `b`"; now "may hold two different types"
+        - [x] `implements` in one promises every kind, or those meeting its `where` (structs.md): `decide-blank-implements`
+        - [x] `implements` in a struct with a blank, and a `Pair[f64]` fitting an interface ([how](../architecture/struct-blanks.md)): `blank-implements`
+        - [x] Found by it: a method's missed `where` said "can't take what is asked as its blanks"; now names `T` and `Adds`
+        - [x] Helps: a broken promise suggests `where T: Adds`; a call outside it hears the `where`: `implements-helps`
+        - [x] Lessons on your own types, four pages (the user's choice, lessons.md): `struct-lessons`
+            - [x] Structs: fields, building, printing, `==`, methods, `mut`
+            - [x] Operators: `(v: Vec2) * (k: f64)`, `+=`, `<` and what it gives
+            - [x] Interfaces: fitting one, `implements`, `ThisType`, a field asked for
+            - [x] Blanks: `[T: Ordered]`, `Pair[T]`, `where`
+            - [x] Their messages name their lesson, `caracal learn structs`
+    - [x] A default for a `T`, working for every `T` (functions.md, [research](../research/BLANK_DEFAULTS.md)): `blank-defaults`
+        - [x] Decided: checked where written, for every `T`; the default gives `T` when nothing else does
+        - [x] At the definition: `[T](value: T = 0)` refused, `[T: Numeric]` fine
+        - [x] A call leaving it out: `T` from the others, the default as if written there, else from it alone
+        - [x] A struct: `Lone()` takes its kind from the default, or from what it meets
+    - [x] `use body: Body` lends a struct its fields and methods (embedding.md, [research](../research/EMBEDDING.md), [how](../architecture/embedding.md)): `embedding`
+        - [x] Decided: the part is a field named by its writer, `use motion: Body` (embedding.md): `research-embedding`
+        - [x] Decided: the struct's own name wins; a lent method calling a hidden one warns: `research-embedding`
+        - [x] Decided: a name two parts lend is an error only where used alone: `research-embedding`
+        - [x] Decided: lent methods and fields count for interfaces by themselves: `research-embedding`
+        - [x] Decided: a `Ball` never goes where a `Body` is asked; `b.motion` is written: `research-embedding`
+        - [x] Decided: building names lent fields directly, or the whole part, never both: `research-embedding`
+        - [x] `use motion: Body` parsed and stored as a field; `b.position` and `b.step()` reach through it
+        - [x] A name two parts lend: an error where used alone; the struct's own wins
+        - [x] Lent methods and fields count for interfaces
+        - [x] Building by lent fields; the part and its field together an error
+        - [x] The warning: a lent method calling a name the struct hides
+        - [x] The lesson on structs shows it
+    - [x] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
+        - [x] Decided: a `check` line in a struct, run after every build; the word reserved: `decide-checked-values`
+        - [x] Decided: a change is checked again once it ends: its line, or a `mut` method's return: `decide-checked-values`
+        - [x] Decided: a function taking the struct as `mut` is checked when it returns: `decide-check-mut-functions`
+        - [x] `check` built: reserved, parsed, run after each build and change, stopping as `assert` does
+            - [x] Reserved and parsed; a message waits for text; outside a struct, an error
+            - [x] Checked where written: true or false, from the fields, consts and functions
+            - [x] Run after every build, stopping at the check, its stack showing the build: `build-check`
+            - [x] Run after a line changing a field, and when a `mut` method or function returns: `check-after-changes`
+            - [x] In a struct with a blank, `Pair[T]`: each kind its own copy, checked once where written: `check-in-generic-structs`
+            - [x] The lesson on structs shows it: `check-after-changes`
+        - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
+        - [x] Decided: a calculation always has brackets, `c.area()`; no field-like `c.area`: `decide-calculated-fields`
+        - [x] Decided: `sqrt(d)` on a struct calls its method `d.sqrt()`: `decide-own-maths-functions`
+        - [x] Built: each one-input maths built-in calling a struct's method of its name, `√(d)` too: `own-maths-functions`
+        - [x] Researched: `x.f()` finding a free `f(x)`: `research-method-call-syntax`
+        - [x] Decided: a dot calls only the struct's methods, never a free `f(x)`: `decide-method-call-syntax`
+- [x] The format hooks show a word split across string literals, as the format check does (hooks.md): `split-word-hook`
+- [x] A mistake at 10: the plant tool refuses a test the branch added that no word runs (testing.md): `plant-words`
+- [x] The cheat sheet split by topic, `caracal.md` their index; each sheet budgeted and linked (docs-check.md): `split-cheat-sheet`
+- [x] A mistake at 3: a hook refuses a merge or push while files are uncommitted (hooks.md): `clean-merge-hook`
+- [x] A mistake at 6: the suite refuses a `main` level with GitHub and unchanged, `-Anyway` to run (testing.md): `suite-nothing-new`
+- [x] A mistake asks again at each case after its last answer, the session-start check counting (the user's rule): `mistakes-ask-again`
+- [x] A mistake at 4: after a hook refuses a call, the next commit, merge, push or suite run is refused once (hooks.md): `refused-step-hook`
+- [x] A docs-only branch gets the docs check alone with `--timeout` given too (testing.md): `docs-only-with-timeout`
+    - [x] The mark, the hold-back, and the hooks' tests marking a folder of their own, never the repo's
+    - [x] A step beside a held-back one held too, a held step marking 5 s (the user's choice D): a merge got through
+- [x] A mistake at 9: a Python script written that starts a program by a relative path with `/` is refused (hooks.md): `relative-program-hook`
+- [x] A mistake at 9: `sed -i` on a repo file is refused, Edit says when its text isn't found (hooks.md): `refuse-sed-in-place`
+- [x] `git stash list` and `git stash show` pass in a chain, as they only read (hooks.md): `stash-list-not-discarding`
+- [x] A mistake fix's branch named in a row, checked; a row asked again only after a search: `mistake-fix-names`
+- [x] A mistake counts only past its step (the user's choice A); both files cleaned, pointers to moved rows fixed: `mistake-pointers`
+- [x] Docs review after it: the pointers it missed; three names in architecture docs renamed since: `docs-review-mistakes`
+- [x] A tests.exe started by a test draws no bar on the window, `--no-bar`; an unknown option refused: `quiet-nested-runs`
+- [x] The random programs read `a[0]` only if `a` isn't empty, as `xs => xs.clear()` may empty it: `random-empty-read`
+- [x] The build shown in the test window, a bar as the tests' (the user's choice, Dec 17 2026; testing.md): `build-progress`
+- [x] Builds and tests timed part by part, kept as they are (the user's choice, Dec 19 2026): `build-speed`
+- [x] The whole suite side by side, 3 minutes to under 1 (the user's choice, Dec 15 2026; [PARALLEL_TESTS.md](../research/PARALLEL_TESTS.md))
+    - [x] A test that looked for an ended program too soon waits for its end: `parallel-tests`
+    - [x] `tests.exe` gives its tests to 8 helpers, slowest first; failures in file order; timing tests alone at the end
+        - [x] A test that crashes or hangs costs its helper only; the rest of the run goes on
+        - [x] Their tests, written first; 147 s to 24: `test-helpers`
+    - [x] The Python tests 8 at once too, after the C++ ones, 27 s to 5
+        - [x] Their runner's tests, written first: `python-tests-at-once`
+
+**This file holds only what is ahead ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md))**
+
+- [x] Researched: how others keep a plan and its finished work apart: `research-roadmap-shape`
+- [x] A script moves finished steps to a file per phase, their path kept, and writes "Now": `roadmap-script`
+    - [x] Tests: moved word for word, nothing lost, links, a full file, "Now", what is refused
+    - [x] The script, which writes nothing if a line is lost or changed
+- [x] The finished steps moved, "decide when built" lines at the step needing them; the docs rule and skills follow: `move-finished-steps`
+    - [x] Tests: the docs check reads the finished files too, for their size and their mistake fixes
+    - [x] The docs check reads them
+    - [x] Moved by the script; the finished phases one table; the docs rule, skills and index follow
+
+**Lists, windows and `last`**
+
+- [x] Ownership's open questions that lists needed; each other one stands at the step needing it (OWNERSHIP.md)
+    - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`
+    - [x] Decided: a named element or field is a look, `row := mut grid[1]` to change it (memory.md): `decide-element-names`
+    - [x] Decided: `a := mut ps[i]` beside `b := ps[j]` stops if `i == j`: `decide-two-elements`; since replaced, `two-looks`
+    - [x] Decided: `ps[i], ps[j] = ps[j], ps[i]` swaps big elements too, `i == j` doing nothing (memory.md): `decide-big-swaps`
+    - [x] Decided: while a window or look is used, nothing on its path is replaced or resized (memory.md): `decide-path-rule`
+- [x] How others build lists ([LISTS.md](../research/LISTS.md)): `research-lists`
+- [x] The list decisions LISTS.md leaves, one at a time, before building
+    - [x] Decided: the list is the maths array, one type `List[f64]` (arrays.md): `decide-one-list-type`
+    - [x] Decided: an empty `[]` takes its type from later use (lists.md): `decide-empty-list`
+    - [x] Decided: a list variable holds where, how many, room for how many, 24 bytes (lists.md): `decide-list-handle`
+    - [x] Decided: a full list doubles its room, ×2 (lists.md): `decide-list-growth`
+    - [x] Decided: a new list's first room is 64 bytes' worth, at least one element (lists.md): `decide-first-room`
+    - [x] Decided: our own allocator on every system, on pages from the system (heap.md): `decide-own-allocator`
+    - [x] Decided: a big list's elements start on 64 bytes, small ones on 16 (lists.md): `decide-list-alignment`
+    - [x] Decided: out of memory stops with a message and the stack; `xs.tryReserve(n)` later (heap.md): `decide-out-of-memory`
+    - [x] Decided: a list past 1000 elements prints as a summary, `all = true` for all (lists.md): `decide-long-list-print`
+    - [x] Decided: the leak report names where each leftover block was made, a short stack (heap.md): `decide-leak-report`
+    - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
+    - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
+    - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
+- [x] Our own allocator on pages from the system (heap.md, [how](../architecture/allocator.md))
+    - [x] Researched: Zig, mimalloc, Odin, the system calls ([ALLOCATOR.md](../research/ALLOCATOR.md)): `research-allocator`
+    - [x] Its questions decided one at a time; threads wait for concurrency (DESIGN.md, "Still open")
+        - [x] Decided: block sizes in quarter steps, four a doubling, so `Vec3` lists fit (heap.md): `research-allocator`
+        - [x] Decided: a block's size is handed in when freed, nothing stored beside it (heap.md): `research-allocator`
+        - [x] Decided: each 64 KB chunk keeps its own free list and count (heap.md): `research-allocator`
+        - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (heap.md): `research-allocator`
+        - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (heap.md): `research-allocator`
+        - [x] Decided: a test build poisons freed blocks, checked when reused (heap.md): `research-allocator`
+    - [x] Built: quarter-step sizes, 64 KB and 4 MB chunks with their own free lists, big blocks, spares: `allocator`
+    - [x] Its test build: each block recorded, wrong sizes, double frees and writes after free found: `allocator`
+    - [x] Windows' pages, a 4 MB chunk aligned by hand: `allocator`
+- [x] Decided: `run` and `test` use the checked heap, `build` doesn't; `checkedHeap` flips it (heap.md): `decide-checked-runs`
+- [x] Researched: where a block was made, a stack's cost measured ([LEAK_STACKS.md](../research/LEAK_STACKS.md)): `research-leak-stacks`
+- [x] Decided: the line that made a block, nearly free; the stack only with `leakStacks` (heap.md): `research-leak-stacks`
+- [x] Decided: a program that leaked ends with exit code 102 (heap.md): `decide-leak-exit-code`
+- [x] Decided: the report a line per leaking place, its count and total (heap.md): `decide-leak-by-line`
+- [x] The first lists and a program's heap, as one branch: only a list can test the heap: `list-literals`
+    - [x] `[1, 2.5]` typed `List[f64]`, in variables only; `len`, `xs[i]`, `xs[last]`, an index out of range stopping
+    - [x] The heap made at start when a program has lists, ntdll's two calls, checked as the `checkedHeap` setting says
+    - [x] The rest of a list's uses "isn't built yet": passing, returning, copying, printing, `==`, fields
+- [x] Decided: the allocator's threads wait for concurrency; till then nothing beyond lists' needs (heap.md): `decide-allocator-threads-later`
+- [x] Its leak report in checked runs (heap.md)
+    - [x] A line per leaking place, its count, bytes and type, in source order; exit code 102: `leak-report`
+        - [x] The runtime: blocks counted by the place that made them, the report's lines
+        - [x] The compiler: each making place numbered, their table, the report at the end, exit code 102
+    - [x] `leakStacks`: a short call stack per block, a line per place and stack: `leak-stacks`
+        - [x] Decided: several stacks of one place in source order (heap.md): `leak-stacks`
+        - [x] Tests, the test heap and the fake stack walker shared between the runtime's tests
+        - [x] The runtime: up to 6 return addresses per block, each stack kept once, the report's stack lines
+        - [x] The compiler: the `leakStacks` setting; without it, the report says how to see the stacks
+- [x] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
+    - [x] Decided: a written number waits, `append(0)` then `append(h)` a `List[f64]` (lists.md): `growing-lists`
+    - [x] Decided: a grown list's leak line is the line that made the list (heap.md): `growing-lists`
+    - [x] `xs[i] = v` and `xs[i] += v` change an element, the position checked as when read
+    - [x] `xs.append(v)`: a full list's room doubled, the elements copied, the old block freed
+        - [x] The runtime's growing (`lists.cpp`); a checked run's new block keeps the list's leak line and stack
+        - [x] The checker's `xs.append(v)` and its lowering, the growing out of the loop's fast path
+    - [x] `[]` settled by later use, a written number waiting; `xs: List[f64] = []` written; the errors
+        - [x] `List[f64]` written as a variable's type; a written list, `[0, 1]`, waits and takes the type it meets: `list-type-written`
+        - [x] `xs: List[f64] = []`, a written list with no elements; an empty list has no block, a checked run's keeps its line in the pointer: `empty-list`
+        - [x] `results := []` waits: settled by `append`, `xs[i] = v` or a read, earlier written numbers then retyped; the errors: `waiting-list`
+    - [x] `v := [0, 0]` waits as `[]` does, settled by a decimal or typed value (lists.md): `waiting-written-list`

@@ -16,7 +16,7 @@ Every limit is a named constant at the top of the script.
 
 | Check | Fails when |
 |---|---|
-| Budgets | Root `CLAUDE.md` past 8 KB; a folder `CLAUDE.md`, rule, skill or cheat sheet (`.claude/cheatsheets/`) past 4 KB; `README.md`, `docs/DESIGN.md`, a design topic, an architecture or research file past 20 KB; the build log or a part of it (`docs/buildlog/`) past 30 KB |
+| Budgets | Root `CLAUDE.md` past 8 KB; a folder `CLAUDE.md`, rule, skill or cheat sheet (`.claude/cheatsheets/`) past 4 KB; `README.md`, `docs/DESIGN.md`, a design topic, an architecture or research file past 20 KB; the build log, a part of it (`docs/buildlog/`) or a file of finished steps (`docs/roadmap/`) past 30 KB |
 | Rule lines | A prose line past 400 characters in a file Claude reads as rules (`CLAUDE.md` files, rules, skills, cheat sheets); tables and code blocks exempt |
 | Roadmap steps | A `ROADMAP.md` step or substep past 120 characters of prose; code spans and link targets do not count |
 | Lesson links | A lesson in `docs/learn/` other than the last does not end on a link to the next one, by file order (design/lessons.md) |
@@ -30,7 +30,7 @@ Every limit is a named constant at the top of the script.
 | OS clock | A line in `src/` outside the clock's own files (`CLOCK_FILES`: `src/base/clock.h` and `.cpp`) reads the OS's time: `steady_clock`, `system_clock`, `high_resolution_clock`, `time()`, `clock()`, Windows' and POSIX's own (`OS_CLOCK`). A line comment, and a name only containing such a word (`runtime()`, `timer.clock()`), pass. Rule 9 |
 | Error values | A line in `src/` makes an error operand or a broken name other than by its one maker, `Operand::broken` or `Binding::broken`, which take the receipt of the message told (`ERROR_VALUE_MAKERS`; [research](../research/ERROR_RECEIPTS.md)). Comparing with the kind, a `case` and a comment pass. An error or unknown type (`ERROR_TYPE_MAKERS`) made other than by `BrokenTypes::make`, spelled anywhere but after `==`, `!=` or `case` |
 | Repeats | Twelve identical words in a row in two current docs (one fact with two homes) |
-| Mistake fixes | A ticked `ROADMAP.md` line `A mistake at N: …` ends in a branch that no row of `docs/MISTAKES.md` or `docs/MISTAKES_FIXED.md` names, so the user's answer may never have been written in |
+| Mistake fixes | A ticked line of `ROADMAP.md` or `docs/roadmap/`, `A mistake at N: …`, ends in a branch that no row of `docs/MISTAKES.md` or `docs/MISTAKES_FIXED.md` names, so the user's answer may never have been written in |
 | Old forms | Caracal in a form replaced on Dec 15 2026, `if x > 0:` or `x: mut f64`, in a doc's code block, a program or a test's string, unless its line holds `# old form`; found by `tools/move_syntax.py` ([syntax-move.md](syntax-move.md)). Code spans in prose aren't read: some name the old form on purpose |
 
 **Current docs** are the ones saying how things are now: `CLAUDE.md` files, rules, skills, `README.md`, `docs/INDEX.md`, `docs/LAYOUT.md` and architecture files. The roadmap, build log, research and design docs name what is planned or gone, so paths, repeats and the report skip them. Fenced code blocks are skipped everywhere: they hold examples, not claims.

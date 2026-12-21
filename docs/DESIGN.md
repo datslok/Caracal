@@ -81,7 +81,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
-- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
+- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them), and one given a window, with no body to tell whether it grows it ([intervals](design/intervals.md)), as for an interface; what is an error until then: [functions as values](design/function-values.md)
 
 ### Phase 4: after lists
 

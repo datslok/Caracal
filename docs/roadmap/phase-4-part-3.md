@@ -1,0 +1,135 @@
+# Phase 4: finished steps, part 3
+
+Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.
+
+**Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step**
+
+- [x] Decide: `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]`, a window's elements replaced at once
+    - [x] Decided: `u[1 .. 3] = [7, 8, 9]` overwrites, same length, no resizing (intervals.md): `decide-window-writes`
+    - [x] Decided: `part = [7, 8, 9]` with `part := mut u[1 .. 3]` writes into `u` (intervals.md): `decide-window-writes-2`
+    - [x] Decided: `u[1 .. 3] = 0` fills the window (intervals.md): `decide-window-fill`
+    - [x] Decided: `u[0 .. 2] = u[1 .. 3]` may overlap, as if copied first (intervals.md): `plan-window-writes`
+- [x] Writing into a window: `u[1 .. 3] = [7, 8, 9]`, `part = [7, 8, 9]`, `u[1 .. 3] = 0`; lengths checked: `window-writes`
+    - [x] Tests: each form, a list moved in, overlapping windows, wrong lengths written or while running
+    - [x] The checker's two instructions, write and fill; lowering's `memmove` and loop; the length check
+- [x] every_use_test: elements read by position, numbers and rows, and a window of rows (the user's fix at 6)
+    - [x] The slowest tables split in three by the first place, each under 10 s: `every-use-split`
+    - [x] Places `grid[i]`, `grid[0 .. 1]`, `other[1]`, `other[j]`; numbers a type of the table: `every-use-elements`
+        - [x] Found by it: `bump(y[1], keptLength(y))`, a `mut` number written after its list was freed
+- [x] A read, then a change later on the line, by position as in a call: `outer(grid[0], grow(grid[i]))`: `read-then-change-by-position`
+    - [x] Tests: rows read, looked up or written beside a row changed; a window beside an element; each meeting stops
+    - [x] Where only positions keep them apart, compared before the inner call instead of refused
+    - [x] Found by the random programs: an earlier `a, b = ...` line's targets compared by a later call
+- [x] The every-use table changes windows in place, `a[0] += 1.0` (the user's choice A): `every-use-window-writes`
+    - [x] The table: a write for each window; `part` beside its list's parts told while running, left out
+    - [x] Found by it: a window named before a later call on its line growing its list crashed; refused
+    - [x] Found by it: a window given to `mut` said to change size, refusing looks beside it; lifted
+    - [x] The tables split in four, each part under 10 s
+- [x] The every-use table stays whole as it grows; a fast tier when a part passes 10 s (the user's choice A): `every-use-growth`
+- [x] A step held after a refusal no longer starts the hook's 5 s window again: `hook-hold-no-refresh`
+    - [x] Tests: held within 5 s of the first hold; the repo's real mark left as it was
+    - [x] The hook keeps the first hold's time
+- [x] Bug: `f(xs, grow(xs))` through a function value accepted, read freed memory: `function-value-overlap`
+    - [x] Tests: a list, window and struct refused, as in a direct call; numbers, copies and rows apart still run
+    - [x] The checker asks before an argument of a function value is replaced, as in a direct call
+- [x] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
+    - [x] Decided: any number of places may trade on one line, lists in a list and windows (tuples.md)
+    - [x] A window beside other changes, no trades: `window-beside-changes`
+        - [x] Tests: lists, fills, `mut` windows, picked ones, tuple parts, large structs, freed lists, meetings
+        - [x] The checker's changes hold window writes; lowering's large values see them; the every-use table
+    - [x] every_use_test: large structs of numbers in a list (the user's fix at 10): `every-use-number-structs`
+    - [x] Lists inside a list trade in a circle, `grid[0], grid[1], grid[2] = grid[1], grid[2], grid[0]`
+        - [x] Decided: `i == k` found while running stops, where numbers would differ (tuples.md): `decide-trade-meeting`
+        - [x] Tests: rows, variables, looks, parameters, structs and fields; two places found to be one
+        - [x] The checker finds which place each takes; lowering reads all, then writes all; the stop: `trade-in-circle`
+    - [x] A new list given where a trade lands later on the line stops: `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]`
+        - [x] Tests: before, between and after the places that trade, rows, fields and structs
+        - [x] The two places compared before anything changes, only where they may meet: `new-list-beside-trade`
+    - [x] Windows trade, two or N, one loop; timed against the same by hand: `windows-trade`
+        - [x] Tests: two, circles, ends while running, rows, other changes beside; overlap, length, one window twice
+        - [x] One loop, every check before it; a window's range checked in 64 bits, as 128 made small trades slower
+- [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
+    - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
+    - [x] Elements changed, `part[0] = 99`, a function changing numbers, never grown; each side's list changed
+        - [x] Tests: one line and a long `if`, two lists, a loop, a check; a lone window used after `double(w)`
+    - [x] `part = [7, 8]` and `part = 0` written in on windows only, refused on a mix
+        - [x] Tests: two lists, a long `if`, rows, lengths told or checked, a holder's check; a mix's `[0 ..]`
+    - [x] Beside another argument, compared while running; nothing a side lies in resized while used
+        - [x] Tests: an element changed or read beside it, a row read beside a window of rows (crashed)
+- [x] Windows given to functions: one that grows refused, two windows of a list apart by position
+    - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
+        - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages
+        - [x] The checker: what each body does to a `mut` list's size, settled once all are checked
+    - [x] Two windows of a list apart by position: while compiling when the ends are written, else while running: `windows-apart`
+        - [x] Tests: apart, overlapping, a window beside its whole list, two `mut` windows, ends left out
+        - [x] The checker compares written ends; else a run-time check of where the two windows' elements lie
+    - [x] An element beside a window of its list, `f(u[0 .. 2], u[4])`: by position too: `element-beside-window`
+        - [x] Tests: apart and inside, written or while running, a named look at the element, looked-at windows
+        - [x] The checker compares a written position with the ends; else the run checks where the element lies
+
+**Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`**
+
+- [x] Decided: `u` may be used beside `m := mut middle(u)`, as beside `u[1 .. 3]` (returned-lists.md)
+- [x] Windows, no type written: in place, named with `mut`, looped, given on: `windows-given-back`
+    - [x] Tests: each form, picked, nested calls, rows, structs' checks, overlaps; only looks told why
+    - [x] The checker: a window given back is one into its argument, or over what the call gave
+- [x] Bug: `start(fleet, 1)[0] = 99` skips the `check` of the ship it changes: `checks-through-given-windows`
+    - [x] Tests: a ship in a fleet, one of two fields, through two functions, a call of itself, a default
+    - [x] The function tells its caller which structs with checks lie around the window, as it runs
+    - [x] Found by it: `fill(ship.points[0 .. 0], 3)` skipped the check; a window not picked was reached
+- [x] Bug: `shrink(mut s: Scene) := s.ball.radius = -1` never checks `s.ball`: `checks-inside-mut`
+    - [x] Tests: each way a function reaches a struct inside its parameter; the inner one checked first
+    - [x] Each function notes which structs with checks it changes inside; its caller checks those
+- [x] A table test: a struct with a `check` changed in every way there is (the user's choice): `every-change-checked`
+    - [x] Tests: 16 places, 42 changes, in the script and in a function; the checks print what they see
+    - [x] Found by it: in a function, what an `if` picked isn't checked: windows, and the struct around one
+- [x] Structs holding lists, `pick(fleet, 1).fuel = 9`, given back by where they lie: `structs-given-back`
+    - [x] Tests: a field, its list, whole, named with `mut`, picked, through two calls; checks around it
+    - [x] The checker: a struct given back changes as the arguments it may lie in do
+- [x] Rows' elements, `row(grid, 1)[0] = 99`: `rows-given-back`
+    - [x] Tests: in place, named, looped, picked, through two calls; checks; growing one told
+    - [x] Found by it: a struct given back, a default left out, crashed the debug compiler
+    - [x] The checker: a whole list given back is a window over all of it, its size not to change yet
+- [x] The C++ library's checks in the release build too (the user's choice A at 3): `release-library-checks`
+    - [x] Test: an empty value read stops the program, in every build
+    - [x] One flag for every build, in CMakeLists.txt; the compiler's front end 4% slower
+- [x] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one: `numbers-given-back`
+    - [x] Tests: in place, by a function, named with `mut`, parts, picked, through calls; checks; the list kept
+    - [x] The checker: a call that is changed calls a second copy, giving back where its value lies
+- [x] Rows that grow or are replaced, `row(grid, 1).append(5)`, no return type written: `rows-that-grow`
+    - [x] Tests: in place, by a function, named, picked, through calls; checks; rows apart; a window given on
+    - [x] The checker: a call whose row changes size calls the copy giving back where it lies
+
+**Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step**
+
+- [x] every_use_test: places as targets, `a, b = x, y`, and windows among the places (a fix approved at 3)
+    - [x] Every two places changed on one line, `a, b = x, y`: `every-use-targets`
+    - [x] Windows among the places: `other[0 .. 1]`, a row's window, a named `mut` one: `every-use-windows`
+        - [x] The places added; one case refused wrongly, `outer(grid[0][3 .. 4], grow(grid[1]))`
+        - [x] A window read before a change on its line compared by the list it lies in, as in a call
+
+**Lists, windows and `last`**
+
+- [x] `xs := []` then `xs.append(typo)` tells the typo alone, not "never given anything" too: `one-mistake-one-message`
+    - [x] Tests: a list or struct still waiting given a mistake, by each line that gives; given nothing, told as before
+    - [x] The checker: what is given a mistake while its type waits keeps the cause, and says nothing of its own
+    - [x] Its cousins, found by the same tester: `one-message-cousins`
+        - [x] Tests: a misspelled call given a waiting list, `aligned` beside one, `a = 5` with no `a`
+        - [x] `xs.appendd(1.0)`, `fil(xs)` tell the name alone
+        - [x] `aligned` is quiet while nothing says what the list holds; it refused a right program too
+        - [x] `a = 5` with no `a` is told once, with the help `a := 5`
+    - [x] A line that couldn't be read says nothing untrue of what it may have done: `unread-lines`
+        - [x] Tests: a `return`, a list's type and an `if`'s names lost with the line; other mistakes told as before
+        - [x] The checker: the line's function, and what the line names, keep the mistake's cause
+    - [x] Each line of every example broken in turn gives one message (the user's choice, Dec 20 2026): `broken-lines-test`
+        - [x] Tests: the examples' lines; a field that couldn't be read; `[]` where the type written is a mistake
+        - [x] The checker: both told once
+
+**Phase 4**
+
+- [x] An example of the phase's features, `examples/planets.car`: structs, lists, `mut`, `keep`, looks, blanks: `planets-example`
+- [x] Two physics programs of the user's, `membrane.car` and `interference.car`, in `examples/`: `physics-examples`
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed**
+
+- [x] Decided: mimalloc, fetched and pinned, may go into the benchmark, never into Caracal: `decide-mimalloc-benchmark`

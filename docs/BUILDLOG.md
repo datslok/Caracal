@@ -195,3 +195,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user chose a roadmap of open steps only, finished ones in a file per phase. `tools/roadmap.py` moves them word for word, each under the path of the steps it belonged to, and writes "Now" ([how](architecture/roadmap.md)).
 - Tried on a copy: 959 lines became 214, phase 4's finished steps three files. The real steps aren't moved yet.
 - Planted bugs caught: 6 of 6.
+
+### `move-finished-steps` (Dec 21 2026)
+
+- The finished steps moved out of `ROADMAP.md` by the script, 98 KB to 15; phases 0 to 3 are one table there, their steps in `docs/roadmap/`.
+- The docs check reads the moved files too: 30 KB at most, and each mistake fix named by its row; it had read ticked lines in `ROADMAP.md` alone, so moving them would have silenced it.
+- "Questions on lists of lists" ticked: all its parts were done, and no doc names one left.
+- Planted bugs caught: 3 of 3.
