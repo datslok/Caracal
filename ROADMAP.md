@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** This file holds only what is ahead ([ROADMAP_SHAPE.md](docs/research/ROADMAP_SHAPE.md))
-- **Next:** A merge is refused while finished steps are left here or "Now" is out of date
-- **Then:** "Found, not planned yet": the bugs and gaps no step holds, gone through with the user
+- **Next:** "Found, not planned yet": the bugs and gaps no step holds, gone through with the user
+- **Then:** A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
 
 ---
 
@@ -52,9 +52,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4.md), [2](docs/roa
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] This file holds only what is ahead ([ROADMAP_SHAPE.md](docs/research/ROADMAP_SHAPE.md))
-    - [ ] A merge is refused while finished steps are left here or "Now" is out of date: `roadmap-merge-check`
-        - [x] Tests: steps left, "Now" stale, however the merge is written; what passes
-        - [x] The hook, reading the roadmap of the branch merged
     - [ ] "Found, not planned yet": the bugs and gaps no step holds, gone through with the user
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

@@ -133,3 +133,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed**
 
 - [x] Decided: mimalloc, fetched and pinned, may go into the benchmark, never into Caracal: `decide-mimalloc-benchmark`
+
+**This file holds only what is ahead ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md))**
+
+- [x] A merge is refused while finished steps are left here or "Now" is out of date: `roadmap-merge-check`
+    - [x] Tests: steps left, "Now" stale, however the merge is written; what passes
+    - [x] The hook, reading the roadmap of the branch merged
