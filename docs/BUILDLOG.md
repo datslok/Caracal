@@ -185,3 +185,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by trying lines by hand: `same(xs).append(1)` in a function grew `xs` without the function being noted as growing it, so a window given for `xs` would have been grown; and `either(u, u[0 .. 1], first).append(5)`, a whole list or a window by its argument alone, stopped the compiler.
 - Seen, not fixed, older than this step: in a function with a `[T]`, what another `[T]` function gives back can't change, `at(g, 0)[0] = x`, "only a variable, or a part of one, can be changed"; with no types written it works.
 - The random programs change rows through `rowIn`, a function calling itself: 1000 print what Python prints.
+
+### `research-roadmap-shape` (Dec 21 2026)
+
+- The user asked whether to refactor the roadmap, then for research first: 756 of its 860 steps are finished, and bury the open ones ([ROADMAP_SHAPE.md](research/ROADMAP_SHAPE.md)). Nothing decided yet.
