@@ -60,5 +60,7 @@ An agent starts each session knowing nothing, so the repo has to say where the w
 
 - **The user's choice, Dec 21 2026:** `ROADMAP.md` holds only what is open, with "Now" at the top; finished steps move to a file per phase, `docs/roadmap/phase-<N>.md`, in parts when full.
 - **Over a file per big step,** which keeps a step's finished and open parts together, but takes a second file to see what is next, and grows with what is finished.
+- **The user's choice, Dec 21 2026, later that day:** every later phase's files start at part 1, `phase-5-part-1.md`, even if it never needs a second; phases 0 to 3 keep `phase-<N>.md`. The order shows at a glance, and no file is renamed or link broken later.
+- **Over renaming a file when its phase splits,** which keeps the plain name for a short phase, but has the script fix every link to it.
 
 Not read: Rust's older roadmap RFC 1728 (the page failed twice), and Backlog.md's `MANIFESTO.md`.

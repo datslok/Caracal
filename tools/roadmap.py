@@ -138,12 +138,13 @@ def without_lines(lines, removed):
     return kept
 
 
+# Part 1 says so from the start, so no file is renamed, nor a link to it broken, when a phase needs a second.
 def part_file(folder, phase, part):
-    return folder / (f"phase-{phase.number}.md" if part == 1 else f"phase-{phase.number}-part-{part}.md")
+    return folder / f"phase-{phase.number}-part-{part}.md"
 
 
 def new_part_text(phase, part):
-    title = f"# Phase {phase.number}: finished steps" + ("" if part == 1 else f", part {part}")
+    title = f"# Phase {phase.number}: finished steps, part {part}"
     return (f"{title}\n\nMoved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.\n")
 
 
