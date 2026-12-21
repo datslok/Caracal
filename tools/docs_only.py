@@ -1,10 +1,12 @@
 """Tells tools/visible_tests.ps1 whether a branch changed only docs, so the docs check is enough (the user's choice,
 Dec 12 2026; docs/architecture/testing.md): python -I tools/docs_only.py, exit code 0 when it did. With --nothing-new,
-whether there is anything to test at all.
+whether there is anything to test at all. With --asked="...", the arguments given to tests.exe: exit code 1 too when they
+ask for tests.
 
 Anything unclear counts as needing the whole suite.
 """
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -45,6 +47,12 @@ def only_docs(paths):
     return bool(paths) and all(path.endswith(".md") and not path.startswith(TESTED_DOCS) for path in paths)
 
 
+# Whether the arguments for tests.exe ask for tests, whatever changed. How long one may take doesn't: the laptop's runs
+# always give it (the user's choice, Dec 21 2026).
+def asks_for_tests(arguments):
+    return re.sub(r"(^|\s)--timeout\s+\d+(?=\s|$)", " ", arguments).strip() != ""
+
+
 # On main, nothing changed, nothing new to push: a run tests what GitHub already holds, mostly a run sent beside a
 # commit that was refused (the user's choice, Dec 17 2026, a mistake at 6). False whenever it can't be told.
 def nothing_new(root):
@@ -57,8 +65,10 @@ def nothing_new(root):
     return branch.strip() == MAIN_BRANCH and status == "" and here == pushed
 
 
-# No argument: exit code 0 when the branch changed only docs. --nothing-new: 0 when there is nothing new to test.
+# Exit code 0 when the branch changed only docs and no tests are asked for. --nothing-new: 0 when there is nothing new
+# to test.
 if __name__ == "__main__":
     if sys.argv[1:] == ["--nothing-new"]:
         sys.exit(0 if nothing_new(Path.cwd()) else 1)
-    sys.exit(0 if only_docs(changed_files(Path.cwd())) else 1)
+    asked = " ".join(argument.removeprefix("--asked=") for argument in sys.argv[1:])
+    sys.exit(0 if not asks_for_tests(asked) and only_docs(changed_files(Path.cwd())) else 1)
