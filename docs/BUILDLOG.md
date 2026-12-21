@@ -172,3 +172,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by trying lines by hand: a mistake in a function with every type written was told twice, by both copies; a body that failed now gets no second copy.
 - Seen, not fixed, for structs too: two functions calling each other, `one` and `two`, are refused as "may give back a new one".
 - Planted bugs caught: 6 of 6, one only after a test was added: a function giving its own number to itself, a `return` further down giving that back.
+
+### `docs-only-with-timeout` (Dec 21 2026)
+
+- Found by the user: a branch that changed one line of a skill was rebuilding everything. The docs-only shortcut stood aside for any `-Arguments`, and the laptop's runs always give `--timeout 30`.
+- `docs_only.py` now reads the arguments, where it can be tested, rather than the script; anything but a well-formed `--timeout` still asks for tests.

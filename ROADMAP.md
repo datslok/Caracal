@@ -308,6 +308,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A mistake at 6: the suite refuses a `main` level with GitHub and unchanged, `-Anyway` to run (testing.md): `suite-nothing-new`
 - [x] A mistake asks again at each case after its last answer, the session-start check counting (the user's rule): `mistakes-ask-again`
 - [x] A mistake at 4: after a hook refuses a call, the next commit, merge, push or suite run is refused once (hooks.md): `refused-step-hook`
+- [x] A docs-only branch gets the docs check alone with `--timeout` given too (testing.md): `docs-only-with-timeout`
     - [x] The mark, the hold-back, and the hooks' tests marking a folder of their own, never the repo's
     - [x] A step beside a held-back one held too, a held step marking 5 s (the user's choice D): a merge got through
 - [x] A mistake at 9: a Python script written that starts a program by a relative path with `/` is refused (hooks.md): `relative-program-hook`

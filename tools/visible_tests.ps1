@@ -96,18 +96,16 @@ if (-not $Anyway) {
 }
 
 # Only docs changed on this branch: no test reads them, so the docs check alone says enough (the user's choice,
-# Dec 12 2026). Tests asked for by -Arguments run whatever changed.
-if ($Arguments -eq "") {
-    & $python -I -B -X utf8 tools/docs_only.py
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host "Only docs changed: the docs check alone, no build and no tests."
-        & $python -I -B -X utf8 tools/docs_check.py
-        $code = $LASTEXITCODE
-        if ($code -eq 0) {
-            Write-Host "The docs check passed."
-        }
-        exit $code
+# Dec 12 2026). Tests asked for by -Arguments run whatever changed; a --timeout alone asks for none.
+& $python -I -B -X utf8 tools/docs_only.py "--asked=$Arguments"
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "Only docs changed: the docs check alone, no build and no tests."
+    & $python -I -B -X utf8 tools/docs_check.py
+    $code = $LASTEXITCODE
+    if ($code -eq 0) {
+        Write-Host "The docs check passed."
     }
+    exit $code
 }
 
 # A fresh clone has no build folder yet: configure it from its preset first.
