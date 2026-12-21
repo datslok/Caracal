@@ -27,6 +27,20 @@ class OnlyDocsTest(unittest.TestCase):
         self.assertFalse(docs_only.only_docs([]))
 
 
+class AsksForTestsTest(unittest.TestCase):
+    def test_no_arguments_ask_for_none(self):
+        self.assertFalse(docs_only.asks_for_tests(""))
+
+    # How long a test may take says nothing about which: the laptop's runs always give it.
+    def test_a_timeout_asks_for_none(self):
+        self.assertFalse(docs_only.asks_for_tests("--timeout 30"))
+
+    def test_anything_else_does(self):
+        for arguments in ["window", "--timeout 30 window", "window --timeout 30", "--times", "--timeout",
+                          "--timeout window"]:
+            self.assertTrue(docs_only.asks_for_tests(arguments), arguments)
+
+
 # Each test gets a repo of its own: one commit on main, then a branch.
 class RepoTest(unittest.TestCase):
     def setUp(self):
@@ -64,6 +78,18 @@ class ChangedFilesTest(RepoTest):
         self.write("README.md", "two")
         self.write("new.cpp", "new")
         self.assertEqual(docs_only.changed_files(self.root), ["README.md", "new.cpp"])
+
+    # As tools/visible_tests.ps1 asks it.
+    def test_the_program_answers_by_its_exit_code(self):
+        def answer(*arguments):
+            return subprocess.run([sys.executable, "-I", "-B", docs_only.__file__, *arguments], cwd=self.root,
+                                  timeout=30).returncode
+
+        self.write("README.md", "two")
+        self.assertEqual([answer(), answer("--asked="), answer("--asked=--timeout 30")], [0, 0, 0])
+        self.assertEqual(answer("--asked=--timeout 30 window"), 1)
+        self.write("code.cpp", "two")
+        self.assertEqual(answer("--asked=--timeout 30"), 1)
 
     # Code renamed to a doc is code removed.
     def test_a_renamed_file_counts_under_both_names(self):
