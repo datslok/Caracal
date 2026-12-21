@@ -139,3 +139,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] A merge is refused while finished steps are left here or "Now" is out of date: `roadmap-merge-check`
     - [x] Tests: steps left, "Now" stale, however the merge is written; what passes
     - [x] The hook, reading the roadmap of the branch merged
+
+**Phase 4**
+
+- [x] This file holds only what is ahead ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md))
+    - [x] "Found, not planned yet": the bugs and gaps no step holds, gone through with the user: `found-not-planned`
