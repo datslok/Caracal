@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
-- **Next:** A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
-- **Then:** Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
+- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
+- **Next:** Research: how other languages treat a name for an element that then changes
+- **Then:** Decide: `first := ships[0]`, then `ships[0].fuel = 99`: is `first.fuel` old, 99, or an error; loops, windows
 
 ---
 
@@ -51,6 +51,10 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
+    - [ ] Research: how other languages treat a name for an element that then changes
+    - [ ] Decide: `first := ships[0]`, then `ships[0].fuel = 99`: is `first.fuel` old, 99, or an error; loops, windows
+    - [ ] `.copy()` on small structs and on a `T`, both refused today
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
@@ -80,6 +84,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `return` alone, its value indented below: three messages for one mistake
     - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
     - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
+    - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
 - [ ] The compiler's own code
     - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
     - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
@@ -213,6 +218,3 @@ Bugs and gaps no step holds, each checked again on Dec 21 2026. One becomes a st
 
 - Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"; looked at after `down` above
 - The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s; acted on if it fails again
-- Decide: `first := ships[0]`, then `ships[0].fuel = 99`: `first.fuel` is the old number, but 99 once a `Ship` holds a list ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-- `.copy()` on a small struct and on a `T` is refused, so generic code can't ask for the old value (same page)
-- `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade (same page)
