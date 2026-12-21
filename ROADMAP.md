@@ -213,3 +213,6 @@ Bugs and gaps no step holds, each checked again on Dec 21 2026. One becomes a st
 
 - Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"; looked at after `down` above
 - The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s; acted on if it fails again
+- Decide: `first := ships[0]`, then `ships[0].fuel = 99`: `first.fuel` is the old number, but 99 once a `Ship` holds a list ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
+- `.copy()` on a small struct and on a `T` is refused, so generic code can't ask for the old value (same page)
+- `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade (same page)
