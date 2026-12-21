@@ -787,7 +787,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The C++ library's checks in the release build too (the user's choice A at 3): `release-library-checks`
                 - [x] Test: an empty value read stops the program, in every build
                 - [x] One flag for every build, in CMakeLists.txt; the compiler's front end 4% slower
-            - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one
+            - [ ] Numbers and small structs, `cell(u, 1) = 99`, by where they lie only for a call that changes one: `numbers-given-back`
+                - [x] Tests: in place, by a function, named with `mut`, parts, picked, through calls; checks; the list kept
+                - [ ] The checker: a call that is changed calls a second copy, giving back where its value lies
             - [ ] Rows that grow, `row(grid, 1).append(5)`, the same way, where no return type is written
             - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
             - [ ] Written `-> mut List[i64]`, on functions and methods, then in function types and interfaces

@@ -1,0 +1,95 @@
+# A number or a small struct a function gives back (docs/design/returned-lists.md): changed only where the function gives
+# a place it may change, and while nothing else on the line may move it.
+P := struct
+    x: i64
+    y: i64
+cell(mut u: List[i64], i: i64) := u[i]
+at(mut ps: List[P], i: i64) := ps[i]
+looked(u: List[i64], i: i64) := u[i]
+orNew(mut u: List[i64], i: i64) := if i > 0 then u[i] else 0
+named(mut u: List[i64]) :=
+    x := u[0]
+    return x
+summed(mut u: List[i64]) := u[0] + 1
+written(mut u: List[i64], i: i64) -> i64 := u[i]
+grow(mut u: List[i64]) :=
+    u.append(1)
+    return 1
+put(mut x: i64) := x = 5
+both(mut x: i64, mut u: List[i64]) := x = len(u)
+trade(mut a: i64, mut b: i64) := a, b = b, a
+down(mut u: List[i64], n: i64) :=
+    if n == 0 then return u[0]
+    # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (14)
+    # help: for one of your own, name it: `own := down(u, n - 1)`
+    down(u, n - 1) = 3
+    return u[n]
+mine(mut x: i64, n: i64) :=
+    if n == 0 then return x
+    y := 1
+    return mine(y, n - 1)
+later(mut x: i64, mut z: i64, n: i64) :=
+    if n == 0 then return x
+    if n == 1 then
+        y := 1
+        return later(x, y, 2)
+    return z
+u := [1, 2, 3]
+ps := [P(1, 2), P(3, 4)]
+a := 1
+# message at 1: look-cant-change: `looked(u, 1)` can't change: `looked` only looks at one inside `u` (12)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name it: `own := looked(u, 1)`
+looked(u, 1) = 3
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (11)
+orNew(u, 1) = 3
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (8)
+named(u) = 3
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
+summed(u) = 3
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (13)
+written(u, 1) = 3
+# message at 1: look-cant-change: `mine(a, 2)` can't change: `mine` may give back a new one, not `a` (10)
+# help: for one of your own, name it: `own := mine(a, 2)`
+mine(a, 2) = 3
+b := 2
+# message at 1: look-cant-change: `later(a, b, 1)` can't change: `later` may give back a new one, not `a` or `b` (14)
+# help: for one of your own, name it: `own := later(a, b, 1)`
+later(a, b, 1) = 3
+down(u, 2) = 3
+# message at 6: mut-needs-variable: `cell` changes this, so it needs a variable, or a part of one (6)
+cell([1, 2], 1) = 3
+# message at 1: look-cant-change: `looked([1, 2], 1)` can't change: `looked` only looks at one inside `[1, 2]` (17)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name it: `own := looked([1, 2], 1)`
+looked([1, 2], 1) = 3
+# message at 5: look-cant-change: `looked(u, 1)` can't change: `looked` only looks at one inside `u` (12)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name it: `own := looked(u, 1)`
+put(looked(u, 1))
+# message at 10: look-cant-change: `looked(u, 1)` can't change: `looked` only looks at one inside `u` (12)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name it: `own := looked(u, 1)`
+x := mut looked(u, 1)
+# message at 14: mismatched-types: `cell(u, 1)` is an i64, but this is a decimal (3)
+cell(u, 1) = 2.5
+# message at 19: mut-overlap: this may change the size of `u` after `cell(u, 1)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
+cell(u, 1) = grow(u)
+# message at 20: mut-overlap: this may change the size of `u` after `cell(u, 1)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
+cell(u, 1) += grow(u)
+# message at 18: mut-overlap: `both` changes both `x` and `u`, but here `cell(u, 1)` may be part of `u` (1)
+both(cell(u, 1), u)
+# message at 24: mut-overlap: this may change the size of `u` after `cell(u, 0)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
+trade(cell(u, 0), cell(u, 1))
+# message at 18: mut-overlap: this may change the size of `u` after `cell(u, 0)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
+cell(u, 0), cell(u, 1) = 3, 4
+# message at 19: mut-overlap: this may change the size of `u` after `cell(u, 0)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
+cell(u, 0) = cell(u, 1)
+# message at 24: resized-in-loop: `cell` may change the size of `u`, but the loop on line 58 runs over it (1)
+# help: call `cell` after the loop
+for n in mut u do cell(u, 0) = n

@@ -18,7 +18,7 @@ pick(fleet: List[Ship]) := fleet[0]
 orNewShip(mut ship: Ship) := if ship.fuel > 3 then ship else Ship(0, [])
 down(mut fleet: List[Ship], n: i64) :=
     if n == 0 then return fleet[0]
-    # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (23)
+    # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (18)
     # help: for one of your own, name a copy: `down(fleet, n - 1).copy()`
     down(fleet, n - 1).fuel = 1
     return fleet[0]
