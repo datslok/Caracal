@@ -58,7 +58,8 @@ std::optional<ErrorCause> BodyChecker::mayGiveBack(Operand& value, std::optional
 // The value for the caller, which it may have (mayGiveBack) and whose type it meets. Nothing in the body runs after it,
 // so unlike another move it needs no note of what can't be used any more.
 program::InstructionId BodyChecker::giveBack(const Operand& value, Type type) {
-    if (context.program.types.holdsList(type)) {
+    // A number turned into another type, or a tuple's names joined, is a new one.
+    if (context.program.types.holdsList(type) || (givesPlaces() && value.type == type)) {
         HandedOver found;
         const bool isEarly = std::ranges::any_of(earlyCalls, [&](const EarlyCall& call) {
             return call.result == value.id && !value.placeLocal && value.kind == OperandKind::value;
@@ -67,6 +68,8 @@ program::InstructionId BodyChecker::giveBack(const Operand& value, Type type) {
         if (isEarly || (place && gatherHanded(*place, found) && (!found.looked.empty() || comesFromGiven(*place)))) {
             return giveInputBack(value, std::move(found));
         }
+        noteGivesNew();
+    } else if (givesPlaces()) {
         noteGivesNew();
     }
     if (!isListVariable(value) && !isListPart(value)) {

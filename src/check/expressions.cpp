@@ -1677,6 +1677,7 @@ Operand BodyChecker::call(std::uint32_t node) {
         break;
     case OperandKind::function:
     case OperandKind::method:
+        callAt = node;
         result = callFunction(callee, withReceiver(callee, std::move(arguments)), span);
         break;
     case OperandKind::error:
@@ -1869,6 +1870,8 @@ diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& calle
 }
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& asWritten, base::Span callSpan) {
+    // None for a call no one wrote, as a filler's.
+    const std::optional<std::uint32_t> writtenAt = std::exchange(callAt, std::nullopt);
     const FunctionInfo& called = context.functions[callee.id];
     // A struct built by the fields its parts lend, `Ball(position = p)`, is given each part (docs/design/embedding.md).
     std::vector<Operand> withParts;
@@ -2013,8 +2016,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const auto unknown = std::ranges::find_if(key, [&](Type type) { return standInOf(type).has_value(); });
         return Operand::broken(reportUnknownStruct(*unknown, callSpan));
     }
-    const std::optional<std::uint32_t> made =
-        waits ? std::nullopt : context.copyFor(callee.id, key, callSpan, copy, filled);
+    std::optional<std::uint32_t> made = waits ? std::nullopt : context.copyFor(callee.id, key, callSpan, copy, filled);
     if (!waits && !made) {
         // Each copy asks for a bigger one: a tuple growing at every call (docs/design/functions.md).
         return Operand::broken(context.reportError(diagnostics::Kind::copiesTooDeep, callSpan,
@@ -2031,6 +2033,20 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     if (isOfUnknownType(*given)) {
         return Operand::broken(reportUnknownStruct(*given, callSpan));
+    }
+    const bool isChanged = writtenAt ? changesCall(*writtenAt, *given) : filledCalled && givesPlaces();
+    const bool givesPlace = made && isChanged && givesNumbers(*made);
+    if (givesPlace) {
+        if (uncalledBody) {
+            return Operand::broken(unknown());
+        }
+        if (context.copies[*made].state != BodyState::done) {
+            return Operand::broken(reportChangedInItself(name, callSpan, *given));
+        }
+        if (const std::optional<diagnostics::Reported> failed = context.copies[*made].failed) {
+            return Operand::broken(*failed);
+        }
+        made = placeCopyOf(*made, callSpan);
     }
     if (made && !broken) {
         noteWindowCalls(called, arguments, *made, callSpan);
@@ -2059,9 +2075,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     const bool writtenOnly = called.builds || (called.returnWritten && !called.returnsLook);
     const std::uint32_t gives = made ? *made : writtenOnly ? 0 : context.copyWhereWritten(callee.id);
     std::vector<ListPlace> looksInto;
-    if (!writtenOnly && context.program.types.holdsList(*given)) {
+    if (!writtenOnly && (givesPlace || context.program.types.holdsList(*given))) {
         looksInto = looksGivenBy(gives, key, *given);
-        keepForResult(looksInto, context.copies[gives].state == BodyState::open, key, passed);
+        keepForResult(looksInto, context.copies[gives].state == BodyState::open, key, passed, givesPlace);
     }
     const std::vector<program::InstructionId> values =
         valuesPassed(passed, key, muts, keeps, called.builds ? MovedInto::structure : MovedInto::kept, name);

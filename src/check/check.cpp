@@ -1592,6 +1592,8 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     context.checksLists = std::ranges::any_of(context.functions, [&](const FunctionInfo& info) {
         return info.builds && !info.checks.empty() && context.program.types.holdsList(*info.builds);
     });
+    context.anyChecks = std::ranges::any_of(
+        context.functions, [](const FunctionInfo& info) { return info.builds && !info.checks.empty(); });
     context.givePlaceholders();
     workOutScriptConsts(context);
     // After the consts, which a default may use; before any call, which may leave one out.

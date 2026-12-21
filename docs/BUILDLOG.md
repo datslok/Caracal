@@ -163,3 +163,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The Store's `python` placeholder came before Anaconda (WindowsApps is in the system `PATH` too), so git's hooks failed; the user turned off its two app execution aliases.
 - Measured on the laptop: the every-use table parts take 6-11.5 s run together (3.8 s at most at home), past the 10 s limit; all pass at 60 s. Defender adds about 15-20 ms to a new program's first start, so it isn't the cause.
 - The user chose a 30 s limit on the laptop only (`CLAUDE.local.md`), not more parts nor the one-case tier: home is unchanged. With it, 1348 tests, 0 failed.
+
+### `numbers-given-back` (Dec 21 2026)
+
+- `cell(u, 1) = 99`: a call the line changes calls a second copy of the function, giving back where the number lies; one that only reads is compiled as before.
+- Left out: giving back the place always, as each read would then pay for it; and turning the call into the second copy at the change, as what stood between on the line, `cell(u, 1) = grow(u)`, could have moved the list by then.
+- `checksLists` was only on where a struct with checks holds a list; a number may lie in one that holds none, so a second copy turns it on where any struct has checks.
+- Found by trying lines by hand: a mistake in a function with every type written was told twice, by both copies; a body that failed now gets no second copy.
+- Seen, not fixed, for structs too: two functions calling each other, `one` and `two`, are refused as "may give back a new one".
+- Planted bugs caught: 6 of 6, one only after a test was added: a function giving its own number to itself, a `return` further down giving that back.

@@ -181,11 +181,11 @@ program::InstructionId BodyChecker::readFromKept(program::InstructionId read) {
 
 // A new list given to a function that may give it back gets a variable, as it must last as long as the result.
 void BodyChecker::keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<Type>& types,
-                                std::vector<Operand>& passed) {
+                                std::vector<Operand>& passed, bool givesPlaces) {
     for (std::uint32_t index = 0; index < passed.size(); ++index) {
         Operand& argument = passed[index];
         const bool mayBe = isOpen || std::ranges::contains(given, index, &ListPlace::variable);
-        if (!mayBe || !context.mayHoldLists(types[index]) || placeOfList(argument)) {
+        if (!mayBe || !(givesPlaces || context.mayHoldLists(types[index])) || placeOfList(argument)) {
             continue;
         }
         if (elementPlace(argument)) {
@@ -203,7 +203,8 @@ void BodyChecker::keepForResult(const std::vector<ListPlace>& given, bool isOpen
 // call's.
 Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>& given, program::InstructionId result,
                               Type type, const std::vector<Operand>& passed, base::Span span) {
-    const bool mayGrow = context.program.types.holdsList(type) && context.copies[called].state != BodyState::done;
+    const bool mayGrow = (context.program.types.holdsList(type) || context.copies[called].givesPlaces) &&
+                         context.copies[called].state != BodyState::done;
     const Operand value =
         given.empty() ? valueOperand(result, type, span)
                       : lookAtGiven(given, mayGrow || context.copies[called].givesNew, result, type, passed, span);
@@ -481,6 +482,10 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
 // What the call gives back may turn out to be any of its arguments, or a part of one, so each of the function's own
 // among them is handed over if it is that one. Costs one comparison for each of its parts of that type.
 void BodyChecker::handOverArguments(const EarlyCall& call, Type type, HandedOver& found) {
+    if (givesPlaces()) {
+        // Whether one is given back is asked once the body is (settleLooksInto): a number has no list to free.
+        return;
+    }
     for (const Operand& argument : call.passed) {
         const std::optional<ListPlace> place = placeOfList(argument);
         if (!place) {
@@ -548,7 +553,10 @@ void BodyChecker::settleLooksInto() {
                 const Type from = context.copies[*copy].parameterTypes[place.variable];
                 for (const ListPlace& one :
                      context.placesInGiven(place, from, passed.type, *context.copies[*copy].returnType)) {
-                    if (!gatherHanded(partOf(argument, one.path), found)) {
+                    const bool mayGo = gatherHanded(partOf(argument, one.path), found);
+                    if (givesPlaces()) {
+                        context.copies[*copy].givesNew = context.copies[*copy].givesNew || !mayGo || !found.own.empty();
+                    } else if (!mayGo) {
                         reportKnownTooLate(*copy, call.span, place);
                         return;
                     }

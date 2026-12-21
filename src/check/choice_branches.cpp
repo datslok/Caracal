@@ -71,6 +71,9 @@ BodyChecker::ChoiceForm BodyChecker::formOfChoice(const Operand& first) {
         return open.form;
     }
     const bool isList = holdsList(first) || first.kind == OperandKind::writtenList;
+    if (open.nodes.picksPlace) {
+        return ChoiceForm::looked;
+    }
     if (!isList && !(open.nodes.isNamed && open.nodes.anyMut)) {
         return ChoiceForm::value;
     }
@@ -227,7 +230,7 @@ void BodyChecker::lookAtChosen(OpenChoice& open, Operand& value) {
         open.broken = isOne.error();
         return;
     }
-    if (!holdsList(value) && !isEmpty) {
+    if (!holdsList(value) && !isEmpty && !open.nodes.picksPlace) {
         open.broken = reportSidesDiffer(open.first.value(), value, open.nodes.node);
         return;
     }

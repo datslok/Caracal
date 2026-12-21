@@ -201,16 +201,14 @@ std::optional<diagnostics::Reported> BodyChecker::reportNoWayBack(const Operand&
     const FunctionInfo& called = context.functions[gives.definition];
     const std::string_view name = context.nameOf(called);
     const std::string_view written = context.textOf(unnamedChoices.at(local).span);
-    const diagnostics::Help copied = {.text = std::format("for one of your own, name a copy: `{}.copy()`", written)};
+    const diagnostics::Help copied = ownInstead(written, typeOfLocal(local));
     if (called.returnsLook) {
         return context.reportError(
             diagnostics::Kind::lookCantChange, value.span,
             std::format("`{}` can't change: `-> look` says `{}` gives it only to look at", written, name), {copied});
     }
     if (gives.state != BodyState::done) {
-        return context.reportError(
-            diagnostics::Kind::notBuiltYet, value.span,
-            std::format("changing what `{}` gives back isn't built yet inside `{}` itself", name, name), {copied});
+        return reportChangedInItself(name, unnamedChoices.at(local).span, typeOfLocal(local));
     }
     const std::string given = describePlaceGiven(found->second, typeOfLocal(local));
     const std::string why = gives.givesNew ? std::format("`{}` may give back a new one, not {}", name, given)

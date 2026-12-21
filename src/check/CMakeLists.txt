@@ -24,6 +24,7 @@ add_library(check STATIC
     branch_looks.cpp
     missing_colon.cpp
     moves.cpp
+    numbers_given_back.cpp
     maths.cpp
     methods.cpp
     placeholders.cpp
