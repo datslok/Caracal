@@ -330,9 +330,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Their runner's tests, written first: `python-tests-at-once`
 - [ ] This file holds only what is ahead ([ROADMAP_SHAPE.md](docs/research/ROADMAP_SHAPE.md)); proposed, the user to confirm
     - [x] Researched: how others keep a plan and its finished work apart: `research-roadmap-shape`
-    - [ ] A script moves finished steps to a file per phase, their path kept, and writes "Now": `roadmap-script`
+    - [x] A script moves finished steps to a file per phase, their path kept, and writes "Now": `roadmap-script`
         - [x] Tests: moved word for word, nothing lost, links, a full file, "Now", what is refused
-        - [ ] The script, which writes nothing if a line is lost or changed
+        - [x] The script, which writes nothing if a line is lost or changed
     - [ ] The finished steps moved, "decide when built" lines at the step needing them; the docs rule and skills follow
     - [ ] A merge is refused while finished steps are left here or "Now" is out of date
     - [ ] "Found, not planned yet": the bugs and gaps no step holds, gone through with the user

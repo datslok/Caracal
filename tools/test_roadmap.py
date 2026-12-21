@@ -196,6 +196,11 @@ class Moving(RoadmapTest):
         self.assertIn("- [x] [a](../x.md#y), [b](../../README.md), [c](https://d.e/f)\n",
                       self.read("docs/roadmap/phase-4.md"))
 
+    def test_links_in_the_path_too(self):
+        self.write(BEFORE.replace("- [ ] Lists", "- [ ] Lists ([LISTS.md](docs/research/LISTS.md))"))
+        self.tidy()
+        self.assertIn("**Lists ([LISTS.md](../research/LISTS.md)) > Slices**\n", self.read("docs/roadmap/phase-4.md"))
+
     # `sum[T](a: T)` is code, not a link.
     def test_code_that_looks_like_a_link_stays(self):
         self.write(BEFORE.replace("- [x] Structs: `structs`", "- [x] `sum[T](a: T)` ([how](docs/x.md)), `[T](b: T)`"))
@@ -266,6 +271,15 @@ class Parts(RoadmapTest):
         part = self.read("docs/roadmap/phase-4-part-2.md")
         self.assertTrue(part.startswith("# Phase 4: finished steps, part 2\n"))
         self.assertTrue(part.endswith("\n\n**Lists**\n\n- [x] Joined: `joined`\n"))
+
+    # The path above the steps counts too: here the step alone would fit, by a byte.
+    def test_no_part_passes_its_budget(self):
+        step = "- [x] Text\n"
+        room = roadmap.LOG_PART_KILOBYTES * 1024 - len(PHASE_4.encode("utf-8")) - len(step) - 1
+        self.write(PHASE_4 + "x" * (room - 1) + "\n", "docs/roadmap/phase-4.md")
+        self.write(AFTER.replace("- [ ] Text", "- [x] Text"))
+        self.tidy()
+        self.assertEqual(self.finished_files(), ["phase-4-part-2.md", "phase-4.md"])
 
     # Part 10 comes after part 9, which sorting by name would turn round.
     def test_steps_are_added_to_the_last_part(self):
