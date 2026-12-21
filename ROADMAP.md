@@ -35,7 +35,7 @@ The top open step is the next one; a change of order is made here first (the use
 | [2: First program](docs/roadmap/phase-2.md) | Dec 1–2 2026 | `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column |
 | [3: Numbers and functions](docs/roadmap/phase-3.md) | Dec 2–8 2026 | A projectile simulation printing a table (`examples/projectile.car`) |
 
-Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4.md), [2](docs/roadmap/phase-4-part-2.md), [3](docs/roadmap/phase-4-part-3.md).
+Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](docs/roadmap/phase-4-part-2.md), [3](docs/roadmap/phase-4-part-3.md).
 
 ---
 

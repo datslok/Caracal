@@ -183,6 +183,6 @@
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |
 | [roadmap/phase-2.md](roadmap/phase-2.md) | Finished steps of phase 2, the first program |
 | [roadmap/phase-3.md](roadmap/phase-3.md) | Finished steps of phase 3, numbers and functions |
-| [roadmap/phase-4.md](roadmap/phase-4.md) | Finished steps of phase 4, ownership and structs: `readme-rewrite` to the first lists |
+| [roadmap/phase-4-part-1.md](roadmap/phase-4-part-1.md) | Finished steps of phase 4, ownership and structs, its first part: `readme-rewrite` to the first lists |
 | [roadmap/phase-4-part-2.md](roadmap/phase-4-part-2.md) | Phase 4's second part: lists, from `reserve` to `change-windows` |
 | [roadmap/phase-4-part-3.md](roadmap/phase-4-part-3.md) | Phase 4's third part, still growing: from `window-writes` on |

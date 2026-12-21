@@ -214,3 +214,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Every bug and gap told but on no step, about twenty, run again as small programs and sorted with the user: seven onto steps, two waiting at the roadmap's end, the rest fixed since or as meant.
 - `at(g, 0) = x` in a function with a `[T]` is refused only when `at` gives back a bare `T`: with `g: List[List[T]]`, from the top level, or with no types on the caller it works.
 - Dropped, as meant: `sqrt(d)` asking for the `scale` its method takes; an empty window beside a change; an `if`-picked list read, then changed on its line; a window grown in a function nothing calls.
+
+### `roadmap-part-1` (Dec 21 2026)
+
+- `docs/roadmap/phase-4.md` is `phase-4-part-1.md`, as the build log's parts are named: the user couldn't tell the files' order, the first being listed last with no part in its name.
