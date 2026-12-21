@@ -226,4 +226,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ### `reading-through-names` (Dec 21 2026)
 
-- Outside testers found that a plain name for an element gives the old value when it is small and the new one when it holds a list. Every program of theirs run again on the real build: the same answers ([note](research/READING_THROUGH_NAMES.md)). Three lines in "Found, not planned yet"; nothing decided.
+- Outside testers found that a plain name for an element gives the old value when it is small and the new one when it holds a list. Every program of theirs run again on the real build: the same answers ([note](research/READING_THROUGH_NAMES.md)). Nothing decided.
+- The user put it first on the roadmap, before `down(fleet, n - 1).fuel = 1`, as it may change rules that more is being built on (`plan-names-first`).
