@@ -45,5 +45,10 @@ Three numbers without room won't do, as a field changed later must show. So the 
   - **Named with `mut`** (`nameWayBack`) it gets a variable's role, so everything that changes a look at an element works on it. Replaced whole by its own name it shows the new one, so that cuts the other looks, not itself (`cutLooksInto`).
   - **Checks:** its own as any look's, then those only the function knows and the argument's (`checkGivenHolders`), but not the argument again where it is what was given back (`InputChanged::isResult`).
   - **Inside the function itself** not all its returns are known yet, so a change there is `not-built-yet`.
+- **A number, or a struct without lists,** `cell(u, 1) = 99`, goes the same way, but only for a call the line changes (`numbers_given_back.cpp`): it calls a second copy of the function (`CopyInfo::givesPlaces`), whose `return`s give addresses, so a call that only reads costs what it did.
+  - **Which calls** is known before each is checked, so what is evaluated later on the line can't move the place unseen: from the tree for `=`, `+=` and `:= mut` (`changedCalls`), at the outer call's `(` for a `mut` parameter, and from the plain copy's return type for a method changing its struct (`changesCall`).
+  - **The plain copy is checked first:** its return type says whether the second is needed, and it tells the body's mistakes, which the second leaves out. The compiler pays one more copy for each function changed through.
+  - **A choice given back** looks at its sides (`picksPlace`), unless one can't be a place by how it is written.
+  - **A call of itself** may turn out to give back a number of the function's own: asked once the body is checked (`settleLooksInto`).
 - **A function giving back no input** may still pick among its own through another: it moves the one picked to its result's place, and gives it as any value (`valueToReturn`).
 - **Its cost** doesn't grow with the struct or its lists, but for a new one, moved once as before; a function that gives back no input is compiled as before.

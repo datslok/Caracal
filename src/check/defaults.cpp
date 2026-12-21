@@ -303,6 +303,13 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     if (needed && !info->returnWritten && context.copies[*needed].state == BodyState::unchecked) {
         return needed;
     }
+    if (needed && givesPlaces() && !context.copies[*needed].failed) {
+        const std::uint32_t placed = placeCopyOf(*needed, callSpan);
+        context.copies[*copy].fills = placed;
+        if (context.copies[placed].state == BodyState::unchecked) {
+            return placed;
+        }
+    }
     filledCalled = true;
     const Operand callee = {.kind = OperandKind::function, .span = callSpan, .id = definition};
     const Operand result = callFunction(callee, arguments, callSpan);

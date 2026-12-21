@@ -77,7 +77,7 @@ std::vector<bool> givenKeeps(const FunctionInfo& info, const std::vector<bool>& 
 std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                                               const std::vector<program::Type>& parameterTypes,
                                               std::optional<base::Span> call, std::optional<std::uint32_t> caller,
-                                              const std::vector<bool>& given) {
+                                              const std::vector<bool>& given, bool givesPlaces) {
     // A filler is never seen: a copy it calls counts as made by the filler's own call.
     if (caller && !copies[*caller].given.empty()) {
         call = copies[*caller].madeBy;
@@ -86,14 +86,15 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     FunctionInfo& info = functions[definition];
     const bool filler = !given.empty();
     // A function with every type or interface written is checked where it is written, for every call at once.
-    if (checkingWritten && !filler && info.writtenCopy &&
+    if (checkingWritten && !filler && !givesPlaces && info.writtenCopy &&
         !std::ranges::contains(info.standIns, program::Type::nothing)) {
         return info.writtenCopy;
     }
     for (const std::uint32_t id : filler ? info.fillers : info.copies) {
         // One made early to check a function where it is written is none of the program's.
         const bool usable = checkingWritten || !copies[id].scratch;
-        if (usable && copies[id].parameterTypes == parameterTypes && copies[id].given == given) {
+        if (usable && copies[id].parameterTypes == parameterTypes && copies[id].given == given &&
+            copies[id].givesPlaces == givesPlaces) {
             return id;
         }
     }
@@ -131,7 +132,9 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                       .madeBy = held ? call : std::nullopt,
                       .madeIn = held ? caller : std::nullopt,
                       .depth = depth,
-                      .given = given});
+                      .given = given,
+                      .givesPlaces = givesPlaces});
+    checksLists = checksLists || (givesPlaces && anyChecks);
     if (info.returnsLook) {
         copies[id].looksInto = looksAllowed(parameterTypes, *copies[id].returnType);
         copies[id].givesNew = true;
@@ -209,6 +212,21 @@ std::optional<diagnostics::Reported> Context::report(diagnostics::Kind kind, bas
     diagnostics::Diagnostic diagnostic = {
         .kind = kind, .span = span, .message = std::move(message), .help = std::move(help)};
     const bool error = diagnostics::severity(kind) == diagnostics::Severity::error;
+    if (!error && !openBodies.empty() && copies[openBodies.back()].givesPlaces) {
+        // Told by the copy with the same body.
+        return std::nullopt;
+    }
+    const std::optional<diagnostics::Reported> told = reportIn(std::move(diagnostic), error);
+    if (error && !openBodies.empty()) {
+        copies[openBodies.back()].failed = told;
+    }
+    return told;
+}
+
+// Told now, or held where the body being checked is one of several copies.
+std::optional<diagnostics::Reported> Context::reportIn(diagnostics::Diagnostic diagnostic, bool error) {
+    const diagnostics::Kind kind = diagnostic.kind;
+    const base::Span span = *diagnostic.span;
     if (openBodies.empty() || (!copies[openBodies.back()].madeBy && !copies[openBodies.back()].scratch)) {
         const std::optional<diagnostics::Reported> told = collector.report(std::move(diagnostic));
         latestTold = told ? told : latestTold;
@@ -407,8 +425,9 @@ void Context::reportCopyMessages() {
             const std::size_t warned = warning.at({span.start.value, span.length}).size();
             const CopyInfo& first = copies[held.copies.front()];
             const FunctionInfo& definition = functions[first.definition];
-            const auto made = std::ranges::count_if(first.given.empty() ? definition.copies : definition.fillers,
-                                                    [&](std::uint32_t copy) { return !copies[copy].scratch; });
+            const auto made = std::ranges::count_if(
+                first.given.empty() ? definition.copies : definition.fillers,
+                [&](std::uint32_t copy) { return !copies[copy].scratch && !copies[copy].givesPlaces; });
             if (std::cmp_less(warned, made)) {
                 continue;
             }

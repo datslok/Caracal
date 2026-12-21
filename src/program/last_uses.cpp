@@ -250,9 +250,9 @@ private:
     // large (docs/architecture/large-structs.md), so the list lasts until the value's last use. Whether it is large is
     // lowering's to know; a small one only keeps its list a little longer.
     std::vector<Item> lyingIn(const Instruction& instruction) const {
-        // A `mut` parameter is given a place whatever its type.
-        const bool isPlace =
-            holdsList(instruction.type) || program.types.hasParts(instruction.type) || instruction.op == Op::addressOf;
+        // A `mut` parameter is given a place whatever its type, and a call may give one back.
+        const bool isPlace = holdsList(instruction.type) || program.types.hasParts(instruction.type) ||
+                             instruction.op == Op::addressOf || instruction.op == Op::call;
         if (!isPlace) {
             return {};
         }

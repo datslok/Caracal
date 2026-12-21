@@ -29,6 +29,7 @@ Ball := struct
     setFirst(mut self, r: i64) := self.points[0] = r
     start(mut self) := self.points[0 .. 0]
     all(mut self) := self.points
+    number(mut self) := self.n
 Box := struct
     ball: Ball
     check told(2, ball.id, ball.n, ball.points)
@@ -56,6 +57,9 @@ headOf(mut b: Ball) := b.points[0 .. 0]
 headTwo(mut b: Ball) := headOf(b)
 allOf(mut b: Ball) := b.points
 allTwo(mut b: Ball) := allOf(b)
+numberOf(mut b: Ball) := b.n
+numberTwo(mut b: Ball) := numberOf(b)
+cell(mut xs: List[i64], i: i64) := xs[i]
 made(id: i64) := Ball(id, 0, [0, 0])
 ballIn(mut balls: List[Ball], i: i64) := balls[i]
 ballOf(mut w: World, i: i64) := w.boxes[i].ball
@@ -155,6 +159,14 @@ const std::vector<std::string> changes = {
     "fill(allOf(@), r)",
     "x# := mut allOf(@)\nx#[0] = r",
     "x# := if i == 1 then mut headOf(@) else mut head(other)\nx#[0] = r",
+    "numberOf(@) = r",
+    "numberTwo(@) += r",
+    "@.number() = r",
+    "put(numberOf(@), r)",
+    "x# := mut numberTwo(@)\nx# = r",
+    "cell(@.points, 0) = r",
+    "put(cell(@.points, 0), r)",
+    "x# := if i == 1 then mut cell(@.points, 0) else mut other[0]\nx# = r",
 };
 const std::vector<std::string> exchanges = {
     "@.n, k = k, @.n",

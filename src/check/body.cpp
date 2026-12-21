@@ -239,6 +239,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
     rangeIntervals.clear();
     choices.clear();
     changedElements.clear();
+    changedCalls.clear();
     assignedAt.clear();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         if (isLogic(context, node)) {
@@ -247,6 +248,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
         if (context.node(node).kind == parse::NodeKind::assignment) {
             const std::uint32_t target = shape->subtreeBegin(node - 1) - 1;
             assignedAt.push_back(context.nodeSpan(shape->subtreeBegin(target)).start);
+            noteChangedCall(target);
         }
         if (context.node(node).kind == parse::NodeKind::assignment &&
             context.tokenKind(node) == lex::TokenKind::equal) {
@@ -259,12 +261,32 @@ void BodyChecker::startRange(parse::NodeRange range) {
         }
         if (context.node(node).kind == parse::NodeKind::targetPlace) {
             noteChangedElements(node - 1, ElementUse::replaced);
+            noteChangedCall(node - 1);
         }
         noteRangeInterval(node);
         noteChoice(node);
+        if (context.node(node).kind == parse::NodeKind::returnValue && givesPlaces()) {
+            noteReturnedPlace(node - 1);
+        }
         const parse::NodeKind kind = context.node(node).kind;
         if (kind == parse::NodeKind::definition || kind == parse::NodeKind::typedDefinition) {
             noteNamedChoice(node);
+        }
+        if (kind == parse::NodeKind::definition && context.tokenAfter(node) == lex::TokenKind::mutKeyword) {
+            noteChangedCall(node - 1);
+        }
+    }
+    // The one expression of `cell(mut u, i) := u[i]`.
+    if (givesPlaces() && !filling && range.begin == info->bodyBegin &&
+        context.node(info->bodyBegin).kind != parse::NodeKind::blockStart) {
+        noteReturnedPlace(static_cast<std::uint32_t>(range.end) - 1);
+    }
+    for (const ChoiceNodes& choice : choices) {
+        if (choice.firstMut) {
+            noteChangedCall(choice.second - 1);
+        }
+        if (choice.secondMut) {
+            noteChangedCall(choice.node - 1);
         }
     }
     std::ranges::sort(shortCircuitStarts);
@@ -366,8 +388,17 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     const std::optional<std::uint32_t> needed =
         context.copyFor(callee.id, *key, joined(callee.span, context.nodeSpan(node)), copy,
                         leavesDefaultOut ? arguments->given : std::vector<bool>{});
-    if (!needed || called.returnWritten || context.copies[*needed].state != BodyState::unchecked) {
+    if (!needed || called.returnWritten || context.copies[*needed].state == BodyState::open) {
         return std::nullopt;
+    }
+    if (context.copies[*needed].state == BodyState::done) {
+        // Changed, it calls the copy giving back where its value lies.
+        const std::optional<Type> gives = context.copies[*needed].returnType;
+        const std::optional<std::uint32_t> placed =
+            givesNumbers(*needed) && !context.copies[*needed].failed && changesCall(node, *gives)
+                ? std::optional(placeCopyOf(*needed, joined(callee.span, context.nodeSpan(node))))
+                : std::nullopt;
+        return placed && context.copies[*placed].state == BodyState::unchecked ? placed : std::nullopt;
     }
     return needed;
 }
@@ -453,6 +484,7 @@ void BodyChecker::visit(std::uint32_t node) {
         if (operands.back().kind == OperandKind::wrap) {
             ++wrapDepth;
         }
+        noteChangedArguments(node);
         operands.push_back({.kind = OperandKind::callStart, .span = span});
         return;
     case parse::NodeKind::indexStart:

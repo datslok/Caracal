@@ -325,6 +325,11 @@ struct CopyInfo {
     // Whether some `return` gives an input, or a part of one, only to look at, or a whole one that may change.
     bool givesOnlyLooks = false;
     bool givesWholes = false;
+    // Made for calls whose number or small struct the line changes, `cell(u, 1) = 99`: gives back where it lies
+    // (numbers_given_back.cpp).
+    bool givesPlaces = false;
+    // A mistake told in its body: it then gets no such second copy, which would tell it again.
+    std::optional<diagnostics::Reported> failed = std::nullopt;
     // The structs with checks inside its `mut` parameters that it may have changed, the inner ones first: its caller
     // checks them once it returns, as it does the parameter itself (docs/design/checks.md).
     std::vector<ListPlace> changedInside = {};
@@ -901,7 +906,7 @@ struct Context {
     std::optional<std::uint32_t> copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
                                          std::optional<base::Span> call = std::nullopt,
                                          std::optional<std::uint32_t> caller = std::nullopt,
-                                         const std::vector<bool>& given = {});
+                                         const std::vector<bool>& given = {}, bool givesPlaces = false);
     std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
     // The copy running a struct's checks, its fields' types given: a function named `Range.check` in the call stack;
     // scratch while checking where written. A kind's, `Pair[f64]`'s, is made by its first build.
@@ -923,6 +928,7 @@ struct Context {
     diagnostics::Reported implementsReceipt(ImplementsLine line);
     void tellImplements(ImplementsLine line, diagnostics::Diagnostic diagnostic);
     // A copy's mistake held to be merged with its alike, and its receipt if an error.
+    std::optional<diagnostics::Reported> reportIn(diagnostics::Diagnostic diagnostic, bool error);
     std::optional<diagnostics::Reported> holdCopyMessage(std::uint32_t copy, diagnostics::Diagnostic diagnostic);
     // The held mistakes, each with the calls that made its copies in notes; once every body is checked.
     void reportCopyMessages();
@@ -1057,8 +1063,10 @@ struct Context {
     std::optional<diagnostics::Help> closeName(base::NameId name, base::Span span) const;
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
-    // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md).
+    // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md); or a
+    // number a function gave back changes, which may lie in one.
     bool checksLists = false;
+    bool anyChecks = false;
     TypeRead boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts);
     // `Interval` written where a type goes, without its label.
     diagnostics::Reported reportBareBox(program::BuiltKind kind, base::Span span);
@@ -1214,6 +1222,8 @@ private:
         // A definition's whole value, or a whole side of one; and whether any such side of that line has a `mut`.
         bool isNamed = false;
         bool anyMut = false;
+        // Given back by a copy that gives places, so its sides are looked at (numbers_given_back.cpp).
+        bool picksPlace = false;
     };
     enum class ChoicePart : std::uint8_t { condition, first, second };
     // A value picked; or an `if`, as lists and places with `mut` need: the line's name defined on each side, or, where
@@ -1399,7 +1409,7 @@ private:
                         program::Type type, const std::vector<Operand>& passed, base::Span span);
     program::InstructionId readFromKept(program::InstructionId read);
     void keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<program::Type>& types,
-                       std::vector<Operand>& passed);
+                       std::vector<Operand>& passed, bool givesPlaces = false);
     Operand resultOf(std::uint32_t called, const std::vector<ListPlace>& given, program::InstructionId result,
                      program::Type type, const std::vector<Operand>& passed, base::Span span);
     void nameGivenLook(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
@@ -1612,6 +1622,18 @@ private:
     void checkOrTell(program::Type type, std::uint32_t local, std::vector<std::uint32_t> path, base::Span at);
     void checkGivenHolders(const GivenLook& given, base::Span at);
     void tellHoldersOfItself(const EarlyCall& call, program::InstructionId made);
+    // numbers_given_back.cpp: `cell(u, 1) = 99`.
+    std::uint32_t placeStart(std::uint32_t node) const;
+    void noteChangedCall(std::uint32_t node);
+    void noteReturnedPlace(std::uint32_t node);
+    bool mayBePlace(std::uint32_t node) const;
+    void noteChangedArguments(std::uint32_t callStart);
+    bool changesCall(std::uint32_t node, program::Type gives) const;
+    bool givesNumbers(std::uint32_t made) const;
+    std::uint32_t placeCopyOf(std::uint32_t made, base::Span callSpan);
+    bool givesPlaces() const;
+    diagnostics::Help ownInstead(std::string_view written, program::Type type) const;
+    diagnostics::Reported reportChangedInItself(std::string_view name, base::Span call, program::Type type);
     // window_calls.cpp: windows given to functions that change them.
     void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
                          base::Span callSpan);
@@ -2374,6 +2396,10 @@ private:
     std::map<std::uint32_t, Operand> loopedOver = {};
     // The range's `[ ]` read to change what they give, by node, sorted.
     std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
+    // The range's calls whose result the line changes, known before each is checked; and the node of the call about
+    // to be checked (numbers_given_back.cpp).
+    std::set<std::uint32_t> changedCalls;
+    std::optional<std::uint32_t> callAt = std::nullopt;
     // Where the range's `=` and `+=` targets begin: a call in the value may change what one lies in, and it is written.
     std::vector<base::Position> assignedAt;
     // The places the line's `=` changes among several, by their `targetPlace`; and the flow events before the line.
