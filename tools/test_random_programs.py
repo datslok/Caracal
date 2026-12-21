@@ -110,6 +110,15 @@ class MakingTest(unittest.TestCase):
                 for piece in wanted:
                     self.assertTrue(any(piece in text for text in given), (maker, name, piece))
 
+    # A row is changed by its position, and through a function giving it back: replaced, grown, named, given on.
+    def test_rows_given_back_are_changed(self):
+        lines = [text for seed in range(1, 600, 3)
+                 for text in texts(random_lists.make_program(seed)).splitlines()]
+        for shape in [r"rowIn\(.*\) = ", r"rowIn\(.*\)\.append\(", r"row\d* := mut rowIn\(", r"stepOne\(rowIn\("]:
+            self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
+            self.assertTrue(any(re.match(" *" + shape.replace(r"rowIn\(.*\)", r"[gh]\[\d\]").replace(
+                r"rowIn\(", r"[gh]\["), line) for line in lines), shape)
+
     def test_unnamed_functions_are_lambdas_in_python(self):
         self.assertEqual(random_lists.in_python("visit(a, xs => xs.copy())"), "visit(a, lambda xs: xs.copy())")
         self.assertEqual(random_lists.in_python("often(2, () => made(n))"), "often(2, lambda: made(n))")

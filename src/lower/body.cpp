@@ -1646,7 +1646,7 @@ llvm::Value* BodyLowerer::handOver(const program::Instruction& instruction) {
     const auto call = resultOf.find(instruction.second);
     llvm::Value* whole = call == resultOf.end() ? slotOf(instruction.second) : namelessSlots.at(call->second);
     llvm::Value* place = partPlace(whole, instruction.second, instruction.third);
-    if (!parts.program.types.isList(instruction.type)) {
+    if (!parts.program.types.isList(instruction.type) || function.givesPlaces) {
         return handOverPlace(placeToReturn(instruction.first), place, instruction.type);
     }
     llvm::Type* listType = parts.types.of(instruction.type);

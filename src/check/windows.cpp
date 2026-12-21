@@ -97,10 +97,7 @@ std::vector<const BodyChecker::GivenLook*> BodyChecker::windowsOf(const Operand&
 // `part = [7, 8]` and `part = 0`, where an `if` picked `part`, write into the window of the side that ran; a whole
 // list on some side is refused, as `=` would overwrite one and replace the other (the user's rule, intervals.md).
 bool BodyChecker::refuseMixedPick(const Operand& target, const Operand& value) {
-    if (refuseWholeChanged(target)) {
-        return true;
-    }
-    if (!windowsOf(target).empty()) {
+    if (isOnlyRead(target) || (!windowsOf(target).empty() && !mayBeWhole(target))) {
         return false;
     }
     const std::string_view name = context.textOf(target.span);
@@ -146,6 +143,27 @@ bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& valu
     return true;
 }
 
+// Whether the target is a name without `mut` for whole lists calls gave back, which can't change for that reason, told
+// where it is changed.
+bool BodyChecker::isOnlyRead(const Operand& target) {
+    return target.kind == OperandKind::local && !unnamedChoices.contains(target.id) && mayBeWhole(target) &&
+           windowAmong(target) == nullptr && !changesItsPlace(target);
+}
+
+// The first window the value may be, a whole list a call gave back being none; none if it is no window.
+const BodyChecker::GivenLook* BodyChecker::windowAmong(const Operand& value) {
+    if (value.kind != OperandKind::local) {
+        return nullptr;
+    }
+    for (const std::uint32_t branch : pickedFrom(value.id)) {
+        const auto found = givenLooks.find(branch);
+        if (found != givenLooks.end() && found->second.isWindow && (!found->second.isWhole || found->second.isMixed)) {
+            return &found->second;
+        }
+    }
+    return nullptr;
+}
+
 // The first side of an `if` that picked a window; none if no side is one.
 const BodyChecker::GivenLook* BodyChecker::pickedWindow(const Operand& value) {
     if (value.kind != OperandKind::local || !pickedLooks.contains(value.id)) {
@@ -161,20 +179,19 @@ const BodyChecker::GivenLook* BodyChecker::pickedWindow(const Operand& value) {
 
 // A window never changes size, nor what an `if` picked with a window on one side. None if the target is neither.
 std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target) {
-    if (const std::optional<ErrorCause> told = refuseWholeChanged(target)) {
-        return told;
-    }
-    const GivenLook* window = windowLook(target);
-    const GivenLook* picked = window == nullptr ? pickedWindow(target) : nullptr;
-    if (window == nullptr && picked == nullptr) {
+    const GivenLook* among = windowAmong(target);
+    if (among == nullptr) {
+        if (mayBeWhole(target) && !isOnlyRead(target)) {
+            throw std::logic_error("a whole list to change was given back as its three numbers");
+        }
         return std::nullopt;
     }
     const std::string_view name = context.textOf(target.span);
     return context.reportError(
         diagnostics::Kind::windowCantResize, target.span,
-        window != nullptr
-            ? std::format("`{}` is a window into {}, so it can't change size", name, describeWindowed(*window))
-            : std::format("`{}` may be a window into {}, so it can't change size", name, describeWindowed(*picked)));
+        windowLook(target) != nullptr && !among->isWhole
+            ? std::format("`{}` is a window into {}, so it can't change size", name, describeWindowed(*among))
+            : std::format("`{}` may be a window into {}, so it can't change size", name, describeWindowed(*among)));
 }
 
 // `u[1 .. 3] = [7, 8, 9]` and `part = [7, 8, 9]` overwrite the window's elements, the list keeping its size; one value

@@ -210,9 +210,10 @@ void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Sp
     for (const std::uint32_t look : openLooks) {
         const ListPlace lies = placeOfPart(looks.at(look));
         // A list a call gave back goes straight to the elements, so it is lost with them, the list itself changed or
-        // not. A struct or tuple is looked at where it lies, so it is lost only when the whole variable is replaced.
+        // not. What is looked at where it lies is lost only when the whole variable is replaced.
         const bool isGiven = lies.path.empty() && comesFromGiven(lies);
-        const bool atElements = isGiven && context.program.types.isList(typeOfLocal(lies.variable));
+        const bool atElements =
+            isGiven && context.program.types.isList(typeOfLocal(lies.variable)) && comesFromGiven(lies, true);
         // Replaced through its own name, it shows the new one.
         const bool atVariable = isGiven && !atElements && by == FlowEvent::By::replaced && lies != list;
         const bool cuts = std::ranges::any_of(everyPlace(list), [&](const ListPlace& changed) {

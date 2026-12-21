@@ -155,7 +155,10 @@ MeetingTold BodyChecker::listAndPartMeeting(const Operand& whole, const Operand&
     case Meeting::never:
         return {.meeting = Meeting::never};
     case Meeting::maybe: {
-        const bool isGiven = comesFromGiven(placeOfList(whole).value()) || comesFromGiven(placeOfList(part).value());
+        // Two lists are compared by where they lie, unless a call gave only one's three numbers.
+        const bool byNumbers = isSame && context.program.types.isList(whole.type);
+        const bool isGiven = comesFromGiven(placeOfList(whole).value(), byNumbers) ||
+                             comesFromGiven(placeOfList(part).value(), byNumbers);
         if (!isGiven) {
             return {.meeting = Meeting::maybe};
         }

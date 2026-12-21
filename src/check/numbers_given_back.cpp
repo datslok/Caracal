@@ -1,7 +1,7 @@
-// A number or a small struct a function gives back and the line changes, `cell(u, 1) = 99` (the user's rule,
-// docs/design/returned-lists.md). Read, it is a value, as fast as ever. A call the line changes is found before it is
-// checked, by the tree, and calls a second copy of the function, one giving back where its value lies, as one giving a
-// struct that holds lists does (docs/architecture/returned-lists.md).
+// A number or a small struct a function gives back and the line changes, `cell(u, 1) = 99`, or a whole list whose size
+// it changes, `row(grid, 1).append(5)` (the user's rule, docs/design/returned-lists.md). Read, it is as fast as ever. A
+// call the line changes is found before it is checked, by the tree, and calls a second copy of the function, one giving
+// back where its value lies, as one giving a struct that holds lists does (docs/architecture/returned-lists.md).
 
 #include "check/checker.h"
 
@@ -115,6 +115,9 @@ void BodyChecker::noteChangedArguments(std::uint32_t callStart) {
 // Whether the line changes what the call at `node` gives, of the type `gives`: known from the tree, or as a method
 // that changes its struct is called on it, or on a part of it.
 bool BodyChecker::changesCall(std::uint32_t node, Type gives) const {
+    if (context.program.types.isList(gives)) {
+        return changesWhole(node);
+    }
     if (changedCalls.contains(node)) {
         return true;
     }
@@ -135,14 +138,41 @@ bool BodyChecker::changesCall(std::uint32_t node, Type gives) const {
     return false;
 }
 
-// Whether `made`, the copy a call calls, gives numbers of its own, where one giving back places may do instead. A
-// written `-> i64` promises a number of the caller's own.
-bool BodyChecker::givesNumbers(std::uint32_t made) const {
+// Whether the line may change the size of the list the call at `node` gives, or replace it. Its elements, `[0] = 99`,
+// are reached by its three numbers, so they need no second copy.
+bool BodyChecker::changesWhole(std::uint32_t node) const {
+    std::uint32_t whole = node;
+    while (context.node(whole + 1).kind == parse::NodeKind::paren) {
+        ++whole;
+    }
+    const parse::NodeKind next = context.node(whole + 1).kind;
+    if (next == parse::NodeKind::dotName) {
+        return changesItsList(context.names.text(context.nameAt(whole + 1)));
+    }
+    return next != parse::NodeKind::indexStart && changedCalls.contains(node);
+}
+
+// Whether `made`, the copy a call calls, gives numbers of its own, or whole lists that may change, where one giving
+// back places may do instead. A written `-> i64` promises a number of the caller's own.
+bool BodyChecker::mayGivePlace(std::uint32_t made) const {
     const CopyInfo& gives = context.copies[made];
     const FunctionInfo& definition = context.functions[gives.definition];
-    return !gives.checks && !definition.builds && !definition.returnWritten && gives.returnType &&
-           !isBroken(*gives.returnType) && *gives.returnType != Type::nothing &&
-           !context.mayHoldLists(*gives.returnType);
+    if (gives.checks || definition.builds || definition.returnWritten || !gives.returnType ||
+        isBroken(*gives.returnType) || *gives.returnType == Type::nothing) {
+        return false;
+    }
+    if (context.program.types.isList(*gives.returnType)) {
+        return gives.state == BodyState::done && givesWayBack(gives) && !gives.givesWindows;
+    }
+    return !context.mayHoldLists(*gives.returnType);
+}
+
+// `same(u[0 .. 1])`: a list given back whole is a window where the argument is one, and a window lies nowhere itself.
+bool BodyChecker::givesWindowBack(std::uint32_t made, const std::vector<Operand>& passed) {
+    return std::ranges::any_of(looksGivenBy(made), [&](const ListPlace& place) {
+        const Operand& argument = passed[place.variable];
+        return place.path.empty() && windowAmong(argument) != nullptr;
+    });
 }
 
 // The copy that gives back where the value lies, beside `made`, whose body is checked and has no mistake.

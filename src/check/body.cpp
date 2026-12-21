@@ -395,7 +395,7 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         // Changed, it calls the copy giving back where its value lies.
         const std::optional<Type> gives = context.copies[*needed].returnType;
         const std::optional<std::uint32_t> placed =
-            givesNumbers(*needed) && !context.copies[*needed].failed && changesCall(node, *gives)
+            mayGivePlace(*needed) && !context.copies[*needed].failed && changesCall(node, *gives)
                 ? std::optional(placeCopyOf(*needed, joined(callee.span, context.nodeSpan(node))))
                 : std::nullopt;
         return placed && context.copies[*placed].state == BodyState::unchecked ? placed : std::nullopt;

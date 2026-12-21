@@ -2035,7 +2035,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(reportUnknownStruct(*given, callSpan));
     }
     const bool isChanged = writtenAt ? changesCall(*writtenAt, *given) : filledCalled && givesPlaces();
-    const bool givesPlace = made && isChanged && givesNumbers(*made);
+    const bool givesPlace = made && isChanged && mayGivePlace(*made) && !givesWindowBack(*made, arguments.values);
     if (givesPlace) {
         if (uncalledBody) {
             return Operand::broken(unknown());

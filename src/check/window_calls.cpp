@@ -123,11 +123,25 @@ diagnostics::Diagnostic cantResize(const Context& context, const WindowGiven& gi
 
 // A function's body may change the size of its `mut` list parameter, or hand it to one that may.
 void BodyChecker::noteSizeChange(const Operand& list, SizeChange change, base::Span at) {
-    if (!copy || list.kind != OperandKind::local || list.id >= parameterCount()) {
-        return;
+    for (const std::uint32_t parameter : parametersThatAre(list)) {
+        context.windowCalls.resized.push_back(
+            {.parameter = {.copy = *copy, .parameter = parameter}, .change = change, .at = at});
     }
-    context.windowCalls.resized.push_back(
-        {.parameter = {.copy = *copy, .parameter = list.id}, .change = change, .at = at});
+}
+
+// This body's own parameters the list may be, whole: one of them, or what `same(xs)` gave back.
+std::vector<std::uint32_t> BodyChecker::parametersThatAre(const Operand& list) {
+    const std::optional<ListPlace> place = copy ? placeOfList(list) : std::nullopt;
+    std::vector<std::uint32_t> found;
+    if (!place) {
+        return found;
+    }
+    for (const ListPlace& one : everyPlace(*place)) {
+        if (one.path.empty() && one.variable < parameterCount()) {
+            found.push_back(one.variable);
+        }
+    }
+    return found;
 }
 
 // Each window this call gives to a parameter that may change, and each of this body's own list parameters it hands
@@ -147,10 +161,12 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const OrderedArgum
         const bool isPicked = pickedWindow(argument) != nullptr;
         if (windowLook(argument) != nullptr || isPicked) {
             context.windowCalls.given.push_back(
-                {.to = to, .argument = argument.span, .isPicked = isPicked, .isWhole = wholeGivenBack(argument)});
-        } else if (copy && argument.kind == OperandKind::local && argument.id < parameterCount()) {
+                {.to = to, .argument = argument.span, .isPicked = isPicked || mayBeWhole(argument)});
+            continue;
+        }
+        for (const std::uint32_t parameter : parametersThatAre(argument)) {
             context.windowCalls.handed.push_back(
-                {.from = {.copy = *copy, .parameter = argument.id}, .to = to, .at = callSpan});
+                {.from = {.copy = *copy, .parameter = parameter}, .to = to, .at = callSpan});
         }
     }
 }
@@ -169,14 +185,7 @@ void settleWindowCalls(Context& context) {
         if (told.contains(place)) {
             continue;
         }
-        if (given.isWhole && (resizing.contains(given.to) || replacing.contains(given.to))) {
-            context.collector.report(
-                {.kind = diagnostics::Kind::notBuiltYet,
-                 .span = given.argument,
-                 .message = std::format(
-                     "`{}` changes the size of its list, and giving it one a function gave back isn't built yet",
-                     functionOf(context, given.to.copy))});
-        } else if (resizing.contains(given.to)) {
+        if (resizing.contains(given.to)) {
             context.collector.report(cantResize(context, given, resizing));
         } else if (replacing.contains(given.to)) {
             context.collector.report(

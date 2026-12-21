@@ -50,5 +50,8 @@ Three numbers without room won't do, as a field changed later must show. So the 
   - **The plain copy is checked first:** its return type says whether the second is needed, and it tells the body's mistakes, which the second leaves out. The compiler pays one more copy for each function changed through.
   - **A choice given back** looks at its sides (`picksPlace`), unless one can't be a place by how it is written.
   - **A call of itself** may turn out to give back a number of the function's own: asked once the body is checked (`settleLooksInto`).
+- **A whole list whose size changes,** `row(grid, 1).append(5)`, `= [7, 8]`, `:= mut` or given to a `mut` parameter, calls that second copy too (`mayGivePlace`, `changesWhole`), if every `return` gives a whole list that may change. Its elements, `row(grid, 1)[0] = 99`, need only the three numbers.
+  - **Its local lies where the list does** (`Local::isLook`), so what grows it leaves it right: it isn't cut as three numbers are (`comesFromGiven`, `byNumbers`), and beside another list in a call the running program compares where the two lie.
+  - **Not where the argument is a window,** `same(u[0 .. 1])` (`givesWindowBack`): that lies nowhere, only in three numbers of its own.
 - **A function giving back no input** may still pick among its own through another: it moves the one picked to its result's place, and gives it as any value (`valueToReturn`).
 - **Its cost** doesn't grow with the struct or its lists, but for a new one, moved once as before; a function that gives back no input is compiled as before.
