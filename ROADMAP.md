@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-- **Next:** Research: how other languages treat a name for an element that then changes
-- **Then:** Decide: `first := ships[0]`, then `ships[0].fuel = 99`: is `first.fuel` old, 99, or an error; loops, windows
+- **Next:** `.copy()` on small structs and on a `T`, both refused today
+- **Then:** Decide: `ships[i]` beside `ships[j]`, measured in the particle box: a check while running, or refused
 
 ---
 
@@ -52,9 +52,12 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-    - [ ] Research: how other languages treat a name for an element that then changes
-    - [ ] Decide: `first := ships[0]`, then `ships[0].fuel = 99`: is `first.fuel` old, 99, or an error; loops, windows
     - [ ] `.copy()` on small structs and on a `T`, both refused today
+    - [ ] Decide: `ships[i]` beside `ships[j]`, measured in the particle box: a check while running, or refused
+    - [ ] Decide: how deep a change counts, `ships[0].crew` while only `first.fuel` is read
+    - [ ] Decide: loops, `for ship in ships do` changing `ships[i]`; windows, `part := u[1 .. 3]`
+    - [ ] Decide: a word for a live name that only reads, `look ships[0]`, as `mut` says it changes
+    - [ ] The error: changing what a plain name still looks at, its helps `.copy()` and `mut`
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`

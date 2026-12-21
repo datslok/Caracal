@@ -52,7 +52,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   So a `for b in mut ships do` inside a `for a in mut ships do` works, each ship also meeting itself. **Why:** the code clearly says what it does, so it runs, even if it looks odd ([errors](errors.md)). Names in one body can't break it: the compiler sees both come from `ships`, and the path rule below refuses what would. A function can't see that its two parameters are one ship ([parameters](parameters.md)). Against it: `ships[0]` typed twice goes unnoticed, and lines moved into a function may then stop.
-- **Rule (the user's, Dec 11 2026): while a window or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; the numbers inside may still change. Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
+- **Rule (the user's, Dec 11 2026): while a window or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; whether the numbers inside may: [plain names](plain-names.md). Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
 
   ```
   lists := [[1, 2, 3, 4], [5, 6]]

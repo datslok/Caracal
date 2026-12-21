@@ -1,6 +1,6 @@
 # Reading through a name: one line, two meanings
 
-A finding from outside testing at `92d1f52`, Dec 20 2026, by two AI testers, each run again on the real build on Dec 21 2026 with the same answers. No memory is broken, and it follows the rules as written: a design question, nothing decided.
+A finding from outside testing at `92d1f52`, Dec 20 2026, by two AI testers, each run again on the real build on Dec 21 2026 with the same answers. No memory is broken, and it followed the rules as written. Decided the same day: [a plain name keeps its value](../design/plain-names.md).
 
 ## The finding
 
@@ -61,10 +61,10 @@ Weighed by them:
 - **A warning only:** it would also meet code that wants the live view, with no way to say so.
 - **Kept and taught:** free, but the change comes from another file and gives no sign.
 
-## Decided rules the second one would change
+## Decided rules the second one changes
 
 - **Dec 11 2026, the path rule:** while a look is used, "the numbers inside may still change".
-- **Dec 14 2026, two names for one element:** "only calls are checked", as an error is for what would break the program, not for logic that may be wrong.
+- **Dec 14 2026, two names for one element:** "only calls are checked". It stays for two `mut` names; its reason, that an error is for what would break the program, not for logic that may be wrong, was refined on Dec 21 ([errors](../design/errors.md)).
 
 ## Open, for the user
 
