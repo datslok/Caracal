@@ -55,7 +55,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Decide: `ships[i]` beside `ships[j]`, measured in the particle box: a check while running, or refused
     - [ ] Decide: how deep a change counts, `ships[0].crew` while only `first.fuel` is read
     - [ ] Decide: loops, `for ship in ships do` changing `ships[i]`; windows, `part := u[1 .. 3]`
-    - [ ] The error: changing what a plain name still looks at, its helps `.copy()` and `mut`
+    - [ ] The error: changing what a plain name still looks at, its helps `.copy()` (built) and `mut`
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`

@@ -663,7 +663,8 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
 }
 
 // `xs.copy()`, the one way a list, or a tuple or struct holding some, is copied (the user's rule,
-// docs/design/memory.md): of any, changing none.
+// docs/design/memory.md): of any, changing none. A small value's too is an instruction of its own: only read, it would
+// still be the element's place, which `mut ships[0].copy()` would change.
 Operand BodyChecker::callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
     if (const std::expected<void, ErrorCause> fine = unnamedArguments("copy", callee, arguments, 0); !fine) {
         return Operand::broken(fine.error());

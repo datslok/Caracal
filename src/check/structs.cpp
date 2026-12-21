@@ -101,10 +101,11 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
         span);
 }
 
-// `ship.copy` on a tuple or struct holding a list, copied by the list's own method; a field or method of the struct's
-// own with that name is found first.
+// `ship.copy` on any value but a list, whose own method it is: a number and a `T` too, so a function for any type can
+// ask for the old value (docs/design/plain-names.md). A field or method of a struct's own with that name is found
+// first.
 std::optional<Operand> BodyChecker::copyNamed(std::uint32_t node, const Operand& whole) {
-    if (context.names.text(context.nameAt(node)) != "copy" || !holdsList(whole)) {
+    if (context.names.text(context.nameAt(node)) != "copy" || !typeOf(whole)) {
         return std::nullopt;
     }
     return Operand{.kind = OperandKind::listMethod,

@@ -1313,6 +1313,9 @@ llvm::Value* BodyLowerer::copyList(const program::Instruction& instruction) {
         copyListsAt(copied, type, instruction);
         return copied;
     }
+    if (!parts.program.types.holdsList(type)) {
+        return valueOf(instruction.first);
+    }
     llvm::BasicBlock& entry = target->getEntryBlock();
     llvm::IRBuilder<> atEntry(&entry, entry.begin());
     llvm::Value* copied = atEntry.CreateAlloca(parts.types.of(type));

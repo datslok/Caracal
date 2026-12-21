@@ -221,7 +221,8 @@ enum class Op : std::uint8_t {
     // Program::arguments, `second` of them; its block comes from the program's heap, made at `at`, the `[`.
     makeList,
     // `xs.copy()`: another list with the elements of the list `first`, in a block of its own made at `at`, every list
-    // inside copied too. Of a tuple or struct holding lists: another, each of its lists copied so.
+    // inside copied too. Of a tuple or struct holding lists: another, each of its lists copied so. Of a small value:
+    // the same value, no longer the place it was read from.
     copyList,
     // How many elements the list `first` holds, an i64.
     listLength,
