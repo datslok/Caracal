@@ -72,6 +72,38 @@ Weighed by them:
 - **How deep:** does changing `ships[0].crew[2]` count while `first` is used only for its `fuel`?
 - **Windows:** `part := u[1 .. 3]` is live as documented. Does it stay so without `look`?
 
+## How other languages do it
+
+Checked Dec 21 2026: *run* means the finding's program was run in that language on this laptop, the rest is linked.
+
+| Language | `first`, once `ships[0]` has changed | Same for small and big? |
+|---|---|---|
+| Rust, `&ships[0]` | refused, E0502, also when only `ships[1]` changed (run) | yes |
+| C++, `auto` | the old value, big ones copied in silence (run) | yes |
+| C++, `const auto&` | the new value (run) | yes |
+| JavaScript | an object: the new value (run) | no: a bare number is copied *(from memory)* |
+| numpy | a number of a 1-D array: old; a row of a 2-D one: new (run) | **no** |
+| Mojo | `var` gets a copy, `ref` a reference ([lifetimes][mojo]) | yes, the word says which |
+| Nim | the old value: copied only "if dest or src are mutated afterward" ([destructors][nim]) | yes |
+| Zig, a parameter, before 0.16 | a struct: new; a bare `u32`: old ([issue 5973][zig]) | **no, and removed** |
+
+- **Zig had this very trap.** The compiler could pass a value by reference, so a parameter changed under the function when the caller's struct did, while a bare number didn't. The issue is titled "eliminate hidden pass-by-reference footguns"; it was accepted, and closed on Apr 28 2026 as the feature "was removed in the 0.16.0 release cycle".
+- **Rust refuses more than is needed here:** `ships[1]` too, as indexing a `Vec` borrows all of it, and `ships[0].crew[0]` while only `ships[0].fuel` is named. For a struct in a variable it follows fields: `t.crew[0] = 99` is fine while `&t.fuel` is used (all run).
+- **Not found:** what Mojo says when a list changes while a `ref` into it is used. Hylo's tour says only that an `inout` binding's value "cannot be accessed except through that projection" ([bindings][hylo]).
+
+So a language gives the old value, refuses, or lets a word say it is live. Only numpy and JavaScript still let the kind of element decide, and Zig took it out.
+
+## Run in Caracal, Dec 21 2026
+
+- **`mut` is already a live view, small or big:** `first := mut ships[0]`, then `ships[0].fuel = 99`, gives 99 both ways. A new `look` would only add one for what can't be changed.
+- **A field named alone is safe:** `fuel := ships[0].fuel` gives 1 both ways, as a number is copied.
+- **Two positions that meet:** `p := mut ships[i]`, `q := ships[j]`, `p.fuel += 10` with `i == j`: `q.fuel` is 1 small, 11 big.
+
+[mojo]: https://mojolang.org/docs/manual/values/lifetimes/
+[nim]: https://nim-lang.org/docs/destructors.html
+[zig]: https://github.com/ziglang/zig/issues/5973
+[hylo]: https://docs.hylo-lang.org/language-tour/bindings
+
 ## Beside it: a trade's message
 
 ```
