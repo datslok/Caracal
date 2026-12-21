@@ -208,3 +208,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A merge into `main` is refused while the merged branch's roadmap holds finished steps or an old "Now" ([hooks.md](architecture/hooks.md)). At the merge, not at each commit: a step being built keeps its ticks beside its open parts.
 - Tried on this branch before its own steps were moved: refused, naming the first.
 - Planted bugs caught: 5 of 5.
+
+### `found-not-planned` (Dec 21 2026)
+
+- Every bug and gap told but on no step, about twenty, run again as small programs and sorted with the user: seven onto steps, two waiting at the roadmap's end, the rest fixed since or as meant.
+- `at(g, 0) = x` in a function with a `[T]` is refused only when `at` gives back a bare `T`: with `g: List[List[T]]`, from the top level, or with no types on the caller it works.
+- Dropped, as meant: `sqrt(d)` asking for the `scale` its method takes; an empty window beside a change; an `if`-picked list read, then changed on its line; a window grown in a function nothing calls.
