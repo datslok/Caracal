@@ -228,3 +228,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Outside testers found that a plain name for an element gives the old value when it is small and the new one when it holds a list. Every program of theirs run again on the real build: the same answers ([note](research/READING_THROUGH_NAMES.md)). Nothing decided.
 - The user put it first on the roadmap, before `down(fleet, n - 1).fuel = 1`, as it may change rules that more is being built on (`plan-names-first`).
+
+### `names-keep-their-value` (Dec 21 2026)
+
+- **Decided by the user:** a plain name for an element keeps its value, over leaving it as it was. Zig had the same trap and removed it in 0.16, which weighed most ([research](research/READING_THROUGH_NAMES.md)).
+- The user refined their rule of Dec 14 on what an error is for: "we shouldn't try to babysit programmers, but we should make it easy to not make mistakes" ([errors](design/errors.md)). Two `mut` names for one ship stay allowed.
+- `look ships[0]`, a word for a live name that only reads, was dropped the same day: the user reads `mut` as "I can change this", not "I will".
+- **`.copy()` on every value.** The first try passed a small value's read on as the copy; the checker then took `ships[0].copy()` for the element itself, and `s := mut ships[0].copy()` changed `ships`. Found by trying odd programs, not by the first tests; it is now an instruction of its own, with tests for both.
+- Planted bugs caught: 3 of 3.

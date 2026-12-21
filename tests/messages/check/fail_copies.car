@@ -1,0 +1,36 @@
+# `.copy()` of a small value (docs/design/plain-names.md): a value of its own, not a place in `ships`.
+
+Ship := struct
+    fuel: i64
+
+Page := struct
+    n: i64
+
+    copy(self, times: i64) -> i64 := self.n * times
+
+ships := [Ship(1)]
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (20)
+ships[0].copy().fuel = 3
+# message at 13: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (15)
+live := mut ships[0].copy()
+# message at 15: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (20)
+number := mut ships[0].fuel.copy()
+# message at 22: not-a-value: `copy` is a method, not a value (4)
+# help: call it with `()`
+uncalled := ships[0].copy
+# message at 19: wrong-argument-count: `copy` takes 0 arguments, but was given 1 (4)
+given := ships[0].copy(1)
+n := 4
+# message at 13: mismatched-types: `.` reads a struct's field or a tuple's part, but this is an i64 (1)
+misspelt := n.copi()
+
+# A `T`'s copy is a `T`, so what it isn't asked for is still told.
+# message at 26: not-asked-for: `T` can be any type, so it may have no `+` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+sum[T](x: T) := x.copy() + x.copy()
+
+# A struct's own `copy` is found first, also where a `T` is a Page.
+# message at 26: missing-argument: `copy` needs an argument for `times` (4)
+# note at 25:7: x is a Page in this copy, made by the call (14)
+again[T](x: T) -> T := x.copy()
+print(again(Page(3)))

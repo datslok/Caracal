@@ -145,3 +145,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] This file holds only what is ahead ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md))
     - [x] "Found, not planned yet": the bugs and gaps no step holds, gone through with the user: `found-not-planned`
 - [x] Finished steps' files start at part 1, `phase-5-part-1.md` ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md)): `phases-from-part-1`
+
+**A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md))**
+
+- [x] Research: how other languages treat a name for an element that then changes: `names-keep-their-value`
+- [x] Decided: a plain name keeps its value; a big one can't change while named (plain-names.md): `names-keep-their-value`
+- [x] `.copy()` on every value: small structs, a `T`, tuples and numbers: `names-keep-their-value`

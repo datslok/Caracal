@@ -33,6 +33,7 @@ It has three jobs, and every decision is weighed against all three:
 | Topic | What it decides |
 |---|---|
 | [Memory](design/memory.md) | Ownership: values by default, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
+| [Plain names](design/plain-names.md) | `first := ships[0]` once `ships[0]` changes: a plain name keeps its value |
 | [Heap](design/heap.md) | Caracal's own allocator, its block sizes, the test build's checks, the leak report |
 | [How it's built](design/building.md) | LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, brackets |
@@ -77,6 +78,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
+- *Plain names* ([plain names](design/plain-names.md)): `ships[i]` beside `ships[j]`; how deep a change counts; loops; windows
 - *Windows given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md))
 - *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike

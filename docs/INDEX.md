@@ -5,6 +5,7 @@
 | [DESIGN.md](DESIGN.md) | The language as decided so far: what Caracal is for, the topics, what's still open |
 | [design/building.md](design/building.md) | How it's built: LLVM, the C++23 compiler, the command line, ClowderOS, CPU and GPU |
 | [design/memory.md](design/memory.md) | Memory: ownership, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
+| [design/plain-names.md](design/plain-names.md) | Plain names: `first := ships[0]` once `ships[0]` changes, small or big; what is still open about it |
 | [design/heap.md](design/heap.md) | The heap: Caracal's own allocator, block sizes, the test build's checks, the leak report |
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
 | [design/lines.md](design/lines.md) | Long lines: brackets, an operator with an indent, long `if` lines, piecewise functions |
