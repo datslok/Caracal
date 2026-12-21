@@ -4,7 +4,7 @@ Covers: `tools/roadmap.py`, `tools/test_roadmap.py`
 
 Moves finished steps out of `ROADMAP.md`, so it holds only what is ahead, and writes its "Now" section ([research](../research/ROADMAP_SHAPE.md)). Its cost grows with the work left and one file of the current phase, not with the whole history.
 
-`python -I tools/roadmap.py`, from the repo root. A second run changes nothing.
+`python -I tools/roadmap.py`, from the repo root. A second run changes nothing. A merge into `main` is refused until it has been run ([hooks.md](hooks.md)).
 
 ## Moving
 

@@ -193,6 +193,19 @@ def with_now(lines):
     return lines[:start] + ["", *now_lines(lines), ""] + lines[end:]
 
 
+# Why a roadmap isn't as this script leaves it, or None. Read from its text alone, so a branch's can be asked too.
+def untidied(text):
+    lines = text.split("\n")
+    finished = [step for step in read_steps(lines) if step.finished]
+    if finished:
+        return (f"{len(finished)} finished steps are left in ROADMAP.md, the first on line {finished[0].line_number}: "
+                f"{finished[0].text}")
+    try:
+        return None if with_now(lines) == lines else 'the "Now" section of ROADMAP.md is out of date'
+    except RoadmapProblem as problem:
+        return str(problem)
+
+
 # The roadmap's new text, and each finished file's: {file: text}.
 def tidied(root, text):
     lines = text.split("\n")
