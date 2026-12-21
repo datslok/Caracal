@@ -178,4 +178,11 @@
 | [buildlog/phase-4-part-9.md](buildlog/phase-4-part-9.md) | The build log's ninth part for phase 4: `written-looks` to `interface-answers-exact` |
 | [buildlog/phase-4-part-10.md](buildlog/phase-4-part-10.md) | The build log's tenth part for phase 4: `nothing-on-first-lines` to `mistake-fix-names` |
 | [buildlog/phase-4-part-11.md](buildlog/phase-4-part-11.md) | The build log's eleventh part for phase 4: `windows-to-functions` to `function-value-overlap` |
-| [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |
+| [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
+| [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
+| [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |
+| [roadmap/phase-2.md](roadmap/phase-2.md) | Finished steps of phase 2, the first program |
+| [roadmap/phase-3.md](roadmap/phase-3.md) | Finished steps of phase 3, numbers and functions |
+| [roadmap/phase-4.md](roadmap/phase-4.md) | Finished steps of phase 4, ownership and structs: `readme-rewrite` to the first lists |
+| [roadmap/phase-4-part-2.md](roadmap/phase-4-part-2.md) | Phase 4's second part: lists, from `reserve` to `change-windows` |
+| [roadmap/phase-4-part-3.md](roadmap/phase-4-part-3.md) | Phase 4's third part, still growing: from `window-writes` on |

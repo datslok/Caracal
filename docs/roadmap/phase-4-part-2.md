@@ -1,0 +1,315 @@
+# Phase 4: finished steps, part 2
+
+Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.
+
+**Lists, windows and `last`**
+
+- [x] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
+    - [x] Researched: eight languages' `reserve`, `clear`, shrinking ([LIST_ROOM.md](../research/LIST_ROOM.md)): `research-reserve`
+    - [x] Decided: `reserve(n)` a total, the room asked for, not doubled (lists.md): `research-reserve`
+    - [x] The runtime: reserve and shrink a list's block; out of memory told with the list's type, size and stack: `list-room`
+        - [x] Tests; the calls declared; each list call's note of its type and place, `append`'s passed
+        - [x] Reserving and shrinking a block; a size's text; the note handed to out of memory
+    - [x] The checker and lowering: `reserve`, `clear`, `shrinkToFit`, a waiting list kept waiting; a bad count: `list-room`
+        - [x] Tests: the three in programs; out of memory and a negative count stopping them; the errors
+        - [x] The methods checked and lowered; the out-of-memory message with the list's type, size and stack
+- [x] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md): `print-list`
+    - [x] Tests: lists printed short, long, with `all` and `decimals`; `width`, a stray `all` and a bad `all` refused
+    - [x] The runtime: one printer per kind of element, the text in a buffer written in chunks; the summary's 1000 and 3 named
+    - [x] The checker and lowering: `all` an option; a list's print lowered to its printer
+- [x] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
+    - [x] Researched and decided: a list can't change size inside a loop over it (lists.md): `for-in-list`
+    - [x] Tests: each element read in order, a waiting list settled; growing it inside its loop refused
+    - [x] The checker and lowering: the loop's list read once, its elements by a counter; the refusal
+- [x] A list example in `examples/`: heights appended in a loop, printed, looped over: `list-example`
+- [x] A list's memory freed after its last use ([how](../architecture/last-uses.md)): `free-after-last-use`
+    - [x] Tests: where each free goes, every path freeing once, the leak report tried with `freeLists` off
+    - [x] Each list's last use found in one walk back through a body, for lowering now and moves later
+    - [x] The frees lowered, on the skipped paths too; the `freeLists` setting
+    - [x] `examples/bounce.car`'s freeing by hand taken out (the user's choice, Dec 12 2026)
+- [x] A keyword as a name, `const keep := 0.8`, gets the help "`keep` is a keyword" (names.md): `keyword-as-name`
+    - [x] Tests: each place a name goes, lines starting with the keyword, and where no help belongs
+    - [x] The parser: the help in one place; "expected a name before `:=`" for a line that starts so
+- [x] Looks planned, what they need first moved before them; a loop's variable can't change (lists.md): `plan-looks`
+- [x] A bool in memory as a byte (`i8`), as Clang does, so copying never copies undefined bits (BOOLEANS.md): `bool-byte`
+    - [x] Tests: no bit stored anywhere, bools keeping their values in variables, structs, intervals and lists
+    - [x] Stored and loaded in one place, an interval's and a range's flags too
+- [x] Lists of small structs and tuples: `ps := [Particle(...)]`, `ps[i].x += 1`, `append`, loops (lists.md): `struct-lists`
+    - [x] Tests: each read, changed, grown, freed and looped over, large and small; the messages
+    - [x] An element changed through a local lying in the list, which named looks reuse
+    - [x] The list lives as long as an element read from it is used; every instruction's operands named once
+- [x] Printing a list of structs or tuples, gathered and written in chunks (lists.md): `print-struct-lists`
+    - [x] Decided: one line if it fits in 80 characters, else one element a line (lists.md): `decide-struct-list-print`
+    - [x] Decided: past 50 elements a summary, its first and last 3 (lists.md): `decide-struct-list-print`
+    - [x] Tests: one line, a line an element, at 80 and past it; 50 and 51; `all`, `decimals`; large structs, tuples
+    - [x] The compiler makes one printer per element type; the runtime lays the list out and writes it in chunks
+- [x] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md): `looks-that-change`
+    - [x] Decided: a struct's `check` runs after each line changing it through a look (checks.md)
+    - [x] Tests: elements, fields and loops changed through a look, its checks; each message
+    - [x] `p := mut ps[3]` and `v := mut ball.velocity` name a place; `b := mut a`, a whole variable, refused
+    - [x] `for p in mut ps` changes each element where it lies
+    - [x] The path rule for one look: its list can't change size or be replaced while it is used
+    - [x] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
+    - [x] A changed copy never read again warns, "did you mean `p := mut ps[i]`?"
+    - [x] Two looks into one list, either one `mut`, say "not built yet" until their own step
+- [x] Moves and `.copy()` of list variables, before lists of lists (the user's choice, Dec 12 2026): `list-moves`
+    - [x] Tests: moved in branches and loops, freed once; a copy on its own; each message
+    - [x] `b := a` hands the list over, the old variable left empty, so its free does nothing
+    - [x] A list used after its move is an error, found as a look's later use is; the fix `a.copy()`
+    - [x] `xs.copy()`: a block of its own, with its own line in the leak report
+- [x] A list variable given another list, `a = b`, the one it held freed (memory.md): `list-replace`
+    - [x] Tests: in branches, loops and swaps, filled again after a move, freed at the last use; each message
+    - [x] The last-use walk: `=` starts a new list, so the old one goes after its last use, in loops too
+    - [x] `=` with a list in the checker: a move, a new list, `a, b = b, a`; a waiting list takes its type
+    - [x] Refused while a loop runs over the list, or while a look into it is used later
+    - [x] Found by it: `a, b = b, a` on lists wasn't refused, and freed a block twice
+- [x] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
+    - [x] Decided: it prints as a list of structs does, a row a line past 80 characters (lists.md): `lists-of-lists`
+    - [x] Tests first; made, read by `grid[i][j]`, looped over, printed, its rows freed with it
+    - [x] Rows moved in: `grid.append(row)`, `[a, b]`, `grid[1] = row` freeing the old one; `clear` frees the rows
+    - [x] `row := grid[1]` is a look that only reads, `row := mut grid[1]` changes it; the path rule for both
+    - [x] `grid[0].append(5)`; `grid.copy()` and `grid[1].copy()`, every row copied too
+- [x] Random list programs, compared with Python's, run before a merge (testing.md): `random-programs`
+    - [x] Decided: the suite runs them when a branch changed how memory is freed
+    - [x] Tests first; lists and lists of lists made up, a failing program cut down to the lines that matter
+- [x] `--set cache.use=false`: always builds again, for timing and debugging (building.md): `cache-use`
+- [x] Fix: cleaning the cache stopped `caracal` when another run took a file away: `cache-cleaning-race`
+- [x] The README checked before every merge (`merge-branch` skill), and brought up to date: `readme-before-merge`
+- [x] Questions on lists of lists, the user's to decide (lists.md)
+    - [x] Decided: rows print plain, lining up columns is an option asked for (lists.md): `decide-grid-columns`
+    - [x] Decided: `print(grid, aligned = true)` lines up the columns, each width found (lists.md): `aligned-grids`
+    - [x] `aligned` built, tests first: its messages, long rows, rows of different lengths, `decimals` beside it
+    - [x] Fix: `g: List[List[i64]] = [[]]` refused as of unknown type, though its type is written
+    - [x] Decided: a grid's row past 50 numbers is cut to its ends (lists.md): `grid-corners`
+    - [x] Built, tests first: a huge grid shows its corners, aligned or not
+    - [x] Decided: written rows and tuples wait, as written numbers do (lists.md): `decide-waiting-grids`
+    - [x] Written rows and tuples leave a list waiting, each number in them by itself (lists.md): `waiting-rows`
+        - [x] Tests: rows, tuples, empty rows and replaced ones settled later, also `[[]]` of a written type; the errors
+        - [x] The checker: what is known of a waiting list's elements kept part by part
+    - [x] Decided: changing a number inside a row leaves the grid waiting (lists.md): `waiting-row-changes`
+    - [x] `grid[0][1] = 2.5`, `points[0].x = 1.5`, `rows[last].append(x)` on a waiting list, at any depth
+        - [x] Tests: each change settling the list, or leaving it waiting; the errors; the random programs
+        - [x] The checker: where a changed element lies in a waiting list, and that place's type settled
+    - [x] Fix: `[(0, 1.5), (1.5, 0)]` refused, though the same two tuples appended are fine
+    - [x] The random programs build the compiler before they run (testing.md): `random-programs-build`
+- [x] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
+    - [x] Decided: a list can be taken out of a field not used afterwards (memory.md): `struct-list-fields`
+    - [x] Tests: built, changed, moved, copied, looked at, a list taken out, at every limit for large structs
+    - [x] A struct with a list field: built, read, changed, printed, freed after its last use; `[]` a default
+    - [x] Moved by `b := a` and `a = b`, copied by `.copy()`, every list inside too; used after its move an error
+    - [x] A list taken out of a field, the other fields still usable, the struct whole again once it is refilled
+    - [x] Tuples holding lists, unpacked too
+    - [x] Lists of such structs and tuples, with looks at their elements; the random programs make them
+    - [x] Fix: `print(xs, [xs])` printed `[]`, the list moved before it was read; now an error
+    - [x] Planted bugs, each caught by the tests
+- [x] A look named in every branch of an `if` and used after it (memory.md): `if-looks`
+    - [x] Decided: where one branch has a list of its own, the name only reads after the `if`
+    - [x] Tests: places picked, read and changed; nested `if`s, loops, fields, own lists freed; the messages
+    - [x] Fix: a list named in every branch of nested `if`s, the inner one not in the first, was freed twice
+    - [x] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
+    - [x] A list of its own in one branch, freed after the name's last use
+    - [x] Fix: a choice of an element of a list only one side makes, `[p][0] if c else q`, crashed the compiler
+    - [x] Fix: a name whose line is wrong in one branch was told again after the `if`, as of two types (checker.md)
+    - [x] Changed after the `if` where a struct with a `check` may hold the place: the checks of the one picked run
+    - [x] The random programs make them; planted bugs, each caught by the tests
+- [x] Lists named in every branch of an `if` share one waiting type (lists.md): `lists-in-branches`
+    - [x] Decided: any branch, or a line after the `if`, settles it
+    - [x] Tests: numbers, rows, tuples, nested `if`s, beside a look; the messages
+    - [x] Fix: `[0]` and `[1, 2]` in two branches, then `append(2.5)`: the second list's bytes read as decimals
+    - [x] The checker: the branches' waiting lists made one, settled together
+    - [x] The random programs make them; planted bugs, each caught by the tests
+- [x] The question first on one line too, `if c then a else b`, not Python's order (choices.md): `question-first`
+    - [x] Decided, and the tests in the new order
+    - [x] The lexer, parser and checker; Python's order an error that shows the new one
+    - [x] Lessons, cheat sheets and docs; planted bugs, each caught by the tests
+- [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (choices.md): `bare-first-value`
+- [x] Lists and looks chosen on one line, `row := if c then grid[0] else grid[1]`, as the long `if` does (memory.md)
+    - [x] Decided: `mut` on each side, `if c then mut xs[0] else mut xs[1]`: `decide-mut-on-each-side`
+    - [x] Tests: rows, whole lists, waiting ones, `mut`; `print`, `len`, loops; what keeps one; the messages
+    - [x] The parser and checker: a choice given to a name is an `if`, one with none a look: `looks-on-one-line`
+    - [x] Fix: a value of its own on one side kept the last round's look, so a fine second look was refused
+    - [x] The random programs make them; planted bugs, each caught by the tests
+- [x] Two names for elements of one list, the same one too; calls checked (memory.md, parameters.md)
+    - [x] Decided: two names may be one element or field, only calls are checked: `two-looks`
+    - [x] Tests: elements, fields, rows, loops inside loops, large structs, what still can't be done
+    - [x] The checker lets two looks meet; the random programs make them: `two-looks`
+    - [x] Tests: calls changing two elements, by position, look, loop and `if`; those that stop; the messages
+    - [x] `collide(ships[i], ships[j])` stops if `i == j`, an error for `ships[0]` twice: `calls-changing-two`
+    - [x] The random programs make them; planted bugs, each caught by the tests
+- [x] The swap line, `ps[i], ps[j] = ps[j], ps[i]` (tuples.md, memory.md)
+    - [x] Decided: in `i, xs[i] = 1, 99` the old `i` picks the element (tuples.md): `change-places`
+    - [x] Tests: elements, fields and tuple parts changed on one line; the messages
+    - [x] The parser and checker take them on the left, small values so far: `change-places`
+    - [x] Swapped when big: two elements or fields, or a variable and one; what only looks like a swap refused
+        - [x] Tests: rows, structs and fields traded, by position, look and variable; the messages
+        - [x] The checker finds the pairs, `rows[j + 1]` too; one exchange, nothing copied or freed: `swap-big-elements`
+        - [x] Several rows given new lists on one line, `grid[0], n = row, 5`
+        - [x] Fix: `rows[i], rows[0][0] = [3], 4` wrote the 4 in a freed row where `i` is 0
+    - [x] A test of list fields swapped between variables, `a.points, b.points = b.points, a.points`
+    - [x] The random programs make both; planted bugs, each caught by the tests
+- [x] The names already taken, keywords and built-in ones, on the syntax sheet and checked: `taken-names`
+    - [x] The docs check reads them from the compiler's source, and tells one left out or no longer taken
+- [x] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
+    - [x] Looked at, `mean(xs: List[f64])` and `mean(xs)`, also handed on: `list-parameters`
+        - [x] Tests: the runs, on the checked heap; the messages
+        - [x] The checker reads the type in a first line and hands the list over without moving it
+        - [x] A list beside an element the call changes, `f(ps, ps[0])` and `f(ps, grow(ps[0]))`, is an error
+    - [x] Changed, `step(ps: mut List[Particle], dt)`
+        - [x] Its elements and its size, `append` and `clear`; a row and a field too: `mut-lists`
+            - [x] Tests: the runs, on the checked heap; the messages; the random programs
+            - [x] A loop over it, a look into it, or a read earlier on the line, beside such a call: an error
+        - [x] Put in something then changed, `(xs, grow(xs))`: an error, as `show(xs, grow(xs))` is: `changed-before-kept`
+        - [x] Given a new list, `ps = next`; two traded, `a, b = b, a`: `mut-new-list`
+            - [x] Tests: the runs, on the checked heap; the messages; the random programs
+        - [x] Moved out and refilled, `log.append(batch)` then `batch = []`: `mut-move-out`
+            - [x] Tests: the runs, on the checked heap; the messages; the random programs
+        - [x] The overlap check where only the run tells, `f(grid[i], grid[j][0])`: `rows-apart-while-running`
+            - [x] Tests: the runs, by position, look, loop and `if`; the messages; the random programs
+    - [x] Structs and tuples holding lists, passed and with methods: `structs-with-lists-passed`
+        - [x] Tests: the runs, on the checked heap; the messages; the random programs
+        - [x] Looked at and changed, by functions and methods; beside a part of itself; its fields still there after
+    - [x] A list of a blank's type, `mean[T](xs: List[T])`
+        - [x] In a function's, a method's and an operator's parameter, alone or inside another type: `blank-lists`
+            - [x] Tests: the runs, on the checked heap; the messages; the random programs
+            - [x] Fix: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler
+        - [x] In a struct's field, `Stack[T]` holding `items: List[T]`
+            - [x] Decided: `Stack()` waits for its type, as `[]` does (struct-lists.md)
+            - [x] Where its type is said, `Stack([1, 2])` or `Stack[f64]()`: `list-in-blank-struct`
+                - [x] Tests: the runs, on the checked heap; the messages; the random programs
+                - [x] Holding its own kind through a blank, `Stack[Node]` in `Node`: told as not built yet
+            - [x] `Stack()` and `Stack([])` alone, waiting for the first use that says it: `waiting-structs`
+                - [x] Decided: a use needing no type, `s.size()`, works before it is known (lists.md)
+                - [x] Tests: the runs, on the checked heap; the mistakes to tell
+                - [x] Settled by a method, a call, a field's list, `=`; made with its defaults and checks
+                - [x] A method called before the type is known; `Stack(xs)` with `xs` waiting; in branches
+                - [x] The random programs make them
+    - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
+    - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
+- [x] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
+    - [x] Decided: a function may give back a big input, as a look (returned-lists.md): `returned-lists`
+    - [x] Decided: a written return type says when it is a look, `-> look List[f64]` (returned-lists.md)
+    - [x] A new list given back, `makeRow(n)`, by functions, methods and operators; freed by the caller
+        - [x] Tests: the runs, on the checked heap; the mistakes to tell
+        - [x] Handed over without a copy; a `return []` waiting for what another `return` says
+        - [x] The random programs make them
+    - [x] A struct or tuple holding lists given back, `makeShip()`: `returned-holders`
+        - [x] Tests: the runs, on the checked heap, types as narrow as `u8`; the mistakes to tell
+        - [x] Handed over whole; written numbers and `Stack()` waiting for what another `return` says
+        - [x] The random programs make them
+    - [x] An input given back as a look, worked out; its inputs held until the look's last use
+        - [x] Decided: an input on one path, a new list on another, is a look too (returned-lists.md)
+        - [x] Whole lists, by functions, methods and unnamed functions: `returned-looks`
+        - [x] Structs and tuples holding lists, looked at where they lie: `returned-holder-looks`
+            - [x] Tests: every kind of function, loops, recursion, beside other looks; the messages
+            - [x] Fix: a list from a call made before any `return` gave an input back was freed while used
+            - [x] Fix: a list taken out of a struct a look still showed is an error, unless given a new one first
+            - [x] The checker, and the code: where the struct lies is given back, or a new one the caller keeps
+        - [x] A part of an input, `ship.points` or `grid[0]`: `returned-parts`
+            - [x] Tests: fields, elements, loops, recursion, beside a part of the function's own; the messages
+            - [x] The checker, and the code: only that part is held by the caller
+        - [x] The random programs make them, and parts of them: `random-returned-looks`
+    - [x] `-> look List[f64]` written; `look` a keyword (names.md, the syntax sheet)
+        - [x] Decided: what is held is what the first line allows, not what the body gives (returned-lists.md)
+        - [x] On functions, methods and operators: `written-looks`
+            - [x] Tests: the runs, on the checked heap, and the messages
+            - [x] The keyword, the first line read, and every input it allows held by the caller
+        - [x] In an interface; `-> List[f64]` there refuses a method giving a look: `interface-looks`
+            - [x] Tests: the runs, on the checked heap, and the messages
+            - [x] The checker: what fits, and what is held in a function taking the interface
+        - [x] In a function's type, `f: List[f64] -> look List[f64]`; without, a function giving a look is refused: `function-type-looks`
+            - [x] Tests: the runs, on the checked heap, and the messages
+            - [x] The checker: the type keeps its `look`; inside, what is held; at the call, what fits
+        - [x] The random programs write it: `random-written-looks`
+            - [x] Test: some first lines say `look`, others not; an interface and function types ask for it
+            - [x] Functions, the ship's method, an interface and function types written so; the bugs planted
+    - [x] `keep` on a parameter, stored or given back (parameters.md)
+        - [x] Decided: a kept parameter may change inside, with no `mut` (parameters.md)
+        - [x] Stored: the word read, a variable moved in, a new value handed over: `keep-stored`
+            - [x] Tests: the runs, on the checked heap; the mistakes to tell
+            - [x] The parser and checker: the kept parameter the function's own; the call hands it over
+        - [x] Given back: `f(xs: keep List[f64]) -> List[f64] := xs`, the caller's own: `keep-given-back`
+            - [x] Tests: typed, worked out, in a loop, recursion, a part, beside a look; `-> look` on kept inputs
+            - [x] The checker: a kept parameter is nothing to look at
+        - [x] In interfaces and function types, as `look` is
+            - [x] Decided: a function that only looks fits where `keep` is asked (parameters.md)
+            - [x] Decided: `mut` and `keep` before the name, `keep mesh: Mesh`; after the colon only the type
+            - [x] Decided: `if c then`, `for p in ps do`, `while c do`, bare `else`; no colon (syntax.md)
+            - [x] Decided: `except FileNotFound` and `test "name"` end bare, their body below (syntax.md)
+            - [x] Decided: `attempt` opens the block `except` handles; `try` only marks a call (errors.md)
+            - [x] Moved everywhere with the colons, ~1450 header lines and ~920 `x: mut` in ~245 files
+                - [x] The script, tested, run on nothing yet: `syntax-move-script`
+                - [x] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
+                - [x] Decided and built: two calls giving nothing give nothing, `if c then f() else g()` (choices.md)
+                - [x] The compiler takes `mut x: T`, `keep x: T`, `mut self`; old place told; script run: `words-before-names`
+                - [x] By hand: prose naming the old forms; the script's check in the docs check: `old-forms-in-prose`
+            - [x] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
+                - [x] Decided: an unnamed function never says `keep`, the type taking it does (function-values.md)
+                - [x] Repaired: the syntax script and two decided examples it had turned round
+                - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
+                - [x] The parser and checker: the type keeps its `keep`; the call hands its input over
+            - [x] In an interface, `add(mut self, keep xs: List[f64])`: `keep-in-interfaces`
+                - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
+                - [x] The parser and checker: the line keeps its `keep`; whether a method fits compares it
+                - [x] Repaired: `join(row, row)`, one input kept, read an emptied list; now an error
+        - [x] A function type giving nothing, as a keeping `addMesh(world, mesh)` does: `nothing-in-function-types`
+            - [x] Decided: `f: f64 -> nothing`, and `f: () -> nothing` for no inputs (function-values.md)
+            - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
+            - [x] The lexer, parser and checker: the keyword, the type, a call through it giving no value
+        - [x] The rest of `nothing` in types
+            - [x] Decided: an answer may be dropped, `each(xs, launch)`; `x => x * 2` is an error (function-values.md)
+            - [x] Built: `drop-unasked-answers`
+                - [x] Tests: the runs, a dropped list freed once; what is still refused
+                - [x] The checker: any answer fits `nothing`; an unnamed function's body must be a call
+            - [x] Decided: a method giving an answer doesn't fit an interface's line giving nothing (interfaces.md)
+            - [x] Decided: `-> nothing` on a function's own first line, or left out (functions.md)
+            - [x] Built: `nothing-on-first-lines`
+                - [x] Found: `countdown`, giving nothing, couldn't call itself; a block's text says it gives nothing
+                - [x] Tests: written and left out, recursion, interfaces; the mistakes to tell
+                - [x] The parser and checker
+            - [x] Decided: `start(fuel) -> nothing := launch(fuel)` drops the answer, a call's only (functions.md)
+            - [x] Built: `drop-answers-on-one-line`
+                - [x] Tests: the runs, a dropped list freed once; what is still refused
+                - [x] The checker: such a body is read as a line of its own
+        - [x] The random programs write it, with functions that `keep`: `random-nothing-types`
+            - [x] Tests: each function type given named and unnamed functions; first lines with and without it
+            - [x] Fixed: `longer(made()[0], [1])`, a row of a list with no name given back, was freed twice
+            - [x] Fixed: `ship => pointsOf(ship)` refused where nothing is asked, as if its answer were given back
+            - [x] The programs: lists, rows and ships handed over, answers dropped; the bugs planted
+            - [x] The plant tool takes failed random programs as a catch, and shows what they failed with
+        - [x] The every-use test tries values with no name, `made()[0]` (the user's choice): `every-use-nameless`
+            - [x] The two places, beside all the others; a function giving back either of two, a new line
+            - [x] Last session's bug planted, and caught
+        - [x] Decided: `keep` on a small value is allowed, and copies it (parameters.md)
+        - [x] Built: `keep-small-values`
+            - [x] Tests: parameters, interfaces, functions' types, a struct gaining a list
+            - [x] The checker: `keep` taken on any type; one keeping a small value fits where it is lent
+        - [x] Decided: `keep self` on a method, `ship.scrap()` (parameters.md)
+        - [x] Built: `keep-self`
+            - [x] Tests: looked at, changed, used up and handed on; a use after it; interfaces, blanks, a lent `self`
+            - [x] The checker: `keep self` taken; storing `self` without it says "write `keep self`"
+            - [x] The random programs write ships that scrap themselves
+        - [x] Decided: `mut` in a function's type, `step: mut List[f64] -> nothing` (function-values.md)
+            - [x] The docs' old-form check takes it as the type's own, as `keep`: `decide-mut-in-function-types`
+        - [x] Decided: a function that only looks, `count`, fits where `mut` is asked: `decide-look-fits-mut`
+        - [x] Decided: an unnamed function changes its input where the type says `mut`, as for `keep`
+        - [x] Built: `mut-in-function-types`
+            - [x] Tests: changed through `step(ps)`; the overlap rule at its call; one changing where only lent
+            - [x] The parser and checker take it; a call through `f` told as `f`'s, its inputs "its first input"
+            - [x] The random programs write it: `stepOne`, `stepAll`, `stepWith`, `fly` take changing functions
+                - [x] Test: each given a named changer, a named looker and unnamed changers; seen failing
+                - [x] The steppers written, in every maker; the bugs planted
+
+**Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step**
+
+- [x] Decided: an empty slice checks its ends, `u[7 .. 6]` stops (intervals.md): `decide-empty-slices`
+- [x] Decided: two windows of one list by position, as elements (intervals.md): `decide-window-overlap`
+- [x] Decided: given `mut u`, a part given back may be changed, `middle(u)[0] = 99` (returned-lists.md): `decide-returned-windows`
+- [x] Decided: the first line says `-> mut List[i64]`, as `-> look` (returned-lists.md): `decide-mut-return`
+- [x] Decided: a window can't go to a function that grows it, told from its body (intervals.md): `decide-growing-windows`
+- [x] Decided: a named window changes its list only with `mut`, `part := mut u[1 .. 3]` (memory.md): `decide-mut-windows`
+- [x] Reading a window: `u[1 .. 3]`, `u[2 ..]`, `u[.. 1]`, `last`; printed, looped, `len`; its ends checked: `read-windows`
+    - [x] Tests: read, empty, outside its list, a whole-number end, the list kept its size meanwhile
+    - [x] The parser's open ends; the checker's window, a look at its list; lowering's start, count, no room
+- [x] Changing through a window, `u[1 .. 3][0] = 99`, with `u`'s permissions: `change-windows`
+    - [x] Tests: unnamed, `part := mut u[1 .. 3]`, a loop, a parameter, a struct's check; size and whole refused
+    - [x] The checker: a window that may change goes through to its list; `window-cant-resize`

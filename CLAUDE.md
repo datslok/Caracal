@@ -50,7 +50,7 @@ The C++ the compiler is written in, not Caracal itself: Caracal has no braces, a
 
 - `docs/INDEX.md`: every doc and what it holds. Start there when you don't know which file to read.
 - **Where each fact goes, how docs are written, budgets:** `.claude/rules/docs.md` (loads when editing any `.md`).
-- `docs/DESIGN.md` and its topic files are the truth for the language as decided; `ROADMAP.md` for unbuilt work (a step split into substeps lists them under it, indented; each step's commit ticks or rewrites its line).
+- `docs/DESIGN.md` and its topic files are the truth for the language as decided; `ROADMAP.md` for unbuilt work (a step split into substeps lists them under it, indented; each step's commit ticks or rewrites its line); finished steps in `docs/roadmap/`.
 - **Never lose meaning:** over budget, move facts to their home or split the file; never trim meaning away (`compact-docs` skill).
 - End of a phase: `docs-review` skill.
 - **A mistake that got past the step goes in `docs/MISTAKES.md`** (committed, merged, told the user, found by them, or a whole redo), or raises its count; one Claude's own checks caught in the step isn't. At 3, propose a rule, skill or hook (the user's rule, Dec 3 2026; narrowed Dec 18). What something automatic stops: `docs/MISTAKES_FIXED.md`.

@@ -10,7 +10,7 @@ The user's rule, Dec 12 2026, from their Witcher4Lore skill of the same name. A 
 Answer each step in writing before the next. **Nothing but research notes (`docs/research/`) is edited until step 7.**
 
 1. **Restate the ask** in the user's words: what they want or what bothers them, and why. For a roadmap step: what it gives someone writing Caracal, with a short example. If it could mean two things, ask which; don't pick one.
-2. **Look it up, don't remember it:** grep `docs/design/`, `docs/DESIGN.md` ("Still open"), `ROADMAP.md`, `CLAUDE.md`, `.claude/rules/` and `docs/research/` for every term it touches (a keyword, a type, "copy", "freed"). Note each decision found, with its date and its "Why".
+2. **Look it up, don't remember it:** grep `docs/design/`, `docs/DESIGN.md` ("Still open"), `ROADMAP.md`, `docs/roadmap/`, `CLAUDE.md`, `.claude/rules/` and `docs/research/` for every term it touches (a keyword, a type, "copy", "freed"). Note each decision found, with its date and its "Why".
 3. **Contradictions:** does it break a decision found, or take away the reason behind another rule? Say which, and what follows. A roadmap step also: does it need something a later step builds, or settle something an earlier one depends on?
 4. **Everything it touches:** source folders, tests and message files, design and architecture docs, lessons, cheat sheets, examples, tools, hooks, skills. Grep for them; don't list from memory.
 5. **What is missing:** research not yet done (CLAUDE.md rule 2) is done now, with sources. A decision still open is the user's (rule 1).
