@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import move_syntax  # noqa: E402
+from roadmap import FINISHED_FOLDER, LOG_PART_KILOBYTES  # noqa: E402
 
 KILOBYTE = 1024
 
@@ -39,7 +40,6 @@ TAKEN_NAMES = {
 # A letter outside ASCII as C++ writes it, `\U000003C0`.
 ESCAPED_LETTER = re.compile(r"\\U([0-9A-F]{8})")
 REFERENCE_FILE_KILOBYTES = 20
-LOG_PART_KILOBYTES = 30
 
 # Where the build log's parts go once it passes its budget.
 BUILD_LOG_PARTS_FOLDER = "docs/buildlog"
@@ -155,8 +155,8 @@ def budget_of(path):
         return README_KILOBYTES
     if path == "docs/DESIGN.md" or re.fullmatch(r"docs/(architecture|research|design)/[^/]+\.md", path):
         return REFERENCE_FILE_KILOBYTES
-    # The build log's index and each of its parts.
-    if path == "docs/BUILDLOG.md" or re.fullmatch(rf"{BUILD_LOG_PARTS_FOLDER}/[^/]+\.md", path):
+    # The build log's index, each of its parts, and the roadmap's finished steps.
+    if path == "docs/BUILDLOG.md" or re.fullmatch(rf"({BUILD_LOG_PARTS_FOLDER}|{FINISHED_FOLDER})/[^/]+\.md", path):
         return LOG_PART_KILOBYTES
     return None
 
@@ -545,17 +545,19 @@ MISTAKES_FIXED_FILE = "docs/MISTAKES_FIXED.md"
 # Each mistake fix built is named by a row of either mistake file, so the user's answer that chose it was written in;
 # one answered on Dec 16 2026 never was (docs/MISTAKES.md's rules).
 def check_mistake_fix_names(root):
-    roadmap = root / "ROADMAP.md"
-    if not roadmap.exists():
-        return []
+    files = [root / "ROADMAP.md", *sorted((root / FINISHED_FOLDER).glob("*.md"))]
     rows = "".join((root / name).read_text(encoding="utf-8") for name in (MISTAKES_FILE, MISTAKES_FIXED_FILE)
                    if (root / name).exists())
     problems = []
-    for number, line in enumerate(roadmap.read_text(encoding="utf-8").splitlines(), start=1):
-        fix = MISTAKE_FIX_LINE.match(line)
-        if fix is not None and f"`{fix.group(1)}`" not in rows:
-            problems.append(f"ROADMAP.md:{number}: the mistake fix `{fix.group(1)}` is named by no row of "
-                            f"{MISTAKES_FILE} or {MISTAKES_FIXED_FILE}: write the user's answer into its row")
+    for file in files:
+        if not file.exists():
+            continue
+        name = file.relative_to(root).as_posix()
+        for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):
+            fix = MISTAKE_FIX_LINE.match(line)
+            if fix is not None and f"`{fix.group(1)}`" not in rows:
+                problems.append(f"{name}:{number}: the mistake fix `{fix.group(1)}` is named by no row of "
+                                f"{MISTAKES_FILE} or {MISTAKES_FIXED_FILE}: write the user's answer into its row")
     return problems
 
 

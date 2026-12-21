@@ -335,7 +335,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The script, which writes nothing if a line is lost or changed
     - [ ] The finished steps moved, "decide when built" lines at the step needing them; the docs rule and skills follow: `move-finished-steps`
         - [x] Tests: the docs check reads the finished files too, for their size and their mistake fixes
-        - [ ] The docs check reads them
+        - [x] The docs check reads them
     - [ ] A merge is refused while finished steps are left here or "Now" is out of date
     - [ ] "Found, not planned yet": the bugs and gaps no step holds, gone through with the user
 - [ ] Lists, windows and `last`
