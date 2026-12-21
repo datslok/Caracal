@@ -202,3 +202,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The docs check reads the moved files too: 30 KB at most, and each mistake fix named by its row; it had read ticked lines in `ROADMAP.md` alone, so moving them would have silenced it.
 - "Questions on lists of lists" ticked: all its parts were done, and no doc names one left.
 - Planted bugs caught: 3 of 3.
+
+### `roadmap-merge-check` (Dec 21 2026)
+
+- A merge into `main` is refused while the merged branch's roadmap holds finished steps or an old "Now" ([hooks.md](architecture/hooks.md)). At the merge, not at each commit: a step being built keeps its ticks beside its open parts.
+- Tried on this branch before its own steps were moved: refused, naming the first.
+- Planted bugs caught: 5 of 5.

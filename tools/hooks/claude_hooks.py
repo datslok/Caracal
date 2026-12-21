@@ -23,6 +23,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 import docs_check  # noqa: E402
 import plant  # noqa: E402
 from format_check import clang_format, split_words_in, wants_format  # noqa: E402
+from roadmap import untidied  # noqa: E402
 
 # A doc's facts a script can see (.claude/rules/docs.md, "Compact, never lose meaning"): backticked names, links, and
 # numbers that say something (a decimal, two digits or more, or a unit), each with its unit. Bare one-digit numbers
@@ -98,6 +99,9 @@ STARTERS = {"start-process", "saps", "start"}
 
 # git options that take the next word as their value.
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree"}
+
+# git merge's own, a message or a strategy; short ones may be joined, -qm.
+MERGE_OPTION_WITH_VALUE = re.compile(r"-[a-zA-Z]*[mFsX]|--(message|file|strategy|strategy-option|into-name)")
 
 
 # One program a command line runs. words: its words with quoted text emptied, so a quoted message says nothing about
@@ -572,6 +576,32 @@ def main_branch_problem(command_line, branch, merging):
     return None
 
 
+# The branches a merge's words name.
+def merged_branches(words):
+    branches = []
+    value_next = False
+    for word in words:
+        if not value_next and word and not word.startswith("-"):
+            branches.append(word)
+        value_next = not value_next and MERGE_OPTION_WITH_VALUE.fullmatch(word) is not None
+    return branches
+
+
+# Why a merge into main would leave finished steps in the roadmap, or an old "Now", or None. roadmap_of gives a
+# branch's ROADMAP.md, "" when it has none: the files checked out are main's.
+def unmoved_steps_problem(command_line, branch, roadmap_of):
+    for name, words, on_branch in git_subcommands_on_branches(command_line, branch):
+        if name != "merge" or on_branch != "main" or ends_a_merge(words):
+            continue
+        for merged in merged_branches(words):
+            text = roadmap_of(merged)
+            reason = untidied(text) if text else None
+            if reason is not None:
+                return (f"On {merged}, {reason}. Check it out, run python -I tools/roadmap.py, commit, then merge "
+                        "(docs/architecture/roadmap.md).")
+    return None
+
+
 # Why a commit on a feature branch skips the roadmap, or None. Each step's commit ticks or rewrites its line, and new
 # work goes on the roadmap before its code (CLAUDE.md rule 2), so code changed without ROADMAP.md is blocked. Merges
 # bring commits that passed already; main has its own check (main_branch_problem).
@@ -772,7 +802,8 @@ def check_commands(event):
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD") != ""
-        problem = main_branch_problem(command_line, branch, merging)
+        problem = (main_branch_problem(command_line, branch, merging) or
+                   unmoved_steps_problem(command_line, branch, lambda name: git("show", f"{name}:ROADMAP.md")))
         if problem is None and "commit" in subcommands:
             committing_on = commit_branch(command_line, branch)
             problem = (roadmap_problem(changed_paths(), committing_on, merging)

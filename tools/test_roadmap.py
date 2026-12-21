@@ -310,6 +310,30 @@ class Now(RoadmapTest):
         self.assertEqual(self.read(), "## Now\n\nEvery step is finished.\n\n---\n\n## Phase 5: Errors\n")
 
 
+# What the merge hook asks of a branch's roadmap (tools/hooks/claude_hooks.py).
+class Untidied(unittest.TestCase):
+    def test_a_tidied_roadmap_passes(self):
+        self.assertIsNone(roadmap.untidied(AFTER))
+        # As git's output is read, without its last line break.
+        self.assertIsNone(roadmap.untidied(AFTER.rstrip()))
+
+    def test_finished_steps_left_are_counted_and_the_first_named(self):
+        text = AFTER.replace("- [ ] Text\n", "- [ ] Text\n    - [x] Built: `text`\n    - [x] Printed\n")
+        reason = roadmap.untidied(text)
+        line = text.split("\n").index("    - [x] Built: `text`") + 1
+        self.assertIn("2 finished", reason)
+        self.assertIn(f"line {line}: Built: `text`", reason)
+
+    def test_now_out_of_date_is_told(self):
+        for text in [AFTER.replace("- **Next:** Given back\n", "- **Next:** Printed\n"),
+                     AFTER.replace("        - [ ] Given back\n", "")]:
+            self.assertNotEqual(text, AFTER)
+            self.assertIn('"Now"', roadmap.untidied(text))
+
+    def test_a_roadmap_without_now_is_told(self):
+        self.assertIn("## Now", roadmap.untidied("# Roadmap\n\n- [ ] A step\n"))
+
+
 if __name__ == "__main__":
     # The report on stdout: PowerShell 5.1 wraps a program's stderr in error records, which clutter the suite's log.
     unittest.main(testRunner=unittest.TextTestRunner(stream=sys.stdout))
