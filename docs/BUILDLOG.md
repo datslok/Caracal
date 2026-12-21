@@ -218,3 +218,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `roadmap-part-1` (Dec 21 2026)
 
 - `docs/roadmap/phase-4.md` is `phase-4-part-1.md`, as the build log's parts are named: the user couldn't tell the files' order, the first being listed last with no part in its name.
+
+### `phases-from-part-1` (Dec 21 2026)
+
+- The user chose that `tools/roadmap.py` starts every later phase at `phase-5-part-1.md`, over renaming a file once its phase splits ([why](research/ROADMAP_SHAPE.md)).
+- Planted bugs caught: 2 of 2.

@@ -144,3 +144,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] This file holds only what is ahead ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md))
     - [x] "Found, not planned yet": the bugs and gaps no step holds, gone through with the user: `found-not-planned`
+- [x] Finished steps' files start at part 1, `phase-5-part-1.md` ([ROADMAP_SHAPE.md](../research/ROADMAP_SHAPE.md)): `phases-from-part-1`
