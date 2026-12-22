@@ -166,3 +166,10 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Each computer's own limit on compilers at once, a number in a file: four on the laptop
 - [x] The other heavy runs tell it how far they are: `tests.exe`, planted bugs, random programs, the messages' update
 - [x] The suite in it, a row for each part, in place of its own window and bars
+
+**Phase 4**
+
+- [x] Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](../research/PROGRESS_WINDOW.md))
+    - [x] A hook refuses a heavy run outside it
+        - [x] Tests: each heavy run outside it, however written; what passes
+        - [x] The hook, its reason a line to send as it stands
