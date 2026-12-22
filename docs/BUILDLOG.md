@@ -256,3 +256,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user, who likes numpy's live windows, chose the same rule as for other names once it was clear that only reading needs no extra word: my first wording, "even if you only read it", had said otherwise.
 - What showed the difference best was a swap through a saved half, silently wrong in numpy and in Caracal today ([research](research/READING_THROUGH_NAMES.md)). With it every question on plain names is decided; the error and its check are next to build.
+
+### `plan-plain-name-error` (Dec 22 2026)
+
+- The error's plan, from reading the checker ([PLAIN_NAMES_PLAN.md](research/PLAIN_NAMES_PLAN.md)): the walk behind "`row` still looks into `grid`" carries it, fed where a struct's `check` runs after every change. So the every-change test can prove that no way to change is missed.
