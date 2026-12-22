@@ -226,3 +226,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md))
     - [x] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](../research/PLAIN_NAMES_PLAN.md))
         - [x] The agents' cheat sheet says it (collections.md): `plain-names-cheat-sheet`
+
+**Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]` > Written `-> mut List[i64]`, a window's by its own word, on functions and methods, then function types and interfaces**
+
+- [x] Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`? Yes: `list-means-list`
