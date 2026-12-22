@@ -242,3 +242,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `ships[i]` beside `ships[j]`: a check written by hand cost nothing measurable in a particle box ([numbers](research/READING_THROUGH_NAMES.md)), so the user chose the check while running over refusing the line ([plain names](design/plain-names.md)).
 - The first single run gave differences up to 12%, mostly the checked one faster: noise. 21 runs taking turns brought them to 4% at most.
 - The user asked about loops that mean to include `i == j`: each way of saying which value is meant was run, and none needs the check.
+
+### `how-deep-a-change` (Dec 22 2026)
+
+- The user chose that a change counts by part, over any change to the element while it is named ([plain names](design/plain-names.md)). What weighed most: a force loop reads positions and changes velocities, which then needs neither an error nor a check.
+- Rust counts the whole: the same program run there is refused ([research](research/READING_THROUGH_NAMES.md)).

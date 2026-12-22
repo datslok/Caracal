@@ -69,7 +69,7 @@ Weighed by them:
 ## Open, for the user
 
 - **`i` and `j`:** the compiler can't see whether `ships[i]` and `ships[j]` are one ship. Refused, which is simple but in the way of simulations with two loops, or checked while running, as `hit(ships[i], ships[j])` is, a comparison or two in a hot loop? Decided Dec 22 2026: [checked while running](../design/plain-names.md).
-- **How deep:** does changing `ships[0].crew[2]` count while `first` is used only for its `fuel`?
+- **How deep:** does changing `ships[0].crew[2]` count while `first` is used only for its `fuel`? Decided Dec 22 2026: [no, by part](../design/plain-names.md).
 - **Windows:** `part := u[1 .. 3]` is live as documented. Does it stay so without `look`?
 
 ## How other languages do it

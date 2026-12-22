@@ -78,7 +78,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
-- *Plain names* ([plain names](design/plain-names.md)): how deep a change counts; loops; windows
+- *Plain names* ([plain names](design/plain-names.md)): loops; windows
 - *Windows given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md))
 - *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike

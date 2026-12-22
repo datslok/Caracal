@@ -152,3 +152,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Decided: a plain name keeps its value; a big one can't change while named (plain-names.md): `names-keep-their-value`
 - [x] `.copy()` on every value: small structs, a `T`, tuples and numbers: `names-keep-their-value`
 - [x] Decided: `ships[i]` beside `ships[j]` is checked while running, measured in a particle box: `measure-same-element`
+- [x] Decided: a change counts by part, `ships[0].speed` is free while only `first.fuel` is read: `how-deep-a-change`

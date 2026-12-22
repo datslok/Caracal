@@ -27,10 +27,22 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   Where the line itself shows one element, as with `ships[0]` twice, it stays an error while compiling. No check where nothing changes, where `a` isn't used again, or where a `Ship` is small. A loop over every `i` and `j`, the same ship too, says which value it means: `fuel := ships[i].fuel` or `.copy()` the old one, `mut ships[i]` the live one.
 
   **Why:** loops over pairs work as written, calls changing two elements do the same already ([parameters](parameters.md)), and the check cost nothing measurable in a particle box ([measured](../research/READING_THROUGH_NAMES.md)). Against it: the mistake shows only when it happens, perhaps an hour into a simulation. Weighed: refusing the line, found before the program runs, but correct pair loops are refused too.
+- **Rule (the user's, Dec 22 2026): a change counts by part:** it is an error, or checked while running, only if a part it changed is read through the plain name afterwards.
+
+  ```
+  first := ships[0]        # a Ship holds a list
+  ships[0].speed = 99
+  print(first.fuel)        # fine: the fuel didn't change
+  ships[0].fuel = 50
+  print(first.fuel)        # error: it did
+  ```
+
+  A function or method given the whole ship, `show(first)` or `first.energy()`, counts as reading all of it, as only its first line counts, not its body (told to the user, no objection).
+
+  **Why:** it complains only where the value read could really have changed. Simulations read positions while changing velocities, `a.x` beside `particles[j].vx`, which so needs no error and no check, also when `i == j`; and calls count by part already ([parameters](parameters.md)). Against it: a line added further down, `show(first)`, can make an earlier change an error, so the message shows both lines. Weighed: any change to the ship while it is named, Rust's way ([research](../research/READING_THROUGH_NAMES.md)), shorter to remember, but it refuses code that gives the right answer.
 - **Neither the error nor the check is built yet.**
 
 ## Still open
 
-- **How deep:** whether changing `ships[0].crew` counts while only `first.fuel` is read.
 - **Loops:** `for ship in ships do`, where `ships[i]` changes inside.
 - **Windows:** `part := u[1 .. 3]` is a plain name too, and always live, so it never means two things; whether it stays so.
