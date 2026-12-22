@@ -238,3 +238,15 @@ its := picked.crew
 # fix maybe: 107:8 (0) "mut "
 picked.crew[0] = 9
 print(its)
+# What a function gave back, where it always gives the same part.
+leadOf(fleet: Fleet) := fleet.lead
+leadToChange(mut fleet: Fleet) := fleet.lead
+given := Fleet(Ship(1, 10, [7]), [])
+lead := leadOf(given)
+given.lead.fuel = 5
+print(lead.fuel)
+lead2 := leadToChange(given)
+given.lead.fuel = 6
+print(lead2.fuel)
+given.lead.speed = 7
+print(lead2.fuel)
