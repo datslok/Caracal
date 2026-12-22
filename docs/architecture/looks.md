@@ -50,13 +50,16 @@ A list may not change size, nor a whole variable be replaced, while a look into 
 
 After `first := ships[0]`, changing a part of `ships[0]` that `first` reads later is an error ([the rule](../design/plain-names.md)). It is one more change noted for the walk above (`FlowEvent::By::changed`), its message `reportChangedUnderName`'s.
 
-- **Noted beside each change** (`noteChangedUnderNames`), where a struct's checks are run (`checkChanged`, `checkHolder`), but not inside those: they call themselves for each struct around the change, which would then count as changed too. A new way to change joins `tests/every_change_table.h`, from which `tests/plain_name_test.cpp` makes each change under five plain names, read afterwards and not.
+- **Noted just before each change** (`noteChangedUnderNames`), beside where a struct's checks are run (`checkChanged`, `checkHolder`), but not inside those: they call themselves for each struct around the change, which would then count as changed too. A new way to change joins `tests/every_change_table.h`, from which `tests/plain_name_test.cpp` makes each change under five plain names, read afterwards and not.
 - **Where it lies, with positions** (`ExactPlace`): a `ListPlace` takes all of a list's elements for one, so a finer place is worked out, each step a part's number or the position as it was read, followed through every look on the way. There is none for what an `if` picked or a call gave back, and nothing is told then.
-- **Told only when surely one place** (`isSameStep`, by `sameRead`): `ships[0]` twice. `ships[i]` twice, on two lines, isn't sure yet.
+- **Told while compiling only when surely one place** (`stepsMeeting`, by `sameRead`): `ships[0]` twice.
+- **Else checked while running** (`Op::checkNameKept`), as for `ships[i]` beside `ships[j]`, and `ships[i]` on two lines, as `i` may have changed between. It compares the positions as they were read, not addresses: in `fleets[i].ships[j]` both, so a change deep inside what the name looks at is found too, where an address would say nothing. It stands before the change, on a line changing several places before the first.
+- **Only the checks needed stay:** one is put in for each name that may be met, and the walk over the finished body marks those whose name is read later (`NameCheck::isNeeded`); lowering skips the others.
 - **By part:** the change's path and the use's hold fields and written positions; any other position is `anElement` and meets them all (`ListPlace::mayMeet`). So reading `first.crew[0]` is a use of that element alone (`noteElementNamed`).
 - **A `mut` argument is changed as a whole,** whatever the function does, so a place a call gave back to be changed, `headOf(ships[0])[0] = 5`, is told by the call.
 - **A loop over a plain name's list** uses it at the start of each round (`noteLoopedOver`).
 - **Room isn't value:** `reserve` and `shrinkToFit` change nothing a name reads; `append` and `clear` do.
-- **Told once:** where one change also cuts the look off, that message stands alone.
-- **Not asked yet:** windows and loops' names, two positions only the running program can compare, looks picked or given back ([the plan](../research/PLAIN_NAMES_PLAN.md)).
-- **Its cost:** each change is compared with the plain names in reach; nothing without one.
+- **Told once:** where one change also cuts the look off, that message stands alone (`cutOff`).
+- **"In the loop's next round"** where the use is noted before the change, not where it stands further left: `ships[i].fuel += lead.fuel` reads `lead` first.
+- **Not asked yet:** windows and loops' names, looks picked or given back ([the plan](../research/PLAIN_NAMES_PLAN.md)).
+- **Its cost:** each change is compared with the plain names in reach; nothing without one. While running, a comparison for each position not known before, only where the name is read later ([timed](../research/READING_THROUGH_NAMES.md)).

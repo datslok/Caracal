@@ -284,3 +284,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Changing what a plain name still looks at is an error ([how](architecture/looks.md)). The test making every change under a plain name found none missed; the draft written before had been right but for `shrinkToFit`, counted as a change.
 - I had put changes through what a function gave back in the next step, as which place that is isn't known. They were told at once: the call itself takes the ship as `mut`. Only a window an `if` picked is left.
 - Four older tests showed changes through a plain name, `points := ship.points` then `ship.points[0] = 4`, and now say `mut`. The table of every two uses held the old rule too, `change(ship) * 1000 + look(seen)`; only the whole suite found that, as I hadn't run it among the neighbours.
+
+### `same-element-check` (Dec 22 2026)
+
+- `ships[j].fuel = 99` while `a := ships[i]` is read later stops the program if the two are one ship ([how](architecture/looks.md)). It compares positions where calls compare addresses, as a ship in a list of its own lies in another block than the fleet the name looks at.
+- Changes were noted after they were made, which was fine for an error; the check has to come first, so every place noting one moved to before it.
+- The new tests found a wrong wording, in the error of the step before too: in `ships[i].fuel += lead.fuel` the message said `lead` "is used on line 7", though it is the loop's next round that reads it.
+- Timed again ([numbers](research/READING_THROUGH_NAMES.md)): nothing in the plain pair loop, 2 to 4% with a force between pairs read from a list. The first short runs said up to 7% there; longer ones settled it.
+- The random programs write positions as variables too now, and 1000 of them print what Python prints.
+- Planted bugs caught: 4 of 4.

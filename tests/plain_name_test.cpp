@@ -31,6 +31,15 @@ const std::vector<Named> names = {
     {.ball = "w.pair[0]", .named = "w.pair", .read = "s[0]"},
 };
 
+// The same where only the running program knows whether the two places are one.
+const std::vector<Named> namesByRun = {
+    {.ball = "w.balls[q]", .named = "w.balls[p]", .read = "s"},
+    {.ball = "w.balls[1]", .named = "w.balls[p]", .read = "s"},
+    {.ball = "w.rows[q][0]", .named = "w.rows[p]", .read = "s[0]"},
+    {.ball = "w.rows[q][p]", .named = "w.rows[p][q]", .read = "s"},
+    {.ball = "w.boxes[q].ball", .named = "w.boxes[p]", .read = "s.ball"},
+};
+
 // Changed through a window an `if` picked: which place that is, is not asked yet (ROADMAP.md).
 bool isToldLater(const std::string& change) {
     return change.contains("then mut @.points[");
@@ -69,15 +78,27 @@ void stopsBefore(const std::string& name, const std::string& looked, const std::
     CHECK(run.errors.contains(std::format("program.car:{}:", last - 1)));
 }
 
-int lineOf(const FrontEnd& front, const diagnostics::Diagnostic& told) {
+int lineAt(const FrontEnd& front, base::Position at) {
     const std::string_view text = front.files.text(front.file);
-    return static_cast<int>(std::ranges::count(text.substr(0, told.span->start.value), '\n'));
+    return static_cast<int>(std::ranges::count(text.substr(0, at.value), '\n'));
 }
 
-} // namespace
+// The lines a check while running stands on, those not needed left out.
+std::vector<int> linesChecked(const FrontEnd& front) {
+    std::vector<int> lines;
+    for (const program::Function& function : front.program.functions) {
+        for (const program::Instruction& instruction : function.instructions) {
+            if (instruction.op == program::Op::checkNameKept && front.program.nameChecks[instruction.first].isNeeded) {
+                lines.push_back(lineAt(front, instruction.at));
+            }
+        }
+    }
+    return lines;
+}
 
-// Each in a function of its own, the ball read by its plain name afterwards; and again never read, which is fine.
-TEST(everyChangeUnderAPlainNameIsTold) {
+// Each change in a function of its own, the ball read by its plain name afterwards; and again never read, which is
+// fine: told while compiling, or checked while running.
+void everyChangeUnder(const std::vector<Named>& names, bool byRun) {
     std::vector<std::string> all = changes;
     all.append_range(exchanges);
     std::string program = declarations;
@@ -90,9 +111,9 @@ TEST(everyChangeUnderAPlainNameIsTold) {
             for (const bool isRead : {true, false}) {
                 const std::string changed = replaced(replaced(change, '@', name.ball), '#', "");
                 const std::string read = isRead ? std::format("print({0}.n, {0}.points)\n", name.read) : "";
-                const std::string code =
-                    std::format("case{}(mut w: World, r: i64) :=\n    i, k, other := 1, 7, [8, 9]\n{}", number++,
-                                indented(std::format("s := {}\n{}\n{}print(k)\n", name.named, changed, read)));
+                const std::string code = std::format(
+                    "case{}(mut w: World, r: i64, p: i64, q: i64) :=\n    i, k, other := 1, 7, [8, 9]\n{}", number++,
+                    indented(std::format("s := {}\n{}\n{}print(k)\n", name.named, changed, read)));
                 program += code;
                 functionOfLine.resize(functionOfLine.size() + static_cast<std::size_t>(std::ranges::count(code, '\n')),
                                       code);
@@ -114,10 +135,17 @@ TEST(everyChangeUnderAPlainNameIsTold) {
             CHECK_EQUAL(one.message, "a program with no other mistake");
             continue;
         }
-        const std::string& code = functionOfLine[static_cast<std::size_t>(lineOf(*front, one))];
+        const std::string& code = functionOfLine[static_cast<std::size_t>(lineAt(*front, one.span->start))];
         told.push_back(code);
-        if (!toldAt.insert(one.span->start.value).second) {
-            wrong += "told twice at one place:\n" + code;
+        if (!toldAt.insert(one.span->start.value).second || byRun) {
+            wrong += (byRun ? "told while compiling:\n" : "told twice at one place:\n") + code;
+        }
+    }
+    for (const int line : linesChecked(*front)) {
+        const std::string& code = functionOfLine[static_cast<std::size_t>(line)];
+        told.push_back(code);
+        if (!byRun) {
+            wrong += "checked while running:\n" + code;
         }
     }
     for (const std::string& code : expected) {
@@ -131,6 +159,16 @@ TEST(everyChangeUnderAPlainNameIsTold) {
         }
     }
     CHECK_EQUAL(wrong, "");
+}
+
+} // namespace
+
+TEST(everyChangeUnderAPlainNameIsTold) {
+    everyChangeUnder(names, false);
+}
+
+TEST(everyChangeAtAnotherPositionThanAPlainNamesIsChecked) {
+    everyChangeUnder(namesByRun, true);
 }
 
 // By part, and only what is read afterwards; a list's room is no part of its value.
@@ -181,7 +219,7 @@ TEST(aPlainNamesElementChangedAtAnotherPositionStops) {
     stopsBefore("nameSet", "ships[i]", "ships[j].fuel = 99", "a.fuel", fuel);
     stopsBefore("nameAdded", "ships[i]", "ships[j].fuel += 90", "a", fuel);
     stopsBefore("nameSeveral", "ships[i]", "k, ships[j].fuel = 5, 99", "a.fuel", fuel);
-    stopsBefore("nameReplaced", "ships[i]", "ships[j] = Ship(99, 0, [])", "a.speed", all);
+    stopsBefore("nameReplaced", "ships[i]", "ships[j] = Ship(9, 0, [])", "a.speed", all);
     stopsBefore("nameMethod", "ships[i]", "ships[j].burn()", "a.fuel", all);
     stopsBefore("nameGiven", "ships[i]", "refuel(ships[j])", "a.fuel", all);
     stopsBefore("nameNumberGiven", "ships[i]", "fill(ships[j].fuel)", "a.fuel", fuel);

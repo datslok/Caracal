@@ -31,6 +31,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 - **The check goes before the change,** so nothing has changed when the program stops. Whether the name is used later is known only once the body is finished, so the check is put in at once and taken out again if no use meets it: a program pays only for those needed.
 - **It goes by what may be read later:** a read inside an `if` that isn't taken still counts, as for the error.
 - **Then timed** in the particle box, beside the handwritten one.
+- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. What an `if` picked and a loop's name have no position to compare, and come next.
 
 ## Third step: windows
 
@@ -50,7 +51,7 @@ Built on Dec 22 2026 ([how it works](../architecture/looks.md)):
 - **A loop over a plain name,** `for member in crew do`, reads it anew each round, so it counts as a use at each round's start.
 - **Told once:** one change may both cut a look off, as today, and change what a name reads; the first message stands.
 - **Size alone isn't a change:** `reserve` and `shrinkToFit` leave every value as it was; `append` and `clear` don't.
-- **`ships[i]` written twice,** on two lines, waits for the second step: `sameRead` is sure of a variable only within a line.
+- **`ships[i]` written twice,** on two lines, is left to the second step's check: `sameRead` is sure of a variable only within a line.
 
 ## What it costs
 

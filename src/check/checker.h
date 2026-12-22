@@ -27,6 +27,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace check {
@@ -293,6 +294,9 @@ struct ExactPlace {
 
     void add(ExactStep step);
 };
+
+// The positions of one step in two places, only the running program knowing whether they are equal.
+using ExactPair = std::pair<program::InstructionId, program::InstructionId>;
 
 // A call that took its copy to give back only the inputs known then (returned_looks.cpp).
 struct EarlyLook {
@@ -730,6 +734,8 @@ struct FlowEvent {
     std::vector<std::uint32_t> path = {};
     // Of a look at what holds a part: the part moved away, given a new list since, or named to be given one.
     std::optional<ListPlace> part = std::nullopt;
+    // Of a change that only the running program can tell is one under a plain name: its Program::nameChecks.
+    std::optional<std::uint32_t> check = std::nullopt;
 };
 
 // A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
@@ -2134,14 +2140,15 @@ private:
     void noteReplaced(const Place& replaced, base::Span span);
     void noteCopy(std::uint32_t local, const Operand& value);
     void checkLooks();
-    void reportLookedInto(const FlowEvent& change, const FlowEvent& useEvent);
+    void reportLookedInto(const FlowEvent& change, const FlowEvent& useEvent, bool nextRound);
     void warnLostChange(const FlowEvent& change);
     // plain_names.cpp
     std::optional<ExactPlace> stepsRead(program::InstructionId read);
     std::optional<ExactPlace> stepsWritten(const Operand& value);
     std::optional<ExactPlace> exactPlace(const Operand& value);
     std::optional<ExactPlace> exactPlaceOf(std::uint32_t local);
-    bool isSameStep(const ExactStep& one, const ExactStep& other);
+    Meeting stepsMeeting(const ExactStep& one, const ExactStep& other);
+    std::optional<std::vector<ExactPair>> pairsToCompare(const ExactPlace& one, const ExactPlace& other);
     std::uint32_t partOfStep(const ExactStep& step);
     std::vector<std::uint32_t> pathOfSteps(std::span<const ExactStep> steps);
     std::string nameOfSteps(program::Type type, std::span<const ExactStep> steps);
@@ -2149,7 +2156,9 @@ private:
     void noteChangedUnderNames(const Operand& changed, base::Span at);
     void noteElementNamed(const Operand& read);
     void noteLoopedOver(const Operand& over);
+    program::ApartCheck sayStillLooks(const FlowEvent& change, std::string_view used);
     void reportChangedUnderName(const FlowEvent& change, std::string_view used);
+    void stopChangeUnderName(const FlowEvent& change, std::string_view used);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);

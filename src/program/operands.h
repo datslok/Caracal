@@ -109,6 +109,17 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
             visit(position->value);
         }
         return;
+    case Op::checkNameKept: {
+        const NameCheck& check = program.nameChecks[instruction.first];
+        if (!check.isNeeded) {
+            return;
+        }
+        for (const auto& [named, changed] : check.positions) {
+            visit(named.value);
+            visit(changed.value);
+        }
+        return;
+    }
     case Op::lookAtElement:
         visit(instruction.second);
         visit(instruction.third);

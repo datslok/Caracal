@@ -1,6 +1,7 @@
 // A plain name keeps its value (docs/design/plain-names.md): `first := ships[0]` only looks at a big element, so a part
 // of it changed by any other name can't be read through `first` afterwards. Each change notes the plain names it is
-// under, and the walk over the finished body finds which are read (looks.cpp, docs/architecture/looks.md).
+// under, and the walk over the finished body finds which are read (looks.cpp, docs/architecture/looks.md). Where only
+// the running program knows whether two positions are one, `ships[i]` and `ships[j]`, it checks before the change.
 
 #include "check/checker.h"
 
@@ -107,13 +108,34 @@ std::optional<ExactPlace> BodyChecker::exactPlaceOf(std::uint32_t local) {
     return place;
 }
 
-// Whether both surely lead to one place.
-bool BodyChecker::isSameStep(const ExactStep& one, const ExactStep& other) {
+// Whether both lead to one place. An element of a loop's or a window's, its position not known, may be any.
+Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) {
     if (one.part != other.part) {
-        return false;
+        return Meeting::never;
     }
-    return one.part != ListPlace::anElement ||
-           (one.position && other.position && sameRead(*one.position, *other.position) == Meeting::always);
+    if (one.part != ListPlace::anElement) {
+        return Meeting::always;
+    }
+    return one.position && other.position ? sameRead(*one.position, *other.position) : Meeting::maybe;
+}
+
+// The positions to compare while running to know whether one place is the other or lies in it; empty where it surely
+// does, none where it surely doesn't, or where a position isn't known (not asked yet).
+std::optional<std::vector<ExactPair>> BodyChecker::pairsToCompare(const ExactPlace& one, const ExactPlace& other) {
+    if (one.variable != other.variable) {
+        return std::nullopt;
+    }
+    std::vector<ExactPair> pairs;
+    for (const auto& [left, right] : std::views::zip(one.steps, other.steps)) {
+        const Meeting meeting = stepsMeeting(left, right);
+        if (meeting == Meeting::never || (meeting == Meeting::maybe && !(left.position && right.position))) {
+            return std::nullopt;
+        }
+        if (meeting == Meeting::maybe) {
+            pairs.emplace_back(*left.position, *right.position);
+        }
+    }
+    return pairs;
 }
 
 // The step as an event's path has it: a part's number, or a position written as one; any other may be every element.
@@ -163,8 +185,9 @@ bool BodyChecker::isPlainLook(std::uint32_t local) {
     return looked != lookedParts.end() && !looked->second.mutAt && !givenLooks.contains(local);
 }
 
-// What is written there changed: each plain name in reach that surely looks at it, or at a part of it, or at what holds
-// it, may not read that part any more. Grows with the names in reach.
+// What is written there is about to change: each plain name in reach that looks at it, or at a part of it, or at what
+// holds it, may not read that part any more. Where only the running program knows whether it does, it checks, before
+// anything changes. Grows with the names in reach.
 void BodyChecker::noteChangedUnderNames(const Operand& changed, base::Span at) {
     std::optional<ExactPlace> place;
     for (const std::uint32_t look : openLooks) {
@@ -175,24 +198,26 @@ void BodyChecker::noteChangedUnderNames(const Operand& changed, base::Span at) {
             return;
         }
         const std::optional<ExactPlace> lies = exactPlaceOf(look);
-        if (!lies || lies->variable != place->variable) {
+        std::optional<std::vector<ExactPair>> pairs = lies ? pairsToCompare(*lies, *place) : std::nullopt;
+        if (!pairs) {
             continue;
         }
-        const std::size_t shared = std::min(lies->steps.size(), place->steps.size());
-        const bool meets =
-            std::ranges::equal(std::span(lies->steps).first(shared), std::span(place->steps).first(shared),
-                               [&](const ExactStep& one, const ExactStep& other) { return isSameStep(one, other); });
-        if (!meets) {
-            continue;
+        std::optional<std::uint32_t> check;
+        if (!pairs->empty()) {
+            check = static_cast<std::uint32_t>(context.program.nameChecks.size());
+            context.program.nameChecks.push_back({.positions = *std::move(pairs)});
+            emit({.op = Op::checkNameKept, .first = *check, .at = at.start});
         }
-        const std::span<const ExactStep> inside = std::span(place->steps).subspan(shared);
+        const std::span<const ExactStep> inside =
+            std::span(place->steps).subspan(std::min(lies->steps.size(), place->steps.size()));
         flowEvents.push_back({.at = nextInstruction(),
                               .kind = FlowEvent::Kind::changes,
                               .item = look,
                               .span = at,
                               .by = FlowEvent::By::changed,
                               .name = nameOfSteps(typeOfLocal(look), inside),
-                              .path = pathOfSteps(inside)});
+                              .path = pathOfSteps(inside),
+                              .check = check});
     }
 }
 
@@ -227,6 +252,29 @@ void BodyChecker::noteLoopedOver(const Operand& over) {
     }
 }
 
+// "`first` still looks at `ships[0]`, so its `fuel` can't change here", and where it is read again. While running, an
+// element's position is told as the number it is.
+program::ApartCheck BodyChecker::sayStillLooks(const FlowEvent& change, std::string_view used) {
+    const std::string start = std::format("`{}` still looks at `", nameOfLocal(change.item));
+    const std::string end = std::format("`, so {} can't change here; {}",
+                                        change.name.empty() ? "it" : std::format("its `{}`", change.name), used);
+    const auto element = elementLooks.find(change.item);
+    // Written in brackets, `(fleet[1])`, a list's text would begin with half of them.
+    if (change.check && element != elementLooks.end() && !context.textOf(element->second.written).contains('(')) {
+        return {.before = std::format("{}{}[", start, context.textOf(element->second.written)),
+                .position = element->second.position,
+                .after = "]" + end};
+    }
+    return {.before = std::format("{}{}{}", start, context.textOf(lookedParts.at(change.item).value), end)};
+}
+
+// The name is read later, so the check put before the change is needed.
+void BodyChecker::stopChangeUnderName(const FlowEvent& change, std::string_view used) {
+    program::NameCheck& check = context.program.nameChecks[*change.check];
+    check.said = sayStillLooks(change, used);
+    check.isNeeded = true;
+}
+
 // `used` says where the name is read again.
 void BodyChecker::reportChangedUnderName(const FlowEvent& change, std::string_view used) {
     const CopiedPart& looked = lookedParts.at(change.item);
@@ -239,10 +287,7 @@ void BodyChecker::reportChangedUnderName(const FlowEvent& change, std::string_vi
             {.text = std::format("to follow the change, write `{} := mut {}`", name, at),
              .fix = diagnostics::Fix{.edits = {{.span = {.start = looked.value.start, .length = 0}, .text = "mut "}}}});
     }
-    context.report(diagnostics::Kind::lookedInto, change.span,
-                   std::format("`{}` still looks at `{}`, so {} can't change here; {}", name, at,
-                               change.name.empty() ? "it" : std::format("its `{}`", change.name), used),
-                   std::move(help));
+    context.report(diagnostics::Kind::lookedInto, change.span, sayStillLooks(change, used).before, std::move(help));
 }
 
 } // namespace check

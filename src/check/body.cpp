@@ -1221,9 +1221,9 @@ void BodyChecker::assign(std::uint32_t node) {
     if (replacesList) {
         noteSizeChange(target, SizeChange::replaces, target.span);
         if (const std::optional<GivenList> given = givenList(place, target, std::move(value))) {
+            noteChangedUnderNames(target, target.span);
             writeTo(place, given->value);
             noteListGiven(place, target.span, given->movedFrom == *changed);
-            noteChangedUnderNames(target, target.span);
             checkChanged(place.local, place.path, false, target.span);
         }
         return;
@@ -1235,8 +1235,8 @@ void BodyChecker::assign(std::uint32_t node) {
     if (context.tokenKind(node) == lex::TokenKind::equal) {
         noteReplaced(place, target.span);
     }
-    writeTo(place, *stored);
     noteChangedUnderNames(target, target.span);
+    writeTo(place, *stored);
     checkChanged(place.local, place.path, false, target.span);
     noteChangedCopy(place.local, target.span);
 }
