@@ -1,6 +1,6 @@
 # The plan: every heavy run in a progress window
 
-The user's wish, Dec 22 2026: to see how far along anything heavy is, as in GameEngine. Shown to the user that day, who gave the go for the first step, before the plain name error. **Built so far:** the starter and its window, with builds, `tests.exe` and the tools below in it ([how it works](../architecture/progress-window.md)), and the limit on compilers.
+The user's wish, Dec 22 2026: to see how far along anything heavy is, as in GameEngine. Shown to the user that day, who gave the go for the first step, before the plain name error. **Built so far:** the starter and its window, with builds, `tests.exe`, the tools below and the suite in it ([how it works](../architecture/progress-window.md)), and the limit on compilers.
 
 ## How GameEngine does it
 
@@ -14,7 +14,7 @@ Read on Dec 22 2026: its `docs/architecture/progress-window.md` and `tools/run.p
 
 ## What Caracal has
 
-Only the whole suite opens a window (`tools/visible_tests.ps1`), with a bar for the build and one for the tests ([testing](../architecture/testing.md)). A build, planted bugs or random programs started alone show the user nothing.
+Before this, only the whole suite opened a window (`tools/visible_tests.ps1`), with a bar for the build and one for the tests ([testing](../architecture/testing.md)). A build, planted bugs or random programs started alone show the user nothing.
 
 ## The plan
 

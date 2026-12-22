@@ -165,3 +165,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] The starter and its window, with builds showing in it
 - [x] Each computer's own limit on compilers at once, a number in a file: four on the laptop
 - [x] The other heavy runs tell it how far they are: `tests.exe`, planted bugs, random programs, the messages' update
+- [x] The suite in it, a row for each part, in place of its own window and bars

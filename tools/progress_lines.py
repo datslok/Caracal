@@ -4,6 +4,7 @@ the window's starter, tools/run.py, takes out. tests/progress.cpp writes the sam
 
 import json
 import os
+import sys
 
 # A line telling progress: this, then a JSON object.
 MESSAGE_MARK = "##progress "
@@ -17,10 +18,11 @@ STARTERS_VARIABLES = {"NINJA_STATUS": MESSAGE_MARK + '{"done": %f, "total": %t, 
                       TOLD_VARIABLE: "1"}
 
 
-# Tells the window, when the starter runs this.
+# Tells the window, when the starter runs this. Written in one part, as threads tell side by side.
 def tell(**message):
     if TOLD_VARIABLE in os.environ:
-        print(MESSAGE_MARK + json.dumps(message), flush=True)
+        sys.stdout.write(MESSAGE_MARK + json.dumps(message) + "\n")
+        sys.stdout.flush()
 
 
 # The environment for a run whose output this tool reads itself: its lines would land among its results.

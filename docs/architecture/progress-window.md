@@ -2,7 +2,7 @@
 
 Covers: `tools/run.py`, `tools/test_run.py`, `tools/progress_lines.py`, `tools/test_progress_lines.py`
 
-One window shows every slow command Claude runs through the starter, a progress bar a job, so the user never has to ask how far along it is (the user's wish, Dec 22 2026; [the plan](../research/PROGRESS_WINDOW.md)). Ported from GameEngine's. Builds, `tests.exe`, planted bugs, random programs and the messages' update tell it how far they are; the suite still has its own window ([testing](testing.md)).
+One window shows every slow command Claude runs through the starter, a progress bar a job, so the user never has to ask how far along it is (the user's wish, Dec 22 2026; [the plan](../research/PROGRESS_WINDOW.md)). Ported from GameEngine's. Builds, `tests.exe`, planted bugs, random programs and the messages' update tell it how far they are; the whole suite is a row for each of its parts ([testing](testing.md)).
 
 ```
 python -I tools/run.py --name "Build" -- ninja -C build/release
@@ -37,6 +37,7 @@ Text after the object names the step, its folders left out.
 - **A Python tool** calls `progress_lines.tell(done=3, total=12, step=…, note=…)`.
 - **`plant.py`** counts its plants, and the build after them as one more. No time left shows before the first is done: the check with no bug in is often quick and would promise too much.
 - **`random_programs.py`** counts its programs, then, as a part of its own, the failures it cuts down.
+- **`run_checks.py`** names its scripts, each in a lane of its own, so each weighs what it took last time.
 - **A run inside another tells nothing:** a tool that reads its command's output itself starts it without the variables (`without_starter`), and a `tests.exe` a test starts has `--no-bar`.
 
 **Ninja tells by itself:** the starter sets `NINJA_STATUS`, which Ninja puts before each step it names, also when CMake started it. Its `%P` is the share of the time it predicts from its last builds; the first build counts steps.

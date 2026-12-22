@@ -85,8 +85,9 @@ class RunChecksTest(unittest.TestCase):
 
     # Side by side, each in a lane of its own, so the window can weigh each by the time it took last.
     def test_the_window_is_told_each_script(self):
-        self.write("tools/test_a.py", "import sys; sys.stdout.write('no line break'); sys.exit(1)")
+        self.write("tools/test_a.py", "import sys; sys.stdout.write('no line break')")
         self.write("tools/test_b.py", f"import os; print({progress_lines.TOLD_VARIABLE!r} in os.environ)")
+        self.write("tools/test_c.py", "import sys; sys.exit(1)")
         with mock.patch.dict("os.environ", {progress_lines.TOLD_VARIABLE: "1"}):
             _, printed = self.run_all()
         lines = printed.splitlines()
@@ -106,6 +107,7 @@ class RunChecksTest(unittest.TestCase):
         self.assertEqual((sorted(started), running), (sorted(scripts), {}))
         self.assertIn({"note": "1 failed"}, told)
         self.assertIn("False", lines)
+        self.assertIn("no line break", lines)
 
 
 if __name__ == "__main__":

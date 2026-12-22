@@ -16,6 +16,7 @@ sys.path.insert(0, str(TOOLS))
 
 import docs_only  # noqa: E402
 import suite  # noqa: E402
+import tests_program  # noqa: E402
 
 # Stands in for tools/suite.py: says what it was given, and by which Python.
 STAND_IN = """import json, sys
@@ -122,11 +123,13 @@ class CommandTest(unittest.TestCase):
         (root / "tools").mkdir()
         shutil.copy(TOOLS / "visible_tests.ps1", root / "tools")
         (root / "tools" / "suite.py").write_text(STAND_IN, encoding="utf-8")
+        # MSYS2's Python first on PATH, with / as tests_program writes it, is passed over.
+        environment = tests_program.environment()
         for given, passed in [([], ["--build", "release", "--arguments="]),
                               (["-Build", "debug", "-Arguments", "--timeout 30 list", "-Anyway"],
                                ["--build", "debug", "--arguments=--timeout 30 list", "--anyway"])]:
             ran = subprocess.run(["powershell", "-NoProfile", "-File", str(root / "tools" / "visible_tests.ps1"), *given],
-                                 capture_output=True, encoding="utf-8", timeout=60)
+                                 capture_output=True, encoding="utf-8", timeout=60, env=environment)
             self.assertEqual(ran.returncode, 7, ran.stderr)
             words, letter = ran.stdout.splitlines()
             python, *words = json.loads(words)

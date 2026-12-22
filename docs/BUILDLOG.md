@@ -274,3 +274,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The starter is GameEngine's, less what nothing here uses yet (the times and test lines told to test programs, normal priority). Added: a killed starter takes its command with it, as orphaned compilers would hold the memory the limit is there to save.
 - I offered a limit worked out from the memory, one compiler per 3.5 GB; the user saw that most of what is in use is constant, whatever the compilers do, and chose a number set by hand.
 - `tests.exe` tells its own share, as Ninja does, rather than its steps by name as GameEngine's: it already keeps each test's time, so the window's starter needn't keep them again.
+- The suite is its own starter, not four of them: were they started inside its job, so it can end them, Windows would close the window with it too.
+- On the laptop the suite had left the random programs out: any `-Arguments`, its `--timeout 30` too, counted as naming tests. It asks `docs_only.asks_for_tests` now.
+- The suite's Python filter knew only `\`, and would have picked MSYS2's Python with a `/` on `PATH`; found because planted bugs run its tests with such a `PATH`.
