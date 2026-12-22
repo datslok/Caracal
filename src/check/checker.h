@@ -291,12 +291,32 @@ struct ExactPlace {
     std::vector<ExactStep> steps = {};
     // The last step is some element of a window, so the window's own positions say no more.
     bool isWindow = false;
+    // It lies there only where these sides of an `if` ran.
+    std::vector<program::SideRan> sides = {};
 
     void add(ExactStep step);
 };
 
+// Each place a value may lie at, one for each side an `if` picked it from.
+struct ExactPlaces {
+    std::vector<ExactPlace> places = {};
+    // It lies at one of them; else it may lie where only the running program knows, as what a call gave back.
+    bool isAll = true;
+};
+
 // The positions of one step in two places, only the running program knowing whether they are equal.
 using ExactPair = std::pair<program::InstructionId, program::InstructionId>;
+
+// A change that may be to what a plain name looks at.
+struct NameMet {
+    // The name's local, or that of the side of an `if` it was picked from.
+    std::uint32_t side;
+    // What must hold for it to be so; nothing where it surely is.
+    program::NameCheck when;
+    // The part of it changed.
+    std::string name;
+    std::vector<std::uint32_t> path;
+};
 
 // A call that took its copy to give back only the inputs known then (returned_looks.cpp).
 struct EarlyLook {
@@ -736,6 +756,8 @@ struct FlowEvent {
     std::optional<ListPlace> part = std::nullopt;
     // Of a change that only the running program can tell is one under a plain name: its Program::nameChecks.
     std::optional<std::uint32_t> check = std::nullopt;
+    // Of a change under a plain name an `if` picked: the local of the side it changes, any of them if not checked.
+    std::optional<std::uint32_t> side = std::nullopt;
 };
 
 // A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
@@ -2145,17 +2167,22 @@ private:
     // plain_names.cpp
     std::optional<ExactPlace> stepsRead(program::InstructionId read);
     std::optional<ExactPlace> stepsWritten(const Operand& value);
-    std::optional<ExactPlace> exactPlace(const Operand& value);
-    std::optional<ExactPlace> exactPlaceOf(std::uint32_t local);
+    ExactPlaces exactPlaces(const Operand& value);
+    ExactPlaces exactPlacesOf(std::uint32_t local);
+    ExactPlaces placesOfField(std::uint32_t local);
+    ExactPlaces placesPicked(std::uint32_t picked);
     Meeting stepsMeeting(const ExactStep& one, const ExactStep& other);
     std::optional<std::vector<ExactPair>> pairsToCompare(const ExactPlace& one, const ExactPlace& other);
     std::uint32_t partOfStep(const ExactStep& step);
     std::vector<std::uint32_t> pathOfSteps(std::span<const ExactStep> steps);
     std::string nameOfSteps(program::Type type, std::span<const ExactStep> steps);
     bool isPlainLook(std::uint32_t local);
+    std::vector<NameMet> meetingsWithName(std::uint32_t look, const ExactPlaces& changed);
     void noteChangedUnderNames(const Operand& changed, base::Span at);
     void noteElementNamed(const Operand& read);
     void noteLoopedOver(const Operand& over);
+    std::string sayStillLooksAtAll(const FlowEvent& change, std::string_view used);
+    std::vector<diagnostics::Help> keepOrFollow(std::uint32_t local);
     program::ApartCheck sayStillLooks(const FlowEvent& change, std::string_view used);
     void reportChangedUnderName(const FlowEvent& change, std::string_view used);
     void stopChangeUnderName(const FlowEvent& change, std::string_view used);

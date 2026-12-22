@@ -27,7 +27,7 @@ TEST(choiceOfRowsOnlyLooks) {
     CHECK_EQUAL(outputAtEveryLimit("choiceLookRows", ships + R"(grid := [[1.5], [2.5, 3.5]]
 fleets := [Fleet(1, [5]), Fleet(2, [6, 7])]
 for n in 0 ..< 3 do
-    row := if n == 0 then grid[0] else grid[1]
+    row := if n == 0 then mut grid[0] else mut grid[1]
     grid[1][0] += 10
     speeds := if n == 1 then fleets[0].speeds else grid[1]
     fleet := if n == 2 then fleets[1] else fleets[0]

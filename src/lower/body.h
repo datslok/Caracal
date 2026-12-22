@@ -143,6 +143,7 @@ private:
     llvm::BasicBlock* startFailure(llvm::Value* failed);
     void checkApart(const program::Instruction& instruction);
     void checkNameKept(const program::Instruction& instruction);
+    llvm::Value* sideRan(const program::SideRan& ran);
     void stopWhere(llvm::Value* meet, const program::ApartCheck& check, base::Position at);
     void checkWindowsApart(const program::Instruction& instruction);
     void tradePlaces(const program::Trade& trade);
@@ -276,7 +277,8 @@ private:
     std::vector<llvm::Value*> slots;
     // Of a look picked by an `if` (Local::pickedAs): where its address is kept, which each branch stores.
     std::vector<llvm::Value*> pickedSlots;
-    // Of one that an Op::isPicked asks about: where the branch's look it lies at is kept, by its local's number.
+    // Of one that an Op::isPicked or an Op::checkNameKept asks about: where the branch's look it lies at is kept, by
+    // its local's number.
     std::map<std::uint32_t, llvm::Value*> pickedBranches;
     // Of a nameless list made on one way only and freed where both have met (LastUses::empty), by the instruction
     // making it: where it is kept, as its value isn't there on the other way.

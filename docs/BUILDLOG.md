@@ -299,3 +299,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `ships[0].fuel = 99` inside `for ship in ships do` stops the program in the round `ship` is that ship, if the round reads its fuel later ([how](architecture/looks.md)). Split from what an `if` picked or a function gave back, as only a loop's name has a position: its round's.
 - It closed a gap in the first step's error, found by trying it: inside `for ship in mut ships do`, `crew := ship.crew`, then `ship.crew[0] = 5`, still showed the new crew through `crew`. With no position, a loop's element wasn't known to be itself.
 - Not timed apart: it is the comparison timed for `ships[i]` and `ships[j]`, with a position the loop has anyway. Planted bugs caught: 3 of 3.
+
+### `picked-name-check` (Dec 22 2026)
+
+- `best := if c then ships[0] else ships[i]` keeps its value: a change to the ship of the side that ran stops the program, by whatever name, one an `if` picked too ([how](architecture/looks.md)). Told while compiling where whichever side ran is changed.
+- A field picked with `mut`, `mut w.ball`, has its place in `looks`, not beside an element's holder: the table of every change showed it, as every change through one went untold.
+- Two older tests read a plain picked name after changing its row, and got `mut`.
+- **It costs more than the check of positions alone** ([numbers](research/READING_THROUGH_NAMES.md)): about 0.35 ns a change in a tight loop, 43 to 61% of one doing nothing else.
+- The random programs change a ship beside one an `if` picked; 1000 of them print what Python prints. Planted bugs caught: 6 of 6.

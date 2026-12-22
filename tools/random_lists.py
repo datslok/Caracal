@@ -1786,6 +1786,14 @@ class HolderMaker(Maker):
             self.name_picked("fleet", seen, lambda: self.random.choice([
                 f"fleet[{i}]", "fleet[0]", "s.copy()", f"Ship({n}, {a}.copy())"]))
             self.put(f"print({seen})")
+            # A ship neither side picks may change, which only the running program tells by its position.
+            if self.chance(0.5):
+                other, at = 3 - i if i > 0 else 1, self.new_name("at")
+                with self.in_fleet(other):
+                    self.put(f"{at} := {other}")
+                    self.put(f"fleet[{at}].points.append({n})")
+                    self.put(f"fleet[{at}].id += len({seen}.points)")
+                self.put(f"print({seen})")
             if self.chance(0.6):
                 self.name_picked(a, points, lambda: self.random.choice([f"{seen}.points", "u.points", f"[{n}]"]))
                 self.put(f"print({points})")

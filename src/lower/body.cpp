@@ -55,6 +55,20 @@ std::string stackName(const ProgramParts& parts, const program::Function& functi
     return name + ")";
 }
 
+// The looks picked by an `if` of which the instruction asks which side ran.
+std::vector<std::uint32_t> looksAsked(const program::Program& program, const program::Instruction& instruction) {
+    if (instruction.op == Op::isPicked) {
+        return {instruction.first};
+    }
+    std::vector<std::uint32_t> looks;
+    if (instruction.op == Op::checkNameKept && program.nameChecks[instruction.first].isNeeded) {
+        for (const program::SideRan& ran : program.nameChecks[instruction.first].sides) {
+            looks.push_back(ran.picked);
+        }
+    }
+    return looks;
+}
+
 } // namespace
 
 BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function)
@@ -107,8 +121,10 @@ void BodyLowerer::lower() {
         }
     }
     for (const program::Instruction& instruction : function.instructions) {
-        if (instruction.op == Op::isPicked && !pickedBranches.contains(instruction.first)) {
-            pickedBranches.emplace(instruction.first, builder.CreateAlloca(builder.getInt32Ty()));
+        for (const std::uint32_t picked : looksAsked(parts.program, instruction)) {
+            if (!pickedBranches.contains(picked)) {
+                pickedBranches.emplace(picked, builder.CreateAlloca(builder.getInt32Ty()));
+            }
         }
     }
     for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
@@ -150,8 +166,8 @@ void BodyLowerer::lower() {
     }
 }
 
-// Checks run after an `if` (Op::isPicked) use again what its branch worked out, a place in a list or a position: each
-// such value is kept in the frame, as the code after the `if` is also reached without it.
+// Checks run after an `if` (Op::isPicked, Op::checkNameKept) use again what its branch worked out, a place in a list or
+// a position: each such value is kept in the frame, as the code after the `if` is also reached without it.
 void BodyLowerer::keepForAfterBranches() {
     const llvm::DominatorTree reaches(*target);
     std::vector<llvm::Instruction*> kept;
@@ -376,8 +392,7 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         pick(instruction.first);
         return nullptr;
     case Op::isPicked:
-        return builder.CreateICmpEQ(builder.CreateLoad(builder.getInt32Ty(), pickedBranches.at(instruction.first)),
-                                    builder.getInt32(instruction.second));
+        return sideRan({.picked = instruction.first, .side = instruction.second});
     case Op::appendToList:
         appendToList(instruction);
         return nullptr;
@@ -580,6 +595,12 @@ void BodyLowerer::stopWhere(llvm::Value* meet, const program::ApartCheck& check,
     enter(fine);
 }
 
+// Whether the look an `if` picked lies where this side put it.
+llvm::Value* BodyLowerer::sideRan(const program::SideRan& ran) {
+    return builder.CreateICmpEQ(builder.CreateLoad(builder.getInt32Ty(), pickedBranches.at(ran.picked)),
+                                builder.getInt32(ran.side));
+}
+
 // The name's positions lie inside their lists, so one equal to them is no negative number read as a large one.
 void BodyLowerer::checkNameKept(const program::Instruction& instruction) {
     const program::NameCheck& check = parts.program.nameChecks[instruction.first];
@@ -592,6 +613,10 @@ void BodyLowerer::checkNameKept(const program::Instruction& instruction) {
     llvm::Value* meet = builder.getTrue();
     for (const auto& [named, changed] : check.positions) {
         meet = builder.CreateAnd(meet, builder.CreateICmpEQ(positionOf(named), positionOf(changed)));
+    }
+    // A position worked out on a side that didn't run is no value at all, so it counts only where the side ran.
+    for (const program::SideRan& side : check.sides) {
+        meet = builder.CreateLogicalAnd(sideRan(side), meet);
     }
     stopWhere(meet, check.said, instruction.at);
 }

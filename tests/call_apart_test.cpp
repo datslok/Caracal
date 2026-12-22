@@ -359,7 +359,7 @@ TEST(aPartPickedThroughNamesIsCompared) {
     const std::string functions =
         rows + R"(addRow(mut square: List[List[i64]], row: List[i64]) := square.append(row.copy())
 )";
-    const std::string picks = R"(row := cubes[1][0]
+    const std::string picks = R"(row := mut cubes[1][0]
 if len(grid) > 5 then
     square := mut cubes[0]
 else

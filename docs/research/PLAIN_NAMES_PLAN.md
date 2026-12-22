@@ -31,7 +31,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 - **The check goes before the change,** so nothing has changed when the program stops. Whether the name is used later is known only once the body is finished, so the check is put in at once and taken out again if no use meets it: a program pays only for those needed.
 - **It goes by what may be read later:** a read inside an `if` that isn't taken still counts, as for the error.
 - **Then timed** in the particle box, beside the handwritten one.
-- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. A loop's name joined them that day, its position read from the loop's hidden counter. What an `if` picked or a function gave back has no position to compare, and comes next.
+- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. A loop's name joined them that day, its position read from the loop's hidden counter. What an `if` picked followed the same day: each side has its position, and which side ran is asked beside it. What a function gave back has none to compare, and comes next.
 
 ## Third step: windows
 
@@ -45,7 +45,7 @@ The user's choice, Dec 22 2026 ([plain names](../design/plain-names.md)), over t
 
 Built on Dec 22 2026 ([how it works](../architecture/looks.md)):
 
-- **A place with its positions:** `ListPlace` takes every element of a list for one place, so the note of a change works out a finer one, each step a part's number or the position as it was read, followed through every look on the way. None for what an `if` picked or a call gave back, which the second step asks.
+- **A place with its positions:** `ListPlace` takes every element of a list for one place, so the note of a change works out a finer one, each step a part's number or the position as it was read, followed through every look on the way. None for what an `if` picked or a call gave back, which the second step asks (the first since built).
 - **Noted beside each change, not inside `checkChanged`:** that one calls itself for every struct around the change, so a note in it would tell of the holders as changed too.
 - **A use names its element:** reading `first.crew[0]` counted as a use of all of `crew`; it now takes the written position.
 - **A loop over a plain name,** `for member in crew do`, reads it anew each round, so it counts as a use at each round's start.

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** The same for a name an `if` picked, and for what is changed through one
-- **Then:** The same for a name a function gave back
+- **Next:** The same for a name a function gave back
+- **Then:** The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
 
 ---
 
@@ -53,10 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] The same for a name an `if` picked, and for what is changed through one: `picked-name-check`
-            - [x] Its tests, seen to fail
-            - [ ] The check, the side that ran asked beside the positions; an error where every side is met
-            - [ ] Timed
         - [ ] The same for a name a function gave back
         - [ ] The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
         - [ ] The agents' cheat sheet says it (collections.md), once built
@@ -222,4 +218,5 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 Bugs and gaps no step holds, each checked again on Dec 21 2026. One becomes a step, or goes, when the user says so.
 
 - Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"; looked at after `down` above
+- A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share a comparison (READING_THROUGH_NAMES.md)
 - The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s; acted on if it fails again

@@ -451,6 +451,8 @@ for dot in dots do
     CHECK_EQUAL(run.output, "6 6 6\n1 3 6\n1\n3\n6\n32 31 34\n50\n31\n34\n1\n2\n");
 }
 
+const std::string twoFleets = "one := Fleet([Ship(7, 0, [1])])\ntwo := Fleet([Ship(8, 0, [2])])\n";
+
 // A name an `if` picked looks where the side that ran did, told by that side's place.
 TEST(aPlainNameAnIfPickedChangedElsewhereStops) {
     const std::string fuel = "`a` still looks at `ships[1]`, so its `fuel`";
@@ -478,6 +480,10 @@ ships[1].crew[0] = 5
 print(a)
 )",
                   "`a` still looks at `best.crew`, so it");
+    stopsAtChange("pickedField",
+                  twoFleets + "a := if k == 1 then one.ships else two.ships\n" +
+                      "two.ships[0].fuel = 9\nprint(a[0].fuel)\n",
+                  "`a` still looks at `two.ships`, so it");
 }
 
 // The change goes through a name an `if` picked, or both names do.
@@ -492,6 +498,10 @@ TEST(aPlainNameChangedThroughOneAnIfPickedStops) {
     stopsAtChange("pickedFromPicked",
                   best + "a := if j == 0 then ships[0].crew else best.crew\nships[1].crew[0] = 5\nprint(a)\n",
                   "`a` still looks at `best.crew`, so it");
+    stopsAtChange("throughPickedField",
+                  twoFleets + "best := if k == 1 then mut one.ships else mut two.ships\n" +
+                      "a := two.ships\nbest[0].fuel = 9\nprint(a[0].fuel)\n",
+                  "`a` still looks at `two.ships`, so it");
 }
 
 // The side that didn't run, another part, a side with a value of its own or a `mut`, and a name not read again. In a
