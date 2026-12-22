@@ -99,6 +99,23 @@ So a language gives the old value, refuses, or lets a word say it is live. Only 
 - **A field named alone is safe:** `fuel := ships[0].fuel` gives 1 both ways, as a number is copied.
 - **Two positions that meet:** `p := mut ships[i]`, `q := ships[j]`, `p.fuel += 10` with `i == j`: `q.fuel` is 1 small, 11 big.
 
+## What the check costs, measured Dec 22 2026
+
+A particle box, each particle holding a list so that `a := particles[i]` only looks, and `particles[j]` changed while `a` is used. The check was written by hand, as the compiler has none here yet: a struct with `check i != j` made before each change, a comparison and a jump to the stop. Nanoseconds a pair, the median of 21 runs taking turns, on the laptop:
+
+| Loop | Particles | Unchecked | Checked |
+|---|---|---|---|
+| `for j in i + 1 ..< n`, a force | 16 / 128 / 1024 | 2.04 / 1.80 / 1.83 | 2.05 / 1.79 / 1.80 |
+| the pairs read from a list, a force | 16 / 128 / 1024 | 3.18 / 3.07 / 3.28 | 3.22 / 3.05 / 3.28 |
+| `for j in i + 1 ..< n`, almost no maths | 16 / 128 / 1024 | 1.03 / 0.95 / 1.07 | 1.04 / 0.91 / 1.03 |
+| the pairs read from a list, almost no maths | 16 / 128 / 1024 | 2.69 / 2.94 / 3.18 | 2.61 / 2.94 / 3.18 |
+
+- **No cost seen:** the differences go both ways, up to 4%, which is the runs' own noise.
+- **In `for j in i + 1 ..< n` the check seems to be gone:** both programs have the same number of instructions, as LLVM can see that `j` is never `i`.
+- **With the pairs from a list it is there:** about 50 instructions more, and given the pair (3, 3) the checked program stops, the unchecked one runs on.
+- **Not covered:** the real check may compare addresses, as `checkApart` does for calls, not positions; to be timed again once built. Nor whether it would keep a loop from using vector instructions, which the benchmark step asks of all checks.
+- **A case that is no self-interaction:** `leader := ships[0]`, then `ships[i].fuel += leader.fuel` for every `i`, 0 too, from fuels 1, 0, 0: 2, 1, 1 small, 2, 2, 2 big (run).
+
 [mojo]: https://mojolang.org/docs/manual/values/lifetimes/
 [nim]: https://nim-lang.org/docs/destructors.html
 [zig]: https://github.com/ziglang/zig/issues/5973
