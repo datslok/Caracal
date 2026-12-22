@@ -66,11 +66,11 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
   ```
 
   **Why:** `mut` already means "may change" in parameters and function types, so the line reads as it works, and it can still promise only a look. Weighed: `-> look` turning changeable by itself when the input is `mut` (Mojo's way), nothing new, but `look` would then sometimes mean "you can change it"; Rust writes `-> &mut [T]` against `-> &[T]`. Leaving it unwritten was out: a function's type or an interface has no body to work it out from.
-- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a window given back has a word of its own.** The word is still open (`Window` stands in for it here); not built yet:
+- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a window given back has a word of its own,** `slice` (below); not built yet:
 
   ```
   row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
-  middle(mut u: List[i64]) -> mut Window[i64] := u[1 .. 3]
+  middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 3]
 
   row(grid, 1).append(5)       # fine: it's a list
   middle(u)[0] = 9             # fine: changes u
@@ -78,3 +78,14 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
   ```
 
   On Dec 17 `middle` too was written `-> mut List[i64]`. With no type written, the body still tells which it is. **Why:** a list always acts as a list, so what the first line calls one can grow (the user's reason: "but `row()` is a list?"), and the first line is the whole promise, as with [`-> look`](returned-lists.md): a `row` changed to give a window is an error in `row`, not at an `append` in another file, and interfaces and function types have no body to read. Against it: one more word. Weighed: `-> mut` never letting a list grow, no new word, but then a list that can't do what lists do; the body telling, so a written type costs nothing, but a change inside breaks callers; a word for lists that grow, `-> grow List[i64]`, which puts the extra word on the ordinary case.
+- **The word is `slice`, before the type: `-> mut slice List[i64]`** (the user's choice, Dec 22 2026); a keyword, as `look` is. Each word before the type says what the caller may do:
+
+  ```
+  -> List[i64]              # a new list, the caller's own
+  -> look List[i64]         # only read
+  -> mut List[i64]          # changed, and it can grow
+  -> mut slice List[i64]    # its numbers changed, but it can't grow
+  ```
+
+  **Why:** a slice is no type of its own here: a function taking `mut xs: List[i64]` takes `u[0 .. 2]` too ([intervals](intervals.md)). And the word goes before a grid's or a text's type later. Against it: longer, and `slice` can't be a name. Weighed: a type, `-> mut Slice[i64]`, shorter and Rust's way, but it asks which of the two an input should say and whether one takes the other, and doesn't tell what it is a slice of. Of the words ([research](../research/RETURNED_LISTS.md)): `Window`, as the messages say today, is what a window on the screen needs (phase 8); `View` sounds only read; `Segment`, a maths word, is a line in games and fits a grid's column badly. Slice is the best known, and what maths calls a grid's rows and planes *(from memory)*.
+- **The messages are to say "slice" too,** where they say "window" today, one word for one thing (told to the user with the choice).
