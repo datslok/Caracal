@@ -236,3 +236,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `look ships[0]`, a word for a live name that only reads, was dropped the same day: the user reads `mut` as "I can change this", not "I will".
 - **`.copy()` on every value.** The first try passed a small value's read on as the copy; the checker then took `ships[0].copy()` for the element itself, and `s := mut ships[0].copy()` changed `ships`. Found by trying odd programs, not by the first tests; it is now an instruction of its own, with tests for both.
 - Planted bugs caught: 3 of 3.
+
+### `measure-same-element` (Dec 22 2026)
+
+- `ships[i]` beside `ships[j]`: a check written by hand cost nothing measurable in a particle box ([numbers](research/READING_THROUGH_NAMES.md)), so the user chose the check while running over refusing the line ([plain names](design/plain-names.md)).
+- The first single run gave differences up to 12%, mostly the checked one faster: noise. 21 runs taking turns brought them to 4% at most.
+- The user asked about loops that mean to include `i == j`: each way of saying which value is meant was run, and none needs the check.

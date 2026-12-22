@@ -151,3 +151,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Research: how other languages treat a name for an element that then changes: `names-keep-their-value`
 - [x] Decided: a plain name keeps its value; a big one can't change while named (plain-names.md): `names-keep-their-value`
 - [x] `.copy()` on every value: small structs, a `T`, tuples and numbers: `names-keep-their-value`
+- [x] Decided: `ships[i]` beside `ships[j]` is checked while running, measured in a particle box: `measure-same-element`

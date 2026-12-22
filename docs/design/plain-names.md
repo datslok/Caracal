@@ -16,11 +16,21 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
 - **`mut` is the word for a live name, also one only read** (the user's choice, Dec 21 2026): `mut` says "I can change this", not "I will", so `first := mut ships[0]`, never changed, says what it does and warns of nothing. **Why:** two words cover it, `ships[0].copy()` the old one and `mut ships[0]` the live one, the same for small and big. Weighed: the testers' `look ships[0]`, which adds only "and I promise not to change it"; it can come later without breaking a program.
 - **What it changes:** the path rule of Dec 11 let the numbers inside a look change; through a plain name they no longer may. The rule of Dec 14 stays, as both names say `mut`: two `mut` names may be one ship, and only calls are checked.
 - **`.copy()` on every value, as built (Dec 21 2026, told to the user, not reviewed):** small structs and a `T`, the step's two, and with them tuples, numbers and true or false, as a `T` may be any of them. It is a value of its own: `mut ships[0].copy()` and `ships[0].copy().fuel = 3` are errors, and changing `own := ships[0].copy()` warns of nothing. A struct's own field or method called `copy` is found first, also where a `T` is that struct.
-- **The error itself isn't built yet.**
+- **Rule (the user's, Dec 22 2026): where only the running program can tell whether two positions are one element, it checks,** and stops if they are:
+
+  ```
+  a := ships[i]            # a Ship holds a list
+  ships[j].fuel += 10      # stops here if i == j: `a` is still used below
+  print(a.fuel)
+  ```
+
+  Where the line itself shows one element, as with `ships[0]` twice, it stays an error while compiling. No check where nothing changes, where `a` isn't used again, or where a `Ship` is small. A loop over every `i` and `j`, the same ship too, says which value it means: `fuel := ships[i].fuel` or `.copy()` the old one, `mut ships[i]` the live one.
+
+  **Why:** loops over pairs work as written, calls changing two elements do the same already ([parameters](parameters.md)), and the check cost nothing measurable in a particle box ([measured](../research/READING_THROUGH_NAMES.md)). Against it: the mistake shows only when it happens, perhaps an hour into a simulation. Weighed: refusing the line, found before the program runs, but correct pair loops are refused too.
+- **Neither the error nor the check is built yet.**
 
 ## Still open
 
-- **`ships[i]` beside `ships[j]`,** which may be one ship. Refusing it because it might be would be babysitting, and letting it through is the two meanings again, so what the rule leaves is a check while running, as calls have ([parameters](parameters.md)): a comparison, only where a big one is still used after the change. Measured in the particle box before it is decided.
 - **How deep:** whether changing `ships[0].crew` counts while only `first.fuel` is read.
 - **Loops:** `for ship in ships do`, where `ships[i]` changes inside.
 - **Windows:** `part := u[1 .. 3]` is a plain name too, and always live, so it never means two things; whether it stays so.
