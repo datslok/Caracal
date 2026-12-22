@@ -6,10 +6,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import plant  # noqa: E402
+import progress_lines  # noqa: E402
+import run  # noqa: E402
 
 PLANTS = """# a comment
 file: a.cpp
@@ -131,6 +134,19 @@ class RunTest(unittest.TestCase):
         self.assertIn(b"a - b", self.builds[1])
         self.assertEqual(self.builds[-1], ORIGINAL)
         self.check_restored()
+
+    # The window counts the plants: what comes before the first is no part of the pace, the build after the last is one.
+    def test_the_window_is_told_each_plant(self):
+        text = "file: a.cpp\ntests: adds\n"
+        for name, new in [("seen", "    return a - b;"), ("unseen", "    return b + a;")]:
+            text += f"== {name}\nexpect: adds fails\n--- old\n    return a + b;\n--- new\n{new}\n"
+        output = io.StringIO()
+        with mock.patch.dict("os.environ", {progress_lines.TOLD_VARIABLE: "1"}), contextlib.redirect_stdout(output):
+            plant.run(self.root, plant.parse_plants(text), self.build, self.run_tests)
+        told = [message for message in map(run.message_in, output.getvalue().splitlines()) if message]
+        self.assertEqual([(message["done"], message["total"], message["step"], message["note"]) for message in told],
+                         [(0, 3, "the tests with no bug in", ""), (0, 3, "seen", ""), (1, 3, "unseen", ""),
+                          (2, 3, "the build after them", "1 not caught")])
 
     # What the programs failed with is shown, as a compiler that crashed fails them too.
     def test_failing_random_programs_are_a_catch(self):

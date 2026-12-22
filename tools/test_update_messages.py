@@ -1,12 +1,19 @@
 """Tests of tools/update_messages.py: python -I -B tools/test_update_messages.py"""
 
+import contextlib
+import io
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import progress_lines  # noqa: E402
+import run  # noqa: E402
+import update_messages  # noqa: E402
 from update_messages import copy_actual_messages  # noqa: E402
 
 
@@ -50,6 +57,27 @@ class CopyActualMessagesTest(unittest.TestCase):
             self.write(self.actual / name, "new\n")
         self.assertEqual(copy_actual_messages(self.actual, self.expected),
                          ["check/fail_a.car", "lex/fail_c.car", "parse/fail_b.car"])
+
+
+class WindowTest(unittest.TestCase):
+    # The build's own lines reach the window; then the comparing is told, or the bar would stand at the last file built.
+    def test_the_comparing_is_told_after_the_build(self):
+        kept = []
+
+        def finished(command, _, keep_output=False):
+            kept.append(keep_output)
+            return subprocess.CompletedProcess(command, 0, stdout="")
+
+        printed = io.StringIO()
+        with (tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder),
+              mock.patch.object(sys, "argv", ["update_messages.py"]),
+              mock.patch.object(update_messages.tests_program, "run", finished),
+              mock.patch.dict("os.environ", {progress_lines.TOLD_VARIABLE: "1"}), contextlib.redirect_stdout(printed)):
+            Path("build", "debug").mkdir(parents=True)
+            self.assertEqual(update_messages.main(), 0)
+        self.assertEqual(kept, [False, True])
+        told = [message for message in map(run.message_in, printed.getvalue().splitlines()) if message]
+        self.assertEqual(told, [{"done": 0, "total": 1, "step": "comparing the messages"}])
 
 
 if __name__ == "__main__":

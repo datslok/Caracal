@@ -87,6 +87,18 @@ TEST(theTimesFileSitsBesideTheProgram) {
     CHECK_EQUAL(test::timesFilePath("tests.exe"), std::string("test_times.txt"));
 }
 
+// The window's starter weighs nothing itself: the share is of the expected time, never the count's.
+TEST(theWindowIsToldTheShareTheCountAndTheTest) {
+    test::ProgressState state = {
+        .done = 1, .total = 4, .expectedDone = 3.0, .expectedTotal = 4.0, .elapsed = 2.0, .current = "third"};
+    CHECK_EQUAL(test::progressMessage(state),
+                std::string(R"(##progress {"done": 1, "total": 4, "percent": "75%", "step": "third"})"));
+    state.failed = 2;
+    CHECK_EQUAL(
+        test::progressMessage(state),
+        std::string(R"(##progress {"done": 1, "total": 4, "percent": "75%", "step": "third", "note": "2 failed"})"));
+}
+
 // Slowest first, ties in the order given, each with its share of the whole run.
 TEST(theSlowestTestsAreListedFirst) {
     std::vector<test::TestTime> times = {

@@ -1,8 +1,8 @@
 """Runs random programs in Caracal, on the checked heap, and in Python, and compares what they print, to catch a list
 freed too early, twice or never (docs/architecture/testing.md, "Random programs").
 
-Run from the repo root: nice -n 10 python -I tools/random_programs.py [--build debug|release] [--first SEED]
-[--count N]. Builds caracal.exe first. The suite adds --when-needed: nothing runs unless the branch changed how
+Run from the repo root: python -I tools/run.py --name "Random programs" -- python -I tools/random_programs.py
+[--build debug|release] [--first SEED] [--count N]. Builds caracal.exe first. The suite adds --when-needed: nothing runs unless the branch changed how
 memory is freed.
 """
 
@@ -19,6 +19,7 @@ from pathlib import Path
 # python -I leaves the script's folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_only  # noqa: E402
+import progress_lines  # noqa: E402
 import random_lists  # noqa: E402
 import tests_program  # noqa: E402
 
@@ -287,6 +288,11 @@ class Runner:
         ])
 
 
+# Tells the window how many of the failures shown are cut down.
+def tell_cut(done, shown):
+    progress_lines.tell(done=done, total=len(shown), step="cutting the failures down")
+
+
 # Prints the first failures, in the seeds' order whichever ended first (rule 9); 1 on any, else 0.
 def run_programs(caracal, first, count):
     with tempfile.TemporaryDirectory(prefix="caracal-random-") as folder, ThreadPoolExecutor(AT_ONCE) as pool:
@@ -296,9 +302,17 @@ def run_programs(caracal, first, count):
             lines = random_lists.make_program(seed)
             return seed, lines, runner.failure(lines, f"program{seed}")
 
-        failed = [one for one in pool.map(tried, range(first, first + count)) if one[2]]
-        for report in pool.map(lambda one: runner.report(*one), failed[:MOST_SHOWN]):
+        failed = []
+        for done, one in enumerate(pool.map(tried, range(first, first + count)), start=1):
+            if one[2]:
+                failed.append(one)
+            progress_lines.tell(done=done, total=count, note=f"{len(failed)} failed" if failed else "")
+        shown = failed[:MOST_SHOWN]
+        if shown:
+            tell_cut(0, shown)
+        for done, report in enumerate(pool.map(lambda one: runner.report(*one), shown), start=1):
             print(report)
+            tell_cut(done, shown)
     if failed:
         print(f"{len(failed)} of {count} random programs failed, the first {min(len(failed), MOST_SHOWN)} shown")
         return 1
@@ -316,13 +330,14 @@ def first_seed(root, count):
     return int(commits) * count if commits else 0
 
 
-# An old compiler would fail on what was built since (docs/MISTAKES.md). Nothing to build takes 0.1 s.
+# An old compiler would fail on what was built since (docs/MISTAKES.md). Nothing to build takes 0.1 s. Its output isn't
+# kept, so its steps show in the progress window.
 def is_built(root, preset):
     command = tests_program.build_command(root, preset, "caracal.exe")
-    build = tests_program.run(command, tests_program.BUILD_SECONDS, True)
+    build = tests_program.run(command, tests_program.BUILD_SECONDS)
     if build is not None and build.returncode == 0:
         return True
-    print((build.stdout if build else "") + "\nthe build failed, so no random program ran")
+    print("the build failed, so no random program ran")
     return False
 
 

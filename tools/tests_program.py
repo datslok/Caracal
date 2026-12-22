@@ -8,6 +8,12 @@ writes them, and looks for a bare name on this process's PATH, not on the one gi
 import os
 import shutil
 import subprocess
+import sys
+from pathlib import Path
+
+# python -I leaves the script's folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import progress_lines  # noqa: E402
 
 # Only MSYS2's ucrt64 folder goes first on PATH; its usr\bin shadows Windows' cmd (docs/architecture/build.md).
 MSYS_BIN = "C:/msys64/ucrt64/bin"
@@ -29,11 +35,13 @@ def tests_command(root, preset, arguments):
     return [os.path.abspath(root / "build" / preset / "tests.exe"), *arguments]
 
 
-# The finished run, or None when it was stopped at its timeout. Kept output is all in stdout, errors too.
+# The finished run, or None when it was stopped at its timeout. Kept output is all in stdout, errors too; output let
+# through tells the progress window how far it is, when one is open.
 def run(command, seconds, keep_output=False):
     kept = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+    env = progress_lines.without_starter(environment()) if keep_output else environment()
     try:
-        return subprocess.run(command, env=environment(), timeout=seconds, **(kept if keep_output else {}))
+        return subprocess.run(command, env=env, timeout=seconds, **(kept if keep_output else {}))
     except subprocess.TimeoutExpired:
         print(f"{command[0]} took longer than {seconds} s and was stopped")
         return None

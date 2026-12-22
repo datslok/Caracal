@@ -122,11 +122,13 @@
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [research/READING_THROUGH_NAMES.md](research/READING_THROUGH_NAMES.md) | `first := ships[0]`, then `ships[0]` changed: the old value when a `Ship` is small, the new one when it holds a list; what was run and timed |
 | [research/PLAIN_NAMES_PLAN.md](research/PLAIN_NAMES_PLAN.md) | How the plain names' error and check are to be built in the checker, in three steps; not agreed to yet |
+| [research/PROGRESS_WINDOW.md](research/PROGRESS_WINDOW.md) | Every heavy run shown in a window with a bar, as in GameEngine: how it does it, and the plan here |
 | [research/ROADMAP_SHAPE.md](research/ROADMAP_SHAPE.md) | How others keep a plan and its finished work apart: language projects, projects built with AI agents, plain text task lists |
 | [research/ERROR_RECEIPTS.md](research/ERROR_RECEIPTS.md) | Error values that prove a message was told: Rust's `ErrorGuaranteed` and delayed bugs, Swift's fallback message, Clang |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
+| [architecture/progress-window.md](architecture/progress-window.md) | The window showing how far along builds and other slow commands are: its starter, the lines telling progress, the bar |
 | [architecture/testing.md](architecture/testing.md) | How the tests work: the framework, running them, `visible_tests.ps1`, the progress bar |
 | [architecture/every-use.md](architecture/every-use.md) | The table test of every two uses of places on one line: its places, rules, parts, large structs, cost |
 | [architecture/every-change.md](architecture/every-change.md) | The table test changing a struct with a `check` in every way: its places, changes, how checks print |
