@@ -7,8 +7,11 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import progress_lines  # noqa: E402
+import run  # noqa: E402
 import run_checks  # noqa: E402
 
 # Leaves a file of its own, then waits for another script's: it ends well only if both run at once.
@@ -79,6 +82,30 @@ class RunChecksTest(unittest.TestCase):
         code, printed = self.run_all(seconds=1)
         self.assertEqual(code, 1)
         self.assertIn("begun\nTIMED OUT tools/test_a.py after 1 s\n", printed)
+
+    # Side by side, each in a lane of its own, so the window can weigh each by the time it took last.
+    def test_the_window_is_told_each_script(self):
+        self.write("tools/test_a.py", "import sys; sys.stdout.write('no line break'); sys.exit(1)")
+        self.write("tools/test_b.py", f"import os; print({progress_lines.TOLD_VARIABLE!r} in os.environ)")
+        with mock.patch.dict("os.environ", {progress_lines.TOLD_VARIABLE: "1"}):
+            _, printed = self.run_all()
+        lines = printed.splitlines()
+        told = [message for message in map(run.message_in, lines) if message]
+        self.assertEqual(sum(progress_lines.MESSAGE_MARK in line for line in lines), len(told))
+        scripts = run_checks.scripts_in(self.root)
+        self.assertEqual(told[0], {"steps": scripts})
+        running = {}
+        started = []
+        for message in told[1:]:
+            if "start" in message:
+                self.assertNotIn(message["lane"], running)
+                running[message["lane"]] = message["start"]
+                started.append(message["start"])
+            elif "end" in message:
+                del running[message["end"]]
+        self.assertEqual((sorted(started), running), (sorted(scripts), {}))
+        self.assertIn({"note": "1 failed"}, told)
+        self.assertIn("False", lines)
 
 
 if __name__ == "__main__":

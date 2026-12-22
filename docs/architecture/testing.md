@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`, `tools/visible_tests.ps1`, `tools/build_progress.py`, `tools/test_build_progress.py`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/run_checks.py`, `tools/test_run_checks.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
+Covers: `tests/`, `tools/visible_tests.ps1`, `tools/build_progress.py`, `tools/test_build_progress.py`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/run_checks.py`, `tools/test_run_checks.py`, `tools/test_suite.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is a few short files (`test.h`, the progress bar, the watchdog).
 

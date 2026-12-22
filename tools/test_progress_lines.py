@@ -30,6 +30,15 @@ class ProgressLinesTest(unittest.TestCase):
         message = {"done": 1, "total": 3, "step": 'a "quoted" one', "note": "1 failed"}
         self.assertEqual(run.message_in(told(True, **message)), message)
 
+    # Threads tell side by side: written in two parts, two lines could mix.
+    def test_a_line_is_written_whole(self):
+        written = []
+        with (mock.patch.dict("os.environ", {progress_lines.TOLD_VARIABLE: "1"}),
+              mock.patch.object(sys, "stdout", mock.Mock(write=written.append))):
+            progress_lines.tell(done=1, total=3)
+        self.assertEqual(len(written), 1)
+        self.assertTrue(written[0].endswith("}\n"))
+
     # Run by hand, the lines would only be noise.
     def test_nothing_is_told_without_the_starter(self):
         self.assertEqual(told(False, done=1, total=3), "")
