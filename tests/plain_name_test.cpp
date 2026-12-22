@@ -125,7 +125,7 @@ print(own.fuel)
 n := again.crew[0]
 ships[0].crew[0] = 3
 print(n)
-for round in 0 ..< 2 do
+for turn in 0 ..< 2 do
     each := ships[0]
     print(each.fuel)
     ships[0].fuel += 1

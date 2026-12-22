@@ -62,7 +62,7 @@ fleet.rest[0].fuel, fleet.rest[0].speed = 3, 4
 print(other.speed)
 # Used again by the loop's next round.
 again := ships[1]
-for round in 0 ..< 2 do
+for turn in 0 ..< 2 do
     print(again.fuel)
     ships[1].fuel += 1
 # A loop over it reads it until it ends.
