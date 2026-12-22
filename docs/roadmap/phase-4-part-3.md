@@ -187,3 +187,12 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] `ships[i]` beside `ships[j]`, checked while running: `same-element-check`
     - [x] The check, before each change, only where the name is read later
     - [x] Timed again in the particle box
+
+**A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](../research/PLAIN_NAMES_PLAN.md)) > The same for a loop's name, `for ship in ships do`: `loop-name-check`**
+
+- [x] Its tests, seen to fail
+- [x] The check, each round's position compared
+
+**A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](../research/PLAIN_NAMES_PLAN.md))**
+
+- [x] The same for a loop's name, `for ship in ships do`: `loop-name-check`

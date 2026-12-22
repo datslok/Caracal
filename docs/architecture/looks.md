@@ -54,6 +54,7 @@ After `first := ships[0]`, changing a part of `ships[0]` that `first` reads late
 - **Where it lies, with positions** (`ExactPlace`): a `ListPlace` takes all of a list's elements for one, so a finer place is worked out, each step a part's number or the position as it was read, followed through every look on the way. There is none for what an `if` picked or a call gave back, and nothing is told then.
 - **Told while compiling only when surely one place** (`stepsMeeting`, by `sameRead`): `ships[0]` twice.
 - **Else checked while running** (`Op::checkNameKept`), as for `ships[i]` beside `ships[j]`, and `ships[i]` on two lines, as `i` may have changed between. It compares the positions as they were read, not addresses: in `fleets[i].ships[j]` both, so a change deep inside what the name looks at is found too, where an address would say nothing. It stands before the change, on a line changing several places before the first.
+- **A loop's name has a position too** (`loopRounds`): the round's, read from the loop's hidden counter as each round starts, only where the elements are looked at. So `for ship in ships` is compared as `ships[k]` is, with another loop's name too, and never told while compiling: a change to what holds the looped list, the one that would be sure, is refused already. Under `for ship in mut ships`, `crew := ship.crew` and a change by `ship` are surely one place, an error.
 - **Only the checks needed stay:** one is put in for each name that may be met, and the walk over the finished body marks those whose name is read later (`NameCheck::isNeeded`); lowering skips the others.
 - **By part:** the change's path and the use's hold fields and written positions; any other position is `anElement` and meets them all (`ListPlace::mayMeet`). So reading `first.crew[0]` is a use of that element alone (`noteElementNamed`).
 - **A `mut` argument is changed as a whole,** whatever the function does, so a place a call gave back to be changed, `headOf(ships[0])[0] = 5`, is told by the call.
@@ -61,5 +62,5 @@ After `first := ships[0]`, changing a part of `ships[0]` that `first` reads late
 - **Room isn't value:** `reserve` and `shrinkToFit` change nothing a name reads; `append` and `clear` do.
 - **Told once:** where one change also cuts the look off, that message stands alone (`cutOff`).
 - **"In the loop's next round"** where the use is noted before the change, not where it stands further left: `ships[i].fuel += lead.fuel` reads `lead` first.
-- **Not asked yet:** windows and loops' names, looks picked or given back ([the plan](../research/PLAIN_NAMES_PLAN.md)).
+- **Not asked yet:** windows and a loop over one, looks picked or given back ([the plan](../research/PLAIN_NAMES_PLAN.md)).
 - **Its cost:** each change is compared with the plain names in reach; nothing without one. While running, a comparison for each position not known before, only where the name is read later ([timed](../research/READING_THROUGH_NAMES.md)).

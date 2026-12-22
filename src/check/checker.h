@@ -2449,6 +2449,8 @@ private:
     std::vector<FlowEvent> flowEvents = {};
     // By a `for` loop's variable: what it runs over.
     std::map<std::uint32_t, Operand> loopedOver = {};
+    // By a loop's variable that is a look: the position its round is at, read as the round starts.
+    std::map<std::uint32_t, program::InstructionId> loopRounds = {};
     // The range's `[ ]` read to change what they give, by node, sorted.
     std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
     // The range's calls whose result the line changes, known before each is checked; and the node of the call about

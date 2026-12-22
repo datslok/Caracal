@@ -40,6 +40,15 @@ const std::vector<Named> namesByRun = {
     {.ball = "w.boxes[q].ball", .named = "w.boxes[p]", .read = "s.ball"},
 };
 
+// The name is a loop's, over the list holding the ball.
+const std::vector<Named> namesOfLoops = {
+    {.ball = "w.balls[q]", .named = "w.balls", .read = "s"},
+    {.ball = "w.balls[1]", .named = "w.balls", .read = "s"},
+    {.ball = "w.rows[q][0]", .named = "w.rows", .read = "s[0]"},
+    {.ball = "w.rows[q][p]", .named = "w.rows[p]", .read = "s"},
+    {.ball = "w.boxes[q].ball", .named = "w.boxes", .read = "s.ball"},
+};
+
 // Changed through a window an `if` picked: which place that is, is not asked yet (ROADMAP.md).
 bool isToldLater(const std::string& change) {
     return change.contains("then mut @.points[");
@@ -64,11 +73,10 @@ k := 0
 i, j := 1, 1
 )";
 
-// `a` named, a change made elsewhere, `a` read on the last line: the program stops at the line before that, nothing
-// changed yet, so `told` has printed nothing.
-void stopsBefore(const std::string& name, const std::string& looked, const std::string& change, const std::string& read,
-                 const std::string& message) {
-    const std::string source = std::format("{}a := {}\n{}\nprint({}, k)\n", fleet, looked, change, read);
+// `a` is read on the last line, after the fleet's: the program stops at the line before that, nothing changed yet, so
+// `told` has printed nothing.
+void stopsAtChange(const std::string& name, const std::string& lines, const std::string& message) {
+    const std::string source = fleet + lines;
     const ProgramRun run = buildAndRun(name, source);
     CHECK_EQUAL(run.output, "");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
@@ -76,6 +84,18 @@ void stopsBefore(const std::string& name, const std::string& looked, const std::
     CHECK_EQUAL(run.errors.substr(0, run.errors.find('\n')),
                 std::format("error at run time: {} can't change here; `a` is used on line {}", message, last));
     CHECK(run.errors.contains(std::format("program.car:{}:", last - 1)));
+}
+
+// `a` named, a change made elsewhere, `a` read.
+void stopsBefore(const std::string& name, const std::string& looked, const std::string& change, const std::string& read,
+                 const std::string& message) {
+    stopsAtChange(name, std::format("a := {}\n{}\nprint({}, k)\n", looked, change, read), message);
+}
+
+// The same in a loop's first round, `a` its name.
+void stopsInLoop(const std::string& name, const std::string& over, const std::string& change, const std::string& read,
+                 const std::string& message) {
+    stopsAtChange(name, std::format("for a in {} do\n    {}\n    print({}, k)\n", over, change, read), message);
 }
 
 int lineAt(const FrontEnd& front, base::Position at) {
@@ -97,8 +117,8 @@ std::vector<int> linesChecked(const FrontEnd& front) {
 }
 
 // Each change in a function of its own, the ball read by its plain name afterwards; and again never read, which is
-// fine: told while compiling, or checked while running.
-void everyChangeUnder(const std::vector<Named>& names, bool byRun) {
+// fine: told while compiling, or checked while running. In a loop the name is the loop's.
+void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop = false) {
     std::vector<std::string> all = changes;
     all.append_range(exchanges);
     std::string program = declarations;
@@ -111,9 +131,12 @@ void everyChangeUnder(const std::vector<Named>& names, bool byRun) {
             for (const bool isRead : {true, false}) {
                 const std::string changed = replaced(replaced(change, '@', name.ball), '#', "");
                 const std::string read = isRead ? std::format("print({0}.n, {0}.points)\n", name.read) : "";
-                const std::string code = std::format(
-                    "case{}(mut w: World, r: i64, p: i64, q: i64) :=\n    i, k, other := 1, 7, [8, 9]\n{}", number++,
-                    indented(std::format("s := {}\n{}\n{}print(k)\n", name.named, changed, read)));
+                const std::string start = "i, k, other := 1, 7, [8, 9]\n";
+                const std::string rest = std::format("{}\n{}print(k)\n", changed, read);
+                const std::string lines = inLoop ? std::format("for s in {} do\n{}", name.named, indented(start + rest))
+                                                 : std::format("{}s := {}\n{}", start, name.named, rest);
+                const std::string code =
+                    std::format("case{}(mut w: World, r: i64, p: i64, q: i64) :=\n{}", number++, indented(lines));
                 program += code;
                 functionOfLine.resize(functionOfLine.size() + static_cast<std::size_t>(std::ranges::count(code, '\n')),
                                       code);
@@ -169,6 +192,10 @@ TEST(everyChangeUnderAPlainNameIsTold) {
 
 TEST(everyChangeAtAnotherPositionThanAPlainNamesIsChecked) {
     everyChangeUnder(namesByRun, true);
+}
+
+TEST(everyChangeUnderALoopsNameIsChecked) {
+    everyChangeUnder(namesOfLoops, true, true);
 }
 
 // By part, and only what is read afterwards; a list's room is no part of its value.
@@ -302,4 +329,85 @@ if len(ships) == 9 then
     print(lead.fuel)
 )");
     CHECK(branch.errors.starts_with(runtimeError(message + "on line 10", 8, 9)));
+}
+
+// A loop's name looks at the element its round is on, which only the running program knows.
+TEST(aLoopsPlainNameChangedElsewhereStops) {
+    const std::string fuel = "`a` still looks at `ships[0]`, so its `fuel`";
+    const std::string all = "`a` still looks at `ships[0]`, so it";
+    stopsInLoop("loopSet", "ships", "ships[0].fuel = 99", "a.fuel", fuel);
+    stopsInLoop("loopAdded", "ships", "ships[k].fuel += 90", "a", fuel);
+    stopsInLoop("loopMethod", "ships", "ships[k].burn()", "a.fuel", all);
+    stopsInLoop("loopGiven", "ships", "refuel(ships[k])", "a.fuel", all);
+    stopsInLoop("loopAppend", "ships", "ships[k].crew.append(5)", "a.crew",
+                "`a` still looks at `ships[0]`, so its `crew`");
+    stopsInLoop("loopOther", "ships", "for b in mut ships do b.fuel += 90", "a.fuel", fuel);
+    stopsInLoop("loopNested", "fleets[i].ships", "fleets[j].ships[k].fuel = 99", "a.fuel",
+                "`a` still looks at `fleets[i].ships[0]`, so its `fuel`");
+    stopsInLoop("loopAround", "fleets", "fleets[k].ships[0].fuel = 99", "a.ships[0]",
+                "`a` still looks at `fleets[0]`, so its `ships[0].fuel`");
+}
+
+// Beside a list's brackets no position is told; and a list inside the round's element, named in the round.
+TEST(aLoopsPlainNameToldInOtherWordsStops) {
+    stopsInLoop("loopBrackets", "(ships)", "ships[k].fuel = 99", "a.fuel",
+                "`a` still looks into `(ships)`, so its `fuel`");
+    stopsAtChange("loopPart", "for ship in ships do\n    a := ship.crew\n    ships[k].crew[0] = 5\n    print(a)\n",
+                  "`a` still looks at `ship.crew`, so it");
+}
+
+// Rounds before the one it stops in are run, and `continue` counts as a round.
+TEST(aLoopsPlainNameChangedInALaterRoundStopsThere) {
+    const ProgramRun run = buildAndRun("loopLater", R"(Ship := struct
+    fuel: i64
+    crew: List[i64]
+ships := [Ship(1, [7]), Ship(2, [8]), Ship(3, [9])]
+for ship in ships do
+    if ship.fuel == 1 then continue
+    ships[2].fuel += 10
+    print(ship.fuel)
+)");
+    CHECK_EQUAL(run.output, "2\n");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    const std::string message = "`ship` still looks at `ships[2]`, so its `fuel` can't change here; `ship` is used ";
+    CHECK(run.errors.starts_with(runtimeError(message + "on line 8", 7, 5)));
+}
+
+// Another part, another ship, a name not read again in its round, the old value read first, a live name, small ones.
+TEST(aLoopsPlainNameBesideAChangeRunsOn) {
+    const ProgramRun run = buildAndRun("loopBeside", R"(Ship := struct
+    fuel: i64
+    speed: i64
+    crew: List[i64]
+Dot := struct
+    x: i64
+ships := [Ship(1, 0, [7]), Ship(2, 0, [8]), Ship(3, 0, [9])]
+for ship in ships do
+    for other in mut ships do
+        other.speed += ship.fuel
+print(ships[0].speed, ships[1].speed, ships[2].speed)
+i := 0
+for ship in ships do
+    i += 1
+    if i < 3 then
+        ships[i].fuel += ship.fuel
+print(ships[0].fuel, ships[1].fuel, ships[2].fuel)
+for ship in ships do
+    print(ship.fuel)
+    ships[0].fuel += 1
+for ship in ships do
+    fuel := ship.fuel
+    for other in mut ships do
+        other.fuel += fuel
+print(ships[0].fuel, ships[1].fuel, ships[2].fuel)
+for ship in mut ships do
+    ships[0].fuel = 50
+    print(ship.fuel)
+dots := [Dot(1), Dot(2)]
+for dot in dots do
+    dots[0].x = 9
+    print(dot.x)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "6 6 6\n1 3 6\n1\n3\n6\n32 31 34\n50\n31\n34\n1\n2\n");
 }
