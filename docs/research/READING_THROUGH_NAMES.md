@@ -81,7 +81,7 @@ Checked Dec 21 2026: *run* means the finding's program was run in that language 
 | Rust, `&ships[0]` | refused, E0502, also when only `ships[1]` changed (run) | yes |
 | C++, `auto` | the old value, big ones copied in silence (run) | yes |
 | C++, `const auto&` | the new value (run) | yes |
-| JavaScript | an object: the new value (run) | no: a bare number is copied *(from memory)* |
+| JavaScript | an object: the new value (run) | **no:** a bare number: old (run) |
 | numpy | a number of a 1-D array: old; a row of a 2-D one: new (run) | **no** |
 | Mojo | `var` gets a copy, `ref` a reference ([lifetimes][mojo]) | yes, the word says which |
 | Nim | the old value: copied only "if dest or src are mutated afterward" ([destructors][nim]) | yes |
