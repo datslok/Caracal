@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
-- **Then:** The same for a loop's name, one an `if` picked (also what is changed through one), one a function gave back
+- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md)) > `ships[i]` beside `ships[j]`, checked while running: `same-element-check`
+- **Next:** The check, before each change, only where the name is read later
+- **Then:** Timed again in the particle box
 
 ---
 
@@ -53,7 +53,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
+        - [ ] `ships[i]` beside `ships[j]`, checked while running: `same-element-check`
+            - [ ] The check, before each change, only where the name is read later
+            - [ ] Timed again in the particle box
         - [ ] The same for a loop's name, one an `if` picked (also what is changed through one), one a function gave back
         - [ ] The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
         - [ ] The agents' cheat sheet says it (collections.md), once built

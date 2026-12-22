@@ -36,6 +36,39 @@ bool isToldLater(const std::string& change) {
     return change.contains("then mut @.points[");
 }
 
+const std::string fleet = R"(told(fuel: i64) -> bool :=
+    print(fuel)
+    return true
+Ship := struct
+    fuel: i64
+    speed: i64
+    crew: List[i64]
+    check fuel < 50 or told(fuel)
+    burn(mut self) := self.fuel += 50
+Fleet := struct
+    ships: List[Ship]
+refuel(mut ship: Ship) := ship.fuel = 60
+fill(mut fuel: i64) := fuel = 70
+ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9, 10])]
+fleets := [Fleet([Ship(3, 30, [1])]), Fleet([Ship(4, 40, [2]), Ship(5, 50, [3])])]
+k := 0
+i, j := 1, 1
+)";
+
+// `a` named, a change made elsewhere, `a` read on the last line: the program stops at the line before that, nothing
+// changed yet, so `told` has printed nothing.
+void stopsBefore(const std::string& name, const std::string& looked, const std::string& change, const std::string& read,
+                 const std::string& message) {
+    const std::string source = std::format("{}a := {}\n{}\nprint({}, k)\n", fleet, looked, change, read);
+    const ProgramRun run = buildAndRun(name, source);
+    CHECK_EQUAL(run.output, "");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    const auto last = std::ranges::count(source, '\n');
+    CHECK_EQUAL(run.errors.substr(0, run.errors.find('\n')),
+                std::format("error at run time: {} can't change here; `a` is used on line {}", message, last));
+    CHECK(run.errors.contains(std::format("program.car:{}:", last - 1)));
+}
+
 int lineOf(const FrontEnd& front, const diagnostics::Diagnostic& told) {
     const std::string_view text = front.files.text(front.file);
     return static_cast<int>(std::ranges::count(text.substr(0, told.span->start.value), '\n'));
@@ -138,4 +171,97 @@ for turn in 0 ..< 2 do
     const ProgramRun run = buildAndRun("plainNameKeeps", source);
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "1\n7\n1 7\nShip(fuel = 4, speed = 99, crew = [7, 5])\n6\n6\n7\n[3, 5]\n7\n8\n");
+}
+
+// `ships[i]` beside `ships[j]`: only the running program knows whether they are one ship, so it stops there, before the
+// change.
+TEST(aPlainNamesElementChangedAtAnotherPositionStops) {
+    const std::string fuel = "`a` still looks at `ships[1]`, so its `fuel`";
+    const std::string all = "`a` still looks at `ships[1]`, so it";
+    stopsBefore("nameSet", "ships[i]", "ships[j].fuel = 99", "a.fuel", fuel);
+    stopsBefore("nameAdded", "ships[i]", "ships[j].fuel += 90", "a", fuel);
+    stopsBefore("nameSeveral", "ships[i]", "k, ships[j].fuel = 5, 99", "a.fuel", fuel);
+    stopsBefore("nameReplaced", "ships[i]", "ships[j] = Ship(99, 0, [])", "a.speed", all);
+    stopsBefore("nameMethod", "ships[i]", "ships[j].burn()", "a.fuel", all);
+    stopsBefore("nameGiven", "ships[i]", "refuel(ships[j])", "a.fuel", all);
+    stopsBefore("nameNumberGiven", "ships[i]", "fill(ships[j].fuel)", "a.fuel", fuel);
+    stopsBefore("nameTwice", "ships[i]", "ships[i].fuel = 99", "a.fuel", fuel);
+}
+
+// A list inside the element, and a ship in a list of its own, where both positions are compared.
+TEST(aPlainNamesListChangedAtAnotherPositionStops) {
+    const std::string crew = "`a` still looks at `ships[1]`, so its `crew`";
+    stopsBefore("nameAppend", "ships[i]", "ships[j].crew.append(5)", "a.crew", crew);
+    stopsBefore("nameClear", "ships[i]", "ships[j].crew.clear()", "a.crew", crew);
+    stopsBefore("nameNumber", "ships[i]", "ships[j].crew[k] = 5", "a.crew[0]", crew);
+    stopsBefore("nameWindow", "ships[i]", "ships[j].crew[0 .. 1] = 5", "a.crew", crew);
+    stopsBefore("nameList", "ships[i].crew", "ships[j].crew[0] = 5", "a", "`a` still looks at `ships[i].crew`, so it");
+    stopsBefore("nameNested", "fleets[i].ships[j]", "fleets[j].ships[k + 1].fuel = 99", "a.fuel",
+                "`a` still looks at `fleets[i].ships[1]`, so its `fuel`");
+    stopsBefore("nameAround", "fleets[i]", "fleets[j].ships[k].fuel = 99", "a.ships[0]",
+                "`a` still looks at `fleets[1]`, so its `ships`");
+}
+
+// Two ships, another part, or a name not read again. The name's position is the one it was given with, whatever `i` is
+// since.
+TEST(aPlainNamesElementBesideAnotherRunsOn) {
+    const std::string source = R"(Ship := struct
+    fuel: i64
+    speed: i64
+    crew: List[i64]
+Fleet := struct
+    ships: List[Ship]
+ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9]), Ship(3, 30, [4])]
+for i in 0 ..< len(ships) do
+    a := ships[i]
+    for j in i + 1 ..< len(ships) do
+        ships[j].fuel += a.fuel
+        ships[j].crew[0] = 0
+        print(a.fuel, a.crew[0])
+i, j := 1, 1
+a := ships[i]
+ships[j].speed = 5
+print(a.fuel)
+ships[j].fuel = 6
+i = 2
+b := ships[i]
+i = 0
+ships[i].fuel = 9
+j = 0
+ships[j].fuel += 1
+print(b.fuel)
+fleets := [Fleet([Ship(3, 30, [1]), Ship(6, 6, [6])]), Fleet([Ship(4, 40, [2]), Ship(5, 50, [3])])]
+c := fleets[i].ships[j]
+fleets[i].ships[j + 1].fuel = 0
+fleets[i + 1].ships[j].fuel = 0
+print(c.fuel)
+for turn in 0 ..< 2 do
+    each := ships[turn]
+    print(each.fuel)
+    ships[j].fuel += 1
+)";
+    const ProgramRun run = buildAndRun("plainNameBeside", source);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "1 7\n1 7\n3 0\n3\n7\n3\n10\n6\n");
+}
+
+// Whether the name is read later is seen from the code, so a read in a loop's next round or in a branch not taken
+// counts, as for the error.
+TEST(aPlainNamePerhapsReadLaterStopsToo) {
+    const std::string start = R"(Ship := struct
+    fuel: i64
+    crew: List[i64]
+ships := [Ship(1, [7]), Ship(2, [9])]
+lead := ships[0]
+for i in 0 ..< 2 do
+)";
+    const std::string message = "`lead` still looks at `ships[0]`, so its `fuel` can't change here; `lead` is used ";
+    const ProgramRun round = buildAndRun("nameNextRound", start + "    ships[i].fuel += lead.fuel\n");
+    CHECK(round.errors.starts_with(runtimeError(message + "again on line 7, in the loop's next round", 7, 5)));
+    const ProgramRun branch = buildAndRun("nameInBranch", start + R"(    if i == 0 then
+        ships[i].fuel = 5
+if len(ships) == 9 then
+    print(lead.fuel)
+)");
+    CHECK(branch.errors.starts_with(runtimeError(message + "on line 10", 8, 9)));
 }
