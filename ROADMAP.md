@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99`
 - **Next:** Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
-- **Then:** The random programs write slices
+- **Then:** A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
 
 ---
 
@@ -55,6 +55,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
+        - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
+            - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
         - [ ] The random programs write slices
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
@@ -69,7 +71,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
         - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
         - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
-        - [ ] Decide: a function value or interface given a slice, with no body to read (intervals.md)
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
 - [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
     - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
