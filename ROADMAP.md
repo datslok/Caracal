@@ -132,7 +132,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
         - [ ] Under a name an `if` picked it is checked while running instead
     - [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-    - [ ] The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s
+    - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
         - [ ] Acted on only if it fails again
 
 ## Phase 5: Errors, modules and tests
