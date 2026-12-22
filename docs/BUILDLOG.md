@@ -221,3 +221,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `plain-names-cheat-sheet` (Dec 22 2026)
 
 - The agents' cheat sheet has a row for a plain name keeping its value, the step's last part. Each claim in it was run first: the error, the stop while running, the part that didn't change, a window, a loop's name, and what a function gave back.
+- `returned-lists.md` still said in five places that a change "shows in" the name of what a function gave back, and `memory.md` that an element may be replaced under a plain name, both older than the rule. Each was run, is refused or stops the program, and is rewritten.

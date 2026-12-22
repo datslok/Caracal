@@ -168,7 +168,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **A row of a grid** made in the function is "`grid[1]` belongs to the list it is in, so it can't be moved out", with the fix `grid[1].copy()`.
 - **A list it was given, given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions, whole lists, structs and tuples holding them, and parts of either (below).
   - **The look only reads:** "`best` can't change here: it may be `monday` or `tuesday`", with the fix `best := longest(monday, tuesday).copy()`. It can't be moved or kept either, `[longest(monday, tuesday)]`.
-  - **While `best` is used later,** neither list may change size, be replaced or be moved: "`best` still looks into `monday`, so `monday` can't change size here; `best` is used on line 11". An element may change, `monday[0] = 3.0`, and `best` shows it.
+  - **While `best` is used later,** neither list may change size, be replaced or be moved: "`best` still looks into `monday`, so `monday` can't change size here; `best` is used on line 11". An element, `monday[0] = 3.0`, stops the program if `best` is `monday` ([plain names](plain-names.md)); in `tuesday` it is fine.
   - **A call changing one and looking at the other,** `addAll(monday, longest(monday, tuesday))`, is an error where the line shows they may be one list.
   - **A list made for the call,** `best := longest(evens(3), [1])`, lasts as long as `best`.
   - **The function's own list, picked by another function,** `return longest(mine, xs)`, is handed over if it is the one, nothing copied. A row of its own grid can't be: "may lie in a list that ends with `f`", with `.copy()`.
@@ -180,13 +180,13 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   slower(x, y) := if x.fuel < y.fuel then x else y
 
   s := slower(a, b)        # looks at a
-  a.fuel = 5               # shows in s
-  a.points.append(7)       # so does this
+  a.fuel = 5               # stops here if s is a and its fuel is read later (plain-names.md)
+  a.points.append(7)       # so does this, for its points
   s.fuel = 3               # error: s may be a or b
   ```
 
-  - **A list's size may change,** unlike under a list given back: that look goes straight to the numbers, which an `append` may move, this one to the struct, which stays where it is.
-  - **While `s` is used later,** `a` can't be replaced whole or moved: "`s` still looks into `a`, so `a` can't be replaced here". An element may be, `fleet[0] = other`, as for any look at it.
+  - **A list's size may change,** where `s` doesn't read it later, unlike under a list given back: that look goes straight to the numbers, which an `append` may move, this one to the struct, which stays where it is.
+  - **While `s` is used later,** `a` can't be replaced whole or moved: "`s` still looks into `a`, so `a` can't be replaced here". An element, `fleet[0] = other`, stops the program if `s` is that one.
   - **A list taken out of `a`,** `kept := [a.points]`, is an error if `s` is used before `a.points` has a new one, as `s` would show it empty. The same for every look at a struct, `lead := fleet.lead`.
   - The rest is as for a list: only to read, a new one on another path, one made for the call, a written `-> Ship`, a function calling itself.
 - **A part of what it was given, given back, as built (Dec 14 2026, told to the user, not reviewed):** a list, or a struct or tuple holding some, by its field or its position, however deep, or found by a loop.
@@ -203,12 +203,12 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   a.fuel = 5                   # fine: another part of a
   a.points.append(7)           # error if points is used later
   s := pick(fleet, 1)          # looks at fleet[1]
-  fleet[1].fuel = 3            # shows in s
+  fleet[1].fuel = 3            # stops here if s.fuel is read later
   fleet.append(other)          # error if s is used later
   ```
 
   - **Only that part is held,** as the function's body says: changing `a.trail` while `points` is used is fine.
-  - **A position isn't followed,** as for `row := grid[0]`: after `row := first(grid)` no list in `grid` may change size or be replaced while `row` is used. Of a struct in a list, its own lists may, and `fleet[1] = other` shows in `s`.
+  - **A position isn't followed,** as for `row := grid[0]`: after `row := first(grid)` no list in `grid` may change size or be replaced while `row` is used. Of a struct in a list, its own lists may, and `fleet[1] = other`, unless `s` is `fleet[1]` and reads what changed: checked while running.
   - **Messages name the part:** "`points` can't change here: it may be `a.points`", and where the position isn't known, "it may be inside `grid`".
   - **A part of the function's own struct** beside one of an input, `if n > 2 then mine.points else ship.points`, is handed over if it is the one. An element of its own list can't be: "may lie in a list that ends with `f`".
   - **A function calling itself** before a `return` said which part it gives: "`late` may give back its `ship.trail`, which no `return` had said yet at this call", or "a part of its `grid`".
