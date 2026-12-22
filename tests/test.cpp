@@ -141,7 +141,7 @@ struct Options {
     int timeoutSeconds = 10; // A test that runs past this is a hang (CLAUDE.md rule 11); routine tests take seconds.
     int atOnce = test::defaultAtOnce;
     bool showTimes = false;
-    // Off for a tests.exe a test starts: the run around it draws its own bar on the same window.
+    // Off for a tests.exe a test starts: the run around it shows its own progress, on the same window.
     bool drawsBar = true;
 };
 
@@ -200,7 +200,15 @@ int runTests(const Options& options, const std::vector<std::string_view>& wanted
     for (const double seconds : expected) {
         state.expectedTotal += seconds;
     }
-    test::ConsoleProgress progress(options.drawsBar);
+    // The progress window shows the bar when its starter runs this, else the window this runs in.
+    const bool tells = options.drawsBar && test::startedByStarter();
+    test::ConsoleProgress progress(options.drawsBar && !tells);
+    const auto tellWindow = [&] {
+        if (tells) {
+            test::print(test::progressMessage(state) + "\n");
+            std::fflush(stdout);
+        }
+    };
     const auto runStart = std::chrono::steady_clock::now();
     for (const test::SetUpFunction setUp : test::allSetUps()) {
         setUp();
@@ -218,12 +226,15 @@ int runTests(const Options& options, const std::vector<std::string_view>& wanted
                 state.current = names[position];
                 state.elapsed = secondsSince(runStart);
                 progress.show(state);
+                tellWindow();
             },
         .onEnd =
-            [&](std::size_t position, const test::TestResult&) {
+            [&](std::size_t position, const test::TestResult& result) {
                 watchdog->watch(std::format("{} ended", names[position]));
                 state.done++;
+                state.failed += result.passed() ? 0 : 1;
                 state.expectedDone += expected[position];
+                tellWindow();
             },
     };
     const std::vector<test::TestResult> results =

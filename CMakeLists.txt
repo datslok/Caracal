@@ -11,6 +11,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # No C++20 modules: without this, CMake scans every file for them, a step per file for nothing.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+include(tools/compilers_at_once.cmake)
+
 # LLVM, the only outside code (CLAUDE.md rule 12), from MSYS2: one version, so every build uses the same one (rule 9).
 # LLVM's package accepts a request only with its major and minor version: "23" alone is refused.
 find_package(LLVM 23.1 REQUIRED CONFIG)

@@ -103,6 +103,19 @@ class SplittingCommands(unittest.TestCase):
         self.assertEqual([command.program for command in commands], ["cmake", "caracal", "ninja"])
         self.assertEqual([command.low_priority for command in commands], [True, False, True])
 
+    # The progress window's starter too, which lowers the priority itself: the command is what stands after its --,
+    # however the script's path is written. Any other script keeps its own --.
+    def test_the_progress_windows_starter(self):
+        for starter in ['python -I tools/run.py --name "All of it" --', "python -I tools\\run.py --",
+                        'timeout 600 python -I "C:/x y/tools/run.py" --name Build --',
+                        "nice -n 10 python -I tools/run.py --name Build -- nice -n 10"]:
+            command = claude_hooks.commands_run(f"{starter} ninja -C build/release -j 4")[0]
+            self.assertEqual((command.program, command.low_priority), ("ninja", True), starter)
+            self.assertEqual(command.words, ["ninja", "-C", "build/release", "-j", "4"])
+        for line in ["python -I tools/docs_check.py -- ninja", "python -I tools/run.py --name ninja",
+                     "git diff -- tools/run.py -- ninja"]:
+            self.assertNotEqual(claude_hooks.commands_run(line)[0].program, "ninja", line)
+
     # Quoted text is emptied in the words but kept in the text, where a flag may hide.
     def test_quoted_text(self):
         command = claude_hooks.commands_run('cmake -DCMAKE_CXX_FLAGS="-O2 -DNDEBUG" ..')[0]
@@ -178,30 +191,85 @@ class SlowRuns(unittest.TestCase):
 
 
 class LowPriority(unittest.TestCase):
-    # Builds and tests run below normal priority, so the user's calls and games keep the CPU (the user's rule).
+    # caracal runs below normal priority, so the user's calls and games keep the CPU (the user's rule).
     def test_low_priority_runs_pass(self):
-        for line in ["nice -n 10 cmake --build build/release", "timeout 600 nice -n 10 ninja -C build/debug",
-                     "nice -n 10 build/release/tests.exe npacking", "nice -n 10 python -I tools/update_messages.py",
-                     "powershell -File tools/visible_tests.ps1", "nice -10 build/release/front_speed.exe"]:
+        for line in ["nice -n 10 build/release/caracal.exe run a.car", "timeout 30 nice -10 caracal build a.car",
+                     "python -I tools/run.py --name Run -- build/release/caracal.exe run a.car"]:
             self.assertIsNone(claude_hooks.normal_priority_run(line), line)
 
-    # The same at normal priority is blocked, however the program is named or wrapped.
+    # The same at normal priority is blocked, however it is named or wrapped, and the reason says how to run it.
     def test_normal_priority_runs_are_blocked(self):
-        for line in ["cmake --build build/release", "timeout 600 cmake --build build/release",
-                     "export PATH=x && ninja -C build/debug", "build/release/tests.exe npacking",
-                     '& "build/release/caracal.exe" run a.car --set runName=claude',
-                     "python -I tools/update_messages.py", "g++ -c a.cpp", "build/release/compile_speed.exe"]:
-            self.assertIsNotNone(claude_hooks.normal_priority_run(line), line)
+        for line in ["build/release/caracal.exe run a.car", "timeout 30 caracal build a.car",
+                     '& "build/release/caracal.exe" run a.car --set runName=claude']:
+            self.assertIn("nice -n 10", claude_hooks.normal_priority_run(line) or "", line)
 
-    # Commands that only name a build or test program run nothing heavy.
+    def test_other_commands_pass(self):
+        for line in ["git status", "grep -rn caracal.exe docs", 'git commit -m "caracal run"']:
+            self.assertIsNone(claude_hooks.normal_priority_run(line), line)
+
+
+# The commands check: every heavy run shows in the progress window (the user's wish, Dec 22 2026).
+class OutsideTheWindow(unittest.TestCase):
+    STARTER = 'python -I tools/run.py --name "x y" --'
+    HEAVY = ["ninja -C build/release -j 4", "cmake --build build/release", "g++ -c a.cpp",
+             "build/release/tests.exe npacking", "build/release/compile_speed.exe", "build/release/front_speed.exe",
+             "build/release/every_f32.exe", "python -I tools/plant.py p.txt", "python -I tools/update_messages.py",
+             "python -I tools/random_programs.py --count 300", "python -I -X utf8 tools/run_checks.py"]
+
+    def test_runs_in_the_window_pass(self):
+        for command in self.HEAVY:
+            for line in [f"{self.STARTER} {command}", f"timeout 600 {self.STARTER} {command}",
+                         f"{self.STARTER} nice -n 10 {command}", f"cd x && {self.STARTER} {command} > build/o.txt"]:
+                self.assertIsNone(claude_hooks.outside_the_window(line), line)
+
+    # nice alone isn't enough: the user sees nothing of such a run.
+    def test_runs_outside_it_are_blocked(self):
+        for command in self.HEAVY:
+            for line in [command, f"nice -n 10 {command}", f"timeout 600 nice -n 10 {command}",
+                         f"git status && {command}"]:
+                self.assertIsNotNone(claude_hooks.outside_the_window(line), line)
+
+    # One run in the window doesn't let the next pass.
+    def test_each_run_of_a_line_is_looked_at(self):
+        line = f"{self.STARTER} ninja -C build/release && build/release/tests.exe look"
+        self.assertIn("-- build/release/tests.exe look", claude_hooks.outside_the_window(line))
+
+    def test_the_starter_without_its_window_is_blocked(self):
+        line = "python -I tools/run.py --no-window --name Build -- ninja -C build/release"
+        self.assertIn("-- ninja -C build/release", claude_hooks.outside_the_window(line))
+
+    # However a script's path is written.
+    def test_quoted_and_backslashed_scripts_are_seen(self):
+        for line in ['python -I "tools/plant.py" p.txt', "python -I tools\\plant.py p.txt",
+                     'python "C:/x y/tools/plant.py" p.txt', "cd tools && python plant.py p.txt"]:
+            self.assertIsNotNone(claude_hooks.outside_the_window(line), line)
+
+    # A tool's quick test isn't the tool, nor is a file only named; the suite opens the window itself.
     def test_other_commands_pass(self):
         for line in ["git status", "grep -rn tests.exe docs", 'git commit -m "cmake --build"',
-                     "python tools/docs_check.py", "ls build/release/*.exe"]:
-            self.assertIsNone(claude_hooks.normal_priority_run(line), line)
+                     "python tools/docs_check.py", "ls build/release/*.exe", "python -I -B tools/test_plant.py",
+                     "python -I tools/test_random_programs.py", "python -I tools/personal_check.py tools/plant.py",
+                     "powershell -File tools/visible_tests.ps1", "python -I tools/suite.py",
+                     "nice -n 10 build/release/caracal.exe run a.car"]:
+            self.assertIsNone(claude_hooks.outside_the_window(line), line)
 
-    # The reason says how to run it.
-    def test_reason_says_how(self):
-        self.assertIn("nice -n 10", claude_hooks.normal_priority_run("ninja -C build/debug"))
+    # The reason is a line to send as it stands: timeout and nice left out, as Windows has a timeout of its own.
+    def test_the_reason_says_how(self):
+        for line, wanted in [
+                ("nice -n 10 ninja -C build/debug", '--name "Build" -- ninja -C build/debug\''),
+                ('timeout 60 nice -n 10 build/debug/tests.exe "a b"',
+                 '--name "Tests" -- build/debug/tests.exe "a b"\''),
+                ("python -I tools/plant.py p.txt", '--name "Planted bugs" -- python -I tools/plant.py p.txt\''),
+                ("python -I tools/random_programs.py", '--name "Random programs" -- python'),
+                ("python -I tools/update_messages.py", '--name "Messages" -- python'),
+                ("python -I tools/run_checks.py", '--name "Checks" -- python'),
+                ("build/release/compile_speed.exe", '--name "compile_speed" -- build')]:
+            self.assertIn(f"python -I tools/run.py {wanted}", claude_hooks.outside_the_window(line), line)
+
+    def test_the_commands_check_blocks_it(self):
+        result = run_hook("commands", {"tool_input": {"command": "nice -n 10 build/release/tests.exe look"}})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("progress window", result.stderr)
 
 
 class SuiteOutput(unittest.TestCase):
@@ -211,7 +279,7 @@ class SuiteOutput(unittest.TestCase):
                      "git status && powershell -File tools/visible_tests.ps1 2>&1 | grep tests",
                      "(powershell -File tools/visible_tests.ps1) | head",
                      '& "tools/visible_tests.ps1" | Select-Object -Last 5',
-                     'powershell -File "tools/visible_tests.ps1" | tail -3']:
+                     'powershell -File "tools/visible_tests.ps1" | tail -3', "python -I tools/suite.py | tail"]:
             self.assertIsNotNone(claude_hooks.piped_suite(line), line)
 
     # The whole output in a file, then searched; and commands that only read or name the script.
@@ -477,7 +545,8 @@ class TestsAfterABuild(unittest.TestCase):
                      "nice -n 10 cmake --build build/debug | tail -3 && nice -n 10 build/debug/tests.exe x",
                      "nice -n 10 ninja -C build/debug || echo failed; nice -n 10 build/debug/tests.exe x",
                      "nice -n 10 cmake --build build/debug && echo built; nice -n 10 build/debug/caracal run a.car",
-                     "nice -n 10 cmake --build build/debug\nnice -n 10 build/debug/tests.exe x"]:
+                     "nice -n 10 cmake --build build/debug\nnice -n 10 build/debug/tests.exe x",
+                     "python -I tools/run.py -- ninja -C build/debug; nice -n 10 build/debug/tests.exe x"]:
             self.assertIsNotNone(claude_hooks.tests_after_failed_build(line), line)
 
     def test_joined_by_and_guarded_or_without_a_build_pass(self):
@@ -985,10 +1054,12 @@ class EndToEnd(unittest.TestCase):
 
 # The commands check: one heavy run at a time (the user's rule, Dec 22 2026).
 class OneRunAtATime(unittest.TestCase):
-    NINJA = "nice -n 10 ninja -C build/release tests.exe"
+    STARTER = "python -I tools/run.py --name x --"
+    NINJA = f"{STARTER} ninja -C build/release tests.exe"
     BUILDING = [(7, "explorer.exe", "explorer.exe"), (8, "ninja.exe", "ninja -C build/release")]
     QUIET = [(7, "explorer.exe", "explorer.exe"), (9, "python.exe", "python -I tools/docs_check.py"),
-             (10, "caracal.exe", "caracal.exe run a.car"), (11, "bash.exe", "bash")]
+             (10, "caracal.exe", "caracal.exe run a.car"), (11, "bash.exe", "bash"),
+             (12, "python.exe", "python -I tools/test_plant.py")]
 
     # Each test begins with no run just started.
     def setUp(self):
@@ -1011,11 +1082,9 @@ class OneRunAtATime(unittest.TestCase):
         return 0, stderr.getvalue(), asked.called
 
     def test_a_second_heavy_run_is_blocked(self):
-        for line in [self.NINJA, "nice -n 10 cmake --build build/debug", "nice -n 10 build/release/tests.exe look",
-                     "nice -n 10 python -I tools/plant.py p.txt", "nice -n 10 python -I tools/update_messages.py",
-                     "python -I tools/random_programs.py --count 300", "nice -n 10 g++ -c a.cpp",
-                     "powershell -File tools/visible_tests.ps1 > build/suite.txt",
-                     "nice -n 10 build/release/every_f32.exe"]:
+        in_window = [f"{self.STARTER} {command}" for command in OutsideTheWindow.HEAVY]
+        for line in [*in_window, "powershell -File tools/visible_tests.ps1 > build/suite.txt",
+                     "python -I tools/suite.py"]:
             self.setUp()
             code, said, _ = self.check(line, self.BUILDING)
             self.assertEqual(code, 2, line)
@@ -1031,6 +1100,8 @@ class OneRunAtATime(unittest.TestCase):
                            ("cmake.exe", ""), ("Compile_Speed.exe", ""),
                            ("python.exe", "python -I tools/plant.py p.txt"),
                            ("python.exe", r'"C:\x\python.exe" -I "tools\random_programs.py" --count 3'),
+                           ("python.exe", r"C:\x\python.exe -I C:\y\tools\suite.py --build release"),
+                           ("python.exe", "python -I -X utf8 tools/run_checks.py"),
                            ("powershell.exe", "powershell -File tools/visible_tests.ps1")]:
             self.setUp()
             self.assertEqual(self.check(self.NINJA, [(5, name, line)])[0], 2, name)
@@ -1042,7 +1113,7 @@ class OneRunAtATime(unittest.TestCase):
     # Light commands pass while a build runs, and pay for no list of processes.
     def test_light_commands_pass_beside_a_build(self):
         for line in ["git status", "grep -rn ninja docs", "python -I tools/docs_check.py", "ls build/release/tests.exe",
-                     "nice -n 10 build/release/caracal.exe run a.car --set runName=claude"]:
+                     "python -I tools/test_plant.py", "nice -n 10 build/release/caracal.exe run a.car --set runName=claude"]:
             self.assertEqual(self.check(line, self.BUILDING), (0, "", False), line)
 
     # Two sent in one message come before either shows among the processes.
@@ -1098,7 +1169,8 @@ class BackgroundRuns(unittest.TestCase):
             self.assertIsNone(claude_hooks.background_run(line, False), line)
 
     def test_other_runs_in_the_background_pass(self):
-        for line in ["nice -n 10 cmake --build build/debug", "git status", "grep -n plant.py docs/x.md"]:
+        for line in ["nice -n 10 cmake --build build/debug", "git status", "grep -n plant.py docs/x.md",
+                     "python -I tools/test_plant.py"]:
             self.assertIsNone(claude_hooks.background_run(line, True), line)
 
     def test_the_hook_reads_the_background_flag(self):

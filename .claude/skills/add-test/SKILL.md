@@ -21,9 +21,9 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
     - A refusal added or lifted: try every line reaching it, `=`, `a, b = ...`, unpacked from a call, a swap (the user's, Dec 17).
 7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format never settles on their layout. Join with `+`.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.
-9. **While iterating:** build from Bash, MSYS2's ucrt64 bin first on PATH (`docs/architecture/build.md`), `nice -n 10 ninja -C build/debug tests.exe`, then `nice -n 10 build/debug/tests.exe <part of the name>`.
+9. **While iterating:** build (`docs/architecture/build.md`), `python -I tools/run.py -- ninja -C build/debug tests.exe`, then `… -- build/debug/tests.exe <part of the name>`.
     - A Python test: `python -I -B tools/<file>.py` after deleting that folder's `__pycache__`.
     - **Before each commit, the related tests only; the whole suite once, before merging (`merge-branch`, step 2)** (the user's choice, Dec 12 2026): name the words of what changed and of its neighbours (list printing: `list print tuple`).
 10. **See it catch a bug:** once it passes, plant a bug in the code it guards (flip a comparison, drop a term, skip a step), rebuild, and watch the test fail with the expected values. A test no planted bug can fail is rewritten. Say in the reply which bugs it caught.
     - **A plant keeps every type** (the wrong part of the same type, parts in reverse): one changing a type crashes LLVM or the checker instead of failing a test. **A crash is no catch** (the user's rule, Dec 14 2026): replace that plant by one that fails a test before merging, as only that shows the test checks its answer.
-11. **Plant with `tools/plant.py`,** never a script of your own: write the plants file with Write in the scratchpad, then `nice -n 10 python -I tools/plant.py <file>` (its format: `docs/architecture/testing.md`, "Planting bugs"). Never `git checkout` on a file holding other uncommitted work.
+11. **Plant with `tools/plant.py`,** never a script of your own: write the plants file with Write in the scratchpad, then `python -I tools/run.py -- python -I tools/plant.py <file>` (its format: `docs/architecture/testing.md`, "Planting bugs"). Never `git checkout` on a file holding other uncommitted work.

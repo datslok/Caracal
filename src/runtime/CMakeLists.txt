@@ -104,6 +104,7 @@ foreach(source ${RUNTIME_BITCODE_SOURCES})
         COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} -emit-llvm -c ${CMAKE_CURRENT_SOURCE_DIR}/${source} -o ${bitcode}
         DEPENDS ${source} ${RUNTIME_HEADERS}
         COMMENT "Compiling the runtime's ${source} to bitcode"
+        ${IN_COMPILERS_POOL}
     )
     list(APPEND RUNTIME_BITCODE_FILES ${bitcode})
 endforeach()
@@ -133,6 +134,7 @@ foreach(source ${RUNTIME_MACHINE_CODE_SOURCES} ${RUNTIME_PROGRAM_ONLY_SOURCES})
             ${CMAKE_CURRENT_SOURCE_DIR}/${source} -o ${RUNTIME_GENERATED}/${name}.obj
         DEPENDS ${source} ${RUNTIME_HEADERS}
         COMMENT "Compiling the runtime's ${source} to machine code"
+        ${IN_COMPILERS_POOL}
     )
     list(APPEND RUNTIME_OBJECT_FILES ${name}.obj)
 endforeach()

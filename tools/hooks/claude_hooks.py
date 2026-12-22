@@ -47,18 +47,22 @@ FORBIDDEN_FLAG = re.compile(r"-D\s*NDEBUG\b|-ffast-math\b|-Ofast\b")
 BUILDERS = {"cmake", "ninja", "make", "g++", "gcc", "c++", "cc", "clang", "clang++"}
 SETS_FLAGS = re.compile(r"FLAGS\w*\s*=")
 
-# What runs at low priority besides the builders (the user's rule, Dec 6 2026): the compiler, its tests and speed
-# tools, and the Python scripts that build them.
+# The compiler, its tests and speed tools.
 TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "every_f32"}
 PYTHONS = {"python", "python3", "py"}
-BUILDING_SCRIPTS = ("update_messages.py", "plant.py")
+# Python's options that take the next word as their value.
+PYTHON_OPTIONS_WITH_VALUE = {"-X", "-W"}
+# The progress window's starter: the command it runs stands after its --, and it lowers the priority itself.
+WINDOW_STARTER = "tools/run.py"
 # Scripts that must never run in the background: the plant tool, and the random programs, which build the compiler.
-FOREGROUND_SCRIPTS = ("tools/plant.py", "tools/random_programs.py")
+FOREGROUND_SCRIPTS = {"plant.py", "random_programs.py"}
 
 # What is tuned to use the machine alone, so never two at once (the user's rule, Dec 22 2026). A small Caracal program
 # isn't.
 HEAVY_PROGRAMS = BUILDERS | {"cc1plus"} | (TEST_PROGRAMS - {"caracal"})
-HEAVY_SCRIPTS = BUILDING_SCRIPTS + ("random_programs.py",)
+# The heavy scripts, each with its row's name in the progress window, whose bar goes by that name's last run.
+HEAVY_SCRIPTS = {"plant.py": "Planted bugs", "random_programs.py": "Random programs", "run_checks.py": "Checks",
+                 "update_messages.py": "Messages"}
 # Written in a command, as a comment, once the user has agreed to that very case.
 TWO_AGREED = "two at once agreed:"
 # Written, under the project's root, as a heavy run is let through: one sent beside it in the same message is asked
@@ -95,8 +99,14 @@ CLAUDE_TAG = "--set runName=claude"
 TAGGED = re.compile(r"--set[\s'\",]+runName=claude\b")
 CARACAL_PROGRAM = "caracal.exe"
 
-# Runs every test and check.
+# Runs every test and check: the script to type, and the one it calls.
 SUITE_SCRIPT = "visible_tests.ps1"
+SUITE_PYTHON_SCRIPT = "suite.py"
+
+# A heavy script in a running process's command line, by its whole name: test_plant.py is a quick test.
+RUNS_HEAVY_SCRIPT = re.compile(r"(^|[\s\"'/\\])(" +
+                               "|".join(re.escape(name) for name in [*HEAVY_SCRIPTS, SUITE_PYTHON_SCRIPT]) +
+                               r")(?=$|[\s\"'])")
 
 # A call a PreToolUse hook refused leaves its reason here, under the project's root, for this long: a step sent beside
 # it in the same message comes seconds later (the user's choice A, Dec 17 2026; docs/MISTAKES_FIXED.md). A step held
@@ -125,8 +135,14 @@ class Command:
     words: list
     text: str
     after_success: bool = False
-    # Run through nice, below normal priority.
+    # Run through nice or the progress window's starter, below normal priority.
     low_priority: bool = False
+    # Shown in the progress window: run through its starter, without --no-window.
+    in_window: bool = False
+    # The Python script it runs, by bare name, or "".
+    script: str = ""
+    # Its text without what stands before its program (timeout, nice, the starter).
+    bare: str = ""
     # Its output goes into the next command.
     piped: bool = False
 
@@ -152,22 +168,50 @@ def commands_run(command_line):
         masked_words = part.split()
         while masked_words and BEFORE_PROGRAM.match(masked_words[0]):
             masked_words.pop(0)
-        low_priority = strip_wrappers(masked_words)
+        low_priority, in_window = strip_wrappers(masked_words, unmask)
         if not masked_words:
             continue
         # The program's name from its original word: a quoted path names a program, not a message.
         words = [re.sub(r"\x00\d+\x00", '""', word) for word in masked_words]
         after_success = index > 0 and pieces[index - 1] == "&&"
         commands.append(Command(program=program_name(unmask(masked_words[0])), words=words, text=unmask(part).strip(),
-                                after_success=after_success, low_priority=low_priority,
+                                after_success=after_success, low_priority=low_priority, in_window=in_window,
+                                script=python_script([unmask(word) for word in masked_words]),
+                                bare=unmask(" ".join(masked_words)),
                                 piped=index + 1 < len(pieces) and pieces[index + 1] == "|"))
     return commands
 
 
-# Takes `timeout 600` and `nice -n 10` off the front of a command's words, so the program they run is its program;
-# whether a nice was among them.
-def strip_wrappers(words):
+# The bare name of the script a Python command runs, or "": not a file that is only one of the script's words.
+def python_script(words):
+    if program_name(words[0]) not in PYTHONS:
+        return ""
+    rest = iter(words[1:])
+    for word in rest:
+        if word in ("-c", "-m"):
+            return ""
+        if word in PYTHON_OPTIONS_WITH_VALUE:
+            next(rest, None)
+        elif not word.startswith("-"):
+            return program_name(word)
+    return ""
+
+
+# Where the progress window's starter's words end and the command it runs begins, or 0 when it isn't the starter.
+def after_window_starter(words, unmask):
+    if program_name(unmask(words[0])) not in PYTHONS or "--" not in words:
+        return 0
+    dashes = words.index("--")
+    paths = [unmask(word).strip("\"'").replace("\\", "/") for word in words[1:dashes]]
+    return dashes + 1 if any(path.endswith(WINDOW_STARTER) for path in paths) else 0
+
+
+# Takes `timeout 600`, `nice -n 10` and the progress window's starter off the front of a command's words, so the program
+# they run is its program; whether one of the last two, which lower the priority, was among them, and whether the
+# window shows the command.
+def strip_wrappers(words, unmask):
     low_priority = False
+    in_window = False
     while words:
         wrapper = program_name(words[0])
         if wrapper == "timeout":
@@ -183,20 +227,40 @@ def strip_wrappers(words):
                 del words[:2]
             elif words and re.fullmatch(r"-\d+", words[0]):
                 words.pop(0)
+        elif starter_words := after_window_starter(words, unmask):
+            low_priority = True
+            in_window = in_window or "--no-window" not in words[:starter_words]
+            del words[:starter_words]
         else:
-            return low_priority
-    return low_priority
+            break
+    return low_priority, in_window
 
 
-# Why a command line must not run, or None: a build or test at normal priority, which takes every core from the
-# user's calls and games (the user's rule, Dec 6 2026). The suite's script lowers its own priority.
+# Why a command line must not run, or None: caracal at normal priority, which takes cores from the user's calls and
+# games (the user's rule, Dec 6 2026). Heavy runs go through the progress window's starter, which lowers theirs.
 def normal_priority_run(command_line):
     for command in commands_run(command_line):
-        heavy = (command.program in BUILDERS or command.program in TEST_PROGRAMS or
-                 (command.program in PYTHONS and any(word.endswith(BUILDING_SCRIPTS) for word in command.words)))
-        if heavy and not command.low_priority:
-            return (f"Builds and tests run at low priority (the user's rule): in Bash, 'nice -n 10 {command.text}'; "
-                    f"the whole suite through tools/visible_tests.ps1, which lowers its own.")
+        if command.program == "caracal" and not command.low_priority:
+            return f"caracal runs at low priority (the user's rule): in Bash, 'nice -n 10 {command.bare}'."
+    return None
+
+
+# The name of a heavy run's row in the progress window.
+def row_name(command):
+    if command.program in BUILDERS:
+        return "Build"
+    if command.program == "tests":
+        return "Tests"
+    return HEAVY_SCRIPTS.get(command.script, command.program)
+
+
+# Why a command line must not run, or None: a heavy run the progress window doesn't show, so the user can't see how far
+# it is (their wish, Dec 22 2026). The suite opens the window itself.
+def outside_the_window(command_line):
+    for command in commands_run(command_line):
+        if starts_heavy(command) and not runs_suite(command) and not command.in_window:
+            return (f"A heavy run shows in the progress window, so the user sees how far it is, and at low priority "
+                    f"(their rules): 'python -I {WINDOW_STARTER} --name \"{row_name(command)}\" -- {command.bare}'.")
     return None
 
 
@@ -235,6 +299,8 @@ def piped_suite(command_line):
 # Whether a command starts the whole suite, not only names its script.
 def runs_suite(command):
     program = command.program.lstrip("({")
+    if command.script == SUITE_PYTHON_SCRIPT:
+        return True
     return (program in ("powershell", "pwsh") or program == SUITE_SCRIPT) and SUITE_SCRIPT in command.text
 
 
@@ -481,8 +547,7 @@ def background_run(command_line, in_background):
     if not in_background:
         return None
     for command in commands_run(command_line):
-        if command.program in PYTHONS and any(word.replace("\\", "/").endswith(FOREGROUND_SCRIPTS)
-                                              for word in command.words):
+        if command.script in FOREGROUND_SCRIPTS:
             return (f"'{command.text}' runs in the foreground, with a timeout in the call; split plants over calls "
                     f"that each fit in 10 minutes (docs/MISTAKES_FIXED.md).")
     return None
@@ -508,15 +573,14 @@ def all_processes():
 
 # Whether a command starts a run that is to have the machine alone.
 def starts_heavy(command):
-    return (command.program in HEAVY_PROGRAMS or runs_suite(command) or
-            (command.program in PYTHONS and any(word.endswith(HEAVY_SCRIPTS) for word in command.words)))
+    return command.program in HEAVY_PROGRAMS or command.script in HEAVY_SCRIPTS or runs_suite(command)
 
 
 # Whether a running process is such a run.
 def is_heavy_process(name, command_line):
     program = program_name(name)
     if program in PYTHONS:
-        return any(script in command_line for script in HEAVY_SCRIPTS)
+        return RUNS_HEAVY_SCRIPT.search(command_line) is not None
     if program in ("powershell", "pwsh"):
         return SUITE_SCRIPT in command_line
     return program in HEAVY_PROGRAMS
@@ -885,9 +949,10 @@ def check_commands(event):
     if held is not None:
         block(held)
     problem = (background_run(command_line, in_background) or forbidden_flags(command_line) or
-               untagged_run(command_line) or heredoc_backslash(command_line) or sed_in_place(command_line) or backup_outside(command_line) or
-               discarding_in_chain(command_line) or normal_priority_run(command_line) or piped_suite(command_line) or
-               tests_after_failed_build(command_line))
+               untagged_run(command_line) or heredoc_backslash(command_line) or sed_in_place(command_line) or
+               backup_outside(command_line) or discarding_in_chain(command_line) or
+               normal_priority_run(command_line) or outside_the_window(command_line) or
+               piped_suite(command_line) or tests_after_failed_build(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
@@ -1066,8 +1131,8 @@ def check_session_start(event):
     told = []
     planted = left_plants(root)
     if planted:
-        told.append("A plant run was killed with a bug still in: first run 'nice -n 10 python -I tools/plant.py "
-                    "--restore', which puts back " + ", ".join(planted) + ".")
+        told.append("A plant run was killed with a bug still in: first run 'python -I tools/run.py --name \"Planted "
+                    "bugs\" -- python -I tools/plant.py --restore', which puts back " + ", ".join(planted) + ".")
     undecided = docs_check.undecided_mistakes(root)
     if undecided:
         told.append("Decision needed: mistakes at 3 or more with cases since the user's last answer. Ask the user "

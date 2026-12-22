@@ -79,18 +79,6 @@ class ChangedFilesTest(RepoTest):
         self.write("new.cpp", "new")
         self.assertEqual(docs_only.changed_files(self.root), ["README.md", "new.cpp"])
 
-    # As tools/visible_tests.ps1 asks it.
-    def test_the_program_answers_by_its_exit_code(self):
-        def answer(*arguments):
-            return subprocess.run([sys.executable, "-I", "-B", docs_only.__file__, *arguments], cwd=self.root,
-                                  timeout=30).returncode
-
-        self.write("README.md", "two")
-        self.assertEqual([answer(), answer("--asked="), answer("--asked=--timeout 30")], [0, 0, 0])
-        self.assertEqual(answer("--asked=--timeout 30 window"), 1)
-        self.write("code.cpp", "two")
-        self.assertEqual(answer("--asked=--timeout 30"), 1)
-
     # Code renamed to a doc is code removed.
     def test_a_renamed_file_counts_under_both_names(self):
         self.git("mv", "code.cpp", "code.md")

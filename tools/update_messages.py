@@ -1,7 +1,7 @@
 """Brings the message tests in tests/messages up to date with the compiler (docs/architecture/testing.md).
 
-Run from the repo root: python -I tools/update_messages.py [--build debug|release]. Builds tests.exe, runs its
-message-file test, which writes each file whose messages differ to build/<preset>/messages/, then copies those over
+Run from the repo root: python -I tools/run.py --name "Messages" -- python -I tools/update_messages.py
+[--build debug|release]. Builds tests.exe, runs its message-file test, which writes each file whose messages differ to build/<preset>/messages/, then copies those over
 the files in tests/messages and names them. Read the change with git diff before committing: the tool trusts the
 compiler, the diff is where a person checks it.
 """
@@ -13,6 +13,7 @@ from pathlib import Path
 
 # python -I leaves the script's folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import progress_lines  # noqa: E402
 import tests_program  # noqa: E402
 
 MESSAGE_TESTS = Path("tests/messages")
@@ -53,6 +54,7 @@ def main():
     if build is None or build.returncode != 0:
         print("the build failed; nothing updated")
         return 1
+    progress_lines.tell(done=0, total=1, step="comparing the messages")
     tests = tests_program.tests_command(Path.cwd(), preset, [FILE_TEST, "--timeout", str(TEST_SECONDS)])
     # The output is the list of failures, noise while updating.
     test = tests_program.run(tests, TEST_SECONDS + 10, keep_output=True)

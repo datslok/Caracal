@@ -1,14 +1,11 @@
-"""Tells tools/visible_tests.ps1 whether a branch changed only docs, so the docs check is enough (the user's choice,
-Dec 12 2026; docs/architecture/testing.md): python -I tools/docs_only.py, exit code 0 when it did. With --nothing-new,
-whether there is anything to test at all. With --asked="...", the arguments given to tests.exe: exit code 1 too when they
-ask for tests.
+"""Tells from git whether a branch changed only docs, so the docs check is enough, and whether there is anything to test
+at all: for tools/suite.py (docs/architecture/testing.md; the user's choices, Dec 12 and 17 2026).
 
 Anything unclear counts as needing the whole suite.
 """
 
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 # The docs the C++ tests read and the compiler holds: a change there needs the whole suite.
@@ -63,12 +60,3 @@ def nothing_new(root):
     if None in (branch, status, here, pushed):
         return False
     return branch.strip() == MAIN_BRANCH and status == "" and here == pushed
-
-
-# Exit code 0 when the branch changed only docs and no tests are asked for. --nothing-new: 0 when there is nothing new
-# to test.
-if __name__ == "__main__":
-    if sys.argv[1:] == ["--nothing-new"]:
-        sys.exit(0 if nothing_new(Path.cwd()) else 1)
-    asked = " ".join(argument.removeprefix("--asked=") for argument in sys.argv[1:])
-    sys.exit(0 if not asks_for_tests(asked) and only_docs(changed_files(Path.cwd())) else 1)

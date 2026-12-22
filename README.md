@@ -171,7 +171,7 @@ build/release/caracal.exe settings                          # every setting, suc
 
 Built programs are kept in `%LOCALAPPDATA%\caracal`, and ones unused for 5 days are deleted by themselves. `caracal run`'s exit code is the program's, 101 after a run-time error, 1 when the code has mistakes, and 124 when `--set timeout` stopped it.
 
-- **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check in a window of its own.
+- **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check, its progress shown in a window.
 - **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.
 
 ## How it's built
