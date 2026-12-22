@@ -15,6 +15,9 @@ grow(mut ship: Ship) := ship.points.append(1)
 a := Ship(1, [1], [2])
 points := track(a)
 a.fuel = 2
+# message at 1: looked-into: `track(a)` gave back `a.points`, and `points` still looks at it, so it can't change here; `points` is used on line 25 (11)
+# help: to keep the old value, write `points := track(a).copy()`
+# fix maybe: 16:19 (0) ".copy()"
 a.points[0] = 2
 a.trail.append(1)
 a.trail = []
@@ -62,6 +65,9 @@ print(s)
 fleet = Fleet(Ship(1, [], []), [])
 lead := leader(fleet)
 fleet.ships.append(Ship(4, [], []))
+# message at 1: looked-into: `leader(fleet)` gave back `fleet.lead`, and `lead` still looks at it, so its `points` can't change here; `lead` is used on line 49 (27)
+# help: to keep the old value, write `lead := leader(fleet).copy()`
+# fix maybe: 45:22 (0) ".copy()"
 fleet.lead.points.append(1)
 # message at 10: looked-into: `lead` still looks into `fleet.lead.points`, so `fleet.lead.points` can't be moved here; `lead` is used on line 49 (17)
 # help: do this after the last use of `lead`

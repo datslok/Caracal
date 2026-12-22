@@ -371,17 +371,20 @@ class Maker:
                 self.put(f"{back} := {call}")
             self.hold(measured, back, changes)
 
-    # Read again after changes a look allows, which show through it as through Python's name.
-    def hold(self, measured, back, changes):
+    # Read again after changes to what it surely isn't, `apart`; those to what it may be come after its last use, as a
+    # plain name keeps its value (docs/design/plain-names.md).
+    def hold(self, measured, back, changes, apart=()):
         # Left out, what the call made is freed where it was named.
         if self.chance(0.1):
             return
         self.put(f"print({back})")
-        for change in self.random.sample(changes, self.random.randint(0, len(changes))):
+        for change in apart:
             self.put(change)
         if self.chance(0.2):
             self.leave_on(measured)
         self.put(f"print({back})")
+        for change in self.random.sample(changes, self.random.randint(0, len(changes))):
+            self.put(change)
 
     def new_name(self, start):
         self.names += 1
@@ -1128,6 +1131,14 @@ class GridMaker(Maker):
                 back = self.new_name("back")
                 self.put(f"{back} := grown({g}[{i}], {n})")
                 self.hold(b, back, changes)
+                return
+            # Another row changed, which only the running program can tell by where it lies.
+            if self.chance(0.2):
+                back, at, other = self.new_name("back"), self.new_name("at"), (i + 1) % 3
+                with self.block(f"if len({g}) > {other} and len({g}[{other}]) > 0"):
+                    self.put(f"{at} := {other}")
+                    self.put(f"{back} := {self.random.choice(['rowAt({}, {})', 'longer({0}[{1}], {0}[{1}])']).format(g, i)}")
+                    self.hold(b, back, changes, [f"{g}[{at}][0] = {n}", f"{g}[{at}][0] += len({back})"])
                 return
             calls = [f"rowAt({g}, {i})", f"longer({g}[{i}], {a})", f"longer(rowAt({g}, {i}), rowAt({h}, 0))",
                      f"firstLong({g}, {n % 4})", f"firstLong(longer({g}, {h}), {n % 4})",

@@ -132,6 +132,14 @@ A particle box, each particle holding a list so that `a := particles[i]` only lo
   | almost no maths | 16 / 128 / 1024 | 0.64 / 0.63 / 0.80 | 1.04 / 0.98 / 0.93 |
 
   About 0.35 ns a change up to 128 particles, 43 to 61% of a loop doing nothing else, and 3 to 16% at 1024. Each side asks twice: did it run, and is the position its own. Two sides in one list could share one comparison, the position worked out as the name is picked: not built.
+- **A name a function gave back, timed Dec 22 2026:** `a := nearer(ps, i)`, which gives one of two particles, then `ps[j].x` changed for each `j` read from a list, against the same with `mut`, which has no check; nanoseconds a change, the median of 15 runs taking turns, on the laptop:
+
+  | Loop | Particles | Unchecked | Checked |
+  |---|---|---|---|
+  | a force | 16 / 128 / 1024 | 1.17 / 1.09 / 1.22 | 1.10 / 1.06 / 1.14 |
+  | almost no maths | 16 / 128 / 1024 | 0.71 / 0.65 / 0.94 | 0.80 / 0.81 / 0.99 |
+
+  With a force no cost seen; else 0.05 to 0.16 ns a change, 5 to 25%, as one place is compared whichever it was. The two particles lay outside those changed: with `if j != i and j != i + 1` around the change instead, LLVM may drop the check, and no cost was seen in five of six.
 - **A case that is no self-interaction:** `leader := ships[0]`, then `ships[i].fuel += leader.fuel` for every `i`, 0 too, from fuels 1, 0, 0: 2, 1, 1 small, 2, 2, 2 big (run).
 
 ## How deep a change counts, run Dec 22 2026

@@ -35,7 +35,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 
 ## A name a function gave back
 
-Run in that day's compiler, then planned; the user's go, Dec 22 2026.
+Run in that day's compiler, then planned; the user's go, Dec 22 2026, and built that day ([how it works](../architecture/looks.md)).
 
 - **Where it lies is compared,** the changed place's own part at the depth the function gave: `fleets[j]` for `fleets[j].ships[0].fuel` under `best := fleetOf(fleets, i)`. A new list lies somewhere else, so it never stops there by mistake.
 - **No walk is needed:** a change to what *holds* the part given back, `fleets[j] = ...` under a ship of it, cuts the look off, an error already; so the changed place is always the part itself or lies in it.

@@ -242,11 +242,19 @@ print(its)
 leadOf(fleet: Fleet) := fleet.lead
 leadToChange(mut fleet: Fleet) := fleet.lead
 given := Fleet(Ship(1, 10, [7]), [])
-lead := leadOf(given)
+leading := leadOf(given)
+# message at 1: looked-into: `leadOf(given)` gave back `given.lead`, and `leading` still looks at it, so its `fuel` can't change here; `leading` is used on line 116 (15)
+# help: to keep the old value, write `leading := leadOf(given).copy()`
+# fix maybe: 114:25 (0) ".copy()"
 given.lead.fuel = 5
-print(lead.fuel)
-lead2 := leadToChange(given)
+print(leading.fuel)
+changing := leadToChange(given)
+# message at 1: looked-into: `leadToChange(given)` gave back `given.lead`, and `changing` still looks at it, so its `fuel` can't change here; `changing` is used on line 119 (15)
+# help: to keep the old value, write `changing := leadToChange(given).copy()`
+# fix maybe: 117:32 (0) ".copy()"
+# help: to follow the change, write `changing := mut leadToChange(given)`
+# fix maybe: 117:13 (0) "mut "
 given.lead.fuel = 6
-print(lead2.fuel)
+print(changing.fuel)
 given.lead.speed = 7
-print(lead2.fuel)
+print(changing.fuel)

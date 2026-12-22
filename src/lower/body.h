@@ -143,6 +143,7 @@ private:
     llvm::BasicBlock* startFailure(llvm::Value* failed);
     void checkApart(const program::Instruction& instruction);
     void checkNameKept(const program::Instruction& instruction);
+    llvm::Value* liesThere(const program::GivenLiesAt& given, base::Position at);
     llvm::Value* sideRan(const program::SideRan& ran);
     void stopWhere(llvm::Value* meet, const program::ApartCheck& check, base::Position at);
     void checkWindowsApart(const program::Instruction& instruction);
@@ -175,6 +176,7 @@ private:
     void copyListsAt(llvm::Value* place, program::Type type, const program::Instruction& copying);
     std::string madeWhat(program::Type type, base::Position at);
     llvm::Value* elementAddress(std::uint32_t list, std::uint32_t position, base::Position at);
+    llvm::Value* elementIn(llvm::Value* list, program::Type listType, std::uint32_t position, base::Position at);
     llvm::Value* listWindow(const program::Instruction& instruction);
     void writeWindow(const program::Instruction& instruction);
     void fillWindow(const program::Instruction& instruction);

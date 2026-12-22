@@ -170,6 +170,12 @@ std::vector<int> linesChecked(const FrontEnd& front) {
     return lines;
 }
 
+// A whole variable's part replaced, `w.ball = ...`, while what a call gave back may be it: refused already, whichever
+// it was, as the look may lie in it.
+bool isCutOff(const Named& name, const std::string& change) {
+    return name.named.starts_with("oneOf(w.ball") && change.starts_with("@ = ");
+}
+
 std::string notAsExpected(const std::string& how, const std::vector<std::string>& found,
                           const std::vector<std::string>& expected) {
     std::string wrong;
@@ -213,7 +219,8 @@ void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop =
                 functionOfLine.resize(functionOfLine.size() + static_cast<std::size_t>(std::ranges::count(code, '\n')),
                                       code);
                 if (isRead) {
-                    (byRun || isPickedWindow(change) ? expectedByRun : expected).push_back(code);
+                    const bool isChecked = (byRun || isPickedWindow(change)) && !isCutOff(name, change);
+                    (isChecked ? expectedByRun : expected).push_back(code);
                 }
             }
         }
@@ -630,7 +637,7 @@ TEST(aPlainNameForPartOfWhatAFunctionGaveBackStops) {
                   "`a` still looks at `pick(ships, i).crew`, so it");
     stopsAtChange("givenRow",
                   pickers + "a := fleetOf(fleets, i).ships[j]\nfleets[j].ships[i].fuel = 5\nprint(a.fuel)\n",
-                  "`a` still looks at `fleetOf(fleets, i).ships[1]`, so its `fuel`");
+                  "`a` still looks at `fleetOf(fleets, i).ships[j]`, so its `fuel`");
     stopsAtChange("givenLooped",
                   pickers + "for a in fleetOf(fleets, i).ships do\n    fleets[j].ships[0].fuel = 99\n" +
                       "    print(a.fuel)\n",
@@ -647,6 +654,7 @@ TEST(aPlainNameAFunctionGaveBackBesideAChangeRunsOn) {
 Fleet := struct
     ships: List[Ship]
 )" + pickers + R"(ownOr(xs: List[i64], own: bool) := if own then [5, 6] else xs
+bare() -> List[i64] := []
 ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9]), Ship(3, 30, [4])]
 a, b := [1, 2, 3], [4]
 best := longest(a, b)
@@ -669,11 +677,7 @@ one := deep(fleets, 0, 1)
 fleets[1].ships[0].fuel = 0
 fleets[0].ships[0].fuel = 0
 print(one.fuel)
-none, other := [1], [2]
-none.clear()
-other.clear()
-none.shrinkToFit()
-other.shrinkToFit()
+none, other := bare(), bare()
 empty := longest(none, other)
 none[0 ..] = 5
 print(empty)
@@ -686,4 +690,24 @@ print(empty)
     CHECK_EQUAL(stopped.exitCode, runtimeErrorExitCode);
     CHECK(stopped.errors.contains("index 9 is out of range for a list of length 2"));
     CHECK(!stopped.errors.contains("still looks"));
+}
+
+// A window a function gave back may begin where its list does, yet not reach what changed: not told, nor stopped at.
+TEST(aPlainNameForAWindowAFunctionGaveBackRunsOn) {
+    const ProgramRun run = buildAndRun("givenWindow", R"(front(u: List[i64]) := u[0 .. 1]
+frontAgain(u: List[i64]) := front(u)
+same(u: List[i64]) := u
+u := [1, 2, 3]
+part := front(u)
+u[2] = 9
+print(part)
+again := frontAgain(u)
+u[2] = 8
+print(again)
+whole := same(u[0 .. 1])
+u[2] = 7
+print(whole, u)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[1, 2]\n[1, 2]\n[1, 2] [1, 2, 7]\n");
 }

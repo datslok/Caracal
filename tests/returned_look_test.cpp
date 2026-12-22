@@ -6,9 +6,11 @@
 // they lie. Every program runs on a checked heap, which finds a list never freed, freed twice, or read after it was
 // freed. Messages: tests/messages/check/fail_returned_looks.car and fail_returned_looks_cut.car.
 
-// Named and with no name; the lists are the caller's as before, and a change of an element shows through the look.
+// Named and with no name; the lists are the caller's as before, and a change of an element shows through a look with
+// `mut`.
 TEST(aFunctionGivesBackAListItWasGiven) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLook", R"(longest(a, b) := if len(a) > len(b) then a else b
+longer(mut a: List[f64], mut b: List[f64]) := if len(a) > len(b) then a else b
 same[T](x: T) := x
 pick(a: List[i64], b: List[i64], first: bool) :=
     if first then return a
@@ -16,7 +18,7 @@ pick(a: List[i64], b: List[i64], first: bool) :=
 
 monday := [1.5, 2.5]
 tuesday := [3.5, 4.5, 5.5]
-best := longest(monday, tuesday)
+best := mut longer(monday, tuesday)
 tuesday[0] = 9.0
 print(best, best[last], len(best))
 monday.append(0.5)

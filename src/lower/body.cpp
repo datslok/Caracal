@@ -618,7 +618,46 @@ void BodyLowerer::checkNameKept(const program::Instruction& instruction) {
     for (const program::SideRan& side : check.sides) {
         meet = builder.CreateLogicalAnd(sideRan(side), meet);
     }
-    stopWhere(meet, check.said, instruction.at);
+    if (!check.given) {
+        stopWhere(meet, check.said, instruction.at);
+        return;
+    }
+    // Only then is there a place to look at.
+    llvm::BasicBlock* mayMeet = newBlock("mayMeet");
+    llvm::BasicBlock* kept = newBlock("kept");
+    builder.CreateCondBr(meet, mayMeet, kept);
+    enter(mayMeet);
+    stopWhere(liesThere(*check.given, instruction.at), check.said, instruction.at);
+    builder.CreateBr(kept);
+    enter(kept);
+}
+
+// A list given back is three numbers, so it is the one with its elements and its length: a window of it may begin where
+// it does, and an empty one, which may lie anywhere, has nothing to change.
+llvm::Value* BodyLowerer::liesThere(const program::GivenLiesAt& given, base::Position at) {
+    Type type = function.locals[given.variable].type;
+    llvm::Value* place = slotOf(given.variable.value);
+    for (const program::PlaceStep& step : given.steps) {
+        const program::BuiltType& shape = parts.program.types.shape(type);
+        if (step.position) {
+            place = elementIn(load(type, place), type, step.position->value, at);
+            type = shape.element;
+        } else {
+            place = builder.CreateStructGEP(parts.types.of(type), place, step.part);
+            type = shape.parts[step.part];
+        }
+    }
+    const program::Local& look = function.locals[given.look];
+    if (look.isLook) {
+        return builder.CreateICmpEQ(slotOf(given.look.value), place);
+    }
+    llvm::Value* named = load(look.type, slotOf(given.look.value));
+    llvm::Value* changed = load(type, place);
+    llvm::Value* length = builder.CreateExtractValue(named, 1);
+    llvm::Value* sameStart =
+        builder.CreateICmpEQ(builder.CreateExtractValue(named, 0), builder.CreateExtractValue(changed, 0));
+    llvm::Value* sameLength = builder.CreateICmpEQ(length, builder.CreateExtractValue(changed, 1));
+    return builder.CreateAnd(builder.CreateAnd(sameStart, sameLength), builder.CreateIsNotNull(length));
 }
 
 // A list's block is its elements; a place beside one, an element or a part of one, is the block it fills.
@@ -1455,14 +1494,17 @@ void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place) {
 // Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
 // unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
 llvm::Value* BodyLowerer::elementAddress(std::uint32_t listValue, std::uint32_t position, base::Position at) {
-    llvm::Value* list = valueOf(listValue);
+    return elementIn(valueOf(listValue), typeOfValue(listValue), position, at);
+}
+
+llvm::Value* BodyLowerer::elementIn(llvm::Value* list, Type listType, std::uint32_t position, base::Position at) {
     const Type indexType = typeOfValue(position);
     llvm::Value* index = widened(valueOf(position), indexType);
     llvm::Value* length = builder.CreateExtractValue(list, 1);
     llvm::BasicBlock* fine = startFailure(builder.CreateICmpUGE(index, length));
     parts.runtime.indexOutOfRange(builder, index, !isUnsigned(indexType), length, place(at));
     enter(fine);
-    const Type element = parts.program.types.shape(typeOfValue(listValue)).element;
+    const Type element = parts.program.types.shape(listType).element;
     return builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), index);
 }
 
