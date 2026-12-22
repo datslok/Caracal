@@ -664,13 +664,24 @@ llvm::Value* BodyLowerer::liesThere(const program::GivenLiesAt& given, base::Pos
     llvm::Value* place = slotOf(given.variable.value);
     for (const program::PlaceStep& step : given.steps) {
         const program::BuiltType& shape = parts.program.types.shape(type);
-        if (step.position) {
-            place = elementIn(load(type, place), type, step.position->value, at);
-            type = shape.element;
-        } else {
+        if (!step.elements) {
             place = builder.CreateStructGEP(parts.types.of(type), place, step.part);
             type = shape.parts[step.part];
+            continue;
         }
+        llvm::Value* list = load(type, place);
+        for (const program::InstructionId window : step.elements->windows) {
+            list = windowOf(list, type, windowSpan(window.value));
+        }
+        // An element's parts lie in it, so the look lies in one of the window's if anywhere between its ends.
+        if (!step.elements->position) {
+            const Block window = blockIn(list, type, {});
+            llvm::Value* looked = slotOf(given.look.value);
+            return builder.CreateAnd(builder.CreateICmpUGE(looked, window.first),
+                                     builder.CreateICmpULT(looked, window.second));
+        }
+        place = elementIn(list, type, step.elements->position->value, at);
+        type = shape.element;
     }
     const program::Local& look = function.locals[given.look];
     if (look.isLook) {
@@ -1598,9 +1609,14 @@ llvm::Value* BodyLowerer::listWindow(const program::Instruction& instruction) {
                                    widenedTo(writtenEnd, builder.getInt64Ty()), !isUnsigned(endType), openStart,
                                    openEnd, length, place(instruction.at));
     enter(fine);
+    return windowOf(list, typeOfValue(instruction.first), span);
+}
+
+// The window of the list between these ends, which lie in it.
+llvm::Value* BodyLowerer::windowOf(llvm::Value* list, Type listType, const PositionSpan& span) {
     llvm::Value* first = builder.CreateTrunc(span.first, builder.getInt64Ty());
     llvm::Value* count = countIn(span);
-    const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
+    const Type element = parts.program.types.shape(listType).element;
     llvm::Value* elements =
         builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), first);
     llvm::Value* window = builder.CreateInsertValue(list, elements, 0);

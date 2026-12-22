@@ -272,9 +272,11 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
         }
         changed.steps.push_back(named.steps[step]);
     }
-    // Where a call's result lies is asked by walking there, which knows no windows yet (ROADMAP.md).
-    if (std::ranges::any_of(std::span(changed.steps).first(given),
-                            [](const ExactStep& step) { return !step.windows.empty(); })) {
+    // All of a window changed around a list given back replaces that list, cut off too. A struct given back is looked
+    // at where it lies, so whether that is in the window can be asked.
+    const auto isWhole = [](const ExactStep& step) { return !step.windows.empty() && !step.position; };
+    if (isAsked && !body().locals[program::LocalId{.value = named.given->look}].isLook &&
+        std::ranges::any_of(std::span(changed.steps).first(given), isWhole)) {
         return std::nullopt;
     }
     const auto isKnown = [](const ExactStep& step) {
@@ -300,7 +302,9 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
         when.given = program::GivenLiesAt{
             .look = {.value = named.given->look}, .variable = {.value = named.variable}, .steps = {}};
         for (const ExactStep& step : std::span(changed.steps).first(given)) {
-            when.given->steps.push_back({.part = step.position ? 0 : step.part, .position = step.position});
+            when.given->steps.push_back(step.part == ListPlace::anElement
+                                            ? program::PlaceStep{.elements = elementsAt(step)}
+                                            : program::PlaceStep{.part = step.part});
         }
         if (isInWindow) {
             when.given->elements = {elementsAt(named.steps[given]), changed.steps.size() > given
@@ -529,19 +533,22 @@ program::ApartCheck BodyChecker::sayGaveBack(const FlowEvent& change, std::strin
     }
     const std::string_view written = context.textOf(input.argument.span);
     const auto& given = change.check ? context.program.nameChecks[*change.check].given : std::nullopt;
-    // The change's position is one in the list, not in a window given to the function.
+    const auto before = static_cast<std::size_t>(element - path.begin());
+    const std::optional<program::ElementsAt> changed =
+        given ? given->steps[given->steps.size() - path.size() + before].elements : std::nullopt;
+    // The number told is the list's own: neither one in a window given to the function, nor in one changed.
     const bool isInWindow = path.front() == ListPlace::anElement && mayBeWindow(input.argument);
-    if (!given || isInWindow || written.contains('(') || std::ranges::count(path, ListPlace::anElement) > 1) {
+    if (!changed || !changed->windows.empty() || isInWindow || written.contains('(') ||
+        std::ranges::count(path, ListPlace::anElement) > 1) {
         return {.before = std::format("{}a part of `{}`{}", start, written, end)};
     }
-    const auto before = static_cast<std::size_t>(element - path.begin());
     Type list = input.argument.type;
     for (const std::uint32_t part : path.first(before)) {
         list = context.program.types.shape(list).parts[part];
     }
     const Type held = context.program.types.shape(list).element;
     return {.before = std::format("{}`{}{}[", start, written, nameOfParts(input.argument.type, path.first(before))),
-            .position = given->steps[given->steps.size() - path.size() + before].position,
+            .position = changed->position,
             .after = std::format("]{}`{}", nameOfParts(held, path.subspan(before + 1)), end)};
 }
 

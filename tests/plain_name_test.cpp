@@ -895,27 +895,25 @@ TEST(aPlainNameAFunctionGaveBackChangedThroughAWindowStops) {
 // Every element given back, beside every window, empty ones too: each change through one that misses the element. A
 // position outside the window is told as that.
 TEST(aPlainNameAFunctionGaveBackBesideAWindowRunsOn) {
-    const std::string source = R"(Low := struct
-    x: i64
-Point := struct
-    top: i64
-    low: Low
-lowOf(some: List[Point], at: i64) := some[at].low
-points := [Point(0, Low(0)), Point(1, Low(1)), Point(2, Low(2)), Point(3, Low(3))]
+    const std::string source = R"(Ship := struct
+    fuel: i64
+    crew: List[i64]
+pick(some: List[Ship], at: i64) := some[at]
+ships := [Ship(0, [0]), Ship(1, [1]), Ship(2, [2]), Ship(3, [3])]
 seen, changed := 0, 0
 for at in 0 .. 3 do
     for low in 0 .. 3 do
         for high in low - 1 .. 3 do
-            kept := lowOf(points, at)
+            kept := pick(ships, at)
             for n in 0 .. high - low do
                 if low + n != at then
-                    points[low .. high][n].low.x += 100
-                    points[low .. high][n].low.x -= 100
+                    ships[low .. high][n].fuel += 100
+                    ships[low .. high][n].fuel -= 100
                     changed += 1
             if at < low or at > high then
-                points[low .. high] = points[low .. high].copy()
+                ships[low .. high] = ships[low .. high].copy()
                 changed += 1
-            seen += kept.x
+            seen += kept.fuel
 print(seen, changed)
 )";
     int seen = 0;

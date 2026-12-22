@@ -63,6 +63,13 @@ The user's go, Dec 22 2026. Run in that day's compiler: `part := middle(u)`, the
 - **By part:** which element of the window changed isn't known, so it meets any element read later, as for `u[low .. high]`.
 - **A window given to the function** is compared the same: what it gave back lies in the list the window does.
 
+## What a function gave back, changed through a window
+
+Run in Dec 22 2026's compiler: `a := pick(ships, i)`, then `ships[0 .. 1][j].fuel = 9`, showed the 9 through `a`; so did a loop over a window, all of one replaced, traded or given to a `mut` parameter.
+
+- **The walk to the changed place goes through windows,** each inside the one before, as the change itself does.
+- **All of a window at once** is one comparison with its two ends, not one for each element: a struct given back is looked at where it lies. A list given back is only its first element's place and its length, so it would need each element asked; never needed, as replacing lists under a look into one is refused already.
+
 ## Positions written as numbers are told apart
 
 The user's choice, Dec 22 2026 ([plain names](../design/plain-names.md)), over the whole list as one part, which this plan first had: calls tell `ps[0]` and `ps[1]` apart already. So a change's part and a use's part hold written positions beside fields, and any other position meets them all.

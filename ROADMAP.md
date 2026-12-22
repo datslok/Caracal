@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md)) > The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
-- **Next:** What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
-- **Then:** The agents' cheat sheet says it (collections.md), once built
+- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
+- **Next:** The agents' cheat sheet says it (collections.md), once built
+- **Then:** Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`?
 
 ---
 
@@ -53,10 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
-            - [ ] What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
-                - [x] Tests: an element through windows, all of one, a loop over one, every start and end
-                - [ ] The check: the walk to the changed place goes through windows, `given-changed-through-window`
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

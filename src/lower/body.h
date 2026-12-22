@@ -188,6 +188,7 @@ private:
     llvm::Value* elementAddress(std::uint32_t list, std::uint32_t position, base::Position at);
     llvm::Value* elementIn(llvm::Value* list, program::Type listType, std::uint32_t position, base::Position at);
     llvm::Value* listWindow(const program::Instruction& instruction);
+    llvm::Value* windowOf(llvm::Value* list, program::Type listType, const PositionSpan& span);
     void writeWindow(const program::Instruction& instruction);
     void fillWindow(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);

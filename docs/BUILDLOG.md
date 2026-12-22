@@ -209,3 +209,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `run-left-for-later` (Dec 22 2026)
 
 - `add-test` step 6: what a step leaves for later is run once beside it, the user's choice at the twelfth rule never tried beside its neighbours. It would have caught the crash `window-name-check` merged, whose own list of what was left named the program.
+
+### `given-changed-through-window` (Dec 22 2026)
+
+- `best := pick(ships, i)`, then `ships[0 .. 1][j].fuel = 9`, stops the program where `best` is read later ([how](architecture/looks.md)). A loop over a window, `for r in mut grid[0 .. 1]`, and all of one replaced or traded at once were silently wrong too, and are told by the same check.
+- **All of a window is one comparison with its two ends.** A list given back would need each element asked, but every such line tried is refused already, as the lists in the window may be replaced.
+- **The number is left out,** "gave back a part of `ships`": `j` counts in the window, and the list's own number stands in no value the message could show.
+- The first test of what runs on proved nothing: its struct held no list, so its name was a copy, not a look. Seen before its bugs were planted.
+- Seen, not fixed: an exchange through a window written out, in the bug round. Planted bugs caught: 5 of 5.
