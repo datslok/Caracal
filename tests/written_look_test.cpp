@@ -33,8 +33,8 @@ grown(mut xs: List[f64]) -> look List[f64] :=
 
 monday := [1.5]
 tuesday := [2.5, 3.5]
-best := longest(monday, tuesday)
 tuesday[0] = 9.0
+best := longest(monday, tuesday)
 print(best, len(best), longest([1.0], [2.0, 3.0]))
 print(orZero(monday), orZero([]), orEmpty(monday, 0), orEmpty(monday, 1), orEmpty(monday, 2))
 print(new(monday), monday)
@@ -43,12 +43,12 @@ mine.append(1.0)
 print(mine, grown(monday))
 a := Ship(1, [1], [2, 3])
 fleet := [a.copy(), Ship(5, [5], [])]
-points := track(a)
 a.fuel = 2
 a.points[0] = 6
+points := track(a)
 print(points, a.path(), a * fleet[1], track(Ship(0, [8], [])))
-s := pick(fleet, 1)
 fleet[1].points.append(4)
+s := pick(fleet, 1)
 print(s, track(pick(fleet, 1)))
 for x in track(pick(fleet, 1)) do print(x)
 for i in 0 .. 1 do
@@ -127,8 +127,8 @@ numbers := [3, 4]
 grid := [[1], [2, 2]]
 n := head(numbers)
 n += 1
-row := head(grid)
 grid[0][0] = 8
+row := head(grid)
 print(n, row, same(2.5), same(numbers), head(head([[7]])))
 print(pick(numbers, [1], true), pick(numbers, [1], false), orElse([]), orElse(numbers), orElse([], [6]))
 other := [1]
@@ -197,9 +197,9 @@ print(len(w.all()))
 w.items.append(2)
 print(w.all(), w.top([7, 7]))
 pair := ([1], 2)
-part := named(pair)
 pair[1] = 5
 pair[0].append(3)
+part := named(pair)
 print(part.xs, part.n, unnamed(named(pair).copy())[0])
 s := Ship([1], [2])
 print(apply(track, s), typed(count, track(s)), apply(x => track(x), s))
@@ -290,8 +290,8 @@ show(ship)
 show(Dock(4))
 show(Said([5]))
 show(Said([5, 6]))
-t := written(ship)
 ship.trail[0] = 8
+t := written(ship)
 print(t, given(Ship([1], [6])), given(Dock(2)), late(ship, 3), late(Said([1]), 2))
 print(longest([Ship([], [1]), Ship([], [1, 2])]), longest([Dock(3)]), second([Ship([], [1]), Ship([], [4])]))
 print(better(Mass(2), Mass(3)), better(Load([1]), Load([])))

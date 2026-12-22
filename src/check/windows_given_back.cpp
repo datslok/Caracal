@@ -69,6 +69,15 @@ bool BodyChecker::mayBeWhole(const Operand& value) {
            });
 }
 
+// Whether the value, or one side of an `if` that picked it, may be a window, one a call gave back too.
+bool BodyChecker::mayBeWindow(const Operand& value) {
+    return value.kind == OperandKind::local && std::ranges::any_of(pickedFrom(value.id), [&](std::uint32_t branch) {
+               const auto found = givenLooks.find(branch);
+               return found != givenLooks.end() &&
+                      ((found->second.isWindow && !found->second.isWhole) || found->second.mayBeWindow);
+           });
+}
+
 // Whether all a copy gives back, its body checked, changes what it was given. A written `-> look` may give a new one.
 bool BodyChecker::givesWayBack(const CopyInfo& gives) {
     return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks;
@@ -146,6 +155,8 @@ Operand BodyChecker::windowGivenBack(const Operand& result, const std::vector<Li
     const program::InstructionId whole = materialize(result, result.type);
     const Operand look = lookAtGiven({{.variable = 0}}, false, whole, result.type, {result}, result.span);
     GivenLook& windowed = givenLooks.at(look.id);
+    windowed.inputs = givenLooks.at(result.id).inputs;
+    windowed.mayBeWindow = givenLooks.at(result.id).mayBeWindow;
     windowed.isWindow = true;
     windowed.isWhole = isWhole;
     windowed.isMixed = isMixed;

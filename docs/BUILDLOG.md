@@ -21,148 +21,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-4-part-9.md](buildlog/phase-4-part-9.md) | 4, ownership and structs: `written-looks` to `interface-answers-exact`, Dec 15 |
 | [buildlog/phase-4-part-10.md](buildlog/phase-4-part-10.md) | 4, ownership and structs: `nothing-on-first-lines` to `mistake-fix-names`, Dec 16 to 17 |
 | [buildlog/phase-4-part-11.md](buildlog/phase-4-part-11.md) | 4, ownership and structs: `windows-to-functions` to `function-value-overlap`, Dec 17 to 18 |
+| [buildlog/phase-4-part-12.md](buildlog/phase-4-part-12.md) | 4, ownership and structs: `build-speed` to `readme-lld`, Dec 19 to 20 |
 
 ---
 
 ## Phase 4: Ownership and structs
-
-### `build-speed` (Dec 19 2026)
-
-- Builds and tests timed ([numbers](research/PARALLEL_TESTS.md)); the user kept them as they are. A mistake at 9, function values outside the every-use table: the user chose no new rule.
-
-### `window-beside-changes` (Dec 19 2026)
-
-- Asked of a swap of three, the user found that "two may trade, three not" had no reason: it was only how `swap` was built. Decided: any number of places may trade, lists in a list and windows; those two steps are next.
-- `u[1 ..], n = [7, 8], 5`: writing into a window split in two, `windowWrite` (worked out, checked) and `writeWindow`, so every value is known before any place changes.
-- A window read isn't copied, so a change before it on the line would reach it: refused, with `.copy()` the fix.
-- Found by trying 37 lines each in a program of its own, before any commit: `ys, v[0 .. 1] = xs, xs[0 .. 1]` read freed memory, as `ys`, never used again, was freed at once; `v[0 .. 1], n = xs[0 .. 1], change(xs)` took the new number. Both refused now.
-- An older bug, in `main` since `windows-to-functions`: `add(ps[1], change(part))`, `ps` holding large structs, gave the changed numbers, as `large_values.cpp` didn't know windows; fixed.
-- Two windows trading still get the `.copy()` error; the random programs don't write windows yet (ROADMAP.md).
-- Planted bugs caught: 6 of 6.
-
-### `decide-trade-meeting` (Dec 19 2026)
-
-- Trading in a circle with two places found to be one while running, `i == k`: numbers give `[10, 10]`, a chain of swaps `[10, 20]`. The user brought the case, and chose to stop the program there.
-
-### `every-use-number-structs` (Dec 19 2026)
-
-- The every-use table holds large structs of numbers, the user's fix for a mistake at 10: `add(ps[1], change(part))` gave the changed numbers. Each kind of line runs again with `other`'s numbers made structs of six, by rewriting the program's text, so places and rules are written once.
-- No relative of the bug found. About 11 s of work, 1.5 s of a run eight at once; as new places in the whole table it would have been some 2,000 pairs more.
-- `std::regex` can't be used in `tests.exe`: lld's library carries a copy of its own, and the link fails on two.
-- Planted bugs caught: 2 of 2, the old bug for a window written in place, named and not.
-
-### `trade-in-circle` (Dec 19 2026)
-
-- Places holding lists trade in a circle of any number, rows, fields, looks, parameters and variables mixed. Every place is read, then every one written, instead of the N - 1 swaps planned: a script trying every order and meeting of up to five places showed that this always ends as numbers do, where a chain of swaps doesn't.
-- The stop compares only the pairs that matter: one, `i == k`, in a circle of three. `i == j == k` changes nothing, so it runs.
-- Two swaps on one line, `grid[i], grid[j], grid[k], grid[m] = grid[j], grid[i], grid[m], grid[k]`, with `i == k` ran one after the other and gave what numbers wouldn't; they count as one trade now, and stop.
-- Found, not fixed: a new list given to a place the trade also finds, `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]` with `k == i`, gives `[[2], [5]]` where numbers give `[2, 1]`; nothing is lost or freed twice (ROADMAP.md).
-- The random programs write circles, 1000 like Python's. Planted bugs caught: 6 of 6.
-
-### `new-list-beside-trade` (Dec 19 2026)
-
-- `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]` with `k == i` gave `[[2], [5]]` where numbers give `[2, 1]`; it stops now. The user pointed out that their rule for trades already covered it.
-- A script over every order of the three places: only a new list written before the place it meets differs from numbers, so only those pairs are compared.
-- Planted bugs caught: 2 of 2.
-
-### `windows-trade` (Dec 19 2026)
-
-- `u[0 .. 1], u[2 .. 3] = u[2 .. 3], u[0 .. 1]`, two windows or any number, rows too: one loop reads an element of each and writes them all.
-- Found by trying 20 lines one at a time before the tests ran: `row, u[0 .. 1] = u[0 .. 1], row` was taken as a trade and did nothing; refused, as before.
-- Timed: small windows came out up to twice as slow as by hand. LLVM had removed every check the trade adds; what was left was each window's range check, in 128 bits. In 64 bits, the same answer for every type but u64 (checked by script and at the edges), every window is cheaper, trades or not.
-- Now at least as fast as by hand but for three windows of 1 or 2 elements, about 0.3 ns a line slower. Against `.copy()` 2 to 40 times faster, the most for small windows.
-- A guess that the slowness came from the benchmark trading the same 12 numbers over and over was wrong: walking along a list gave the same.
-- The random programs don't write windows yet (ROADMAP.md).
-
-### `windows-given-back` (Dec 20 2026)
-
-- `middle(u)[0] = 99` changes `u`, where every `return` gives a window that may change. Nothing new while running: the call gave the window's three numbers already.
-- The decision of Dec 17 said `u` couldn't be used beside `m := mut middle(u)`, though it could beside `m := mut u[1 .. 3]`; asked, the user chose the same rules for both.
-- First every result was a window over what the call gave. The every-use table found `addTo(tail, other)` then stopped the program, where the rule for a window beside its whole list is an error: one that can only lie in one list is now a window into it.
-- Some 130 lines tried each in a program of its own. `middle(u)[0] += middle(u)[1]` is refused, as a call with `mut` counts as growing its list.
-- "`u[0 .. 1]` may be `u`, so it can't be moved" says "is a window into `u`" now.
-- Planted bugs caught: 6 of 6.
-
-### `one-mistake-one-message` (Dec 20 2026)
-
-- Found by another Claude writing Caracal, brought by the user: `xs := []` then `xs.append(speed)`, with no `speed`, first said "`xs` is never given anything", which isn't true, and only then named the typo.
-- Wider than reported: about 20 kinds of line did it, `xs = typo`, `xs = 5`, `add(xs, typo)`, unpacking, rows, returns and structs.
-- The list isn't taken as broken at once: a later line may still say its type, so later mistakes are still found.
-- Planted bugs caught: 6 of 6.
-
-### `one-message-cousins` (Dec 20 2026)
-
-- The same tester tried the fix and brought two cousins: `xs.appendd(1.0)` and `fil(xs)` still said "never given anything" first, and `aligned` complained about a list whose only mistake was a typo in a row.
-- `aligned` also refused a right program, `print(table, aligned = true)` before the first `table.append([1.0])`: it took "nothing known yet" for "no grid".
-- `rows[0].appendd(1.0)`, its rows empty, hid the typo behind "given only empty lists before this"; now the typo is told.
-- The tester's `a = 5`, four messages for one `:`, first looked like a question of telling a name once or at each use. It was another mistake: the names now count as made by that line, and misspellings stay told at each use.
-- Left: a list printed with `aligned` before anything is known, then given plain numbers, isn't told; it prints as ever.
-- Planted bugs caught: 11 of 11.
-
-### `unread-lines` (Dec 20 2026)
-
-- The same tester again: `return x / 2 * 3` got its message about brackets, then the function's call "gives no value", as the dropped line left a function with no `return`.
-- One cause, six untrue messages: "gives no value", "gives nothing" of a function given to another, "doesn't return a value on every path", "calls itself before any `return`", "never given anything" and "isn't defined" for a name made in a skipped `if`. A function with no block below it did the first and third too.
-- Planted bugs caught: 6 of 6.
-- Each line of every example broken in turn, by script: 317 of 325 programs gave one message. Left: a field that couldn't be read, then `Vec2(1, 2)` "has 1 field, but was given 2"; and a broken `Body := struct` line, then an empty list's type.
-
-### `broken-lines-test` (Dec 20 2026)
-
-- The user's choice after the tester's third find: a test breaks each line of every example in turn and wants one message.
-- The last 8 of 325 fixed: a struct's field that couldn't be read, and `[]` where the type written is a mistake. The second was wider than the examples showed: a default, an argument, a `return`, `Stack()` and a list still waiting, with any misspelled type.
-- Planted bugs caught: 3 of 3.
-
-### `checks-through-given-windows` (Dec 20 2026)
-
-- Found while planning rows, structs and numbers given back: a change through a window a function gave back skipped the `check` of a struct only the function knows, `fleet[i]`. Rows and numbers would have had the same hole.
-- The function tells its caller where each such struct lies. Left out: checking every struct in the list, whose cost grows with the list; refusing the change, as the same line written out is fine.
-- One address for each struct type wasn't enough: `wrapped(ws, first) := either(ws[0].port.speeds, ws[1].port.speeds, first)` has two worlds of one type, so the function also tells which input the window lies in.
-- Found by its tests, in `main` already: a window given to a function that changes it was never checked after; the check after an `if`'s pick worked out the other side's position, stopping with "index 1 is out of range" in a right program.
-- Found, its own step: a struct with checks inside a `mut` parameter, `s.ball.radius = -1`, is checked neither in the function nor at the call.
-- Planted bugs caught: 6 of 6.
-
-### `checks-inside-mut` (Dec 20 2026)
-
-- `shrink(mut s: Scene) := s.ball.radius = -1` left a `Ball` its own `check` forbids: the function left the checking to its caller, whose walk goes outwards from `s` only. Since structs' checks were built, in every form tried (17).
-- Each function notes the structs inside its `mut` parameters it changes, and its caller checks those. Left out: the caller checking every struct inside the argument, as a call on a large struct would pay for parts never touched.
-- Planted bugs caught: 3 of 3.
-
-### `every-change-checked` (Dec 20 2026)
-
-- The user's choice A for the mistake at 11: a table changes a struct with a `check` in every way there is, 42 changes in 16 places, by the script and by a function.
-- A check that fails ends its program, so these print what they see and always hold: hundreds of changes in one program, 14 s in all in a debug build, where a program each would be 1416 builds.
-- Found at its first run: in a function, nothing an `if` picked was checked inside a `mut` parameter, a window's struct or the struct around one, as everything under a parameter was taken for the caller's.
-- Left out: exchanges in a loop, where the second ball gets what the first had.
-- Planted bugs caught: 3 of 3.
-
-### `structs-given-back` (Dec 20 2026)
-
-- `pick(fleet, 1).fuel = 9` was refused though the struct already came back by where it lies: only the checker had to learn that a change through it is one of its arguments, so it costs nothing while running.
-- The windows' parts did most of it: which `return`s may change, the arguments remembered, the structs with checks told of. Now one path for both.
-- Found by the every-change table: `s = Ship(...)` by a `mut` name was refused as "`s` still looks into `s`".
-- Found by trying lines by hand: changing what `down` gives back inside `down` was told as only looking; now `not-built-yet`.
-- The table went over 10 s with eight more places, so it is six tests now, by how the struct is reached.
-- Planted bugs caught: 6 of 6.
-
-### `rows-given-back` (Dec 20 2026)
-
-- `row(grid, 1)[0] = 99`: the caller has the row's three numbers, as a window's, so a whole list given back counts as a window over all of it, and nothing is new while running.
-- What it can't count as a window for is `row(grid, 1) = [7, 8]`, which must replace the row where a window would be overwritten: told as not built yet, with everything else that changes its size.
-- Found by running the debug tests by a wider name: the merged `structs-given-back` read a filler's return type before it was known, for a window or struct given back with a default left out (`usual(fleet)[0] = 3`). Debug's checks stopped the compiler; the release suite passed.
-- Planted bugs caught: 3 of 3.
-
-### `release-library-checks` (Dec 20 2026)
-
-- The user's choice A for the mistake at 3: the C++ library's checks on in the release build too, as three bugs had passed its tests that debug's stop.
-- Measured first, in a trial build: the front end 4% slower, the suite the same.
-- In `CMakeLists.txt`, not the release preset: a build folder already set up, on the laptop too, never reads its preset again.
-
-### The laptop set up, and `readme-lld` (Dec 20 2026)
-
-- A fresh laptop: MSYS2's package list from Sep 26 offered LLVM 22.1.8 only; LLVM, lld and Clang 23.1.3-1 installed by version from MSYS2's repository with `pacman -U`, the list not refreshed. The README now names lld and how.
-- The Store's `python` placeholder came before Anaconda (WindowsApps is in the system `PATH` too), so git's hooks failed; the user turned off its two app execution aliases.
-- Measured on the laptop: the every-use table parts take 6-11.5 s run together (3.8 s at most at home), past the 10 s limit; all pass at 60 s. Defender adds about 15-20 ms to a new program's first start, so it isn't the cause.
-- The user chose a 30 s limit on the laptop only (`CLAUDE.local.md`), not more parts nor the one-case tier: home is unchanged. With it, 1348 tests, 0 failed.
 
 ### `numbers-given-back` (Dec 21 2026)
 
@@ -307,3 +170,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Two older tests read a plain picked name after changing its row, and got `mut`.
 - **It costs more than the check of positions alone** ([numbers](research/READING_THROUGH_NAMES.md)): about 0.35 ns a change in a tight loop, 43 to 61% of one doing nothing else.
 - The random programs change a ship beside one an `if` picked; 1000 of them print what Python prints. Planted bugs caught: 6 of 6.
+
+### `given-name-check` (Dec 22 2026)
+
+- `best := longest(a, b)` keeps its value: a change to the one given back stops the program, told by which it was ([how](architecture/looks.md)). With no position to compare, where the two lie is compared; told while compiling where the function always gives the same part.
+- Smaller than feared: a change around the list a look lies in is refused already, so nothing is searched while running (24 programs run before the plan).
+- A list is compared by its start and its length: a window begins where its list does, and two lists never filled both lie nowhere. Each has a test, the second only after a planted bug was missed.
+- 14 older tests read a plain name after changing what it looks at: named after the change now, or with `mut`. The random programs did too; 1000 of them print what Python prints.
+- **Cost** ([numbers](research/READING_THROUGH_NAMES.md)): none seen with a force, 0.05 to 0.16 ns a change with almost no maths. The first timing had an `if j != i` that may have let LLVM drop the check.
+- Found on the way: a change through a live name a function gave back, silent today; the next step. Planted bugs caught: 6 of 6.

@@ -118,6 +118,16 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
             visit(named.value);
             visit(changed.value);
         }
+        if (check.given) {
+            for (const PlaceStep& step : check.given->steps) {
+                if (step.position) {
+                    visit(step.position->value);
+                }
+            }
+        }
+        if (check.said.position) {
+            visit(check.said.position->value);
+        }
         return;
     }
     case Op::lookAtElement:

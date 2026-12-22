@@ -200,3 +200,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Its tests, seen to fail
     - [x] The check, the side that ran asked beside the positions; an error where every side is met
     - [x] Timed
+- [x] The same for a name a function gave back, `best := longest(a, b)` (`given-name-check`)

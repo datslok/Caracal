@@ -63,12 +63,30 @@ struct SideRan {
     bool operator==(const SideRan&) const = default;
 };
 
+// A step from a value to one inside it: the part of this number, or a list's element at this position.
+struct PlaceStep {
+    std::uint32_t part = 0;
+    std::optional<InstructionId> position = std::nullopt;
+
+    bool operator==(const PlaceStep&) const = default;
+};
+
+// That what a call gave back, the look `look`, lies where these steps lead from `variable`.
+struct GivenLiesAt {
+    LocalId look;
+    LocalId variable;
+    std::vector<PlaceStep> steps;
+
+    bool operator==(const GivenLiesAt&) const = default;
+};
+
 // An Op::checkNameKept: a change under a plain name, `ships[j].fuel = 99` after `a := ships[i]`, that meets it where
-// each side ran and the positions of each pair are equal. Needed only if the name is read later, known once the body
-// is finished.
+// each side ran, the positions of each pair are equal, and what a call gave back lies there. Needed only if the name is
+// read later, known once the body is finished.
 struct NameCheck {
     std::vector<SideRan> sides;
     std::vector<std::pair<InstructionId, InstructionId>> positions;
+    std::optional<GivenLiesAt> given = std::nullopt;
     ApartCheck said = {};
     bool isNeeded = false;
 };

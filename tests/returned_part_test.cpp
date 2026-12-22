@@ -6,7 +6,7 @@
 // lie. Every program runs on a checked heap, which finds a list never freed, freed twice, or read after it was freed.
 // Messages: tests/messages/check/fail_returned_parts.car.
 
-// A list or a struct inside what was given, by fields, positions, methods and operators: later changes show.
+// A list or a struct inside what was given, by fields, positions, methods and operators: changes show.
 TEST(aFunctionGivesBackAPartOfAnInput) {
     CHECK_EQUAL(outputAtEveryLimit("returnedParts", R"(Ship := struct
     fuel: i64
@@ -28,30 +28,30 @@ head[T](xs: List[T]) := xs[0]
 (a: Ship) * (i: i64) := a.points
 
 a := Ship(10, [1, 2], [3])
-points := track(a)
 a.fuel = 5
 a.points[0] = 7
 a.trail.append(4)
+points := track(a)
 print(points, len(points), points[last], wake(a), a.path(), a * 2)
 a.points.append(8)
 print(track(a), a)
 
 grid := [[1], [2, 3]]
-row := first(grid)
 grid[0][0] = 6
+row := first(grid)
 print(row, first(grid), pick(grid, 1), head(grid))
 grid.append([9])
 print(pick(grid, 2))
 
 fleet := Fleet(Ship(1, [1], []), [Ship(2, [2], [2]), Ship(3, [3], [3])])
-s := pick(fleet.ships, 1)
 fleet.ships[1].fuel = 30
 fleet.ships[1].points.append(33)
+s := pick(fleet.ships, 1)
 print(s, s.fuel, s.points)
 fleet.ships[1] = Ship(4, [4, 4], [])
-print(s, head(fleet.ships))
-l := lead(fleet)
+print(pick(fleet.ships, 1), head(fleet.ships))
 fleet.lead.fuel = 11
+l := lead(fleet)
 fleet.ships.append(Ship(5, [], []))
 print(l, deep(fleet, 0), deep(fleet, 1))
 pair := ([1], [2, 2])
@@ -122,18 +122,18 @@ longOf(ship, n) :=
 through(fleet, n) := slower(fleet[0], Ship(n, [n])).points
 
 fleet := [Ship(1, [1]), Ship(5, [5]), Ship(9, [9])]
-f := fuelled(fleet, 3)
 fleet[1].points.append(6)
+f := fuelled(fleet, 3)
 print(f, fuelled(fleet, 20).points)
 for n in [5, 7] do
     s := orNew(fleet, n)
-    fleet[1].fuel = 6
     print(s)
+    fleet[1].fuel = 6
 fleet[1].fuel = 5
 for x in orNew(fleet, 8).points do print(x)
 grid := [[1], [2, 3]]
 print(longRow(grid, 2), longRow(grid, 1), longRow(grid, 5), named(grid, 1), named(grid, 0))
-r := refuel(fleet, 2)
+r := mut refuel(fleet, 2)
 fleet[2].fuel += 10
 print(r)
 print(refuel(fleet, 0).points)
@@ -145,7 +145,7 @@ print(trim(a), a)
 print(through(fleet, 0), through(fleet, 50), fleet[0], a)
 )"),
                 R"(Ship(fuel = 5, points = [5, 6]) [1]
-Ship(fuel = 6, points = [5, 6])
+Ship(fuel = 5, points = [5, 6])
 Ship(fuel = 7, points = [7, 7])
 8
 8
@@ -199,8 +199,8 @@ fleet := Fleet(1, Ship(7, [7]), Ship(8, [8, 8]))
 other := Fleet(3, Ship(6, [6]), Ship(5, [5]))
 print(earlyLead(fleet, 0), earlyLead(fleet, 1), earlyLead(other, 1), earlyLead(fleet, 4))
 ships := [Ship(1, [1]), Ship(2, [2]), Ship(3, [3])]
-s := search(ships, 2, 0)
 ships[1].points.append(4)
+s := search(ships, 2, 0)
 print(s, search(ships, 9, 0))
 print(swapped(fleet, a, 0), swapped(fleet, a, 1), swapped(fleet, a, 2))
 grid := [[5], [6]]
@@ -256,9 +256,9 @@ print(kept)
 grid := [track(a).copy(), pick([[1], [2]], 1).copy()]
 print(grid, asked(f => pick(f, 1), fleet), track(a)[0] + pick(fleet, 1).points[0])
 ws := [World((1.0, 2.0, 3.0, 4.0, 5.0), [made(1)]), World((6.0, 7.0, 8.0, 9.0, 0.0), fleetOf(3))]
-w := world(ws, 1)
 ws[1].size[0] = 0.5
 ws[1].ships.append(made(9))
+w := world(ws, 1)
 print(w.size, len(w.ships), pick(w.ships, 2), world(ws, 0))
 moved := fleet
 print(pick(moved, 0))
@@ -338,9 +338,9 @@ print(orNewLaterPoints(w, 1), orNewLaterPoints(w, 9), orPairPoints(([3], 4), 0),
 print(isEven(w, 3), second(w), second(w, 5), second(w, 0))
 print(mineOrParts(w, 1), mineOrParts(w, 9), minePoints(w, 1), minePoints(w, 4))
 print(bestPoints(if w.name > 1 then other else w), total(cell(w)), w.best, other.ships)
-b := bestOf(w)
 refuel(w.best[0], 3)
 refuel(w.ships[0], total(bestPoints(w)))
+b := bestOf(w)
 print(b, pickPoints(w, 0))
 for i in 0 .. 1 do
     for p in pickPoints(w, i) do

@@ -31,7 +31,17 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 - **The check goes before the change,** so nothing has changed when the program stops. Whether the name is used later is known only once the body is finished, so the check is put in at once and taken out again if no use meets it: a program pays only for those needed.
 - **It goes by what may be read later:** a read inside an `if` that isn't taken still counts, as for the error.
 - **Then timed** in the particle box, beside the handwritten one.
-- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. A loop's name joined them that day, its position read from the loop's hidden counter. What an `if` picked followed the same day: each side has its position, and which side ran is asked beside it. What a function gave back has none to compare, and comes next.
+- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. A loop's name joined them that day, its position read from the loop's hidden counter. What an `if` picked followed the same day: each side has its position, and which side ran is asked beside it. What a function gave back has none to compare, and comes next (below).
+
+## A name a function gave back
+
+Run in that day's compiler, then planned; the user's go, Dec 22 2026, and built that day ([how it works](../architecture/looks.md)).
+
+- **Where it lies is compared,** the changed place's own part at the depth the function gave: `fleets[j]` for `fleets[j].ships[0].fuel` under `best := fleetOf(fleets, i)`. A new list lies somewhere else, so it never stops there by mistake.
+- **No walk is needed:** a change to what *holds* the part given back, `fleets[j] = ...` under a ship of it, cuts the look off, an error already; so the changed place is always the part itself or lies in it.
+- **Always the same part,** `lead(docks[0])`: its place is known, so it is told while compiling, or by positions for `lead(docks[i])`.
+- **A list is its first element's place and its length:** two empty lists may lie at one place, and a window may begin where its list does.
+- **After it:** a change through a live name a function gave back, `x := mut pick(ships, j)`. Where `x` lies deep inside `a`, `a := fleets[i]`, asking whether it does may need a walk over what `a` holds. Silent on Dec 22 2026: `x.fuel = 99` shows through `a.fuel`.
 
 ## Third step: windows
 

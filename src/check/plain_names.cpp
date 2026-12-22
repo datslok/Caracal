@@ -84,7 +84,10 @@ ExactPlaces BodyChecker::exactPlacesOf(std::uint32_t local) {
     }
     if (const auto given = givenLooks.find(local); given != givenLooks.end()) {
         const GivenLook& look = given->second;
-        if (!look.isWindow || look.isWhole || look.calledCopy || !look.changed.empty()) {
+        if (!look.isWindow || look.isWhole) {
+            return placesGiven(local);
+        }
+        if (look.calledCopy || !look.changed.empty()) {
             return {.isAll = false};
         }
         ExactPlaces all = exactPlaces(look.list);
@@ -145,6 +148,35 @@ ExactPlaces BodyChecker::placesPicked(std::uint32_t picked) {
     return all;
 }
 
+// What a call gave back: each argument it may be, or the part of it. Where the function always gives one and the same,
+// that is its place as if written out, but for a list that may be a window; else only the running program knows. One
+// that is a window is not asked yet.
+ExactPlaces BodyChecker::placesGiven(std::uint32_t given) {
+    const GivenLook& look = givenLooks.at(given);
+    const bool isOne = look.inputs.size() == 1 && !look.mayBeNew &&
+                       !(look.mayBeWindow && context.program.types.isList(typeOfLocal(given)));
+    const auto isUnknown = [](const ExactStep& step) { return step.part == ListPlace::anElement && !step.position; };
+    ExactPlaces all = {.isAll = !look.mayBeNew};
+    for (std::uint32_t input = 0; input < look.inputs.size(); ++input) {
+        ExactPlaces inside = exactPlaces(look.inputs[input].argument);
+        all.isAll = all.isAll && inside.isAll;
+        for (ExactPlace& place : inside.places) {
+            for (const std::uint32_t part : look.inputs[input].path) {
+                place.add({.part = part});
+            }
+            if (place.isWindow) {
+                all.isAll = false;
+                continue;
+            }
+            const bool isKnown =
+                isOne && (!place.given || place.given->isKnown) && std::ranges::none_of(place.steps, isUnknown);
+            place.given = {.look = given, .input = input, .steps = place.steps.size(), .isKnown = isKnown};
+            all.places.push_back(std::move(place));
+        }
+    }
+    return all;
+}
+
 // The sides that must have run for both; none where one `if` would need two of its sides.
 static std::optional<std::vector<program::SideRan>> sidesOfBoth(const ExactPlace& one, const ExactPlace& other) {
     std::vector<program::SideRan> sides = one.sides;
@@ -170,23 +202,48 @@ Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) 
     return one.position && other.position ? sameRead(*one.position, *other.position) : Meeting::maybe;
 }
 
-// The positions to compare while running to know whether one place is the other or lies in it; empty where it surely
-// does, none where it surely doesn't, or where a position isn't known (not asked yet).
-std::optional<std::vector<ExactPair>> BodyChecker::pairsToCompare(const ExactPlace& one, const ExactPlace& other) {
-    if (one.variable != other.variable) {
+// What to ask while running to know whether one place is the other or lies in it: positions to compare, and whether
+// what a call gave back lies there. Nothing where it surely does, none where it surely doesn't, or where a position
+// isn't known (not asked yet).
+std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& named, ExactPlace changed) {
+    if (named.variable != changed.variable) {
         return std::nullopt;
     }
-    std::vector<ExactPair> pairs;
-    for (const auto& [left, right] : std::views::zip(one.steps, other.steps)) {
-        const Meeting meeting = stepsMeeting(left, right);
-        if (meeting == Meeting::never || (meeting == Meeting::maybe && !(left.position && right.position))) {
+    const bool isAsked = named.given && !named.given->isKnown;
+    // None for a whole variable given back.
+    const std::size_t given = isAsked ? named.given->steps : 0;
+    // Changed as a whole around what was given back: the part of it at the same steps. One in a list there is cut off,
+    // an error of its own.
+    for (std::size_t step = changed.steps.size(); step < given; ++step) {
+        if (named.steps[step].part == ListPlace::anElement) {
             return std::nullopt;
         }
-        if (meeting == Meeting::maybe) {
-            pairs.emplace_back(*left.position, *right.position);
+        changed.steps.push_back(named.steps[step]);
+    }
+    program::NameCheck when;
+    for (std::size_t step = 0; step < std::min(named.steps.size(), changed.steps.size()); ++step) {
+        const ExactStep& left = named.steps[step];
+        const ExactStep& right = changed.steps[step];
+        const Meeting meeting = stepsMeeting(left, right);
+        if (meeting == Meeting::never || (meeting == Meeting::maybe && !right.position)) {
+            return std::nullopt;
+        }
+        if (meeting == Meeting::always || (step < given && !left.position)) {
+            continue;
+        }
+        if (!left.position) {
+            return std::nullopt;
+        }
+        when.positions.emplace_back(*left.position, *right.position);
+    }
+    if (isAsked) {
+        when.given = program::GivenLiesAt{
+            .look = {.value = named.given->look}, .variable = {.value = named.variable}, .steps = {}};
+        for (const ExactStep& step : std::span(changed.steps).first(given)) {
+            when.given->steps.push_back({.part = step.position ? 0 : step.part, .position = step.position});
         }
     }
-    return pairs;
+    return when;
 }
 
 // The step as an event's path has it: a part's number, or a position written as one; any other may be every element.
@@ -231,7 +288,7 @@ std::string BodyChecker::nameOfSteps(Type type, std::span<const ExactStep> steps
 }
 
 // `first := ships[0]` or `for ship in ships`, no `mut`, looking at the element itself; or what an `if` picked, one side
-// at least being so. A window is not asked yet.
+// at least being so; or what a call gave back. A window is not asked yet.
 bool BodyChecker::isPlainLook(std::uint32_t local) {
     if (loopRounds.contains(local)) {
         return roles[local] == LocalRole::loopVariable;
@@ -240,7 +297,9 @@ bool BodyChecker::isPlainLook(std::uint32_t local) {
         return std::ranges::any_of(pickedFrom(local), [&](std::uint32_t side) { return isPlainLook(side); });
     }
     const auto looked = lookedParts.find(local);
-    return looked != lookedParts.end() && !looked->second.mutAt && !givenLooks.contains(local);
+    const auto given = givenLooks.find(local);
+    return looked != lookedParts.end() && !looked->second.mutAt &&
+           (given == givenLooks.end() || !given->second.isWindow || given->second.isWhole);
 }
 
 // Each way the change may be to what the name looks at. Just one, with nothing to ask, where it surely is, whichever
@@ -257,21 +316,36 @@ std::vector<NameMet> BodyChecker::meetingsWithName(std::uint32_t look, const Exa
             if (!sides) {
                 continue;
             }
+            // Through what a call gave back: its `mut` argument was told as changed; one named with `mut` is not asked
+            // yet.
+            if (place.given) {
+                isSure = false;
+                continue;
+            }
             // A side with `mut` is a live name, and one with a value of its own is changed by no other.
-            std::optional<std::vector<ExactPair>> pairs =
-                isPlainLook(side) ? pairsToCompare(named, place) : std::nullopt;
-            if (!pairs) {
+            std::optional<program::NameCheck> when = isPlainLook(side) ? whenMeeting(named, place) : std::nullopt;
+            if (!when) {
                 isSure = false;
                 continue;
             }
             const std::span<const ExactStep> inside =
                 std::span(place.steps).subspan(std::min(named.steps.size(), place.steps.size()));
             std::vector<std::uint32_t> path = pathOfSteps(inside);
-            isSure = isSure && pairs->empty() && (all.empty() || all.front().path == path);
+            isSure = isSure && when->positions.empty() && !when->given && (all.empty() || all.front().path == path);
+            when->sides = *std::move(sides);
+            // Two arguments in one list ask the same.
+            if (std::ranges::any_of(all, [&](const NameMet& met) {
+                    return met.path == path && met.when.sides == when->sides && met.when.given == when->given &&
+                           met.when.positions == when->positions;
+                })) {
+                continue;
+            }
+            const bool isGiven = givenLooks.contains(side) && named.given;
             all.push_back({.side = side,
-                           .when = {.sides = *std::move(sides), .positions = *std::move(pairs)},
+                           .when = *std::move(when),
                            .name = nameOfSteps(typeOfLocal(look), inside),
-                           .path = std::move(path)});
+                           .path = std::move(path),
+                           .input = isGiven ? std::optional(named.given->input) : std::nullopt});
         }
     }
     if (isSure && !all.empty()) {
@@ -295,7 +369,7 @@ void BodyChecker::noteChangedUnderNames(const Operand& changed, base::Span at) {
         }
         for (NameMet& met : meetingsWithName(look, *places)) {
             std::optional<std::uint32_t> check;
-            if (!met.when.sides.empty() || !met.when.positions.empty()) {
+            if (!met.when.sides.empty() || !met.when.positions.empty() || met.when.given) {
                 check = static_cast<std::uint32_t>(context.program.nameChecks.size());
                 context.program.nameChecks.push_back(std::move(met.when));
                 emit({.op = Op::checkNameKept, .first = *check, .at = at.start});
@@ -308,7 +382,8 @@ void BodyChecker::noteChangedUnderNames(const Operand& changed, base::Span at) {
                                   .name = std::move(met.name),
                                   .path = std::move(met.path),
                                   .check = check,
-                                  .side = met.side});
+                                  .side = met.side,
+                                  .input = met.input});
         }
     }
 }
@@ -350,9 +425,41 @@ static std::string cantChange(const FlowEvent& change, std::string_view used) {
                        change.name.empty() ? "it" : std::format("its `{}`", change.name), used);
 }
 
+// "`pick(ships, i)` gave back `ships[3]`, and `best` still looks at it, so its `fuel` can't change here", the number
+// being the change's, as only the function knows its own.
+program::ApartCheck BodyChecker::sayGaveBack(const FlowEvent& change, std::string_view used) {
+    const std::uint32_t looking = change.side.value_or(change.item);
+    const GivenInput& input = givenLooks.at(looking).inputs[*change.input];
+    const std::span<const std::uint32_t> path = input.path;
+    const std::string start = std::format("`{}` gave back ", context.textOf(lookedParts.at(looking).value));
+    const std::string end = std::format(", and `{}` still looks at it{}", nameOfLocal(change.item),
+                                        std::string_view(cantChange(change, used)).substr(1));
+    const auto element = std::ranges::find(path, ListPlace::anElement);
+    if (element == path.end()) {
+        return {.before = start + sayGiven(input.argument, path) + end};
+    }
+    const std::string_view written = context.textOf(input.argument.span);
+    const auto& given = change.check ? context.program.nameChecks[*change.check].given : std::nullopt;
+    if (!given || written.contains('(') || std::ranges::count(path, ListPlace::anElement) > 1) {
+        return {.before = std::format("{}a part of `{}`{}", start, written, end)};
+    }
+    const auto before = static_cast<std::size_t>(element - path.begin());
+    Type list = input.argument.type;
+    for (const std::uint32_t part : path.first(before)) {
+        list = context.program.types.shape(list).parts[part];
+    }
+    const Type held = context.program.types.shape(list).element;
+    return {.before = std::format("{}`{}{}[", start, written, nameOfParts(input.argument.type, path.first(before))),
+            .position = given->steps[given->steps.size() - path.size() + before].position,
+            .after = std::format("]{}`{}", nameOfParts(held, path.subspan(before + 1)), end)};
+}
+
 // "`first` still looks at `ships[0]`, so its `fuel` can't change here", and where it is read again. While running, an
 // element's position is told as the number it is.
 program::ApartCheck BodyChecker::sayStillLooks(const FlowEvent& change, std::string_view used) {
+    if (change.input) {
+        return sayGaveBack(change, used);
+    }
     const std::uint32_t looking = change.side.value_or(change.item);
     const std::string start = std::format("`{}` still looks at `", nameOfLocal(change.item));
     const std::string end = cantChange(change, used);

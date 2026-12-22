@@ -62,6 +62,35 @@ const std::vector<Named> namesPicked = {
     {.ball = "w.boxes[q].ball", .named = "if p == 0 then w.box else w.boxes[1]", .read = "s.ball"},
 };
 
+// Functions giving back what they were given, for the names below.
+const std::string givers = R"(ballAt(balls: List[Ball], at: i64) := balls[at]
+boxAt(boxes: List[Box], at: i64) := boxes[at]
+rowAt(rows: List[List[Ball]], at: i64) := rows[at]
+ballOfBoxes(boxes: List[Box], at: i64) := boxes[at].ball
+oneOf(one: Ball, two: Ball, at: i64) := if at == 0 then one else two
+ownBall(whole: World) := whole.ball
+ballOfBox(box: Box) := box.ball
+)";
+
+// The name is for what a function gave back, always the same part of what it was given.
+const std::vector<Named> namesGiven = {
+    {.ball = "w.ball", .named = "ownBall(w)", .read = "s"},
+    {.ball = "w.boxes[1].ball", .named = "ballOfBox(w.boxes[1])", .read = "s"},
+};
+
+// The same where only the function knows which part it gave back.
+const std::vector<Named> namesGivenByRun = {
+    {.ball = "w.balls[q]", .named = "ballAt(w.balls, p)", .read = "s"},
+    {.ball = "w.balls[1]", .named = "ballAt(w.balls, p)", .read = "s"},
+    {.ball = "w.rows[q][0]", .named = "rowAt(w.rows, p)", .read = "s[0]"},
+    {.ball = "w.rows[q][p]", .named = "ballAt(w.rows[p], q)", .read = "s"},
+    {.ball = "w.boxes[q].ball", .named = "boxAt(w.boxes, p)", .read = "s.ball"},
+    {.ball = "w.boxes[q].ball", .named = "ballOfBoxes(w.boxes, p)", .read = "s"},
+    {.ball = "w.ball", .named = "oneOf(w.ball, w.box.ball, p)", .read = "s"},
+    {.ball = "w.balls[q]", .named = "if p == 0 then w.ball else ballAt(w.balls, p)", .read = "s"},
+    {.ball = "w.boxes[q].ball", .named = "boxAt(w.boxes, p).ball", .read = "s"},
+};
+
 // The ball is changed through a name an `if` picked, under a plain name for a place that may be the one.
 const std::string picksBall = "m := if p == 0 then mut w.ball else mut w.balls[q]";
 const std::string picksBox = "m := if p == 0 then mut w.box else mut w.boxes[q]";
@@ -141,6 +170,12 @@ std::vector<int> linesChecked(const FrontEnd& front) {
     return lines;
 }
 
+// A whole variable's part replaced, `w.ball = ...`, while what a call gave back may be it: refused already, whichever
+// it was, as the look may lie in it.
+bool isCutOff(const Named& name, const std::string& change) {
+    return name.named.starts_with("oneOf(w.ball") && change.starts_with("@ = ");
+}
+
 std::string notAsExpected(const std::string& how, const std::vector<std::string>& found,
                           const std::vector<std::string>& expected) {
     std::string wrong;
@@ -162,7 +197,7 @@ std::string notAsExpected(const std::string& how, const std::vector<std::string>
 void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop = false) {
     std::vector<std::string> all = changes;
     all.append_range(exchanges);
-    std::string program = declarations;
+    std::string program = declarations + givers;
     // By the line: the function it is in, if the change there is to be told.
     std::vector<std::string> functionOfLine(static_cast<std::size_t>(std::ranges::count(program, '\n')));
     std::vector<std::string> expected;
@@ -184,7 +219,8 @@ void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop =
                 functionOfLine.resize(functionOfLine.size() + static_cast<std::size_t>(std::ranges::count(code, '\n')),
                                       code);
                 if (isRead) {
-                    (byRun || isPickedWindow(change) ? expectedByRun : expected).push_back(code);
+                    const bool isChecked = (byRun || isPickedWindow(change)) && !isCutOff(name, change);
+                    (isChecked ? expectedByRun : expected).push_back(code);
                 }
             }
         }
@@ -235,6 +271,14 @@ TEST(everyChangeUnderAPlainNameAnIfPickedIsChecked) {
 
 TEST(everyChangeThroughANameAnIfPickedIsChecked) {
     everyChangeUnder(changedThroughPicked, true);
+}
+
+TEST(everyChangeUnderANameAlwaysGivenBackIsTold) {
+    everyChangeUnder(namesGiven, false);
+}
+
+TEST(everyChangeUnderANameAFunctionGaveBackIsChecked) {
+    everyChangeUnder(namesGivenByRun, true);
 }
 
 // By part, and only what is read afterwards; a list's room is no part of its value.
@@ -544,4 +588,126 @@ print(some.fuel)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "2 5\n50\n1\n0\n3\n0\n0\n7\n70 1\n80\n");
+}
+
+const std::string pickers = R"(longest(one: List[i64], two: List[i64]) := if len(one) > len(two) then one else two
+pick(some: List[Ship], at: i64) := some[at]
+fleetOf(some: List[Fleet], at: i64) := some[at]
+deep(some: List[Fleet], at: i64, inside: i64) := some[at].ships[inside]
+crewOf(some: List[Ship], at: i64) := some[at].crew
+either(one: Ship, two: Ship, at: i64) := if at == 0 then one else two
+row(mut some: List[List[i64]], at: i64) := some[at]
+)";
+
+// What a function gave back lies where only the function knew, so the program compares where the two lie.
+TEST(aPlainNameAFunctionGaveBackChangedElsewhereStops) {
+    const auto stops = [](const std::string& name, const std::string& given, const std::string& change,
+                          const std::string& read, const std::string& gave, const std::string& part) {
+        stopsAtChange(name, pickers + std::format("a := {}\n{}\nprint({}, k)\n", given, change, read),
+                      std::format("`{}` gave back {}, and `a` still looks at it, so {}", given, gave, part));
+    };
+    const std::string pick = "pick(ships, i)";
+    stops("givenSet", pick, "ships[j].fuel = 99", "a.fuel", "`ships[1]`", "its `fuel`");
+    stops("givenWritten", pick, "ships[1].fuel = 99", "a.fuel", "`ships[1]`", "its `fuel`");
+    stops("givenReplaced", pick, "ships[j] = Ship(9, 0, [])", "a.speed", "`ships[1]`", "it");
+    stops("givenMethod", pick, "ships[j].burn()", "a.fuel", "`ships[1]`", "it");
+    stops("givenPassed", pick, "refuel(ships[j])", "a.fuel", "`ships[1]`", "it");
+    stops("givenAppend", pick, "ships[j].crew.append(5)", "a.crew", "`ships[1]`", "its `crew`");
+    stops("givenLoop", pick, "for b in mut ships do b.fuel += 1", "a.fuel", "`ships[1]`", "its `fuel`");
+    stops("givenList", "crewOf(ships, i)", "ships[j].crew[k] = 5", "a", "`ships[1].crew`", "it");
+    stops("givenAround", "fleetOf(fleets, i)", "fleets[j].ships[k].fuel = 99", "a.ships[0]", "`fleets[1]`",
+          "its `ships`");
+    stops("givenDeep", "deep(fleets, i, j)", "fleets[j].ships[k + 1].fuel = 99", "a.fuel", "a part of `fleets`",
+          "its `fuel`");
+    stops("givenArgument", "either(ships[0], ships[i], 1)", "ships[j].fuel = 99", "a.fuel", "`ships[i]`", "its `fuel`");
+    stops("givenTwice", "pick(fleetOf(fleets, i).ships, j)", "fleets[j].ships[i].fuel = 99", "a.fuel",
+          "a part of `fleetOf(fleets, i).ships`", "its `fuel`");
+}
+
+// Named in other words: whole lists, on a side of an `if`, a part of what was given back, and a loop over it.
+TEST(aPlainNameForPartOfWhatAFunctionGaveBackStops) {
+    const std::string side = "a := if k == 1 then ships[0] else pick(ships, i)\n";
+    stopsAtChange("givenWhole", pickers + "one, two := [1, 2, 3], [4]\na := longest(one, two)\none[0] = 99\nprint(a)\n",
+                  "`longest(one, two)` gave back `one`, and `a` still looks at it, so it");
+    stopsAtChange("givenByMut", pickers + "grid := [[1], [2]]\na := row(grid, i)\ngrid[j][0] = 99\nprint(a)\n",
+                  "`row(grid, i)` gave back `grid[1]`, and `a` still looks at it, so it");
+    stopsAtChange("givenOnSide", pickers + side + "ships[j].fuel = 99\nprint(a.fuel)\n",
+                  "`pick(ships, i)` gave back `ships[1]`, and `a` still looks at it, so its `fuel`");
+    stopsAtChange("givenPart", pickers + "a := pick(ships, i).crew\nships[j].crew[0] = 5\nprint(a)\n",
+                  "`a` still looks at `pick(ships, i).crew`, so it");
+    stopsAtChange("givenRow",
+                  pickers + "a := fleetOf(fleets, i).ships[j]\nfleets[j].ships[i].fuel = 5\nprint(a.fuel)\n",
+                  "`a` still looks at `fleetOf(fleets, i).ships[j]`, so its `fuel`");
+    stopsAtChange("givenLooped",
+                  pickers + "for a in fleetOf(fleets, i).ships do\n    fleets[j].ships[0].fuel = 99\n" +
+                      "    print(a.fuel)\n",
+                  "`a` still looks into `fleetOf(fleets, i).ships`, so its `fuel`");
+}
+
+// The one not given back, a new one, another part, a name not read again, a copy, and two empty lists, which lie
+// nowhere. A position outside its list is told as that, before anything is compared.
+TEST(aPlainNameAFunctionGaveBackBesideAChangeRunsOn) {
+    const std::string source = R"(Ship := struct
+    fuel: i64
+    speed: i64
+    crew: List[i64]
+Fleet := struct
+    ships: List[Ship]
+)" + pickers + R"(ownOr(xs: List[i64], own: bool) := if own then [5, 6] else xs
+bare() -> List[i64] := []
+ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9]), Ship(3, 30, [4])]
+a, b := [1, 2, 3], [4]
+best := longest(a, b)
+b[0] = 99
+print(best)
+a[0] = 5
+own := ownOr(a, true)
+a[0] = 6
+print(own, a)
+for i in 0 ..< 3 do
+    ship := pick(ships, i)
+    ships[(i + 1) % 3].fuel += ship.fuel
+    ships[i].speed = 0
+    print(ship.fuel, ship.crew)
+kept := pick(ships, 1).copy()
+ships[1].fuel = 50
+print(kept.fuel, ships[1].fuel)
+fleets := [Fleet([Ship(3, 30, [1]), Ship(6, 6, [6])]), Fleet([Ship(4, 40, [2])])]
+one := deep(fleets, 0, 1)
+fleets[1].ships[0].fuel = 0
+fleets[0].ships[0].fuel = 0
+print(one.fuel)
+none, other := bare(), bare()
+empty := longest(none, other)
+none[0 ..] = 5
+print(empty)
+)";
+    const ProgramRun run = buildAndRun("givenBeside", source);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[1, 2, 3]\n[5, 6] [6, 2, 3]\n1 [7, 8]\n3 [9]\n6 [4]\n3 50\n6\n[]\n");
+    const std::string outside = "a := deep(fleets, 0, 0)\nfleets[i + 8].ships[0].fuel = 5\nprint(a.fuel)\n";
+    const ProgramRun stopped = buildAndRun("givenOutside", fleet + pickers + outside);
+    CHECK_EQUAL(stopped.exitCode, runtimeErrorExitCode);
+    CHECK(stopped.errors.contains("index 9 is out of range for a list of length 2"));
+    CHECK(!stopped.errors.contains("still looks"));
+}
+
+// A window a function gave back may begin where its list does, yet not reach what changed: not told, nor stopped at.
+TEST(aPlainNameForAWindowAFunctionGaveBackRunsOn) {
+    const ProgramRun run = buildAndRun("givenWindow", R"(front(u: List[i64]) := u[0 .. 1]
+frontAgain(u: List[i64]) := front(u)
+same(u: List[i64]) := u
+u := [1, 2, 3]
+part := front(u)
+u[2] = 9
+print(part)
+again := frontAgain(u)
+u[2] = 8
+print(again)
+whole := same(u[0 .. 1])
+u[2] = 7
+print(whole, u)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[1, 2]\n[1, 2]\n[1, 2] [1, 2, 7]\n");
 }

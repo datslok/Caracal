@@ -222,8 +222,14 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
                               .made = result});
     }
     if (!given.empty()) {
-        givenLooks.at(value.id).calledCopy = called;
         const CopyInfo& gives = context.copies[called];
+        GivenLook& look = givenLooks.at(value.id);
+        look.calledCopy = called;
+        look.mayBeWindow = gives.state != BodyState::done || gives.mayGiveWindow ||
+                           (gives.fills && context.copies[*gives.fills].mayGiveWindow) ||
+                           std::ranges::any_of(look.inputs, [&](const GivenInput& input) {
+                               return input.path.empty() && mayBeWindow(input.argument);
+                           });
         if (gives.state == BodyState::done && givesWayBack(gives)) {
             if (context.program.types.isList(type) && !gives.givesPlaces) {
                 return windowGivenBack(value, given, passed, result, gives);
@@ -250,6 +256,7 @@ Operand BodyChecker::lookAtGiven(const std::vector<ListPlace>& given, bool mayBe
     for (const ListPlace& place : given) {
         const Operand& argument = passed[place.variable];
         look.places.push_back(partOf(placeOfList(argument).value(), place.path));
+        look.inputs.push_back({.argument = argument, .path = place.path});
         std::string said = sayGiven(argument, place.path);
         if (!std::ranges::contains(look.arguments, said)) {
             look.arguments.push_back(std::move(said));
@@ -449,6 +456,9 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
     } else {
         result = {.value = value.id};
         noteGivesNew();
+    }
+    if (copy && mayBeWindow(value)) {
+        context.copies[*copy].mayGiveWindow = true;
     }
     const EarlyCall* ofItself = nullptr;
     for (EarlyCall& call : earlyCalls) {

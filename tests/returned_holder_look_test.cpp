@@ -6,24 +6,26 @@
 // caller looks at them where they lie. Every program runs on a checked heap, which finds a list never freed, freed
 // twice, or read after it was freed. Messages: tests/messages/check/fail_returned_holder_looks.car.
 
-// Every change of what was given shows through the look, a list's size too: it looks at the struct, not into it.
+// Every change of what was given shows through a look with `mut`, a list's size too: it looks at the struct, not into
+// it.
 TEST(aFunctionGivesBackAStructItWasGiven) {
     CHECK_EQUAL(outputAtEveryLimit("returnedHolderLook", R"(Ship := struct
     fuel: i64
     points: List[i64]
 slower(x, y) := if x.fuel < y.fuel then x else y
+slowest(mut x: Ship, mut y: Ship) := if x.fuel < y.fuel then x else y
 same[T](x: T) := x
 
 a := Ship(10, [1, 2])
 b := Ship(20, [3])
-s := slower(a, b)
+s := mut slowest(a, b)
 a.fuel = 5
 a.points[0] = 9
 a.points.append(7)
 print(s, s.fuel, s.points[last], len(s.points))
 b.points.append(4)
-t := slower(b, Ship(30, [8]))
 b.fuel = 6
+t := slower(b, Ship(30, [8]))
 print(t, a, b)
 mine := slower(a, b).copy()
 mine.points.append(1)
@@ -54,9 +56,9 @@ upTo(ship: Ship, n: i64) :=
 
 a := Ship(3, [1])
 empty := Ship(0, [])
+a.fuel = 4
 kept := orNew(a)
 new := orNew(empty)
-a.fuel = 4
 print(kept, new, orNew(empty).points, orNew(a).fuel)
 for n in 1 .. 4 do
     s := upTo(a, n)
@@ -133,12 +135,12 @@ Fleet := struct
 slower(x, y) := if x.fuel < y.fuel then x else y
 ships := [Ship(5, [1]), Ship(2, [2]), Ship(9, [3])]
 fleet := Fleet(1, Ship(4, [4]))
-s := slower(ships[0], ships[1])
 ships[1].fuel = 3
 ships[1].points.append(6)
+s := slower(ships[0], ships[1])
 print(s)
-t := slower(fleet.lead, ships[2])
 fleet.lead.fuel = 1
+t := slower(fleet.lead, ships[2])
 print(t, fleet)
 for i in 0 .. 2 do
     if i == 0 then
@@ -148,8 +150,8 @@ for i in 0 .. 2 do
     else
         u := Ship(i, [i])
     print(u)
-v := if len(ships) > 1 then slower(ships[0], ships[2]) else fleet.lead
 ships[0].fuel = 6
+v := if len(ships) > 1 then slower(ships[0], ships[2]) else fleet.lead
 print(v, slower(if v.fuel > 1 then ships[2] else ships[1], ships[0]))
 points := slower(ships[0], ships[2]).points
 print(points)
@@ -191,7 +193,7 @@ chosen(f, a, b) := f(a, b).fuel
 World := struct
     size: (f64, f64, f64, f64, f64)
     ships: List[Ship]
-larger(a: World, b: World) := if a.size[0] > b.size[0] then a else b
+larger(mut a: World, mut b: World) := if a.size[0] > b.size[0] then a else b
 grow(mut w: World) :=
     w.size[0] = 9.0
     return 1.0
@@ -210,7 +212,8 @@ pair := ([1, 2], 3)
 print(same(pair), longer(pair, ([4], 5)), longer(([1], 0), pair)[1])
 print(chosen((x, y) => if x.fuel > y.fuel then x else y, a, b))
 w := World((1.0, 2.0, 3.0, 4.0, 5.0), [a.copy()])
-big := larger(w, World((0.5, 0.0, 0.0, 0.0, 0.0), []))
+low := World((0.5, 0.0, 0.0, 0.0, 0.0), [])
+big := mut larger(w, low)
 w.size[4] = 6.0
 w.ships.append(Ship(1, []))
 print(big)
@@ -260,8 +263,8 @@ build(n: i64) :=
     return ship
 
 a, b := Ship(1, [1]), Ship(2, [2, 2])
-one := swapped(a, b, 3)
 b.fuel = 3
+one := swapped(a, b, 3)
 print(one, swapped(a, b, 2))
 print(grow(a, 1), grow(a, 3), grow(Ship(0, []), 2))
 print(early(a, 0), early(a, 1), early(a, 3))

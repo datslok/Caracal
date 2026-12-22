@@ -183,6 +183,7 @@
 | [buildlog/phase-4-part-9.md](buildlog/phase-4-part-9.md) | The build log's ninth part for phase 4: `written-looks` to `interface-answers-exact` |
 | [buildlog/phase-4-part-10.md](buildlog/phase-4-part-10.md) | The build log's tenth part for phase 4: `nothing-on-first-lines` to `mistake-fix-names` |
 | [buildlog/phase-4-part-11.md](buildlog/phase-4-part-11.md) | The build log's eleventh part for phase 4: `windows-to-functions` to `function-value-overlap` |
+| [buildlog/phase-4-part-12.md](buildlog/phase-4-part-12.md) | The build log's twelfth part for phase 4: `build-speed` to `readme-lld` |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |

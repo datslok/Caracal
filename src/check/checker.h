@@ -285,6 +285,15 @@ struct ExactStep {
     std::uint32_t part;
     std::optional<program::InstructionId> position = std::nullopt;
 };
+// What a call gave back, `pick(ships, i)`: its local, which of its inputs lies here, and how many steps lead there.
+// `isKnown`: it surely does, each position known; else only the running program knows.
+struct GivenAt {
+    std::uint32_t look;
+    std::uint32_t input;
+    std::size_t steps;
+    bool isKnown;
+};
+
 // A ListPlace that knows which element each step takes (plain_names.cpp).
 struct ExactPlace {
     std::uint32_t variable;
@@ -293,6 +302,8 @@ struct ExactPlace {
     bool isWindow = false;
     // It lies there only where these sides of an `if` ran.
     std::vector<program::SideRan> sides = {};
+    // The last call on the way there that gave back where it goes on.
+    std::optional<GivenAt> given = std::nullopt;
 
     void add(ExactStep step);
 };
@@ -300,12 +311,9 @@ struct ExactPlace {
 // Each place a value may lie at, one for each side an `if` picked it from.
 struct ExactPlaces {
     std::vector<ExactPlace> places = {};
-    // It lies at one of them; else it may lie where only the running program knows, as what a call gave back.
+    // It lies at one of them; else it may lie somewhere else, as something new a call gave back.
     bool isAll = true;
 };
-
-// The positions of one step in two places, only the running program knowing whether they are equal.
-using ExactPair = std::pair<program::InstructionId, program::InstructionId>;
 
 // A change that may be to what a plain name looks at.
 struct NameMet {
@@ -316,6 +324,8 @@ struct NameMet {
     // The part of it changed.
     std::string name;
     std::vector<std::uint32_t> path;
+    // Of a name for what a call gave back: which of its inputs is changed.
+    std::optional<std::uint32_t> input = std::nullopt;
 };
 
 // A call that took its copy to give back only the inputs known then (returned_looks.cpp).
@@ -375,6 +385,8 @@ struct CopyInfo {
     bool givesWholes = false;
     // Whether some `return` gives a window that may change.
     bool givesWindows = false;
+    // Whether some `return` may give a window, one only to look at too.
+    bool mayGiveWindow = false;
     // Made for calls whose number, small struct or whole list the line changes, `cell(u, 1) = 99`: gives back where it
     // lies (numbers_given_back.cpp).
     bool givesPlaces = false;
@@ -758,6 +770,8 @@ struct FlowEvent {
     std::optional<std::uint32_t> check = std::nullopt;
     // Of a change under a plain name an `if` picked: the local of the side it changes, any of them if not checked.
     std::optional<std::uint32_t> side = std::nullopt;
+    // Of a change under a plain name for what a call gave back: which of its inputs it changes.
+    std::optional<std::uint32_t> input = std::nullopt;
 };
 
 // A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
@@ -1312,11 +1326,18 @@ private:
         // The call gave back the argument itself, if it is this one, not a part of it.
         bool isResult = false;
     };
+    // An argument a call may have given back, or the part of it at this path.
+    struct GivenInput {
+        Operand argument;
+        std::vector<std::uint32_t> path;
+    };
     // What a call gave back, by its local: the arguments it may be, or parts of them, and each as messages say it,
     // "`a.points`" or "inside `grid`".
     struct GivenLook {
         std::vector<ListPlace> places = {};
         std::vector<std::string> arguments = {};
+        // The same places, as the arguments they are in.
+        std::vector<GivenInput> inputs = {};
         // Whether it may be none of them.
         bool mayBeNew = true;
         // A window into its one place, `u[1 .. 3]`, made by no call.
@@ -1324,6 +1345,8 @@ private:
         // A window over all of a list, which a call gave back whole, or may have; and whether it may be a window too.
         bool isWhole = false;
         bool isMixed = false;
+        // Of a list a call gave back: whether it may be a window into one of them.
+        bool mayBeWindow = true;
         // A window's list as written, and whether the window may change it: unnamed in a change, or named with `mut`.
         Operand list = {};
         // A window's interval, its ends.
@@ -1659,6 +1682,7 @@ private:
     bool changesItsPlace(const Operand& value);
     void noteWayBack(const Operand& value);
     bool mayBeWhole(const Operand& value);
+    bool mayBeWindow(const Operand& value);
     bool isOnlyRead(const Operand& target);
     const GivenLook* windowAmong(const Operand& value);
     static bool givesWayBack(const CopyInfo& gives);
@@ -2171,8 +2195,9 @@ private:
     ExactPlaces exactPlacesOf(std::uint32_t local);
     ExactPlaces placesOfField(std::uint32_t local);
     ExactPlaces placesPicked(std::uint32_t picked);
+    ExactPlaces placesGiven(std::uint32_t given);
     Meeting stepsMeeting(const ExactStep& one, const ExactStep& other);
-    std::optional<std::vector<ExactPair>> pairsToCompare(const ExactPlace& one, const ExactPlace& other);
+    std::optional<program::NameCheck> whenMeeting(const ExactPlace& named, ExactPlace changed);
     std::uint32_t partOfStep(const ExactStep& step);
     std::vector<std::uint32_t> pathOfSteps(std::span<const ExactStep> steps);
     std::string nameOfSteps(program::Type type, std::span<const ExactStep> steps);
@@ -2184,6 +2209,7 @@ private:
     std::string sayStillLooksAtAll(const FlowEvent& change, std::string_view used);
     std::vector<diagnostics::Help> keepOrFollow(std::uint32_t local);
     program::ApartCheck sayStillLooks(const FlowEvent& change, std::string_view used);
+    program::ApartCheck sayGaveBack(const FlowEvent& change, std::string_view used);
     void reportChangedUnderName(const FlowEvent& change, std::string_view used);
     void stopChangeUnderName(const FlowEvent& change, std::string_view used);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
