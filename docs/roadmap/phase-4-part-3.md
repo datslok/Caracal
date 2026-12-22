@@ -210,3 +210,6 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] A window named straight from a list, `window-name-check`; timed in a loop
 - [x] Names that come through a window: a window of one, a row of one, a loop over one, one an `if` picked
+- [x] A window a function gave back, `part := middle(u)`
+    - [x] Tests: each end, through a window, a row, a loop, one of two lists
+    - [x] The check, by where the changed element and the window lie, `given-window-check`

@@ -71,15 +71,6 @@ struct PlaceStep {
     bool operator==(const PlaceStep&) const = default;
 };
 
-// That what a call gave back, the look `look`, lies where these steps lead from `variable`.
-struct GivenLiesAt {
-    LocalId look;
-    LocalId variable;
-    std::vector<PlaceStep> steps;
-
-    bool operator==(const GivenLiesAt&) const = default;
-};
-
 // Where in a list something lies: an element, `u[i]`; one of a window, `part[i]`; or all of a window, `part`, with no
 // position. Each window by its interval, the next one lying in it.
 struct ElementsAt {
@@ -87,6 +78,18 @@ struct ElementsAt {
     std::optional<InstructionId> position = std::nullopt;
 
     bool operator==(const ElementsAt&) const = default;
+};
+
+// That what a call gave back, the look `look`, lies where these steps lead from `variable`.
+struct GivenLiesAt {
+    LocalId look;
+    LocalId variable;
+    std::vector<PlaceStep> steps;
+    // Of what may be a window into the list there: that these elements of it, and these of the list, share one; all of
+    // either where neither a window nor a position is named.
+    std::optional<std::pair<ElementsAt, ElementsAt>> elements = std::nullopt;
+
+    bool operator==(const GivenLiesAt&) const = default;
 };
 
 // An Op::checkNameKept: a change under a plain name, `ships[j].fuel = 99` after `a := ships[i]`, that meets it where

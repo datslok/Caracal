@@ -86,11 +86,9 @@ ExactPlaces BodyChecker::exactPlacesOf(std::uint32_t local) {
     }
     if (const auto given = givenLooks.find(local); given != givenLooks.end()) {
         const GivenLook& look = given->second;
-        if (!look.isWindow || look.isWhole) {
+        // One a call gave back has the call for its ends, a list, not an interval.
+        if (!look.isWindow || context.program.types.isList(body().instructions[look.ends].type)) {
             return placesGiven(local);
-        }
-        if (look.calledCopy || !look.changed.empty()) {
-            return {.isAll = false};
         }
         ExactPlaces all = exactPlaces(look.list);
         for (ExactPlace& place : all.places) {
@@ -151,12 +149,14 @@ ExactPlaces BodyChecker::placesPicked(std::uint32_t picked) {
 }
 
 // What a call gave back: each argument it may be, or the part of it. Where the function always gives one and the same,
-// that is its place as if written out, but for a list that may be a window; else only the running program knows. One
-// that is a window is not asked yet.
+// that is its place as if written out; else only the running program knows. A list that may be a window lies in the
+// one it is a window into, at elements only the running program knows.
 ExactPlaces BodyChecker::placesGiven(std::uint32_t given) {
     const GivenLook& look = givenLooks.at(given);
-    const bool isOne = look.inputs.size() == 1 && !look.mayBeNew &&
-                       !(look.mayBeWindow && context.program.types.isList(typeOfLocal(given)));
+    const bool mayBeWindow = look.mayBeWindow && context.program.types.isList(typeOfLocal(given));
+    const bool isOne = look.inputs.size() == 1 && !look.mayBeNew && !mayBeWindow;
+    // One given by where it lies is a whole list.
+    const bool inList = mayBeWindow && !body().locals[program::LocalId{.value = given}].isLook;
     const auto isUnknown = [](const ExactStep& step) { return step.part == ListPlace::anElement && !step.position; };
     ExactPlaces all = {.isAll = !look.mayBeNew};
     for (std::uint32_t input = 0; input < look.inputs.size(); ++input) {
@@ -166,13 +166,21 @@ ExactPlaces BodyChecker::placesGiven(std::uint32_t given) {
             for (const std::uint32_t part : look.inputs[input].path) {
                 place.add({.part = part});
             }
-            if (place.isWindow) {
+            if (place.isWindow && !inList) {
                 all.isAll = false;
                 continue;
+            }
+            // What lies in a window lies in its list.
+            if (place.isWindow) {
+                place.steps.pop_back();
             }
             const bool isKnown =
                 isOne && (!place.given || place.given->isKnown) && std::ranges::none_of(place.steps, isUnknown);
             place.given = {.look = given, .input = input, .steps = place.steps.size(), .isKnown = isKnown};
+            place.isWindow = inList;
+            if (inList) {
+                place.steps.push_back({.part = ListPlace::anElement, .inGiven = true});
+            }
             all.places.push_back(std::move(place));
         }
     }
@@ -200,6 +208,9 @@ static std::optional<std::int64_t> sumOf(std::optional<std::int64_t> one, std::o
 
 // A window in another starts where both starts together lead.
 WrittenSpan BodyChecker::writtenSpan(const ExactStep& step) {
+    if (step.inGiven) {
+        return {};
+    }
     WrittenSpan span = {.first = 0};
     for (const program::InstructionId window : step.windows) {
         const WrittenWindowEnds ends = writtenEndsOf(window);
@@ -221,7 +232,7 @@ Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) 
     if (one.part != ListPlace::anElement) {
         return Meeting::always;
     }
-    if (one.position && other.position && one.windows == other.windows) {
+    if (one.position && other.position && one.windows == other.windows && !one.inGiven && !other.inGiven) {
         return sameRead(*one.position, *other.position);
     }
     const WrittenSpan left = writtenSpan(one);
@@ -236,6 +247,10 @@ Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) 
     return left.first && left.past && right.first && right.past ? Meeting::always : Meeting::maybe;
 }
 
+static program::ElementsAt elementsAt(const ExactStep& step) {
+    return {.windows = step.windows, .position = step.position};
+}
+
 // What to ask while running to know whether one place is the other or lies in it: positions to compare, and whether
 // what a call gave back lies there. Nothing where it surely does, none where it surely doesn't, or where a position
 // isn't known (not asked yet).
@@ -246,6 +261,9 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
     const bool isAsked = named.given && !named.given->isKnown;
     // None for a whole variable given back.
     const std::size_t given = isAsked ? named.given->steps : 0;
+    // It lies in a window given back, or is one: which elements that covers is asked by where they lie, not by
+    // position.
+    const bool isInWindow = isAsked && named.steps.size() > given && named.steps[given].inGiven;
     // Changed as a whole around what was given back: the part of it at the same steps. One in a list there is cut off,
     // an error of its own.
     for (std::size_t step = changed.steps.size(); step < given; ++step) {
@@ -259,7 +277,9 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
                             [](const ExactStep& step) { return !step.windows.empty(); })) {
         return std::nullopt;
     }
-    const auto isKnown = [](const ExactStep& step) { return step.position || !step.windows.empty(); };
+    const auto isKnown = [](const ExactStep& step) {
+        return !step.inGiven && (step.position || !step.windows.empty());
+    };
     program::NameCheck when;
     for (std::size_t step = 0; step < std::min(named.steps.size(), changed.steps.size()); ++step) {
         const ExactStep& left = named.steps[step];
@@ -268,20 +288,24 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
         if (meeting == Meeting::never || (meeting == Meeting::maybe && !isKnown(right))) {
             return std::nullopt;
         }
-        if (meeting == Meeting::always || (step < given && !isKnown(left))) {
+        if (meeting == Meeting::always || (step < given && !isKnown(left)) || (step == given && isInWindow)) {
             continue;
         }
         if (!isKnown(left)) {
             return std::nullopt;
         }
-        when.positions.emplace_back(program::ElementsAt{.windows = left.windows, .position = left.position},
-                                    program::ElementsAt{.windows = right.windows, .position = right.position});
+        when.positions.emplace_back(elementsAt(left), elementsAt(right));
     }
     if (isAsked) {
         when.given = program::GivenLiesAt{
             .look = {.value = named.given->look}, .variable = {.value = named.variable}, .steps = {}};
         for (const ExactStep& step : std::span(changed.steps).first(given)) {
             when.given->steps.push_back({.part = step.position ? 0 : step.part, .position = step.position});
+        }
+        if (isInWindow) {
+            when.given->elements = {elementsAt(named.steps[given]), changed.steps.size() > given
+                                                                        ? elementsAt(changed.steps[given])
+                                                                        : program::ElementsAt{}};
         }
     }
     return when;
@@ -386,7 +410,7 @@ std::vector<NameMet> BodyChecker::meetingsWithName(std::uint32_t look, const Exa
                 })) {
                 continue;
             }
-            const bool isGiven = givenLooks.contains(side) && named.given;
+            const bool isGiven = named.given && named.given->look == side && !named.isWindow;
             all.push_back({.side = side,
                            .when = *std::move(when),
                            .name = named.isWindow ? "" : nameOfSteps(typeOfLocal(look), inside),
@@ -505,7 +529,9 @@ program::ApartCheck BodyChecker::sayGaveBack(const FlowEvent& change, std::strin
     }
     const std::string_view written = context.textOf(input.argument.span);
     const auto& given = change.check ? context.program.nameChecks[*change.check].given : std::nullopt;
-    if (!given || written.contains('(') || std::ranges::count(path, ListPlace::anElement) > 1) {
+    // The change's position is one in the list, not in a window given to the function.
+    const bool isInWindow = path.front() == ListPlace::anElement && mayBeWindow(input.argument);
+    if (!given || isInWindow || written.contains('(') || std::ranges::count(path, ListPlace::anElement) > 1) {
         return {.before = std::format("{}a part of `{}`{}", start, written, end)};
     }
     const auto before = static_cast<std::size_t>(element - path.begin());

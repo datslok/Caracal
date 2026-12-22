@@ -114,8 +114,8 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         if (!check.isNeeded) {
             return;
         }
-        for (const auto& [named, changed] : check.positions) {
-            for (const ElementsAt* const at : {&named, &changed}) {
+        const auto visitPair = [&](const std::pair<ElementsAt, ElementsAt>& pair) {
+            for (const ElementsAt* const at : {&pair.first, &pair.second}) {
                 for (const InstructionId window : at->windows) {
                     visit(window.value);
                 }
@@ -123,12 +123,18 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
                     visit(at->position->value);
                 }
             }
+        };
+        for (const std::pair<ElementsAt, ElementsAt>& pair : check.positions) {
+            visitPair(pair);
         }
         if (check.given) {
             for (const PlaceStep& step : check.given->steps) {
                 if (step.position) {
                     visit(step.position->value);
                 }
+            }
+            if (check.given->elements) {
+                visitPair(*check.given->elements);
             }
         }
         if (check.said.position) {
