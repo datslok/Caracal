@@ -194,3 +194,8 @@ inside(mut all: List[Ship], amount) :=
     all[0].fuel = 7
     print(here.fuel, amount)
 inside(ships, 1)
+# Inside the element a loop's round is on, both by the loop's own live name.
+for ship in mut ships do
+    aboard := ship.crew
+    ship.crew[0] = 5
+    print(aboard)
