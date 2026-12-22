@@ -1,6 +1,6 @@
 # The plan: a plain name keeps its value
 
-How the error and the check of [plain names](../design/plain-names.md) are to be built, from reading the checker on Dec 22 2026. Shown to the user that day; **not yet agreed to, nothing built.** Research behind the rules: [READING_THROUGH_NAMES.md](READING_THROUGH_NAMES.md).
+How the error and the check of [plain names](../design/plain-names.md) are to be built, from reading the checker on Dec 22 2026. The user's go that day, for the first step. Research behind the rules: [READING_THROUGH_NAMES.md](READING_THROUGH_NAMES.md).
 
 ## What is there already
 
@@ -23,7 +23,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
   ```
 
 - **`mut` is offered only where it can be written:** not for a list that can't change.
-- **A test that changes its answer:** `aWindowShowsItsListsChangedElements` relies on a plain window being live; it gets `mut`. Others may turn up; each is looked at, not just edited.
+- **Tests that change their answer:** four relied on a plain name for an element or a field being live, and got `mut`; the every-use table's rules now refuse it. `aWindowShowsItsListsChangedElements` relies on a plain window being so, and gets it in the third step.
 
 ## Second step: checked while running
 
@@ -36,9 +36,21 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 
 - A changed position against the window's two ends, two windows against each other: `placesMeeting` and `checkWindowsApart` compare them for calls today. Timed too.
 
-## A list counts as one part
+## Positions written as numbers are told apart
 
-Changing `ships[0].crew[1]` while only `first.crew[0]` is read is an error, and so is `u[2]` changed while only `part[0]` is read. When the change happens, the program can't know which position will be read later, so telling them apart would work only for positions written as numbers. Left out for that: a rare gain, and two rules instead of one. Way round: read the number out first, `n := first.crew[0]`. **To be agreed with the user before building.**
+The user's choice, Dec 22 2026 ([plain names](../design/plain-names.md)), over the whole list as one part, which this plan first had: calls tell `ps[0]` and `ps[1]` apart already. So a change's part and a use's part hold written positions beside fields, and any other position meets them all.
+
+## The first step, as built
+
+Built on Dec 22 2026 ([how it works](../architecture/looks.md)):
+
+- **A place with its positions:** `ListPlace` takes every element of a list for one place, so the note of a change works out a finer one, each step a part's number or the position as it was read, followed through every look on the way. None for what an `if` picked or a call gave back, which the second step asks.
+- **Noted beside each change, not inside `checkChanged`:** that one calls itself for every struct around the change, so a note in it would tell of the holders as changed too.
+- **A use names its element:** reading `first.crew[0]` counted as a use of all of `crew`; it now takes the written position.
+- **A loop over a plain name,** `for member in crew do`, reads it anew each round, so it counts as a use at each round's start.
+- **Told once:** one change may both cut a look off, as today, and change what a name reads; the first message stands.
+- **Size alone isn't a change:** `reserve` and `shrinkToFit` leave every value as it was; `append` and `clear` don't.
+- **`ships[i]` written twice,** on two lines, waits for the second step: `sameRead` is sure of a variable only within a line.
 
 ## What it costs
 

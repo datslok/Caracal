@@ -747,6 +747,9 @@ void BodyChecker::startBlock() {
         if (isLook) {
             startLook(local, {.local = local}, name);
         }
+        if (overList) {
+            noteLoopedOver(over);
+        }
         ++loopDepth;
         blocks.push_back({.owner = BlockOwner::loop});
         return;
@@ -1220,6 +1223,7 @@ void BodyChecker::assign(std::uint32_t node) {
         if (const std::optional<GivenList> given = givenList(place, target, std::move(value))) {
             writeTo(place, given->value);
             noteListGiven(place, target.span, given->movedFrom == *changed);
+            noteChangedUnderNames(target, target.span);
             checkChanged(place.local, place.path, false, target.span);
         }
         return;
@@ -1232,6 +1236,7 @@ void BodyChecker::assign(std::uint32_t node) {
         noteReplaced(place, target.span);
     }
     writeTo(place, *stored);
+    noteChangedUnderNames(target, target.span);
     checkChanged(place.local, place.path, false, target.span);
     noteChangedCopy(place.local, target.span);
 }

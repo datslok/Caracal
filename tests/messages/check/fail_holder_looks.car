@@ -44,8 +44,8 @@ for turn in 1 .. 2 do
     top = turn
 # Its own fields and its list stay where they are.
 at := mut ship.at
-points := ship.points
-seen := ships[0]
+points := mut ship.points
+seen := mut ships[0]
 ship.grow()
 grow(ships[0])
 at.x = 3

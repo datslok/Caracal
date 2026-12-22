@@ -173,3 +173,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] A hook refuses a heavy run outside it
         - [x] Tests: each heavy run outside it, however written; what passes
         - [x] The hook, its reason a line to send as it stands
+
+**A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](../research/PLAIN_NAMES_PLAN.md))**
+
+- [x] Told while compiling: `ships[0]` changed while `first` still reads that part: `plain-name-error`

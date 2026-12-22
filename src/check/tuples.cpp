@@ -445,6 +445,7 @@ Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Sp
         const Operand read =
             valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type, span);
         noteChangedElement(read);
+        noteElementNamed(read);
         return read;
     }
     std::vector<std::uint32_t> path = tuple.placePath;

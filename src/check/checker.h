@@ -268,6 +268,30 @@ struct ListPlace {
     static bool startsWith(std::span<const std::uint32_t> path, std::span<const std::uint32_t> start) {
         return start.size() <= path.size() && std::ranges::equal(start, path.first(start.size()));
     }
+
+    // Whether one path may lead into what the other leads to, `anElement` standing for every position.
+    static bool mayMeet(std::span<const std::uint32_t> one, std::span<const std::uint32_t> other) {
+        const std::size_t shared = std::min(one.size(), other.size());
+        return std::ranges::equal(one.first(shared), other.first(shared), [](std::uint32_t left, std::uint32_t right) {
+            return left == right || left == anElement || right == anElement;
+        });
+    }
+};
+
+// One step into a value: a part's number, or `ListPlace::anElement` with the value its position was read as, none where
+// only the running program knows it.
+struct ExactStep {
+    std::uint32_t part;
+    std::optional<program::InstructionId> position = std::nullopt;
+};
+// A ListPlace that knows which element each step takes (plain_names.cpp).
+struct ExactPlace {
+    std::uint32_t variable;
+    std::vector<ExactStep> steps = {};
+    // The last step is some element of a window, so the window's own positions say no more.
+    bool isWindow = false;
+
+    void add(ExactStep step);
 };
 
 // A call that took its copy to give back only the inputs known then (returned_looks.cpp).
@@ -680,15 +704,17 @@ enum class MovedInto : std::uint8_t {
 struct FlowEvent {
     enum class Kind : std::uint8_t { starts, uses, changes };
     // What changes: a copy itself; its list's size; what holds a look's field, replaced; its list, moved to another
-    // variable; a variable's own list, or one in a part of it, is moved; or its list is given to a `mut` parameter.
-    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, moved, given };
+    // variable; a variable's own list, or one in a part of it, is moved; its list is given to a `mut` parameter; or
+    // what a plain name looks at is changed by another.
+    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, moved, given, changed };
     std::uint32_t at;
     Kind kind;
     // The look's, copy's or list's local.
     std::uint32_t item;
     base::Span span;
     By by = By::copy;
-    // The list resized or moved from under a look, or what a list is moved into, as it is written: `ship.points`.
+    // The list resized or moved from under a look, or what a list is moved into, as it is written: `ship.points`; or
+    // the part changed under a plain name, `fuel`, empty for all of it.
     std::string name = "";
     // The list changed lies inside the list `name`, at any depth.
     bool inside = false;
@@ -699,7 +725,8 @@ struct FlowEvent {
     MovedInto into = MovedInto::definition;
     // Named before the move on its line, and read after it.
     bool sameLine = false;
-    // Which part of the variable is moved, used, or given a new value, by the parts' numbers; all of it if empty.
+    // Which part of the variable is moved, changed, used, or given a new value, by the parts' numbers and the elements'
+    // positions, `ListPlace::anElement` for one not written as a number; all of it if empty.
     std::vector<std::uint32_t> path = {};
     // Of a look at what holds a part: the part moved away, given a new list since, or named to be given one.
     std::optional<ListPlace> part = std::nullopt;
@@ -2109,6 +2136,20 @@ private:
     void checkLooks();
     void reportLookedInto(const FlowEvent& change, const FlowEvent& useEvent);
     void warnLostChange(const FlowEvent& change);
+    // plain_names.cpp
+    std::optional<ExactPlace> stepsRead(program::InstructionId read);
+    std::optional<ExactPlace> stepsWritten(const Operand& value);
+    std::optional<ExactPlace> exactPlace(const Operand& value);
+    std::optional<ExactPlace> exactPlaceOf(std::uint32_t local);
+    bool isSameStep(const ExactStep& one, const ExactStep& other);
+    std::uint32_t partOfStep(const ExactStep& step);
+    std::vector<std::uint32_t> pathOfSteps(std::span<const ExactStep> steps);
+    std::string nameOfSteps(program::Type type, std::span<const ExactStep> steps);
+    bool isPlainLook(std::uint32_t local);
+    void noteChangedUnderNames(const Operand& changed, base::Span at);
+    void noteElementNamed(const Operand& read);
+    void noteLoopedOver(const Operand& over);
+    void reportChangedUnderName(const FlowEvent& change, std::string_view used);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);

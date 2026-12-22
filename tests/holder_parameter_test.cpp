@@ -261,7 +261,7 @@ Boat := struct
 
 boat := Boat(Point(1), [1])
 at := mut boat.at
-points := boat.points
+points := mut boat.points
 boat.add(2)
 at.x = 4
 print(points, boat.at)
@@ -269,7 +269,7 @@ boat.at.x = boat.add(3)
 boat.at.x += boat.add(4)
 print(boat)
 fleet := [Ship(1, [1]), Ship(2)]
-seen := fleet[0]
+seen := mut fleet[0]
 grow(fleet[0], 2)
 grow(fleet[1], 2)
 fleet[0].id = fleet[1].add(3)

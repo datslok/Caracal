@@ -276,7 +276,7 @@ TEST(aFieldsListIsLookedAt) {
     tag: i64
 
 ship := Mesh(1, [1.5, 2.5])
-points := ship.points
+points := mut ship.points
 ship.points[0] = 4
 print(points, points[last])
 for point in points do

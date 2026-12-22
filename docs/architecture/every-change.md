@@ -1,6 +1,6 @@
 # Every change to a struct with a check
 
-Covers: `tests/every_change_test.cpp`
+Covers: `tests/every_change_test.cpp`, `tests/every_change_table.h`
 
 A part of [testing](testing.md), beside [every two uses on one line](every-use.md).
 
@@ -10,6 +10,6 @@ A part of [testing](testing.md), beside [every two uses on one line](every-use.m
 - **62 changes:** a number, a list, its elements and its windows, each written out, named, through functions, methods, a function calling itself, and windows, whole lists and numbers given back.
 - **By the script and by a function** given the whole by another, as a function leaves what its parameter holds to its caller.
 - **The checks print what they see and always hold,** as one that fails ends its program: one program tries hundreds of changes, each between two marks. The last thing a check saw must be what the change left; a change that left nothing new is a mistake in the table.
-- **A new way to change or to reach a struct joins it in its own step:** a line in `changes` or `places`; one that exchanges goes in `exchanges`, left out of loops. A change naming the struct twice is left out where a call gives it, as that line is refused.
+- **A new way to change or to reach a struct joins it in its own step:** a line in `changes` (`tests/every_change_table.h`, shared with the plain names' test, [looks](looks.md)) or `places`; one that exchanges goes in `exchanges`, left out of loops. A change naming the struct twice is left out where a call gives it, as that line is refused.
 - **What it doesn't cover:** which check runs first, that a failed one stops at the right line, and checks run too often; those have tests of their own (`tests/struct_check_test.cpp`).
 - **Cost:** places × changes × 2, eight tests, by how the struct is reached (`Reached`), as fewer took over 10 s in a debug build.

@@ -104,7 +104,7 @@ refill(mut ship: Ship) :=
     ship.points = [ship.fuel]
     return ship.points
 trim(mut ship: Ship) :=
-    points := ship.points
+    points := mut ship.points
     ship.points = [0]
     return points
 either(ship, n) :=

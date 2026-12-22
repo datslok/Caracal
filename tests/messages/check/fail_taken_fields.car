@@ -139,7 +139,7 @@ givenAnother() :=
     # help: do this after the last use of `row`
     grid.rows = [[2.5]]
     print(row)
-    rows := grid.rows
+    rows := mut grid.rows
     grid.rows = [[3.5]]
     print(rows)
 sameLine() :=
