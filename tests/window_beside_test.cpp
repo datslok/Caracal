@@ -168,8 +168,8 @@ print(add(ps[0], change(ps[0 .. 1])), ps[0].a)
 // line is done.
 TEST(aWindowBesideOtherChangesIsChecked) {
     const std::vector<std::pair<std::string, std::string>> cases = {
-        {"n, u[0 .. k] = 1, [7, 8]", "the window holds 3 elements, but the list written in has 2"},
-        {"u[0 .. 1], n = v, 1", "the window holds 2 elements, but the list written in has 3"},
+        {"n, u[0 .. k] = 1, [7, 8]", "the slice holds 3 elements, but the list written in has 2"},
+        {"u[0 .. 1], n = v, 1", "the slice holds 2 elements, but the list written in has 3"},
     };
     int number = 0;
     for (const auto& [line, message] : cases) {

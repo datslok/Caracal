@@ -26,9 +26,9 @@ u := [1, 2, 3, 4, 5]
 v := [6, 7]
 grid := [[1], [2]]
 fleet := [Ship(1, [1])]
-# message at 1: window-cant-resize: `middle(u)` is a window into `u`, so it can't change size (9)
+# message at 1: slice-cant-resize: `middle(u)` is a slice of `u`, so it can't change size (9)
 middle(u).append(4)
-# message at 1: window-cant-resize: `either(u, v)` is a window into `u` or `v`, so it can't change size (12)
+# message at 1: slice-cant-resize: `either(u, v)` is a slice of `u` or `v`, so it can't change size (12)
 either(u, v).clear()
 # message at 1: look-cant-change: `looked(u)` can't change: `looked` only looks at `u` (12)
 # help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
@@ -90,9 +90,9 @@ t := mut track(ship)
 # help: to look at it as it is before the call, copy it: `ship.points.copy()`
 # fix maybe: 21 (0) ".copy()"
 addTo(t, ship.points)
-# message at 1: window-cant-resize: `t` is a window into `ship.points`, so it can't change size (1)
+# message at 1: slice-cant-resize: `t` is a slice of `ship.points`, so it can't change size (1)
 t.append(1)
-# message at 10: moved-out-of-list: `t` is a window into `ship.points`, so it can't be moved (1)
+# message at 10: moved-out-of-list: `t` is a slice of `ship.points`, so it can't be moved (1)
 # help: copy it: `t.copy()`
 # fix maybe: 11 (0) ".copy()"
 moved := t

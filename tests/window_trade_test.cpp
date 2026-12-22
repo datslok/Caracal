@@ -149,12 +149,12 @@ i, j, k := 0, 1, 0
 )";
     const std::vector<std::pair<std::string, std::string>> stops = {
         {"u[i .. i + 1], u[j .. j + 1] = u[j .. j + 1], u[i .. i + 1]", "`u[i .. i + 1]` and `u[j .. j + 1]` overlap"},
-        {"u[0 .. 1], u[j .. 3] = u[j .. 3], u[0 .. 1]", "the window holds 2 elements, but the list written in has 3"},
+        {"u[0 .. 1], u[j .. 3] = u[j .. 3], u[0 .. 1]", "the slice holds 2 elements, but the list written in has 3"},
         {"u[i .. 1], u[2 .. 3], u[k .. 1] = u[2 .. 3], u[k .. 1], u[i .. 1]",
-         "`u[i .. 1]` and `u[k .. 1]` are the same window"},
+         "`u[i .. 1]` and `u[k .. 1]` are the same slice"},
         // Two trades on one line.
         {"u[i .. 1], u[2 .. 3], u[k .. 1], u[4 .. 5] = u[2 .. 3], u[i .. 1], u[4 .. 5], u[k .. 1]",
-         "`u[i .. 1]` and `u[k .. 1]` are the same window"},
+         "`u[i .. 1]` and `u[k .. 1]` are the same slice"},
         // Written before the trade lands there, so numbers would lose it.
         {"u[i], u[0 .. 1], u[2 .. 3] = 50, u[2 .. 3], u[0 .. 1]", "`u[i]` is part of `u[0 .. 1]`"},
         {"u[j .. 2], u[0 .. 1], u[4 .. 5] = 0, u[4 .. 5], u[0 .. 1]", "`u[j .. 2]` and `u[0 .. 1]` overlap"},

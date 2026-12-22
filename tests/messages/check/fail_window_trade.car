@@ -7,8 +7,8 @@ n := 0
 # They may not partly overlap, and must be equally long.
 # message at 12: changed-twice: `u[1 .. 2]` changes twice on this line: `u[0 .. 1]` and `u[1 .. 2]` both hold `u[1]` (9)
 u[0 .. 1], u[1 .. 2] = u[1 .. 2], u[0 .. 1]
-# message at 24: window-length-mismatch: the window holds 2 elements, but the list written in has 3 (9)
-# message at 35: window-length-mismatch: the window holds 3 elements, but the list written in has 2 (9)
+# message at 24: slice-length-mismatch: the slice holds 2 elements, but the list written in has 3 (9)
+# message at 35: slice-length-mismatch: the slice holds 3 elements, but the list written in has 2 (9)
 u[0 .. 1], u[2 .. 4] = u[2 .. 4], u[0 .. 1]
 # message at 29: mismatched-types: `u[0 .. 1]` is a List[i64], but this is a List[f64] (14)
 # message at 45: mismatched-types: `halves[0 .. 1]` is a List[f64], but this is a List[i64] (9)
@@ -24,7 +24,7 @@ u[0 .. 1], u[2 .. 3] = [7, 8], u[0 .. 1]
 # fix maybe: 42 (0) ".copy()"
 grid[0 .. 1], grid[2 .. 3] = grid[2 .. 3], [[5], [6]]
 # A window read once the trade has begun.
-# message at 46: mut-overlap: `u[2 .. 3]` is read after the windows trade, earlier on this line, which would overwrite it (9)
+# message at 46: mut-overlap: `u[2 .. 3]` is read after the slices trade, earlier on this line, which would overwrite it (9)
 # help: for its values from before the line, copy it: `u[2 .. 3].copy()`
 # fix maybe: 55 (0) ".copy()"
 u[0 .. 1], v[0 .. 1], u[2 .. 3] = u[2 .. 3], u[2 .. 3], u[0 .. 1]
@@ -33,7 +33,7 @@ u[0 .. 1], v[0 .. 1], u[2 .. 3] = u[2 .. 3], u[2 .. 3], u[0 .. 1]
 # fix maybe: 66 (0) ".copy()"
 u[0 .. 1], u[2 .. 3], v[0 .. 1] = u[2 .. 3], u[0 .. 1], u[0 .. 1]
 # A window beside a whole list.
-# message at 16: moved-out-of-list: `u[0 .. 1]` is a window into `u`, so it can't be moved (9)
+# message at 16: moved-out-of-list: `u[0 .. 1]` is a slice of `u`, so it can't be moved (9)
 # help: copy it: `u[0 .. 1].copy()`
 # fix maybe: 25 (0) ".copy()"
 v, u[0 .. 1] = u[0 .. 1], v
