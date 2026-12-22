@@ -1,6 +1,6 @@
 # The plan: every heavy run in a progress window
 
-The user's wish, Dec 22 2026: to see how far along anything heavy is, as in GameEngine. Shown to the user that day, who gave the go for the first step, before the plain name error; **nothing built yet.**
+The user's wish, Dec 22 2026: to see how far along anything heavy is, as in GameEngine. Shown to the user that day, who gave the go for the first step, before the plain name error. **Built so far:** the starter and its window, with builds in it ([how it works](../architecture/progress-window.md)).
 
 ## How GameEngine does it
 
@@ -21,7 +21,7 @@ Only the whole suite opens a window (`tools/visible_tests.ps1`), with a bar for 
 - **First step:** the starter and its window, with builds showing in it, and the limit on compilers at once ([build](../architecture/build.md), "How many compilers at once").
 - **Then every heavy run:** `tests.exe`, `tools/plant.py`, `tools/random_programs.py`, `tools/update_messages.py`.
 - **The suite moves into it,** so there is one kind of window. It replaces the build's bar of Dec 17 2026, which counts every step as equally long.
-- **A hook** refuses a heavy run outside the window. The hooks for one heavy run at a time and for low priority must still know a run started through the starter.
+- **A hook** refuses a heavy run outside the window. The hooks already see the command behind the starter, so one heavy run at a time holds through it.
 
 **Left out:** a window for builds alone, as the other heavy runs would stay unseen.
 

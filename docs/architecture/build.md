@@ -21,7 +21,7 @@ CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the 
 | clang, llvm-link, llvm-lib | 23.1.3 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-clang`, LLVM's own (rule 12): the runtime's C++ to bitcode and machine code at build time, its version checked against LLVM's (`docs/architecture/runtime.md`) |
 | Python | 3.13 | The user's own: `tools/fetch_ucd.py` and `tools/fetch_llvm_libc.py` (which needs git) at configure time, `tools/generate_unicode.py`, `tools/generate_powers_of_ten.py` and `tools/embed_bytes.py` at build time (`docs/architecture/unicode.md`, `runtime.md`) |
 
-**Run with `C:\msys64\ucrt64\bin` first on `PATH`, and nothing else of MSYS2's.** `C:\msys64\usr\bin` holds Unix tools under Windows names, a script called plain `cmd` among them: put first, it shadows Windows' own and pops up "Select an app to open 'cmd'" on the user's screen. Claude builds from Bash, the same folder first on `PATH`, each command through `nice -n 10` (`hooks.md`); the whole suite through `tools/visible_tests.ps1`.
+**Run with `C:\msys64\ucrt64\bin` first on `PATH`, and nothing else of MSYS2's.** `C:\msys64\usr\bin` holds Unix tools under Windows names, a script called plain `cmd` among them: put first, it shadows Windows' own and pops up "Select an app to open 'cmd'" on the user's screen. Claude builds from Bash, the same folder first on `PATH`, in the [progress window](progress-window.md): `python -I tools/run.py --name "Build" -- ninja -C build/release`, which lowers the priority itself; the whole suite through `tools/visible_tests.ps1`.
 
 ## The presets
 
@@ -45,7 +45,7 @@ Configuring takes about a second; a build grows with the files changed, as Ninja
 
 ## How many compilers at once
 
-**Four on the laptop** (the user's choice, Dec 22 2026); more at home, with 32 GB and a faster processor, once measured there. Not in the scripts yet ([the plan](../research/PROGRESS_WINDOW.md)): until then `ninja -j 4` by hand.
+**Four on the laptop** (the user's choice, Dec 22 2026); more at home, with 32 GB and a faster processor, once measured there. Not in the scripts yet ([the plan](../research/PROGRESS_WINDOW.md)): until then `-j 4` by hand.
 
 **Why a limit:** Ninja starts as many as the processor has threads, plus 2, and never looks at the memory. On the laptop (16 threads, 15 GB, about 5 GB of it free) that is 18, wanting nearly 10 GB.
 

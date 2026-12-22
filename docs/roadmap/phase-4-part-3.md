@@ -159,3 +159,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 4**
 
 - [x] A hook refuses a second build or other heavy run while one goes (hooks.md): `one-run-at-a-time`
+
+**Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](../research/PROGRESS_WINDOW.md))**
+
+- [x] The starter and its window, with builds showing in it

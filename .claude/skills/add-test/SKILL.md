@@ -21,7 +21,7 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
     - A refusal added or lifted: try every line reaching it, `=`, `a, b = ...`, unpacked from a call, a swap (the user's, Dec 17).
 7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format never settles on their layout. Join with `+`.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.
-9. **While iterating:** build from Bash, MSYS2's ucrt64 bin first on PATH (`docs/architecture/build.md`), `nice -n 10 ninja -C build/debug tests.exe`, then `nice -n 10 build/debug/tests.exe <part of the name>`.
+9. **While iterating:** build (`docs/architecture/build.md`), `python -I tools/run.py -- ninja -C build/debug tests.exe`, then `nice -n 10 build/debug/tests.exe <part of the name>`.
     - A Python test: `python -I -B tools/<file>.py` after deleting that folder's `__pycache__`.
     - **Before each commit, the related tests only; the whole suite once, before merging (`merge-branch`, step 2)** (the user's choice, Dec 12 2026): name the words of what changed and of its neighbours (list printing: `list print tuple`).
 10. **See it catch a bug:** once it passes, plant a bug in the code it guards (flip a comparison, drop a term, skip a step), rebuild, and watch the test fail with the expected values. A test no planted bug can fail is rewritten. Say in the reply which bugs it caught.

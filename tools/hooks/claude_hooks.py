@@ -52,6 +52,8 @@ SETS_FLAGS = re.compile(r"FLAGS\w*\s*=")
 TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "every_f32"}
 PYTHONS = {"python", "python3", "py"}
 BUILDING_SCRIPTS = ("update_messages.py", "plant.py")
+# The progress window's starter: the command it runs stands after its --, and it lowers the priority itself.
+WINDOW_STARTER = "tools/run.py"
 # Scripts that must never run in the background: the plant tool, and the random programs, which build the compiler.
 FOREGROUND_SCRIPTS = ("tools/plant.py", "tools/random_programs.py")
 
@@ -125,7 +127,7 @@ class Command:
     words: list
     text: str
     after_success: bool = False
-    # Run through nice, below normal priority.
+    # Run through nice or the progress window's starter, below normal priority.
     low_priority: bool = False
     # Its output goes into the next command.
     piped: bool = False
@@ -152,7 +154,7 @@ def commands_run(command_line):
         masked_words = part.split()
         while masked_words and BEFORE_PROGRAM.match(masked_words[0]):
             masked_words.pop(0)
-        low_priority = strip_wrappers(masked_words)
+        low_priority = strip_wrappers(masked_words, unmask)
         if not masked_words:
             continue
         # The program's name from its original word: a quoted path names a program, not a message.
@@ -164,9 +166,18 @@ def commands_run(command_line):
     return commands
 
 
-# Takes `timeout 600` and `nice -n 10` off the front of a command's words, so the program they run is its program;
-# whether a nice was among them.
-def strip_wrappers(words):
+# Where the progress window's starter's words end and the command it runs begins, or 0 when it isn't the starter.
+def after_window_starter(words, unmask):
+    if program_name(unmask(words[0])) not in PYTHONS or "--" not in words:
+        return 0
+    dashes = words.index("--")
+    paths = [unmask(word).strip("\"'").replace("\\", "/") for word in words[1:dashes]]
+    return dashes + 1 if any(path.endswith(WINDOW_STARTER) for path in paths) else 0
+
+
+# Takes `timeout 600`, `nice -n 10` and the progress window's starter off the front of a command's words, so the program
+# they run is its program; whether one of the last two, which lower the priority, was among them.
+def strip_wrappers(words, unmask):
     low_priority = False
     while words:
         wrapper = program_name(words[0])
@@ -183,6 +194,9 @@ def strip_wrappers(words):
                 del words[:2]
             elif words and re.fullmatch(r"-\d+", words[0]):
                 words.pop(0)
+        elif starter_words := after_window_starter(words, unmask):
+            low_priority = True
+            del words[:starter_words]
         else:
             return low_priority
     return low_priority
@@ -194,9 +208,13 @@ def normal_priority_run(command_line):
     for command in commands_run(command_line):
         heavy = (command.program in BUILDERS or command.program in TEST_PROGRAMS or
                  (command.program in PYTHONS and any(word.endswith(BUILDING_SCRIPTS) for word in command.words)))
-        if heavy and not command.low_priority:
-            return (f"Builds and tests run at low priority (the user's rule): in Bash, 'nice -n 10 {command.text}'; "
-                    f"the whole suite through tools/visible_tests.ps1, which lowers its own.")
+        if not heavy or command.low_priority:
+            continue
+        if command.program in BUILDERS:
+            return (f"A build runs at low priority, in the progress window, so the user sees it (their rule): "
+                    f"'python -I {WINDOW_STARTER} --name \"Build\" -- {command.text}'.")
+        return (f"Tests run at low priority (the user's rule): in Bash, 'nice -n 10 {command.text}'; "
+                f"the whole suite through tools/visible_tests.ps1, which lowers its own.")
     return None
 
 
