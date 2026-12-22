@@ -272,3 +272,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Builds of six and of eight compilers were stopped within 6 seconds by a watcher holding 3 GB free. The user chose four and a line at 1 GB, and that one finished ([build](architecture/build.md)).
 - While it ran unseen, the user asked for a window as GameEngine's ([the plan](research/PROGRESS_WINDOW.md)).
 - The starter is GameEngine's, less what nothing here uses yet (the times and test lines told to test programs, normal priority). Added: a killed starter takes its command with it, as orphaned compilers would hold the memory the limit is there to save.
+- I offered a limit worked out from the memory, one compiler per 3.5 GB; the user saw that most of what is in use is constant, whatever the compilers do, and chose a number set by hand.

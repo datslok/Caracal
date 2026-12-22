@@ -163,3 +163,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](../research/PROGRESS_WINDOW.md))**
 
 - [x] The starter and its window, with builds showing in it
+- [x] Each computer's own limit on compilers at once, a number in a file: four on the laptop

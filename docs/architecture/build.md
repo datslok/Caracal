@@ -1,6 +1,6 @@
 # The build
 
-Covers: `tools/test_compilers_at_once.py`, `CMakeLists.txt`, `CMakePresets.json`, `src/base/CMakeLists.txt`
+Covers: `tools/compilers_at_once.cmake`, `tools/test_compilers_at_once.py`, `CMakeLists.txt`, `CMakePresets.json`, `src/base/CMakeLists.txt`
 
 CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the CMake files only list sources and settings. GCC from MSYS2 compiles; LLVM, the only outside code (rule 12), comes from MSYS2 too.
 
@@ -45,7 +45,9 @@ Configuring takes about a second; a build grows with the files changed, as Ninja
 
 ## How many compilers at once
 
-**Four on the laptop** (the user's choice, Dec 22 2026); more at home, with 32 GB and a faster processor, once measured there. Not in the scripts yet ([the plan](../research/PROGRESS_WINDOW.md)): until then `-j 4` by hand.
+**The number in `compilers-at-once.txt`,** at the repo's root (the user's choice, Dec 22 2026): 4 on the laptop. Git ignores the file, as each computer has its own; without it, Ninja's own limit. To let more programs run beside a build, lower the number: it counts from the next build on, which compiles nothing again for it. The first time the file is made in a folder already set up, `cmake --preset release` once.
+
+**How** (`tools/compilers_at_once.cmake`): a Ninja pool of that size, so it holds however a build is started, the suite's and the plant tool's too. Compiling, linking and the runtime's clang commands share it; the light Python steps don't. A wrong number stops the build. A smaller `-j` still counts.
 
 **Why a limit:** Ninja starts as many as the processor has threads, plus 2, and never looks at the memory. On the laptop (16 threads, 15 GB, about 5 GB of it free) that is 18, wanting nearly 10 GB.
 

@@ -1,6 +1,6 @@
 # The plan: every heavy run in a progress window
 
-The user's wish, Dec 22 2026: to see how far along anything heavy is, as in GameEngine. Shown to the user that day, who gave the go for the first step, before the plain name error. **Built so far:** the starter and its window, with builds in it ([how it works](../architecture/progress-window.md)).
+The user's wish, Dec 22 2026: to see how far along anything heavy is, as in GameEngine. Shown to the user that day, who gave the go for the first step, before the plain name error. **Built so far:** the starter and its window, with builds in it ([how it works](../architecture/progress-window.md)), and the limit on compilers.
 
 ## How GameEngine does it
 

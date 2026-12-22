@@ -5,7 +5,7 @@ Covers: `tools/run.py`, `tools/test_run.py`
 One window shows every slow command Claude runs through the starter, a progress bar a job, so the user never has to ask how far along it is (the user's wish, Dec 22 2026; [the plan](../research/PROGRESS_WINDOW.md)). Ported from GameEngine's. Builds show in it so far; the suite still has its own window ([testing](testing.md)).
 
 ```
-python -I tools/run.py --name "Build" -- ninja -C build/release -j 4
+python -I tools/run.py --name "Build" -- ninja -C build/release
 ```
 
 The starter prints what the command prints, keeps it in `build/runs/<name>-<process>.log`, and exits with its code (127 when it can't be started).
