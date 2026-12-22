@@ -111,9 +111,9 @@ diagnostics::Diagnostic cantResize(const Context& context, const WindowGiven& gi
     notes.push_back(
         {.text = std::format("`{}` {} here", functionOf(context, resized.parameter.copy), saidOf(resized.change, "it")),
          .span = resized.at});
-    return {.kind = diagnostics::Kind::windowCantResize,
+    return {.kind = diagnostics::Kind::sliceCantResize,
             .span = given.argument,
-            .message = std::format("`{}` {}, but `{}` {} a window, which can't change size",
+            .message = std::format("`{}` {}, but `{}` {} a slice, which can't change size",
                                    functionOf(context, given.to.copy), does, window, given.isPicked ? "may be" : "is"),
             .notes = std::move(notes),
             .help = {copyInstead(std::format("for a list of its own, copy it: `{}.copy()`", window), given.argument)}};
@@ -192,7 +192,7 @@ void settleWindowCalls(Context& context) {
                 {.kind = diagnostics::Kind::notBuiltYet,
                  .span = given.argument,
                  .message = std::format(
-                     "giving a window to a function that replaces its list whole, as `{}` does, isn't built yet",
+                     "giving a slice to a function that replaces its list whole, as `{}` does, isn't built yet",
                      functionOf(context, given.to.copy))});
         } else {
             continue;

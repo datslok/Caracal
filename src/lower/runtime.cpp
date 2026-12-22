@@ -855,7 +855,7 @@ void Runtime::windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* wind
             errorFunction("caracal.windowLengthMismatch", {i64, i64, builder.getPtrTy(), builder.getInt32Ty()});
         llvm::IRBuilder<> body(&windowLengthError->getEntryBlock());
         llvm::Value* stream = windows.streamNumber(body, Stream::error);
-        writeText(body, std::string(errorStart) + "the window holds ");
+        writeText(body, std::string(errorStart) + "the slice holds ");
         body.CreateCall(writeInteger(), {stream, windowLengthError->getArg(0), body.getFalse(), body.getTrue()});
         writeText(body, " elements, but the list written in has ");
         body.CreateCall(writeInteger(), {stream, windowLengthError->getArg(1), body.getFalse(), body.getTrue()});

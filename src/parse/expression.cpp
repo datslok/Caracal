@@ -507,8 +507,8 @@ bool Parser::takeOpenEnd(NodeKind nodeKind, lex::TokenIndex range, bool refused)
         return true;
     }
     if (!failure) {
-        failure = report(diagnostics::Kind::windowOpenEnd, range,
-                         "an end left out of a window goes with `..`, as in `u[2 ..]` and `u[.. 1]`",
+        failure = report(diagnostics::Kind::sliceOpenEnd, range,
+                         "an end left out of a slice goes with `..`, as in `u[2 ..]` and `u[.. 1]`",
                          {{.text = "write the end, or `..` to go all the way"}});
     }
     return false;

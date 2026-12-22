@@ -1,8 +1,8 @@
 # Changing what a function gives back
 
-Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a function gives back, `middle(u)[0] = 99`, and how its type is written. What is only looked at: [lists given back](returned-lists.md). Research: [RANGES.md](../research/RANGES.md), [RETURNED_LISTS.md](../research/RETURNED_LISTS.md).
+Part of [Caracal's design](../DESIGN.md): a slice, row, struct or number a function gives back, `middle(u)[0] = 99`, and how its type is written. What is only looked at: [lists given back](returned-lists.md). Research: [RANGES.md](../research/RANGES.md), [RETURNED_LISTS.md](../research/RETURNED_LISTS.md).
 
-- **Rule (the user's, Dec 17 2026): a part of what a function may change can be changed through what it gives back.** Given `mut u`, a window or element of `u` it gives back is a way into `u`, not only a look:
+- **Rule (the user's, Dec 17 2026): a part of what a function may change can be changed through what it gives back.** Given `mut u`, a slice or element of `u` it gives back is a way into `u`, not only a look:
 
   ```
   middle(mut u: List[i64]) := u[1 .. 3]
@@ -12,12 +12,12 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
   middle(u)[0] = 99          # u is now [1, 99, 3, 4, 5]
   ```
 
-  Held in a name, it is named with `mut` to change, `m := mut middle(u)`, as `row := mut grid[1]` (the user's choice, Dec 17 2026, [intervals](intervals.md)); `u` may be used beside it, as beside `m := mut u[1 .. 3]`, but can't change size (the user's choice, Dec 20 2026: the same window, so the same rules; weighed: Rust's, `u` untouched until `m`'s last use, as first written here, so `m` never changes on a line not naming it). **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice is already a window, so `u[1 .. 3][0] = 99` changes `u` with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)).
+  Held in a name, it is named with `mut` to change, `m := mut middle(u)`, as `row := mut grid[1]` (the user's choice, Dec 17 2026, [intervals](intervals.md)); `u` may be used beside it, as beside `m := mut u[1 .. 3]`, but can't change size (the user's choice, Dec 20 2026: the same slice, so the same rules; weighed: Rust's, `u` untouched until `m`'s last use, as first written here, so `m` never changes on a line not naming it). **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice written out, `u[1 .. 3][0] = 99`, changes `u` already, with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)).
 
-  As built for windows, no type written (Dec 20 2026, told to the user, not reviewed):
-  - **Everything a window does:** `middle(u) = [7, 8, 9]`, `= 0`, `for x in mut middle(u)`, `double(middle(u))`, picked by an `if` with `mut`. It can't change size: "`middle(u)` is a window into `u`".
-  - **It changes only if every `return` gives a window that may change:** one named in the function says `mut` there too, `part := mut u[1 .. 3]`. Else "`looked(u)` can't change: `looked` only looks at `u`", or "`orNew` may give back a new one, not `u`".
-  - **Overlaps** with another window of `u` are compared while running, as its ends don't show; beside `u` itself it is an error, as `u[1 .. 3]` is.
+  As built for slices, no type written (Dec 20 2026, told to the user, not reviewed):
+  - **Everything a slice does:** `middle(u) = [7, 8, 9]`, `= 0`, `for x in mut middle(u)`, `double(middle(u))`, picked by an `if` with `mut`. It can't change size: "`middle(u)` is a slice of `u`".
+  - **It changes only if every `return` gives a slice that may change:** one named in the function says `mut` there too, `part := mut u[1 .. 3]`. Else "`looked(u)` can't change: `looked` only looks at `u`", or "`orNew` may give back a new one, not `u`".
+  - **Overlaps** with another slice of `u` are compared while running, as its ends don't show; beside `u` itself it is an error, as `u[1 .. 3]` is.
   - **Two uses of `u` on one line are mostly refused,** `middle(u)[0] += middle(u)[1]` or `u[0] = middle(u)[0]`: "this may change the size of `u`", as [only a `mut` call's first line counts](parameters.md). `m := mut middle(u)` first, then `m[0] += m[1]`.
 
   As built for structs and tuples holding lists (Dec 20 2026, told to the user, not reviewed), by the same rules:
@@ -45,7 +45,7 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
   r := mut row(grid, 1)
   ```
 
-  - **What may be a window keeps its size:** given by `if all then u else u[1 ..]`, or `same(u[0 .. 1])`. The first is refused `=` too, as [one an `if` picked](intervals.md) is.
+  - **What may be a slice keeps its size:** given by `if all then u else u[1 ..]`, or `same(u[0 .. 1])`. The first is refused `=` too, as [one an `if` picked](intervals.md) is.
 
   As built for numbers, and structs and tuples without lists (Dec 21 2026, told to the user, not reviewed):
 
@@ -66,7 +66,7 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
   ```
 
   **Why:** `mut` already means "may change" in parameters and function types, so the line reads as it works, and it can still promise only a look. Weighed: `-> look` turning changeable by itself when the input is `mut` (Mojo's way), nothing new, but `look` would then sometimes mean "you can change it"; Rust writes `-> &mut [T]` against `-> &[T]`. Leaving it unwritten was out: a function's type or an interface has no body to work it out from.
-- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a window given back has a word of its own,** `slice` (below); not built yet:
+- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a slice given back has a word of its own,** `slice` (below); not built yet:
 
   ```
   row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
@@ -74,10 +74,10 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
 
   row(grid, 1).append(5)       # fine: it's a list
   middle(u)[0] = 9             # fine: changes u
-  middle(u).append(5)          # error: a window can't change size
+  middle(u).append(5)          # error: a slice can't change size
   ```
 
-  On Dec 17 `middle` too was written `-> mut List[i64]`. With no type written, the body still tells which it is. **Why:** a list always acts as a list, so what the first line calls one can grow (the user's reason: "but `row()` is a list?"), and the first line is the whole promise, as with [`-> look`](returned-lists.md): a `row` changed to give a window is an error in `row`, not at an `append` in another file, and interfaces and function types have no body to read. Against it: one more word. Weighed: `-> mut` never letting a list grow, no new word, but then a list that can't do what lists do; the body telling, so a written type costs nothing, but a change inside breaks callers; a word for lists that grow, `-> grow List[i64]`, which puts the extra word on the ordinary case.
+  On Dec 17 `middle` too was written `-> mut List[i64]`. With no type written, the body still tells which it is. **Why:** a list always acts as a list, so what the first line calls one can grow (the user's reason: "but `row()` is a list?"), and the first line is the whole promise, as with [`-> look`](returned-lists.md): a `row` changed to give a slice is an error in `row`, not at an `append` in another file, and interfaces and function types have no body to read. Against it: one more word. Weighed: `-> mut` never letting a list grow, no new word, but then a list that can't do what lists do; the body telling, so a written type costs nothing, but a change inside breaks callers; a word for lists that grow, `-> grow List[i64]`, which puts the extra word on the ordinary case.
 - **The word is `slice`, before the type: `-> mut slice List[i64]`** (the user's choice, Dec 22 2026); a keyword, as `look` is. Each word before the type says what the caller may do:
 
   ```
@@ -87,5 +87,5 @@ Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a func
   -> mut slice List[i64]    # its numbers changed, but it can't grow
   ```
 
-  **Why:** a slice is no type of its own here: a function taking `mut xs: List[i64]` takes `u[0 .. 2]` too ([intervals](intervals.md)). And the word goes before a grid's or a text's type later. Against it: longer, and `slice` can't be a name. Weighed: a type, `-> mut Slice[i64]`, shorter and Rust's way, but it asks which of the two an input should say and whether one takes the other, and doesn't tell what it is a slice of. Of the words ([research](../research/RETURNED_LISTS.md)): `Window`, as the messages say today, is what a window on the screen needs (phase 8); `View` sounds only read; `Segment`, a maths word, is a line in games and fits a grid's column badly. Slice is the best known, and what maths calls a grid's rows and planes *(from memory)*.
-- **The messages are to say "slice" too,** where they say "window" today, one word for one thing (told to the user with the choice).
+  **Why:** a slice is no type of its own here: a function taking `mut xs: List[i64]` takes `u[0 .. 2]` too ([intervals](intervals.md)). And the word goes before a grid's or a text's type later. Against it: longer, and `slice` can't be a name. Weighed: a type, `-> mut Slice[i64]`, shorter and Rust's way, but it asks which of the two an input should say and whether one takes the other, and doesn't tell what it is a slice of. Of the words ([research](../research/RETURNED_LISTS.md)): `Window`, as the messages said until then, is what a window on the screen needs (phase 8); `View` sounds only read; `Segment`, a maths word, is a line in games and fits a grid's column badly. Slice is the best known, and what maths calls a grid's rows and planes *(from memory)*.
+- **The messages and docs say "slice" too** (the user's go, Dec 22 2026), where they said "window", one word for one thing. The compiler's own code keeps "window" ([how](../architecture/windows.md)).

@@ -10,7 +10,7 @@ firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
 
-A slice is a window into the array, not a copy ([ownership](memory.md)).
+A slice is a part of the array itself, not a copy ([ownership](memory.md)).
 
 **Rule (the user's, Dec 1 2026): `..` includes its end; `..<` stops before it.** As in maths, `1 .. n` is 1, 2, …, n (Python's `range(1, n + 1)`); `0 ..< n` is Python's `range(n)`. This replaces the earlier rule that `..` left its end out.
 
@@ -98,7 +98,7 @@ const players := 0
 for i in 1 .. players do       # quiet: correct for any number of players, 0 today
 ```
 
-**Why:** a const is often a setting changed on purpose; warning on correct code whenever it is 0 would leave only worse fixes, deleting the loop or an `if players > 0 then` that does nothing. A const used the wrong way round (`const top := 1`, then `10 .. top`) goes unwarned, the rarer slip. Clippy warns for both ([research](../research/RANGES.md)). A slice whose start is past its end is an empty window: `u[1 .. last - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
+**Why:** a const is often a setting changed on purpose; warning on correct code whenever it is 0 would leave only worse fixes, deleting the loop or an `if players > 0 then` that does nothing. A const used the wrong way round (`const top := 1`, then `10 .. top`) goes unwarned, the rarer slip. Clippy warns for both ([research](../research/RANGES.md)). A slice whose start is past its end is an empty slice: `u[1 .. last - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
 
 **Rule (the user's, Dec 4 2026): an interval's two ends have one type,** as a sum's two sides do; a written number takes the other end's, so `0 ..< n` with `n: u8` is an interval of `u8`. Two ends typed apart are an error offering `->`. A number tested with `in` may be of any type, compared by its true value ([comparisons](comparisons.md)).
 
@@ -150,11 +150,11 @@ u[7 .. 6]                     # error: position 7 is past the list of 5
 
 **Why:** a position far outside the list is usually a mistake, and is caught on its line even when its slice is empty, the promise `u[7]` and the ban on negative positions already make. Against it: a slice two or more past the end needs an `if`. Weighed: Julia's and Python's, letting any empty slice through, `u[i + 2 .. last]` then working at the end with no `if`; Rust and Go check as chosen ([research](../research/RANGES.md)).
 
-As built (Dec 17 2026, told to the user, not reviewed): the stop says "slice 7 .. 6 is out of range for a list of length 5", the ends as written; an empty slice's end may be -1 at the earliest, so `u[0 .. -1]` and `u[4 .. 1]` are `[]` and `u[0 .. -2]` stops. An end is left out only beside `..`: `u[..< 2]` and `u[3 <..]` are taken, `u[2 ..<]` and `u[<.. 3]` refused, "an end left out of a window goes with `..`".
+As built (Dec 17 2026, told to the user, not reviewed): the stop says "slice 7 .. 6 is out of range for a list of length 5", the ends as written; an empty slice's end may be -1 at the earliest, so `u[0 .. -1]` and `u[4 .. 1]` are `[]` and `u[0 .. -2]` stops. An end is left out only beside `..`: `u[..< 2]` and `u[3 <..]` are taken, `u[2 ..<]` and `u[<.. 3]` refused, "an end left out of a slice goes with `..`".
 
-**Rule (the user's, Dec 17 2026): a named window changes its list only when named with `mut`,** as an element: `part := u[1 .. 3]` only reads, and `part[0] = 99` is an error with the fix `part := mut u[1 .. 3]`. Unnamed, `u[1 .. 3][0] = 99` changes `u`. **Why:** one rule for every named part, a name only reads and `mut` lets it change; a plain name changing freely would look like a value of its own, a copy, while each change went into `u` (the user's reason). Weighed: no `mut`, as numpy and Go *(from memory)*, three letters shorter. As built (Dec 17 2026, told to the user, not reviewed): `part.append(1)` is `window-cant-resize`, "`part` is a window into `u`, so it can't change size".
+**Rule (the user's, Dec 17 2026): a named slice changes its list only when named with `mut`,** as an element: `part := u[1 .. 3]` only reads, and `part[0] = 99` is an error with the fix `part := mut u[1 .. 3]`. Unnamed, `u[1 .. 3][0] = 99` changes `u`. **Why:** one rule for every named part, a name only reads and `mut` lets it change; a plain name changing freely would look like a value of its own, a copy, while each change went into `u` (the user's reason). Weighed: no `mut`, as numpy and Go *(from memory)*, three letters shorter. As built (Dec 17 2026, told to the user, not reviewed): `part.append(1)` is `slice-cant-resize`, "`part` is a slice of `u`, so it can't change size".
 
-**Rule (the user's, Dec 17 2026): writing a list into a window overwrites its elements; the list keeps its size.** Its length must match the window's:
+**Rule (the user's, Dec 17 2026): writing a list into a slice overwrites its elements; the list keeps its size.** Its length must match the slice's:
 
 ```
 u := [1, 2, 3, 4, 5, 6]
@@ -162,24 +162,24 @@ u[1 .. 3] = [7, 8, 9]     # u is [1, 7, 8, 9, 5, 6]
 u[1 .. 3] = [7, 8]        # error: 3 places, 2 numbers
 ```
 
-**Why:** a window never changes size, as decided above, so the line means the same named or not. numpy and Rust's `copy_from_slice` do the same, a different length refused (run). Weighed: Python's, the list growing or shrinking, `u[1 .. 3] = [7]` giving `[1, 7, 5, 6]`, a Python habit and a stretch deleted in one line; resizing may be a method of its own later ([research](../research/RANGES.md)). As built (Dec 17 2026, told to the user, not reviewed): "the window holds 3 elements, but the list written in has 2", while compiling where the line writes both lengths, else stopping at the `=`; `u[0 .. 1] = v` moves `v`; a window of rows can't be written from another of the same list, "the elements of `grid[1 .. 2]` belong to `grid`", nor filled with one row, `window-fill-copies`; beside other changes on one line: [tuples](tuples.md).
+**Why:** a slice never changes size, as decided above, so the line means the same named or not. numpy and Rust's `copy_from_slice` do the same, a different length refused (run). Weighed: Python's, the list growing or shrinking, `u[1 .. 3] = [7]` giving `[1, 7, 5, 6]`, a Python habit and a stretch deleted in one line; resizing may be a method of its own later ([research](../research/RANGES.md)). As built (Dec 17 2026, told to the user, not reviewed): "the slice holds 3 elements, but the list written in has 2", while compiling where the line writes both lengths, else stopping at the `=`; `u[0 .. 1] = v` moves `v`; a slice of rows can't be written from another of the same list, "the elements of `grid[1 .. 2]` belong to `grid`", nor filled with one row, `slice-fill-copies`; beside other changes on one line: [tuples](tuples.md).
 
-**Rule (the user's, Dec 17 2026): a window of the same list written in may overlap; the result is as if it were copied first.** `u[0 .. 2] = u[1 .. 3]` makes `u` `[2, 3, 4, 4, 5, 6]`. Nothing is copied twice: the numbers move once, from whichever end never reads one already overwritten (C's `memmove`). **Why:** shifting part of a list along is one line, and the compiler writes the copy itself, so no overlap can break it. numpy does the same, Rust's `copy_within` too (run). Weighed: Rust's refusal, matching the call rule for two windows, which guards a function's body, not a copy the compiler writes.
+**Rule (the user's, Dec 17 2026): a slice of the same list written in may overlap; the result is as if it were copied first.** `u[0 .. 2] = u[1 .. 3]` makes `u` `[2, 3, 4, 4, 5, 6]`. Nothing is copied twice: the numbers move once, from whichever end never reads one already overwritten (C's `memmove`). **Why:** shifting part of a list along is one line, and the compiler writes the copy itself, so no overlap can break it. numpy does the same, Rust's `copy_within` too (run). Weighed: Rust's refusal, matching the call rule for two slices, which guards a function's body, not a copy the compiler writes.
 
-**Rule (the user's, Dec 17 2026): `=` on a named `mut` window writes into its list,** as on any `mut` look (`m := mut u[1]` then `m = 50` changes `u`):
+**Rule (the user's, Dec 17 2026): `=` on a named `mut` slice writes into its list,** as on any `mut` look (`m := mut u[1]` then `m = 50` changes `u`):
 
 ```
 part := mut u[1 .. 3]
 part = [7, 8, 9]          # u is [1, 7, 8, 9, 5, 6]
 ```
 
-**Why:** `mut` means one thing everywhere: `=` on a `mut` look reaches the list. Weighed: numpy's, `part` becoming a list of its own and `u` unchanged, the name free for a new list; windows would then be the one look whose `=` doesn't reach the list.
+**Why:** `mut` means one thing everywhere: `=` on a `mut` look reaches the list. Weighed: numpy's, `part` becoming a list of its own and `u` unchanged, the name free for a new list; slices would then be the one look whose `=` doesn't reach the list.
 
-**Rule (the user's, Dec 17 2026): `=` on a name an `if` picked, a window on one side and a whole list on the other, is an error:** with `part := if c then mut u[0 .. 1] else mut grid[1]`, `part = [7, 8]` would overwrite one and replace the other; `part[0 ..] = [7, 8]` overwrites either. **Why:** told while compiling, one meaning a line. Weighed: Rust's and numpy's, overwriting both; each side its own way ([research](../research/LOOKS.md)).
+**Rule (the user's, Dec 17 2026): `=` on a name an `if` picked, a slice on one side and a whole list on the other, is an error:** with `part := if c then mut u[0 .. 1] else mut grid[1]`, `part = [7, 8]` would overwrite one and replace the other; `part[0 ..] = [7, 8]` overwrites either. **Why:** told while compiling, one meaning a line. Weighed: Rust's and numpy's, overwriting both; each side its own way ([research](../research/LOOKS.md)).
 
-**Rule (the user's, Dec 17 2026): one number written into a window fills it,** as numpy's: `u[1 .. 3] = 0` makes `u` `[1, 0, 0, 0, 5, 6]`. **Why:** the shortest, and it fits the numpy-style whole-array maths ([arrays](arrays.md)), where one number already goes with a whole list. Weighed: Rust's `u[1 .. 3].fill(0)`, `=` then always taking a list of the same length, so a number written where a list was meant is caught. Julia's `.=` was left out with its dots. Neither is faster: both are one loop, known while compiling *(reasoned, not measured)*.
+**Rule (the user's, Dec 17 2026): one number written into a slice fills it,** as numpy's: `u[1 .. 3] = 0` makes `u` `[1, 0, 0, 0, 5, 6]`. **Why:** the shortest, and it fits the numpy-style whole-array maths ([arrays](arrays.md)), where one number already goes with a whole list. Weighed: Rust's `u[1 .. 3].fill(0)`, `=` then always taking a list of the same length, so a number written where a list was meant is caught. Julia's `.=` was left out with its dots. Neither is faster: both are one loop, known while compiling *(reasoned, not measured)*.
 
-**Rule (the user's, Dec 17 2026): two windows into one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A window beside its whole list is refused, as `row := grid[1]` beside `grid` is:
+**Rule (the user's, Dec 17 2026): two slices of one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A slice beside its whole list is refused, as `row := grid[1]` beside `grid` is:
 
 ```
 u := [1, 2, 3, 4, 5, 6]
@@ -189,9 +189,9 @@ addTo(u[0 .. k], u[j .. last])  # checked while running: stops only if k >= j
 addTo(u, u[3 .. 5])           # error: `u[3 .. 5]` is part of `u`
 ```
 
-**Why:** splitting a list and working one part from another is common in simulations, and nothing is copied; one rule for elements and windows. Against it: a program may stop while running, at two comparisons a call when the compiler can't tell. Weighed: Rust's, never two windows of one list in such a call, every problem found while compiling but `.copy()` of half a list to get round it; numpy's quiet copy breaks the rule that big values copy only with `.copy()` ([research](../research/RANGES.md)). As built (Dec 17 2026, told to the user, not reviewed): "`u[0 .. 3]` and `u[2 .. 5]` both hold `u[2 .. 3]`"; while running, "`u[0 .. k]` and `u[j .. last]` overlap"; an empty window shares nothing; a window of a window is always compared while running. An element changed beside a window alike, "`u[1]` is part of `u[0 .. 2]`".
+**Why:** splitting a list and working one part from another is common in simulations, and nothing is copied; one rule for elements and slices. Against it: a program may stop while running, at two comparisons a call when the compiler can't tell. Weighed: Rust's, never two slices of one list in such a call, every problem found while compiling but `.copy()` of half a list to get round it; numpy's quiet copy breaks the rule that big values copy only with `.copy()` ([research](../research/RANGES.md)). As built (Dec 17 2026, told to the user, not reviewed): "`u[0 .. 3]` and `u[2 .. 5]` both hold `u[2 .. 3]`"; while running, "`u[0 .. k]` and `u[j .. last]` overlap"; an empty slice shares nothing; a slice of a slice is always compared while running. An element changed beside a slice alike, "`u[1]` is part of `u[0 .. 2]`".
 
-**Rule (the user's, Dec 17 2026): a window can't be given to a function that grows its input; the compiler reads the function to tell.** A function that only changes the numbers takes a window as it takes a list:
+**Rule (the user's, Dec 17 2026): a slice can't be given to a function that grows its input; the compiler reads the function to tell.** A function that only changes the numbers takes a slice as it takes a list:
 
 ```
 grow(mut xs: List[i64]) := xs.append(0)
@@ -200,12 +200,12 @@ double(mut xs: List[i64]) :=
 
 u := [1, 2, 3, 4, 5]
 double(u[0 .. 2])             # fine: u is [2, 4, 6, 4, 5]
-grow(u[0 .. 2])               # error: `grow` adds to `xs`, but `u[0 .. 2]` is a window, which can't change size
+grow(u[0 .. 2])               # error: `grow` adds to `xs`, but `u[0 .. 2]` is a slice, which can't change size
 part := u[0 .. 2].copy()
 grow(part)                    # fine: part is [1, 2, 3, 0], u unchanged
 ```
 
-**Why:** nothing new to write, and every function already written keeps working; a function's return is worked out from its body the same way when no type is written. Against it: an `append` added to `grow` later breaks a call elsewhere, the message naming its line. Weighed: a word on the first line, `grow(resize xs: List[i64])`, plain `mut` then only changing numbers, so the first line is the whole promise (Rust's `&mut [T]` against `&mut Vec<T>`, Zig's and Mojo's two types), but a new word in every function that appends. Go lets it through, its `append` overwriting the list's next element ([research](../research/RANGES.md)). A function value or interface has no body to read: decided when built. As built (Dec 17 2026, told to the user, not reviewed): handing the list whole to a function that grows it counts, however deep, "`outer` changes the size of `xs`, but `u[2 .. 3]` is a window, which can't change size", with a note for each call down to the line; a function replacing its list whole, `xs = [1, 2]`, is `not-built-yet`, waiting on `part = [7, 8, 9]`.
+**Why:** nothing new to write, and every function already written keeps working; a function's return is worked out from its body the same way when no type is written. Against it: an `append` added to `grow` later breaks a call elsewhere, the message naming its line. Weighed: a word on the first line, `grow(resize xs: List[i64])`, plain `mut` then only changing numbers, so the first line is the whole promise (Rust's `&mut [T]` against `&mut Vec<T>`, Zig's and Mojo's two types), but a new word in every function that appends. Go lets it through, its `append` overwriting the list's next element ([research](../research/RANGES.md)). A function value or interface has no body to read: decided when built. As built (Dec 17 2026, told to the user, not reviewed): handing the list whole to a function that grows it counts, however deep, "`outer` changes the size of `xs`, but `u[2 .. 3]` is a slice, which can't change size", with a note for each call down to the line; a function replacing its list whole, `xs = [1, 2]`, is `not-built-yet`, waiting on `part = [7, 8, 9]`.
 
 **Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 

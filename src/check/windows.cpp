@@ -18,13 +18,13 @@ Operand BodyChecker::window(const Operand& list, const Operand& ends, base::Posi
     const program::BuiltType& shape = context.program.types.shape(ends.type);
     if (shape.kind == program::BuiltKind::range) {
         return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, ends.span,
-                                                   "a window with a step, as in `u[0 .. 4 by 2]`, isn't built yet"),
+                                                   "a slice with a step, as in `u[0 .. 4 by 2]`, isn't built yet"),
                                span);
     }
     if (!program::isWhole(shape.element)) {
         return Operand::broken(
             context.reportError(diagnostics::Kind::mismatchedTypes, ends.span,
-                                std::format("a window's ends are whole numbers, but this is {}", describe(ends.type)),
+                                std::format("a slice's ends are whole numbers, but this is {}", describe(ends.type)),
                                 {{.text = "make them whole with `floor`, `round` or `trunc`"}}),
             span);
     }
@@ -103,8 +103,8 @@ bool BodyChecker::refuseMixedPick(const Operand& target, const Operand& value) {
     const std::string_view name = context.textOf(target.span);
     const base::Span after = {.start = {.value = target.span.start.value + target.span.length}, .length = 0};
     context.reportError(
-        diagnostics::Kind::windowCantResize, target.span,
-        std::format("`{}` may be a window or a whole list, so `=` would overwrite one and replace the other", name),
+        diagnostics::Kind::sliceCantResize, target.span,
+        std::format("`{}` may be a slice or a whole list, so `=` would overwrite one and replace the other", name),
         {{.text = std::format("to overwrite either, write into all of it: `{}[0 ..] = {}`", name,
                               context.textOf(value.span)),
           .fix = diagnostics::Fix{.edits = {{.span = after, .text = "[0 ..]"}}}}});
@@ -188,10 +188,10 @@ std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target
     }
     const std::string_view name = context.textOf(target.span);
     return context.reportError(
-        diagnostics::Kind::windowCantResize, target.span,
+        diagnostics::Kind::sliceCantResize, target.span,
         windowLook(target) != nullptr && !among->isWhole
-            ? std::format("`{}` is a window into {}, so it can't change size", name, describeWindowed(*among))
-            : std::format("`{}` may be a window into {}, so it can't change size", name, describeWindowed(*among)));
+            ? std::format("`{}` is a slice of {}, so it can't change size", name, describeWindowed(*among))
+            : std::format("`{}` may be a slice of {}, so it can't change size", name, describeWindowed(*among)));
 }
 
 // `u[1 .. 3] = [7, 8, 9]` and `part = [7, 8, 9]` overwrite the window's elements, the list keeping its size; one value
@@ -314,8 +314,8 @@ bool BodyChecker::refuseWrongLength(const Operand& target, const Operand& value)
     for (std::size_t index = 1; index < lengths.size(); ++index) {
         held += " or " + std::to_string(lengths[index]);
     }
-    context.reportError(diagnostics::Kind::windowLengthMismatch, value.span,
-                        std::format("the window holds {} elements, but the list written in has {}", held, *given));
+    context.reportError(diagnostics::Kind::sliceLengthMismatch, value.span,
+                        std::format("the slice holds {} elements, but the list written in has {}", held, *given));
     return true;
 }
 
@@ -334,7 +334,7 @@ std::optional<BodyChecker::WindowWrite> BodyChecker::fillWrite(const Operand& ta
     if (context.program.types.holdsList(element)) {
         const std::string_view given = context.textOf(value.span);
         context.reportError(
-            diagnostics::Kind::windowFillCopies, value.span,
+            diagnostics::Kind::sliceFillCopies, value.span,
             std::format(
                 "filling `{}` with `{}` would copy it into each place, but a big value is copied only by `.copy()`",
                 name, given),
