@@ -263,3 +263,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by a test of two functions calling each other: `GivenLook::call` was only set where a struct with checks holds a list, but asked for wherever a result may lie in one of several inputs, so the lowering read another function's record, and here one past the last. With no type written the same number was wrong, though no program was seen to fail by it. Now always set.
 - The checks of a written return's first line moved from `check.cpp` to `written_returns.cpp`.
 - Planted bugs caught: 3 of 3.
+
+### `typed-looks` (Dec 22 2026)
+
+- Decided, not built: a type written on a name that only looks says `look`, `row: look List[i64] = grid[0]`. Found when the user asked which older choices broke the new rule on words before a type.
+- Found by running it: `row: List[i64] = mut grid[0]` is offered by a message's fix, then refused; decided with the step.
