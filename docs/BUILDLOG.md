@@ -205,3 +205,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A wrong number in a message too:** with `b := ships[1 ..]`, `pick(b, 0)` was told as having given back `b[1]`, the position in `ships`; now "a part of `b`".
 - A range check put before the comparison did nothing, a position outside its list never lying in the window; it went before the plants.
 - **Cost** ([numbers](research/READING_THROUGH_NAMES.md)): 0.02 to 0.23 ns a change with positions from a list, 0.39 to 0.90 ns in order, the dearest of these checks. Planted bugs caught: 4 of 4.
+
+### `run-left-for-later` (Dec 22 2026)
+
+- `add-test` step 6: what a step leaves for later is run once beside it, the user's choice at the twelfth rule never tried beside its neighbours. It would have caught the crash `window-name-check` merged, whose own list of what was left named the program.
