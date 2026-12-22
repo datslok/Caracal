@@ -283,4 +283,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Changing what a plain name still looks at is an error ([how](architecture/looks.md)). The test making every change under a plain name found none missed; the draft written before had been right but for `shrinkToFit`, counted as a change.
 - I had put changes through what a function gave back in the next step, as which place that is isn't known. They were told at once: the call itself takes the ship as `mut`. Only a window an `if` picked is left.
-- Three older tests showed changes through a plain name, `points := ship.points` then `ship.points[0] = 4`, and now say `mut`.
+- Four older tests showed changes through a plain name, `points := ship.points` then `ship.points[0] = 4`, and now say `mut`. The table of every two uses held the old rule too, `change(ship) * 1000 + look(seen)`; only the whole suite found that, as I hadn't run it among the neighbours.

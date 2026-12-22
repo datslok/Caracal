@@ -54,8 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
         - [ ] `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
-        - [ ] The same for a loop's name, one an `if` picked, one a function gave back
-        - [ ] The same for a window: a position against its two ends, timed too
+        - [ ] The same for a loop's name, one an `if` picked (also what is changed through one), one a function gave back
+        - [ ] The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

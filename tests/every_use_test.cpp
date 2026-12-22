@@ -741,7 +741,8 @@ bool mayFollowNamed(const Place& a, Use first, const Place& b, Use second) {
 }
 
 // `one(b)` then `a`, on one line: read left to right, so `a` is what `b` left, unless it was handed over, or `a` is a
-// look at a row of a list whose size changed. A number `b` only read or kept is copied, so it changes nothing.
+// look at a row of a list whose size changed, or a look without `mut` at what changed (plain-names.md). A number `b`
+// only read or kept is copied, so it changes nothing.
 bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
     if (!allowed(a, first) || !allowed(b, second)) {
         return false;
@@ -749,7 +750,10 @@ bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
     if (second == Use::look || !overlap(a, b) || copied(b, second)) {
         return true;
     }
-    return second == Use::change && !brokenBy(a, b);
+    // A window around what the name looks at, `grid[0 .. 1]` and `row`, isn't asked yet (ROADMAP.md).
+    const bool isAround = b.window && b.path.size() <= a.path.size();
+    const bool isKept = a.isLook && !a.mayChange && !isAround;
+    return second == Use::change && !isKept && !brokenBy(a, b);
 }
 
 // An interface's method, called on one struct that keeps what it is handed and one that only looks.

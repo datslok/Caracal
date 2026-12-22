@@ -23,7 +23,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
   ```
 
 - **`mut` is offered only where it can be written:** not for a list that can't change.
-- **Tests that change their answer:** three relied on a plain name for an element being live, and got `mut`. `aWindowShowsItsListsChangedElements` relies on a plain window being so, and gets it in the third step.
+- **Tests that change their answer:** four relied on a plain name for an element or a field being live, and got `mut`; the every-use table's rules now refuse it. `aWindowShowsItsListsChangedElements` relies on a plain window being so, and gets it in the third step.
 
 ## Second step: checked while running
 
