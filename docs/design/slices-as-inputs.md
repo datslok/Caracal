@@ -1,0 +1,37 @@
+# Slices as inputs
+
+Part of [Caracal's design](../DESIGN.md): what a function that changes its input says to take a slice, `double(u[0 .. 2])`. What a slice is: [memory](memory.md), [intervals](intervals.md). Two slices in one call: [intervals](intervals.md). Research: [RANGES.md](../research/RANGES.md).
+
+**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; not built yet:
+
+```
+double(mut xs: slice List[i64]) :=      # takes a list or a slice, and can't grow it
+    for x in mut xs do x *= 2
+grow(mut xs: List[i64]) := xs.append(0)      # takes only a whole list
+
+double(u)                     # fine
+double(u[0 .. 2])             # fine
+grow(u[0 .. 2])               # error: the first line asks for a whole list
+```
+
+An `append` in `double` is then an error in `double`, not at its callers. With no type written, `double(mut xs)`, the body still tells. A function that only reads takes a slice as ever, with no word. In a function's type and in an interface it is written alike, which settles what they take with no body to read.
+
+**Why:** it follows [the rule that a restriction is said by a word, never a special case](../DESIGN.md), so a written type means the same going in and coming out: today two functions with the same first line take a slice or not by what their bodies do. Against it: a word on each function meant to take slices, whose callers get an error until it is there. Weighed: the body telling, as decided on Dec 17 (below) and as built today, nothing to write, but an `append` added later breaks calls elsewhere.
+
+**As built, until then:** the rule of Dec 17, which the one above replaces where a type is written.
+
+**Rule (the user's, Dec 17 2026): a slice can't be given to a function that grows its input; the compiler reads the function to tell.** A function that only changes the numbers takes a slice as it takes a list:
+
+```
+grow(mut xs: List[i64]) := xs.append(0)
+double(mut xs: List[i64]) :=
+    for x in mut xs do x *= 2
+
+u := [1, 2, 3, 4, 5]
+double(u[0 .. 2])             # fine: u is [2, 4, 6, 4, 5]
+grow(u[0 .. 2])               # error: `grow` adds to `xs`, but `u[0 .. 2]` is a slice, which can't change size
+part := u[0 .. 2].copy()
+grow(part)                    # fine: part is [1, 2, 3, 0], u unchanged
+```
+
+**Why:** nothing new to write, and every function already written keeps working; a function's return is worked out from its body the same way when no type is written. Against it: an `append` added to `grow` later breaks a call elsewhere, the message naming its line. Weighed: a word on the first line, `grow(resize xs: List[i64])`, plain `mut` then only changing numbers, so the first line is the whole promise (Rust's `&mut [T]` against `&mut Vec<T>`, Zig's and Mojo's two types), but a new word in every function that appends. Go lets it through, its `append` overwriting the list's next element ([research](../research/RANGES.md)). A function value or interface has no body to read: the rule above. As built (Dec 17 2026, told to the user, not reviewed): handing the list whole to a function that grows it counts, however deep, "`outer` changes the size of `xs`, but `u[2 .. 3]` is a slice, which can't change size", with a note for each call down to the line; a function replacing its list whole, `xs = [1, 2]`, is `not-built-yet`, waiting on `part = [7, 8, 9]`.

@@ -246,3 +246,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user's rule, in DESIGN.md's opening: a type given back with a restriction says it by a word before the type, as `look`, `mut` and `slice` do. No decision about what is given back breaks it.
 - **Its neighbour, told to the user:** a parameter `mut xs: List[i64]` takes a slice, and the compiler reads the body to refuse one that grows it, their choice of Dec 17 over a word there. The rule is about what is given back, so it stands.
+
+### `slices-as-inputs` (Dec 22 2026)
+
+- Decided: the rule covers inputs too, `mut xs: slice List[i64]`, replacing Dec 17's body reading where a type is written. It also settles what a function value or an interface takes, open since then.
+- intervals.md was near its budget, so the Dec 17 rule moved whole to `slices-as-inputs.md`, below the new one.

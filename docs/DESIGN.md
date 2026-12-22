@@ -16,7 +16,7 @@ Facts about other languages are checked, with sources, in [research/FACT_CHECK.m
 
 **Rule (the user's, Dec 8 2026): a behaviour asked for by name isn't a mistake there, even if it would be everywhere else.** `wrap(a + b)` goes round without an error, `fastPower(x, 3)` may be a last digit off, a written `inf` gives no warning where `1.0 / 0.0` does. **Why:** whoever writes the word means it and expects what it does, so stopping or warning them refuses what they asked for. It never makes a wrong answer right: `wrap(small // 300)` stays an error, as dividing doesn't work mod 256 ([wrapping](design/wrapping.md)).
 
-**Rule (the user's, Dec 22 2026): a restriction on how a type behaves is said by a word before it, never by a special case of the type.** Where a function, or something else, gives back a type that can't do all it usually does, its written type says so: `-> look List[i64]` only reads, `-> mut slice List[i64]` can't grow. A plain `-> List[i64]` then does everything a list does. **Why:** "weird special cases for a type" have to be remembered, a word is read where it applies ([where it came from](design/given-back-to-change.md)).
+**Rule (the user's, Dec 22 2026): a restriction on how a type behaves is said by a word before it, never by a special case of the type.** Where a function, or something else, gives back or takes a type that can't do all it usually does, its written type says so: `-> look List[i64]` only reads, `-> mut slice List[i64]` can't grow, and neither can the input `mut xs: slice List[i64]` (inputs too: the user's choice, the same day, [slices as inputs](design/slices-as-inputs.md)). A plain `-> List[i64]` then does everything a list does. **Why:** "weird special cases for a type" have to be remembered, a word is read where it applies ([where it came from](design/given-back-to-change.md)).
 
 It has three jobs, and every decision is weighed against all three:
 
@@ -46,6 +46,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Functions as values](design/function-values.md) | Unnamed functions, `x => x^2`, and the variables they use |
 | [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
 | [Lists given back](design/returned-lists.md) | What a function gives back when it is a list: a look at one it was given, or a part of it |
+| [Slices as inputs](design/slices-as-inputs.md) | `mut xs: slice List[i64]` takes a list or a slice and can't grow it |
 | [Changing what is given back](design/given-back-to-change.md) | `middle(u)[0] = 99` changes `u`; `-> mut` and `-> mut slice` written |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
@@ -81,12 +82,12 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
-- *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md))
+- *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
 - *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
-- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them), and one given a slice, with no body to tell whether it grows it ([intervals](design/intervals.md)), as for an interface; what is an error until then: [functions as values](design/function-values.md)
+- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
 
 ### Phase 4: after lists
 

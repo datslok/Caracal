@@ -15,6 +15,7 @@
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
 | [design/returned-lists.md](design/returned-lists.md) | Lists given back by functions: a look at one it was given, or a part of it |
+| [design/slices-as-inputs.md](design/slices-as-inputs.md) | Slices given to functions that change them: `mut xs: slice List[i64]`, and the body telling, as built |
 | [design/given-back-to-change.md](design/given-back-to-change.md) | Changing what a function gives back, `middle(u)[0] = 99`; `-> mut` and `-> mut slice` written |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
