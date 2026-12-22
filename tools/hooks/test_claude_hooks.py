@@ -488,6 +488,33 @@ class SedInPlace(unittest.TestCase):
             self.assertIsNone(claude_hooks.sed_in_place(line), line)
 
 
+class SleepInALoop(unittest.TestCase):
+    # A loop asking again and again whether a run is done, 9 minutes past its end (docs/MISTAKES_FIXED.md).
+    def test_sleep_in_a_loop_is_blocked(self):
+        for line in ["for n in 1 2 3; do sleep 50; tail -1 x | grep -q Entering || break; done; tail -5 x",
+                     "until grep -q done x; do sleep 5; done", "while true\ndo\n    ls\n    sleep 5\ndone",
+                     "while sleep 5; do ls; done", "for a in 1 2; do for b in 1; do ls; done; sleep 1; done",
+                     "while ! test -f x; do if true; then sleep 2; fi; done",
+                     "while (-not (Test-Path x)) { Start-Sleep 5 }", "do { Start-Sleep -Seconds 5 } while ($true)",
+                     "foreach ($n in 1..9) { ls; if ($n) { ls }; sleep 5 }",
+                     "1..9 | ForEach-Object { Start-Sleep 5 }", "1..9 | % { Start-Sleep 5 }"]:
+            self.assertIsNotNone(claude_hooks.sleep_in_loop(line), line)
+
+    # The refusal names what to do instead.
+    def test_refusal_says_how(self):
+        self.assertIn("background", claude_hooks.sleep_in_loop("until ls x; do sleep 5; done"))
+
+    # A sleep alone, before or after a loop, a loop without one, and the word in a name, a message or a script.
+    def test_others_pass(self):
+        for line in ["sleep 7", "sleep 60; tail -3 x", "for f in *.car; do ls $f; done; sleep 2",
+                     "sleep 2; while read x; do echo $x; done < y", "for f in sleep wake; do echo $f; done",
+                     "for f in *; do grep sleep $f; done", "git commit -m 'while x; do sleep 5; done'",
+                     "cat > a.sh <<'EOF'\nwhile true; do sleep 5; done\nEOF",
+                     "foreach ($n in 1..9) { ls }; Start-Sleep 5", "do { ls } while ($false); Start-Sleep 5",
+                     "while ($a) { ls }\nStart-Sleep 5"]:
+            self.assertIsNone(claude_hooks.sleep_in_loop(line), line)
+
+
 class DiscardingCommands(unittest.TestCase):
     # A command that throws work away, slipped into a chain (docs/MISTAKES_FIXED.md): it must run alone.
     def test_discarding_in_a_chain_is_blocked(self):
@@ -1039,6 +1066,13 @@ class EndToEnd(unittest.TestCase):
         result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "sed -i 's/a/b/' src/x.cpp"}})
         self.assertEqual(result.returncode, 2)
         self.assertIn("Edit", result.stderr)
+
+    # A sleep in a loop is blocked through the commands check.
+    def test_sleep_in_a_loop_blocks(self):
+        line = "until grep -q x y; do sleep 5; done"
+        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": line}})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("background", result.stderr)
 
     # The Stop hook with none of Claude's runs going lets Claude stop, silently.
     def test_stop_with_nothing_running_passes(self):
