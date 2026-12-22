@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** The agents' cheat sheet says it (collections.md), once built
-- **Then:** Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`?
+- **In:** Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]` > Written `-> mut List[i64]`, on functions and methods, then in function types and interfaces
+- **Next:** Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`?
+- **Then:** The random programs write windows
 
 ---
 
@@ -51,9 +51,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-    - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
