@@ -186,6 +186,14 @@ Three ships of fuel 1, 2 and 3, speed 0; small ones hold only numbers, big ones 
   | the positions read from a list | 64 / 1024 / 16384 | 0.67 / 0.66 / 0.85 | 0.82 / 0.87 / 0.89 |
 
   Nothing seen in order, where LLVM can tell that `i` never reaches the window *(not looked at in its output)*; from a list 0.04 to 0.21 ns, 5 to 32% of a loop doing almost nothing else. Not covered: a loop in order whose window LLVM can't place, and so whether the check keeps it from vector instructions; the benchmark step asks that of all checks.
+- **The same for a window a function gave back, timed Dec 22 2026:** `part := firstOf(u, n)`, where it lies in memory compared; otherwise as above, the median of 11 runs:
+
+  | Loop | n | Unchecked | Checked |
+  |---|---|---|---|
+  | `for i in n ..< 2 * n` | 64 / 1024 / 16384 | 0.65 / 0.65 / 0.43 | 1.54 / 1.45 / 0.82 |
+  | the positions read from a list | 64 / 1024 / 16384 | 0.69 / 0.67 / 0.93 | 0.91 / 0.79 / 0.95 |
+
+  In order it costs 0.39 to 0.90 ns, up to 2.4 times a loop doing almost nothing else, where a window named straight from its list cost nothing: probably as the window and the list are read from memory again for each change *(not looked at in LLVM's output)*. From a list 0.02 to 0.23 ns.
 
 [mojo]: https://mojolang.org/docs/manual/values/lifetimes/
 [nim]: https://nim-lang.org/docs/destructors.html

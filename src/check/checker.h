@@ -286,6 +286,8 @@ struct ExactStep {
     std::optional<program::InstructionId> position = std::nullopt;
     // Of an element reached through windows: their intervals, the next one lying in it, the position being in the last.
     std::vector<program::InstructionId> windows = {};
+    // The windows and the position are in one a call gave back: only the running program knows where in its list it is.
+    bool inGiven = false;
 };
 // The first position of a step and one past its last, where they are written as numbers.
 struct WrittenSpan {

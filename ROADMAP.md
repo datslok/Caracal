@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md)) > The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
-- **Next:** A window a function gave back, `part := middle(u)`
-- **Then:** What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
+- **Next:** What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
+- **Then:** The agents' cheat sheet says it (collections.md), once built
 
 ---
 
@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
         - [ ] The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
-            - [ ] A window a function gave back, `part := middle(u)`
             - [ ] What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
@@ -133,7 +132,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
         - [ ] Under a name an `if` picked it is checked while running instead
     - [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-    - [ ] The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s
+    - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
         - [ ] Acted on only if it fails again
 
 ## Phase 5: Errors, modules and tests

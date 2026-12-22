@@ -678,6 +678,10 @@ llvm::Value* BodyLowerer::liesThere(const program::GivenLiesAt& given, base::Pos
     }
     llvm::Value* named = load(look.type, slotOf(given.look.value));
     llvm::Value* changed = load(type, place);
+    if (given.elements) {
+        const auto& [ofNamed, ofChanged] = *given.elements;
+        return shareElements(blockIn(named, look.type, ofNamed), blockIn(changed, type, ofChanged));
+    }
     llvm::Value* length = builder.CreateExtractValue(named, 1);
     llvm::Value* sameStart =
         builder.CreateICmpEQ(builder.CreateExtractValue(named, 0), builder.CreateExtractValue(changed, 0));
@@ -700,9 +704,18 @@ BodyLowerer::Block BodyLowerer::blockOf(std::uint32_t list) {
     if (function.instructions[program::InstructionId{.value = list}].op == Op::addressOf) {
         return {value, builder.CreateConstInBoundsGEP1_64(parts.types.inMemory(type), value, 1)};
     }
+    return blockIn(value, type, {});
+}
+
+// These elements of a list, all of them where neither a window nor a position is named. A position outside the list,
+// which the change itself tells of, gives a place outside it, so not `inbounds`.
+BodyLowerer::Block BodyLowerer::blockIn(llvm::Value* list, Type type, const program::ElementsAt& at) {
     llvm::Type* element = parts.types.inMemory(parts.program.types.shape(type).element);
-    llvm::Value* start = builder.CreateExtractValue(value, 0);
-    return {start, builder.CreateInBoundsGEP(element, start, builder.CreateExtractValue(value, 1))};
+    llvm::Value* start = builder.CreateExtractValue(list, 0);
+    const PositionSpan span = at.windows.empty() && !at.position
+                                  ? PositionSpan{builder.getInt64(0), builder.CreateExtractValue(list, 1)}
+                                  : spanOf(at);
+    return {builder.CreateGEP(element, start, span.first), builder.CreateGEP(element, start, span.past)};
 }
 
 // Two blocks meet if each starts before the other ends; an empty block, its start its end, meets none.

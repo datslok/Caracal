@@ -197,3 +197,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Two older tests relied on a plain name being live, and got `mut`; the every-use table no longer leaves out a window around a row.
 - **Cost** ([numbers](research/READING_THROUGH_NAMES.md)): none seen in order, 0.04 to 0.21 ns a change with positions from a list.
 - Planted bugs caught: 5 of 6. The sixth showed a guard that did nothing, a position outside its window being told already as it is read; the guard went.
+
+### `given-window-check` (Dec 22 2026)
+
+- `part := middle(u)` keeps its value: a change to an element it covers, read later, stops the program ([how](architecture/looks.md)). Only the function knows the window's ends, so where the two lie in memory is compared, never told while compiling.
+- **A crash went with it:** `part := two(u, v, c)`, a window into one of two `mut` lists, crashed the compiler since `window-name-check`, which took what the call gave for an interval.
+- **A wrong number in a message too:** with `b := ships[1 ..]`, `pick(b, 0)` was told as having given back `b[1]`, the position in `ships`; now "a part of `b`".
+- A range check put before the comparison did nothing, a position outside its list never lying in the window; it went before the plants.
+- **Cost** ([numbers](research/READING_THROUGH_NAMES.md)): 0.02 to 0.23 ns a change with positions from a list, 0.39 to 0.90 ns in order, the dearest of these checks. Planted bugs caught: 4 of 4.

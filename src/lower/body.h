@@ -167,6 +167,7 @@ private:
     // Where a block of elements starts, and one past its end.
     using Block = std::pair<llvm::Value*, llvm::Value*>;
     Block blockOf(std::uint32_t list);
+    Block blockIn(llvm::Value* list, program::Type type, const program::ElementsAt& at);
     llvm::Value* shareElements(const Block& one, const Block& other);
 
     void startIf(llvm::Value* condition);
