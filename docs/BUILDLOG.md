@@ -265,3 +265,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Two builds at once made the user's laptop unusable, so a hook blocks a second heavy run while one goes ([how](architecture/hooks.md)). Tried live with `cmake -E sleep`, which counts as a build and only waits: the second was refused.
 - The file two runs sent together share first let two of eight through: Windows tries a taken lock once a second, so the last one waited longer than the 5 seconds the file holds. The time each asked counts now, not when it got the lock.
+- Merged without the whole suite, only the Python tests and the checks: the user's choice for this once, as no C++ had changed and the build wasn't safe to run yet.
+
+### `progress-window` (Dec 22 2026)
+
+- Builds of six and of eight compilers were stopped within 6 seconds by a watcher holding 3 GB free. The user chose four and a line at 1 GB, and that one finished ([build](architecture/build.md)).
+- While it ran unseen, the user asked for a window as GameEngine's ([the plan](research/PROGRESS_WINDOW.md)).

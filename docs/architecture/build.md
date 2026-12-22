@@ -42,3 +42,11 @@ CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the 
 ## Cost
 
 Configuring takes about a second; a build grows with the files changed, as Ninja rebuilds only those.
+
+## How many compilers at once
+
+**Four on the laptop** (the user's choice, Dec 22 2026); more at home, with 32 GB and a faster processor, once measured there. Not in the scripts yet ([the plan](../research/PROGRESS_WINDOW.md)): until then `ninja -j 4` by hand.
+
+**Why a limit:** Ninja starts as many as the processor has threads, plus 2, and never looks at the memory. On the laptop (16 threads, 15 GB, about 5 GB of it free) that is 18, wanting nearly 10 GB.
+
+Measured there on Dec 22 2026, a full release build with four: 3 min 4 s, at most 2.9 GB used, 2.1 GB still free at the lowest. A compiler peaks at 0.54 GB for the typical file and 1.04 GB for the biggest, `codegen.cpp`; linking `tests.exe` takes 0.76 GB.

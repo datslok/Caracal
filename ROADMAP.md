@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** Told while compiling: `ships[0]` changed while `first` still reads that part, both lines shown
-- **Then:** `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
+- **In:** Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](docs/research/PROGRESS_WINDOW.md))
+- **Next:** The starter and its window, builds showing in it, and four compilers at once on the laptop
+- **Then:** The other heavy runs in it: `tests.exe`, planted bugs, random programs, the messages' update
 
 ---
 
@@ -51,6 +51,11 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [ ] Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](docs/research/PROGRESS_WINDOW.md))
+    - [ ] The starter and its window, builds showing in it, and four compilers at once on the laptop
+    - [ ] The other heavy runs in it: `tests.exe`, planted bugs, random programs, the messages' update
+    - [ ] The suite in it, in place of its own window and bars
+    - [ ] A hook refuses a heavy run outside it
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
         - [ ] Told while compiling: `ships[0]` changed while `first` still reads that part, both lines shown
