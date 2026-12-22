@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
 - **Next:** `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
-- **Then:** The same for a loop's name, one an `if` picked, one a function gave back
+- **Then:** The same for a loop's name, one an `if` picked (also what is changed through one), one a function gave back
 
 ---
 
