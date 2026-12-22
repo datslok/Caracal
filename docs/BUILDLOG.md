@@ -293,3 +293,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Timed again ([numbers](research/READING_THROUGH_NAMES.md)): nothing in the plain pair loop, 2 to 4% with a force between pairs read from a list. The first short runs said up to 7% there; longer ones settled it.
 - The random programs write positions as variables too now, and 1000 of them print what Python prints.
 - Planted bugs caught: 4 of 4.
+
+### `loop-name-check` (Dec 22 2026)
+
+- `ships[0].fuel = 99` inside `for ship in ships do` stops the program in the round `ship` is that ship, if the round reads its fuel later ([how](architecture/looks.md)). Split from what an `if` picked or a function gave back, as only a loop's name has a position: its round's.
+- It closed a gap in the first step's error, found by trying it: inside `for ship in mut ships do`, `crew := ship.crew`, then `ship.crew[0] = 5`, still showed the new crew through `crew`. With no position, a loop's element wasn't known to be itself.
+- Not timed apart: it is the comparison timed for `ships[i]` and `ships[j]`, with a position the loop has anyway. Planted bugs caught: 3 of 3.

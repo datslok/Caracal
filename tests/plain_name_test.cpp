@@ -345,7 +345,7 @@ TEST(aLoopsPlainNameChangedElsewhereStops) {
     stopsInLoop("loopNested", "fleets[i].ships", "fleets[j].ships[k].fuel = 99", "a.fuel",
                 "`a` still looks at `fleets[i].ships[0]`, so its `fuel`");
     stopsInLoop("loopAround", "fleets", "fleets[k].ships[0].fuel = 99", "a.ships[0]",
-                "`a` still looks at `fleets[0]`, so its `ships`");
+                "`a` still looks at `fleets[0]`, so its `ships[0].fuel`");
 }
 
 // Beside a list's brackets no position is told; and a list inside the round's element, named in the round.

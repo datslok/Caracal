@@ -197,5 +197,10 @@ inside(ships, 1)
 # Inside the element a loop's round is on, both by the loop's own live name.
 for ship in mut ships do
     aboard := ship.crew
+    # message at 5: looked-into: `aboard` still looks at `ship.crew`, so it can't change here; `aboard` is used on line 90 (12)
+    # help: to keep the old value, write `aboard := ship.crew.copy()`
+    # fix maybe: 88:24 (0) ".copy()"
+    # help: to follow the change, write `aboard := mut ship.crew`
+    # fix maybe: 88:15 (0) "mut "
     ship.crew[0] = 5
     print(aboard)

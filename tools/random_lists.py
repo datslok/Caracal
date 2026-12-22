@@ -1912,6 +1912,11 @@ class HolderMaker(Maker):
         if self.chance(0.5):
             with self.block(f"for {each} in fleet"):
                 self.put(f"if {each}.id == {self.digit()} then {self.random.choice(['break', 'continue', self.give()])}")
+                # A part this round doesn't read later may change, also where that ship is this round's.
+                i = self.digit() % 3
+                if self.chance(0.5):
+                    with self.in_fleet(i):
+                        self.put(f"fleet[{i}].id += {each}.id % 9")
                 self.put(f"print({each}.points, len({each}.rows))")
             return
         with self.block(f"for {each} in mut fleet"):

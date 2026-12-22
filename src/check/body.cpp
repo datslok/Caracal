@@ -744,6 +744,9 @@ void BodyChecker::startBlock() {
               .first = local,
               .second = values,
               .third = counter});
+        if (isLook && overList) {
+            loopRounds.emplace(local, emit({.op = Op::readLocal, .type = Type::i64, .first = counter}));
+        }
         if (isLook) {
             startLook(local, {.local = local}, name);
         }

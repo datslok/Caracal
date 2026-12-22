@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md)) > The same for a loop's name, `for ship in ships do`: `loop-name-check`
-- **Next:** The check, each round's position compared
-- **Then:** The same for a name an `if` picked, and for what is changed through one
+- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
+- **Next:** The same for a name an `if` picked, and for what is changed through one
+- **Then:** The same for a name a function gave back
 
 ---
 
@@ -53,8 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] The same for a loop's name, `for ship in ships do`: `loop-name-check`
-            - [ ] The check, each round's position compared
         - [ ] The same for a name an `if` picked, and for what is changed through one
         - [ ] The same for a name a function gave back
         - [ ] The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)

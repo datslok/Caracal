@@ -31,7 +31,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 - **The check goes before the change,** so nothing has changed when the program stops. Whether the name is used later is known only once the body is finished, so the check is put in at once and taken out again if no use meets it: a program pays only for those needed.
 - **It goes by what may be read later:** a read inside an `if` that isn't taken still counts, as for the error.
 - **Then timed** in the particle box, beside the handwritten one.
-- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. What an `if` picked and a loop's name have no position to compare, and come next.
+- **Built for positions on Dec 22 2026** ([how it works](../architecture/looks.md)). It compares positions, not addresses as calls do: they are read already, and a change deep inside, `fleets[j].ships[k].fuel` under `a := fleets[i]`, lies in a block of its own, so its address wouldn't show it. A loop's name joined them that day, its position read from the loop's hidden counter. What an `if` picked or a function gave back has no position to compare, and comes next.
 
 ## Third step: windows
 

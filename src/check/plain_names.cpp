@@ -102,13 +102,13 @@ std::optional<ExactPlace> BodyChecker::exactPlaceOf(std::uint32_t local) {
     }
     if (const auto element = elementLooks.find(local); element != elementLooks.end()) {
         place->add({.part = ListPlace::anElement, .position = element->second.position});
-    } else if (loopedOver.contains(local)) {
-        place->add({.part = ListPlace::anElement});
+    } else if (const auto round = loopRounds.find(local); round != loopRounds.end()) {
+        place->add({.part = ListPlace::anElement, .position = round->second});
     }
     return place;
 }
 
-// Whether both lead to one place. An element of a loop's or a window's, its position not known, may be any.
+// Whether both lead to one place. An element of a window's, its position not known, may be any.
 Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) {
     if (one.part != other.part) {
         return Meeting::never;
@@ -179,8 +179,11 @@ std::string BodyChecker::nameOfSteps(Type type, std::span<const ExactStep> steps
     return name;
 }
 
-// `first := ships[0]`, no `mut`, looking at the element itself. A window and a loop's name are not asked yet.
+// `first := ships[0]` or `for ship in ships`, no `mut`, looking at the element itself. A window is not asked yet.
 bool BodyChecker::isPlainLook(std::uint32_t local) {
+    if (loopRounds.contains(local)) {
+        return roles[local] == LocalRole::loopVariable;
+    }
     const auto looked = lookedParts.find(local);
     return looked != lookedParts.end() && !looked->second.mutAt && !givenLooks.contains(local);
 }
@@ -258,6 +261,13 @@ program::ApartCheck BodyChecker::sayStillLooks(const FlowEvent& change, std::str
     const std::string start = std::format("`{}` still looks at `", nameOfLocal(change.item));
     const std::string end = std::format("`, so {} can't change here; {}",
                                         change.name.empty() ? "it" : std::format("its `{}`", change.name), used);
+    if (const auto round = loopRounds.find(change.item); round != loopRounds.end()) {
+        const std::string_view list = context.textOf(loopedOver.at(change.item).span);
+        if (list.contains('(')) {
+            return {.before = std::format("`{}` still looks into `{}{}", nameOfLocal(change.item), list, end)};
+        }
+        return {.before = std::format("{}{}[", start, list), .position = round->second, .after = "]" + end};
+    }
     const auto element = elementLooks.find(change.item);
     // Written in brackets, `(fleet[1])`, a list's text would begin with half of them.
     if (change.check && element != elementLooks.end() && !context.textOf(element->second.written).contains('(')) {
@@ -275,7 +285,8 @@ void BodyChecker::stopChangeUnderName(const FlowEvent& change, std::string_view 
     check.isNeeded = true;
 }
 
-// `used` says where the name is read again.
+// `used` says where the name is read again. Never a loop's own name: which element its round is on, only the running
+// program knows.
 void BodyChecker::reportChangedUnderName(const FlowEvent& change, std::string_view used) {
     const CopiedPart& looked = lookedParts.at(change.item);
     const std::string_view name = nameOfLocal(change.item);
