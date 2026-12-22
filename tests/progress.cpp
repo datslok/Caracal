@@ -3,11 +3,16 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 
 namespace test {
 
 namespace {
+
+// The words the starter knows, the same in tools/progress_lines.py, which a test there compares.
+constexpr std::string_view messageMark = "##progress ";
+constexpr const char* toldVariable = "PROGRESS_LINES";
 
 // One line of the times file, "0.012 name", into times; a line that is not that is skipped.
 void parseTimeLine(std::string_view line, TestTimes& times) {
@@ -27,6 +32,11 @@ void parseTimeLine(std::string_view line, TestTimes& times) {
 std::string bar(double share, int barWidth) {
     int filled = std::clamp(static_cast<int>(share * barWidth), 0, barWidth);
     return "[" + std::string(filled, '#') + std::string(barWidth - filled, '-') + "]";
+}
+
+// The share of the expected time that is done, 0 to 1.
+double shareDone(const ProgressState& state) {
+    return state.expectedTotal > 0.0 ? std::clamp(state.expectedDone / state.expectedTotal, 0.0, 1.0) : 0.0;
 }
 
 } // namespace
@@ -71,11 +81,21 @@ std::vector<double> expectedTestSeconds(const std::vector<std::string_view>& nam
 
 // The pace so far scales the expected rest: a run going slower than last time (a busy machine) says so.
 std::string progressLine(const ProgressState& state, int barWidth) {
-    double share = state.expectedTotal > 0.0 ? std::clamp(state.expectedDone / state.expectedTotal, 0.0, 1.0) : 0.0;
+    double share = shareDone(state);
     double rest = std::max(state.expectedTotal - state.expectedDone, 0.0);
     double secondsLeft = state.expectedDone > 0.0 ? rest * state.elapsed / state.expectedDone : rest;
     return std::format("{} {:3}%  {}/{}  ~{} s left  {}", bar(share, barWidth), static_cast<int>(share * 100.0),
                        state.done, state.total, std::lround(secondsLeft), state.current);
+}
+
+bool startedByStarter() {
+    return std::getenv(toldVariable) != nullptr;
+}
+
+std::string progressMessage(const ProgressState& state) {
+    const std::string note = state.failed > 0 ? std::format(R"(, "note": "{} failed")", state.failed) : "";
+    return std::format(R"({}{{"done": {}, "total": {}, "percent": "{}%", "step": "{}"{}}})", messageMark, state.done,
+                       state.total, static_cast<int>(shareDone(state) * 100.0), state.current, note);
 }
 
 std::string finishedLine(const ProgressState& state, int barWidth) {

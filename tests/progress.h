@@ -31,14 +31,21 @@ std::vector<double> expectedTestSeconds(const std::vector<std::string_view>& nam
 struct ProgressState {
     std::size_t done = 0;
     std::size_t total = 0;
+    std::size_t failed = 0;     // among the done
     double expectedDone = 0.0;  // the expected seconds of the tests done
     double expectedTotal = 0.0; // and of all of them
     double elapsed = 0.0;       // the seconds this run has taken so far
-    std::string_view current;   // the test running
+    std::string_view current;   // the test started last
 };
 
 // The bar barWidth characters wide, the share done, the count, the time left at this run's pace, the test.
 std::string progressLine(const ProgressState& state, int barWidth);
+
+// Whether the progress window's starter runs this, so its lines are read (docs/architecture/progress-window.md).
+bool startedByStarter();
+
+// The line telling the window: the share done, which only this run can weigh, the count, the test, the failures.
+std::string progressMessage(const ProgressState& state);
 
 // The run's last line: the bar full and the whole run's time.
 std::string finishedLine(const ProgressState& state, int barWidth);

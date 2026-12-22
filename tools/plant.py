@@ -1,7 +1,8 @@
 """Plants bugs on purpose and checks that the tests catch each one (docs/architecture/testing.md, "Planting bugs").
 
-Run from the repo root: nice -n 10 python -I tools/plant.py <plants file> [--build debug|release], or --restore after
-a run that was killed. Each plant swaps whole lines of one file, builds, runs its tests and puts the file back.
+Run from the repo root: python -I tools/run.py --name "Planted bugs" -- python -I tools/plant.py <plants file>
+[--build debug|release], or tools/plant.py --restore after a run that was killed. Each plant swaps whole lines of
+one file, builds, runs its tests and puts the file back.
 """
 
 import argparse
@@ -14,6 +15,7 @@ from pathlib import Path
 
 # python -I leaves the script's folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import progress_lines  # noqa: E402
 import tests_program  # noqa: E402
 
 # Each planted file's original, kept on disk during the run, so a killed run loses nothing.
@@ -184,6 +186,17 @@ def run(root, plants, build, run_tests, added=()):
     check_added_tests_run(plants, added)
     originals = {plant.file: (root / plant.file).read_bytes() for plant in plants}
     changed = [planted(originals[plant.file].decode("utf-8"), plant.old, plant.new) for plant in plants]
+    builds = not all(plant.in_python() for plant in plants)
+    caught = 0
+
+    # Each plant is a build and its tests, much alike, so the count is the share. What comes before the first is quick
+    # when built already, so it counts for none: its pace would promise too much.
+    def tell(done, step):
+        missed = done - caught
+        progress_lines.tell(done=done, total=len(plants) + builds, step=step,
+                            note=f"{missed} not caught" if missed else "")
+
+    tell(0, "the tests with no bug in")
     problem = failing_unplanted(plants, build, run_tests)
     if problem:
         print(problem)
@@ -191,9 +204,9 @@ def run(root, plants, build, run_tests, added=()):
     for file, data in originals.items():
         (root / BACKUP / file).parent.mkdir(parents=True, exist_ok=True)
         (root / BACKUP / file).write_bytes(data)
-    caught = 0
     try:
-        for plant, text in zip(plants, changed):
+        for done, (plant, text) in enumerate(zip(plants, changed)):
+            tell(done, plant.name)
             write_source(root / plant.file, text.encode("utf-8"))
             word, details = verdict(plant, build, run_tests)
             write_source(root / plant.file, originals[plant.file])
@@ -202,7 +215,8 @@ def run(root, plants, build, run_tests, added=()):
     finally:
         restore(root)
     # A tests.exe still holding the last plant would fail the next run.
-    rebuilt = all(plant.in_python() for plant in plants) or build()[0]
+    tell(len(plants), "the build after them" if builds else "")
+    rebuilt = not builds or build()[0]
     print(f"{caught} of {len(plants)} caught" + ("" if rebuilt else "; THE BUILD AFTER THEM FAILS"))
     return 0 if caught == len(plants) and rebuilt else 1
 

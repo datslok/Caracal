@@ -25,7 +25,7 @@ Each test is written first and seen to fail, then a planted bug in the code it g
 
 ## Planting bugs
 
-`nice -n 10 python -I tools/plant.py <plants file> [--build debug|release]`, from the repo root, plants each bug in turn, builds, runs its tests and puts the file back; exit code 0 when all were caught. Ported from ClowderOS's. The plants file goes in the scratchpad:
+`python -I tools/run.py --name "Planted bugs" -- python -I tools/plant.py <plants file> [--build debug|release]`, from the repo root and in the [progress window](progress-window.md), plants each bug in turn, builds, runs its tests and puts the file back; exit code 0 when all were caught. Ported from ClowderOS's. The plants file goes in the scratchpad:
 
 ```
 file: src/check/clamp.cpp
@@ -99,7 +99,7 @@ How `tests/every_use_test.cpp` tries every two uses of places on one line: [ever
 
 ## Random programs
 
-`nice -n 10 python -I tools/random_programs.py [--build debug|release] [--first SEED] [--count N]` makes 1000 small programs that move, copy, swap, change and leave lists in odd mixes, runs each in Caracal on the checked heap and in Python, and compares what they print ([research](../research/RANDOM_PROGRAMS.md)). It is there for a list freed too early, twice or never.
+`python -I tools/run.py --name "Random programs" -- python -I tools/random_programs.py [--build debug|release] [--first SEED] [--count N]` makes 1000 small programs that move, copy, swap, change and leave lists in odd mixes, runs each in Caracal on the checked heap and in Python, and compares what they print ([research](../research/RANDOM_PROGRAMS.md)). It is there for a list freed too early, twice or never.
 
 - **The suite runs it when the branch changed how memory is freed** (the user's choice, Dec 13 2026, over Claude deciding each time, as a bug there often comes from a change that looked harmless): anything in `src/check/`, `src/lower/`, `src/program/` or `src/runtime/`, or the tool (`FREEING_PATHS`). On `main`, or when git fails, it runs too; with `-Arguments` it doesn't.
 - **It builds `caracal.exe` first** (the user's choice, Dec 13 2026, after an old one failed 135 of 1000 programs); 0.1 s when nothing changed, and no program runs after a failed build.
@@ -118,7 +118,7 @@ How `tests/every_use_test.cpp` tries every two uses of places on one line: [ever
 
 | Command | Does |
 |---|---|
-| `build/debug/tests.exe` | Every test; exit code 1 on any failure |
+| `build/debug/tests.exe` | Every test; exit code 1 on any failure. Claude starts it after `python -I tools/run.py --name "Tests" --`, so it shows in the progress window |
 | `tests.exe progress framework` | Only tests whose names contain one of the words, capitals not minded (`const` finds `aConstLeaves`); no match is a failure (a typo, not a pass) |
 | `tests.exe --times` | Afterwards, the 30 slowest tests with their share of the run |
 | `tests.exe --timeout 30` | Lets each test take up to 30 s before it is stopped as hung; 10 s by default |
@@ -154,7 +154,7 @@ How `tests.exe` runs the tests in helpers, eight at once, and ends a hung one: [
 - **Weighted by time, not count:** each test is expected to take as long as it did last run, from `test_times.txt` beside `tests.exe` (`0.152 name`, a line per test). A test not in the file is expected to take the mean of the known ones, or 1 s with none known.
 - **Time left** scales the expected rest by this run's pace so far, so a busy machine shows a later finish.
 - **Saved after each run:** this run's times replace last run's; tests not run this time keep theirs, so a filtered run loses nothing. Bad lines in the file are skipped.
-- **Drawn on the window itself** (`CONOUT$`), not on standard output, so the results can go to a log while the bar shows. With no window it is not drawn.
+- **Drawn on the window itself** (`CONOUT$`), not on standard output, so the results can go to a log while the bar shows. With no window it is not drawn, nor when the progress window's starter runs it: that [window](progress-window.md) shows it.
 - **Logic and drawing apart:** `tests/progress.cpp` builds the lines as strings (unit tested); `ConsoleProgress` only writes them.
 - **The build's bar before it** (the user's choice, Dec 17 2026, over ninja's own lines): `tools/build_progress.py` runs ninja in the window and turns each counted line into one of these, by count, `[#######-----...]  25%  10/40  building check/windows.cpp`, drawn on `CONOUT$` too; a compiler's warnings and errors go to the log, and a failed build runs nothing after it. Its width is the tests' `progressBarWidth`, which a test compares.
 - **The runner's own clock:** it times tests with `std::chrono` directly, as timing tests is not the compiler; rule 9's clock interface is for `src/`.

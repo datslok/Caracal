@@ -18,14 +18,11 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+# python -I leaves the script's folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from progress_lines import MESSAGE_MARK, STARTERS_VARIABLES  # noqa: E402
+
 RUNS_FOLDER = Path(__file__).resolve().parent.parent / "build" / "runs"
-
-# A line of a command's output telling its progress: this, then a JSON object.
-MESSAGE_MARK = "##progress "
-
-# What the command and everything it starts find in their environment: Ninja puts NINJA_STATUS before each step it names
-# (%P: the share of the time it predicts from its last builds).
-TOLD_TO_TELL = {"NINJA_STATUS": MESSAGE_MARK + '{"done": %f, "total": %t, "percent": "%P"} '}
 
 # The folders of a path.
 FOLDERS = re.compile(r"\S*[/\\]")
@@ -366,7 +363,7 @@ def run_command(command, on_line):
     together = EndsWithUs()
     try:
         running = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   encoding="utf-8", errors="replace", env={**os.environ, **TOLD_TO_TELL},
+                                   encoding="utf-8", errors="replace", env={**os.environ, **STARTERS_VARIABLES},
                                    creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
     except OSError as error:
         on_line(f"{command[0]} could not be started: {error}\n")
@@ -391,9 +388,12 @@ def run_job(command, name, folder, with_window):
     job = {"name": name, "started": started, "ended": None, "code": None, "log": log_file.as_posix()}
     guard = threading.Lock()
     over = threading.Event()
+    told = 0.0
 
     def tell():
+        nonlocal told
         with guard:
+            told = time.time()
             write_whole(status_file, json.dumps({**job, **progress.fields, "beat": time.time()}))
 
     def beat():
@@ -414,7 +414,8 @@ def run_job(command, name, folder, with_window):
             if message is not None:
                 with guard:
                     progress.message(message, time.time())
-                tell()
+                if time.time() - told >= REDRAW_SECONDS:  # the window reads no faster; the next beat tells the rest
+                    tell()
                 return
             log.write(line)
             log.flush()
