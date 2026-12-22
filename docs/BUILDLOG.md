@@ -241,3 +241,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The messages, their names in the JSON output (`slice-cant-resize`), the design docs, cheat sheets and roadmap say "slice" for a part of a list: "`part` is a slice of `u`, so it can't change size". The user saw that the roadmap mixed both words.
 - **The code keeps "window",** and so do the architecture docs, finished steps, research and this log's older entries: renaming files and functions would change nothing for anyone writing Caracal.
 - Two sentences explained one word by the other ("a slice is a window, not a copy") and were rewritten by hand; every other change was read one by one, which caught a "Windows", the system, turned into "Slices".
+
+### `words-not-special-cases` (Dec 22 2026)
+
+- The user's rule, in DESIGN.md's opening: a type given back with a restriction says it by a word before the type, as `look`, `mut` and `slice` do. No decision about what is given back breaks it.
+- **Its neighbour, told to the user:** a parameter `mut xs: List[i64]` takes a slice, and the compiler reads the body to refuse one that grows it, their choice of Dec 17 over a word there. The rule is about what is given back, so it stands.
