@@ -231,3 +231,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Decided: `-> mut List[i64]` is a whole list, which may grow; a window given back gets a word of its own, still open. The first three options took from Dec 17's rule that both are written `List[i64]`; the user's "but `row()` is a list?" found the fourth, which changes that rule.
 - `returned-lists.md` was at its budget, so what a caller changes moved whole to `given-back-to-change.md`.
+
+### `slice-is-the-word` (Dec 22 2026)
+
+- Decided: `-> mut slice List[i64]`, a word before the type as `look` is, not a type `Slice[i64]`; the user's question, "mut slice List or just mut slice?", showed that a type of its own would raise questions one list type doesn't have.

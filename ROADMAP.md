@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]` > Written `-> mut List[i64]`, a window's by its own word, on functions and methods, then function types and interfaces
-- **Next:** Decide: the word for a window given back to change (given-back-to-change.md)
+- **In:** Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]` > Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
+- **Next:** The messages and lessons say "slice" where they say "window" (given-back-to-change.md)
 - **Then:** The random programs write windows
 
 ---
@@ -54,8 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
-            - [ ] Written `-> mut List[i64]`, a window's by its own word, on functions and methods, then function types and interfaces
-                - [ ] Decide: the word for a window given back to change (given-back-to-change.md)
+            - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
+                - [ ] The messages and lessons say "slice" where they say "window" (given-back-to-change.md)
         - [ ] The random programs write windows
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
