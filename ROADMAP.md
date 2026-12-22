@@ -55,6 +55,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
         - [ ] The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
             - [ ] A window a function gave back, `part := middle(u)`
+                - [x] Tests: each end, through a window, a row, a loop, one of two lists
+                - [ ] The check, by where the changed element and the window lie
             - [ ] What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`

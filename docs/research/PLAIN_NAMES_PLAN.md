@@ -54,6 +54,15 @@ The user's go, Dec 22 2026, for the first of three steps: a window named straigh
 - **The message names what is changed,** `u[1]`, as "its `1`" says nothing.
 - **Risk:** a check inside a tight loop may keep LLVM from doing several numbers at once: timed before going on.
 
+## A window a function gave back
+
+The user's go, Dec 22 2026. Run in that day's compiler: `part := middle(u)`, then `u[1] = 9`, showed the 9 through `part`; through a row of it, a loop over it and a window of it too. `two(u, v, c)`, a window into one of two `mut` lists, crashed the compiler.
+
+- **Addresses are compared,** as only the function knows the window's ends: the block of what is changed, one element or a window of them, against the block the window covers. The list is walked to as for a struct given back, the changed position checked on the way.
+- **Never told while compiling,** also for `front(u) := u[0 .. 1]`: the caller sees only the first line.
+- **By part:** which element of the window changed isn't known, so it meets any element read later, as for `u[low .. high]`.
+- **A window given to the function** is compared the same: what it gave back lies in the list the window does.
+
 ## Positions written as numbers are told apart
 
 The user's choice, Dec 22 2026 ([plain names](../design/plain-names.md)), over the whole list as one part, which this plan first had: calls tell `ps[0]` and `ps[1]` apart already. So a change's part and a use's part hold written positions beside fields, and any other position meets them all.
