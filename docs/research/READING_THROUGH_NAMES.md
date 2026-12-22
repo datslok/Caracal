@@ -124,6 +124,14 @@ A particle box, each particle holding a list so that `a := particles[i]` only lo
   | the same, almost no maths (15 runs) | 16 / 128 / 1024 | 0.91 / 0.92 / 1.12 | 0.92 / 0.91 / 1.12 |
 
   Nothing seen in the plain loop; 2 to 4% with a force between pairs from a list, about 0.04 ns a pair, slower at all three sizes, so likely the check itself.
+- **A name an `if` picked, timed Dec 22 2026:** `near := if ps[i].x > ps[i + 1].x then ps[i] else ps[i + 1]`, then `ps[j].x` changed for each `j` read from a list, against the same with `mut` on both sides, which has no check; nanoseconds a change, the median of 15 runs taking turns, on the laptop:
+
+  | Loop | Particles | Unchecked | Checked |
+  |---|---|---|---|
+  | a force | 16 / 128 / 1024 | 0.77 / 0.75 / 1.05 | 1.11 / 1.07 / 1.07 |
+  | almost no maths | 16 / 128 / 1024 | 0.64 / 0.63 / 0.80 | 1.04 / 0.98 / 0.93 |
+
+  About 0.35 ns a change up to 128 particles, 43 to 61% of a loop doing nothing else, and 3 to 16% at 1024. Each side asks twice: did it run, and is the position its own. Two sides in one list could share one comparison, the position worked out as the name is picked: not built.
 - **A case that is no self-interaction:** `leader := ships[0]`, then `ships[i].fuel += leader.fuel` for every `i`, 0 too, from fuels 1, 0, 0: 2, 1, 1 small, 2, 2, 2 big (run).
 
 ## How deep a change counts, run Dec 22 2026

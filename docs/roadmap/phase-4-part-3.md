@@ -196,3 +196,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](../research/PLAIN_NAMES_PLAN.md))**
 
 - [x] The same for a loop's name, `for ship in ships do`: `loop-name-check`
+- [x] The same for a name an `if` picked, and for what is changed through one: `picked-name-check`
+    - [x] Its tests, seen to fail
+    - [x] The check, the side that ran asked beside the positions; an error where every side is met
+    - [x] Timed

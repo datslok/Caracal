@@ -62,50 +62,101 @@ std::optional<ExactPlace> BodyChecker::stepsWritten(const Operand& value) {
     return value.kind == OperandKind::value ? stepsRead({.value = value.id}) : std::nullopt;
 }
 
-// Where a value lies, through every look on the way; none where only the running program knows, as for what an `if`
-// picked or a call gave back.
-std::optional<ExactPlace> BodyChecker::exactPlace(const Operand& value) {
+// Where a value lies, through every look on the way.
+ExactPlaces BodyChecker::exactPlaces(const Operand& value) {
     const std::optional<ExactPlace> written = stepsWritten(value);
-    std::optional<ExactPlace> place = written ? exactPlaceOf(written->variable) : std::nullopt;
-    if (place) {
+    if (!written) {
+        return {.isAll = false};
+    }
+    ExactPlaces all = exactPlacesOf(written->variable);
+    for (ExactPlace& place : all.places) {
         for (const ExactStep& step : written->steps) {
-            place->add(step);
+            place.add(step);
         }
     }
-    return place;
+    return all;
 }
 
-std::optional<ExactPlace> BodyChecker::exactPlaceOf(std::uint32_t local) {
+// Grows with the sides of the `if`s on the way.
+ExactPlaces BodyChecker::exactPlacesOf(std::uint32_t local) {
     if (pickedLooks.contains(local)) {
-        return std::nullopt;
+        return placesPicked(local);
     }
     if (const auto given = givenLooks.find(local); given != givenLooks.end()) {
         const GivenLook& look = given->second;
         if (!look.isWindow || look.isWhole || look.calledCopy || !look.changed.empty()) {
-            return std::nullopt;
+            return {.isAll = false};
         }
-        std::optional<ExactPlace> place = exactPlace(look.list);
-        if (place) {
-            place->add({.part = ListPlace::anElement});
-            place->isWindow = true;
+        ExactPlaces all = exactPlaces(look.list);
+        for (ExactPlace& place : all.places) {
+            place.add({.part = ListPlace::anElement});
+            place.isWindow = true;
         }
-        return place;
+        return all;
     }
-    const program::Local& variable = body().locals[program::LocalId{.value = local}];
     const auto holder = lookHolders.find(local);
     if (holder == lookHolders.end()) {
-        return variable.isLook ? std::nullopt : std::optional(ExactPlace{.variable = variable.storage.value});
+        return placesOfField(local);
     }
-    std::optional<ExactPlace> place = exactPlace(holder->second);
-    if (!place) {
-        return std::nullopt;
+    ExactPlaces all = exactPlaces(holder->second);
+    for (ExactPlace& place : all.places) {
+        if (const auto element = elementLooks.find(local); element != elementLooks.end()) {
+            place.add({.part = ListPlace::anElement, .position = element->second.position});
+        } else if (const auto round = loopRounds.find(local); round != loopRounds.end()) {
+            place.add({.part = ListPlace::anElement, .position = round->second});
+        }
     }
-    if (const auto element = elementLooks.find(local); element != elementLooks.end()) {
-        place->add({.part = ListPlace::anElement, .position = element->second.position});
-    } else if (const auto round = loopRounds.find(local); round != loopRounds.end()) {
-        place->add({.part = ListPlace::anElement, .position = round->second});
+    return all;
+}
+
+// A variable itself; or a field looked at with `mut` on a side of an `if`, `mut fleet.lead`.
+ExactPlaces BodyChecker::placesOfField(std::uint32_t local) {
+    const program::Local& variable = body().locals[program::LocalId{.value = local}];
+    ExactPlaces all;
+    if (!variable.isLook) {
+        all.places.push_back({.variable = variable.storage.value});
+        return all;
     }
-    return place;
+    const auto look = looks.find(local);
+    if (look == looks.end() || look->second.local == local) {
+        all.isAll = false;
+        return all;
+    }
+    all = exactPlacesOf(look->second.local);
+    for (ExactPlace& place : all.places) {
+        for (const std::uint32_t part : look->second.path) {
+            place.add({.part = part});
+        }
+    }
+    return all;
+}
+
+// What an `if` picked: each side's place, only where that side ran.
+ExactPlaces BodyChecker::placesPicked(std::uint32_t picked) {
+    ExactPlaces all;
+    for (const std::uint32_t side : pickedFrom(picked)) {
+        ExactPlaces ofSide = exactPlacesOf(side);
+        all.isAll = all.isAll && ofSide.isAll;
+        for (ExactPlace& place : ofSide.places) {
+            place.sides.push_back({.picked = picked, .side = side});
+            all.places.push_back(std::move(place));
+        }
+    }
+    return all;
+}
+
+// The sides that must have run for both; none where one `if` would need two of its sides.
+static std::optional<std::vector<program::SideRan>> sidesOfBoth(const ExactPlace& one, const ExactPlace& other) {
+    std::vector<program::SideRan> sides = one.sides;
+    for (const program::SideRan& ran : other.sides) {
+        const auto same = std::ranges::find(sides, ran.picked, &program::SideRan::picked);
+        if (same == sides.end()) {
+            sides.push_back(ran);
+        } else if (*same != ran) {
+            return std::nullopt;
+        }
+    }
+    return sides;
 }
 
 // Whether both lead to one place. An element of a window's, its position not known, may be any.
@@ -179,48 +230,86 @@ std::string BodyChecker::nameOfSteps(Type type, std::span<const ExactStep> steps
     return name;
 }
 
-// `first := ships[0]` or `for ship in ships`, no `mut`, looking at the element itself. A window is not asked yet.
+// `first := ships[0]` or `for ship in ships`, no `mut`, looking at the element itself; or what an `if` picked, one side
+// at least being so. A window is not asked yet.
 bool BodyChecker::isPlainLook(std::uint32_t local) {
     if (loopRounds.contains(local)) {
         return roles[local] == LocalRole::loopVariable;
+    }
+    if (pickedLooks.contains(local)) {
+        return std::ranges::any_of(pickedFrom(local), [&](std::uint32_t side) { return isPlainLook(side); });
     }
     const auto looked = lookedParts.find(local);
     return looked != lookedParts.end() && !looked->second.mutAt && !givenLooks.contains(local);
 }
 
+// Each way the change may be to what the name looks at. Just one, with nothing to ask, where it surely is, whichever
+// sides ran; else each to be asked while running.
+std::vector<NameMet> BodyChecker::meetingsWithName(std::uint32_t look, const ExactPlaces& changed) {
+    const ExactPlaces lies = exactPlacesOf(look);
+    const bool isPicked = pickedLooks.contains(look);
+    bool isSure = lies.isAll && changed.isAll;
+    std::vector<NameMet> all;
+    for (const ExactPlace& named : lies.places) {
+        const std::uint32_t side = isPicked ? named.sides.back().side : look;
+        for (const ExactPlace& place : changed.places) {
+            std::optional<std::vector<program::SideRan>> sides = sidesOfBoth(named, place);
+            if (!sides) {
+                continue;
+            }
+            // A side with `mut` is a live name, and one with a value of its own is changed by no other.
+            std::optional<std::vector<ExactPair>> pairs =
+                isPlainLook(side) ? pairsToCompare(named, place) : std::nullopt;
+            if (!pairs) {
+                isSure = false;
+                continue;
+            }
+            const std::span<const ExactStep> inside =
+                std::span(place.steps).subspan(std::min(named.steps.size(), place.steps.size()));
+            std::vector<std::uint32_t> path = pathOfSteps(inside);
+            isSure = isSure && pairs->empty() && (all.empty() || all.front().path == path);
+            all.push_back({.side = side,
+                           .when = {.sides = *std::move(sides), .positions = *std::move(pairs)},
+                           .name = nameOfSteps(typeOfLocal(look), inside),
+                           .path = std::move(path)});
+        }
+    }
+    if (isSure && !all.empty()) {
+        all.resize(1);
+        all.front().when = {};
+    }
+    return all;
+}
+
 // What is written there is about to change: each plain name in reach that looks at it, or at a part of it, or at what
 // holds it, may not read that part any more. Where only the running program knows whether it does, it checks, before
-// anything changes. Grows with the names in reach.
+// anything changes. Grows with the names in reach, and with the sides an `if` picked from.
 void BodyChecker::noteChangedUnderNames(const Operand& changed, base::Span at) {
-    std::optional<ExactPlace> place;
+    std::optional<ExactPlaces> places;
     for (const std::uint32_t look : openLooks) {
         if (!isPlainLook(look)) {
             continue;
         }
-        if (!place && !(place = exactPlace(changed))) {
-            return;
+        if (!places) {
+            places = exactPlaces(changed);
         }
-        const std::optional<ExactPlace> lies = exactPlaceOf(look);
-        std::optional<std::vector<ExactPair>> pairs = lies ? pairsToCompare(*lies, *place) : std::nullopt;
-        if (!pairs) {
-            continue;
+        for (NameMet& met : meetingsWithName(look, *places)) {
+            std::optional<std::uint32_t> check;
+            if (!met.when.sides.empty() || !met.when.positions.empty()) {
+                check = static_cast<std::uint32_t>(context.program.nameChecks.size());
+                context.program.nameChecks.push_back(std::move(met.when));
+                emit({.op = Op::checkNameKept, .first = *check, .at = at.start});
+            }
+            flowEvents.push_back({.at = nextInstruction(),
+                                  .kind = FlowEvent::Kind::changes,
+                                  .item = look,
+                                  .span = at,
+                                  .by = FlowEvent::By::changed,
+                                  .name = std::move(met.name),
+                                  .path = std::move(met.path),
+                                  .check = check,
+                                  .side = met.side});
         }
-        std::optional<std::uint32_t> check;
-        if (!pairs->empty()) {
-            check = static_cast<std::uint32_t>(context.program.nameChecks.size());
-            context.program.nameChecks.push_back({.positions = *std::move(pairs)});
-            emit({.op = Op::checkNameKept, .first = *check, .at = at.start});
-        }
-        const std::span<const ExactStep> inside =
-            std::span(place->steps).subspan(std::min(lies->steps.size(), place->steps.size()));
-        flowEvents.push_back({.at = nextInstruction(),
-                              .kind = FlowEvent::Kind::changes,
-                              .item = look,
-                              .span = at,
-                              .by = FlowEvent::By::changed,
-                              .name = nameOfSteps(typeOfLocal(look), inside),
-                              .path = pathOfSteps(inside),
-                              .check = check});
     }
 }
 
@@ -255,27 +344,48 @@ void BodyChecker::noteLoopedOver(const Operand& over) {
     }
 }
 
+// "`, so its `fuel` can't change here; `first` is used on line 3", the first mark ending what was looked at.
+static std::string cantChange(const FlowEvent& change, std::string_view used) {
+    return std::format("`, so {} can't change here; {}",
+                       change.name.empty() ? "it" : std::format("its `{}`", change.name), used);
+}
+
 // "`first` still looks at `ships[0]`, so its `fuel` can't change here", and where it is read again. While running, an
 // element's position is told as the number it is.
 program::ApartCheck BodyChecker::sayStillLooks(const FlowEvent& change, std::string_view used) {
+    const std::uint32_t looking = change.side.value_or(change.item);
     const std::string start = std::format("`{}` still looks at `", nameOfLocal(change.item));
-    const std::string end = std::format("`, so {} can't change here; {}",
-                                        change.name.empty() ? "it" : std::format("its `{}`", change.name), used);
-    if (const auto round = loopRounds.find(change.item); round != loopRounds.end()) {
-        const std::string_view list = context.textOf(loopedOver.at(change.item).span);
+    const std::string end = cantChange(change, used);
+    if (const auto round = loopRounds.find(looking); round != loopRounds.end()) {
+        const std::string_view list = context.textOf(loopedOver.at(looking).span);
         if (list.contains('(')) {
             return {.before = std::format("`{}` still looks into `{}{}", nameOfLocal(change.item), list, end)};
         }
         return {.before = std::format("{}{}[", start, list), .position = round->second, .after = "]" + end};
     }
-    const auto element = elementLooks.find(change.item);
+    const auto element = elementLooks.find(looking);
     // Written in brackets, `(fleet[1])`, a list's text would begin with half of them.
     if (change.check && element != elementLooks.end() && !context.textOf(element->second.written).contains('(')) {
         return {.before = std::format("{}{}[", start, context.textOf(element->second.written)),
                 .position = element->second.position,
                 .after = "]" + end};
     }
-    return {.before = std::format("{}{}{}", start, context.textOf(lookedParts.at(change.item).value), end)};
+    return {.before = std::format("{}{}{}", start, context.textOf(lookedParts.at(looking).value), end)};
+}
+
+// The same while compiling, where whichever side an `if` picked is changed: "`best` still looks at `a.lead` or
+// `a.second`".
+std::string BodyChecker::sayStillLooksAtAll(const FlowEvent& change, std::string_view used) {
+    std::vector<std::string> places;
+    for (const std::uint32_t side : pickedFrom(change.item)) {
+        const std::string place(context.textOf(lookedParts.at(side).value));
+        if (!std::ranges::contains(places, place)) {
+            places.push_back(place);
+        }
+    }
+    std::string text = std::format("`{}` still looks at {}", nameOfLocal(change.item), eitherOf(places));
+    text.pop_back();
+    return text + cantChange(change, used);
 }
 
 // The name is read later, so the check put before the change is needed.
@@ -285,20 +395,44 @@ void BodyChecker::stopChangeUnderName(const FlowEvent& change, std::string_view 
     check.isNeeded = true;
 }
 
+// The two ways out: `.copy()` for the old value, `mut` for the live one, written on every side an `if` picked from.
+std::vector<diagnostics::Help> BodyChecker::keepOrFollow(std::uint32_t local) {
+    const std::string_view name = nameOfLocal(local);
+    const auto picked = pickedLooks.find(local);
+    const std::vector<std::uint32_t> sides = pickedFrom(local);
+    const auto writing = [&](std::string_view before, std::string_view after) {
+        if (picked == pickedLooks.end()) {
+            return std::format("`{} := {}{}{}`", name, before.empty() ? "" : "mut ",
+                               context.textOf(lookedParts.at(local).value), after);
+        }
+        return std::format("`{}` {}", before.empty() ? after : before,
+                           picked->second.oneLine ? "on each side" : "in every branch");
+    };
+    diagnostics::Help keep = {.text = std::format("to keep the old value, write {}", writing("", ".copy()")),
+                              .fix = diagnostics::Fix{}};
+    diagnostics::Help follow = {.text = std::format("to follow the change, write {}", writing("mut", "")),
+                                .fix = diagnostics::Fix{}};
+    bool mayChange = true;
+    for (const std::uint32_t side : sides) {
+        const CopiedPart& looked = lookedParts.at(side);
+        keep.fix->edits.append_range(copyInstead("", looked.value).fix->edits);
+        follow.fix->edits.push_back({.span = {.start = looked.value.start, .length = 0}, .text = "mut "});
+        mayChange = mayChange && looked.holder;
+    }
+    std::vector<diagnostics::Help> help = {std::move(keep)};
+    if (mayChange) {
+        help.push_back(std::move(follow));
+    }
+    return help;
+}
+
 // `used` says where the name is read again. Never a loop's own name: which element its round is on, only the running
 // program knows.
 void BodyChecker::reportChangedUnderName(const FlowEvent& change, std::string_view used) {
-    const CopiedPart& looked = lookedParts.at(change.item);
-    const std::string_view name = nameOfLocal(change.item);
-    const std::string_view at = context.textOf(looked.value);
-    std::vector<diagnostics::Help> help = {
-        copyInstead(std::format("to keep the old value, write `{} := {}.copy()`", name, at), looked.value)};
-    if (looked.holder) {
-        help.push_back(
-            {.text = std::format("to follow the change, write `{} := mut {}`", name, at),
-             .fix = diagnostics::Fix{.edits = {{.span = {.start = looked.value.start, .length = 0}, .text = "mut "}}}});
-    }
-    context.report(diagnostics::Kind::lookedInto, change.span, sayStillLooks(change, used).before, std::move(help));
+    context.report(diagnostics::Kind::lookedInto, change.span,
+                   pickedLooks.contains(change.item) ? sayStillLooksAtAll(change, used)
+                                                     : sayStillLooks(change, used).before,
+                   keepOrFollow(change.item));
 }
 
 } // namespace check

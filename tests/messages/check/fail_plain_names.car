@@ -204,3 +204,37 @@ for ship in mut ships do
     # fix maybe: 88:15 (0) "mut "
     ship.crew[0] = 5
     print(aboard)
+# Changed whichever side an `if` picked: both looked at lie in what is changed, or one name leads through the other.
+Pair := struct
+    lead: Ship
+    second: Ship
+fill(mut pair: Pair) := pair.lead.fuel = 50
+pair := Pair(Ship(1, 10, [7, 8]), Ship(2, 20, [9]))
+best := if i == 1 then pair.lead else pair.second
+# message at 6: looked-into: `best` still looks at `pair.lead` or `pair.second`, so it can't change here; `best` is used on line 99 (4)
+# help: to keep the old value, write `.copy()` on each side
+# fix maybe: 97:33 (0) ".copy()", 97:50 (0) ".copy()"
+# help: to follow the change, write `mut` on each side
+# fix maybe: 97:24 (0) "mut ", 97:39 (0) "mut "
+fill(pair)
+print(best.fuel)
+if i == 1 then
+    late := pair.lead
+else
+    late := pair.second
+# message at 6: looked-into: `late` still looks at `pair.lead` or `pair.second`, so it can't change here; `late` is used on line 105 (4)
+# help: to keep the old value, write `.copy()` in every branch
+# fix maybe: 101:22 (0) ".copy()", 103:24 (0) ".copy()"
+# help: to follow the change, write `mut` in every branch
+# fix maybe: 101:13 (0) "mut ", 103:13 (0) "mut "
+fill(pair)
+print(late.fuel)
+picked := if i == 1 then mut ships[0] else mut ships[1]
+its := picked.crew
+# message at 1: looked-into: `its` still looks at `picked.crew`, so it can't change here; `its` is used on line 109 (14)
+# help: to keep the old value, write `its := picked.crew.copy()`
+# fix maybe: 107:19 (0) ".copy()"
+# help: to follow the change, write `its := mut picked.crew`
+# fix maybe: 107:8 (0) "mut "
+picked.crew[0] = 9
+print(its)

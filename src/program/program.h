@@ -55,9 +55,19 @@ struct ApartCheck {
     std::string after = {};
 };
 
+// That a look an `if` picked lies where this side put it: both by their local's number.
+struct SideRan {
+    std::uint32_t picked;
+    std::uint32_t side;
+
+    bool operator==(const SideRan&) const = default;
+};
+
 // An Op::checkNameKept: a change under a plain name, `ships[j].fuel = 99` after `a := ships[i]`, that meets it where
-// the positions of each pair are equal. Needed only if the name is read later, known once the body is finished.
+// each side ran and the positions of each pair are equal. Needed only if the name is read later, known once the body
+// is finished.
 struct NameCheck {
+    std::vector<SideRan> sides;
     std::vector<std::pair<InstructionId, InstructionId>> positions;
     ApartCheck said = {};
     bool isNeeded = false;
