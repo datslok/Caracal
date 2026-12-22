@@ -1,0 +1,80 @@
+# Changing what a function gives back
+
+Part of [Caracal's design](../DESIGN.md): a window, row, struct or number a function gives back, `middle(u)[0] = 99`, and how its type is written. What is only looked at: [lists given back](returned-lists.md). Research: [RANGES.md](../research/RANGES.md), [RETURNED_LISTS.md](../research/RETURNED_LISTS.md).
+
+- **Rule (the user's, Dec 17 2026): a part of what a function may change can be changed through what it gives back.** Given `mut u`, a window or element of `u` it gives back is a way into `u`, not only a look:
+
+  ```
+  middle(mut u: List[i64]) := u[1 .. 3]
+
+  u := [1, 2, 3, 4, 5]
+  print(middle(u))           # [2, 3, 4]
+  middle(u)[0] = 99          # u is now [1, 99, 3, 4, 5]
+  ```
+
+  Held in a name, it is named with `mut` to change, `m := mut middle(u)`, as `row := mut grid[1]` (the user's choice, Dec 17 2026, [intervals](intervals.md)); `u` may be used beside it, as beside `m := mut u[1 .. 3]`, but can't change size (the user's choice, Dec 20 2026: the same window, so the same rules; weighed: Rust's, `u` untouched until `m`'s last use, as first written here, so `m` never changes on a line not naming it). **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice is already a window, so `u[1 .. 3][0] = 99` changes `u` with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)).
+
+  As built for windows, no type written (Dec 20 2026, told to the user, not reviewed):
+  - **Everything a window does:** `middle(u) = [7, 8, 9]`, `= 0`, `for x in mut middle(u)`, `double(middle(u))`, picked by an `if` with `mut`. It can't change size: "`middle(u)` is a window into `u`".
+  - **It changes only if every `return` gives a window that may change:** one named in the function says `mut` there too, `part := mut u[1 .. 3]`. Else "`looked(u)` can't change: `looked` only looks at `u`", or "`orNew` may give back a new one, not `u`".
+  - **Overlaps** with another window of `u` are compared while running, as its ends don't show; beside `u` itself it is an error, as `u[1 .. 3]` is.
+  - **Two uses of `u` on one line are mostly refused,** `middle(u)[0] += middle(u)[1]` or `u[0] = middle(u)[0]`: "this may change the size of `u`", as [only a `mut` call's first line counts](parameters.md). `m := mut middle(u)` first, then `m[0] += m[1]`.
+
+  As built for structs and tuples holding lists (Dec 20 2026, told to the user, not reviewed), by the same rules:
+
+  ```
+  pick(mut fleet: List[Ship], i: i64) := fleet[i]
+
+  pick(fleet, 1).fuel = 9              # fleet[1] itself
+  pick(fleet, 1).points.append(3)      # its list may grow
+  s := mut pick(fleet, 1)              # without `mut`, s only reads
+  s = Ship(5, [])                      # fleet[1] is a new ship
+  ```
+
+  - **Its checks and those around it run** after each change. While `s` is used, `fleet` can't change size.
+  - **Changing what a function gives back inside itself** isn't built yet.
+
+  As built for whole lists (Dec 21 2026, told to the user, not reviewed), as for `grid[1]` itself:
+
+  ```
+  row(mut grid, i) := grid[i]
+
+  row(grid, 1)[0] = 99         # grid[1] itself
+  row(grid, 1).append(5)       # it may grow
+  row(grid, 1) = [7, 8]        # and be replaced, not written into
+  r := mut row(grid, 1)
+  ```
+
+  - **What may be a window keeps its size:** given by `if all then u else u[1 ..]`, or `same(u[0 .. 1])`. The first is refused `=` too, as [one an `if` picked](intervals.md) is.
+
+  As built for numbers, and structs and tuples without lists (Dec 21 2026, told to the user, not reviewed):
+
+  ```
+  cell(mut u, i) := u[i]
+
+  cell(u, 1) = 99            # u[1] itself; also `+= 1`, and given to a `mut` parameter
+  x := mut cell(u, 1)        # x is u[1]; while it is used, u can't change size
+  y := cell(u, 1)            # a number of its own, as fast as ever
+  ```
+
+  - **Every `return` must give a place:** `u[i] + 1`, `if i > 0 then u[i] else 0` or a copy, `x := u[i]`, can't be changed. A written `-> i64` gives a number of the caller's own.
+- **Rule (the user's, Dec 17 2026): a written return type says `-> mut` when the part given back can be changed,** as `-> look` says it only reads; with no type written, it is worked out:
+
+  ```
+  row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]     # can be changed
+  row(mut grid: List[List[i64]], i: i64) -> look List[i64] := grid[i]    # only read, though grid is mut
+  ```
+
+  **Why:** `mut` already means "may change" in parameters and function types, so the line reads as it works, and it can still promise only a look. Weighed: `-> look` turning changeable by itself when the input is `mut` (Mojo's way), nothing new, but `look` would then sometimes mean "you can change it"; Rust writes `-> &mut [T]` against `-> &[T]`. Leaving it unwritten was out: a function's type or an interface has no body to work it out from.
+- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a window given back has a word of its own.** The word is still open (`Window` stands in for it here); not built yet:
+
+  ```
+  row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+  middle(mut u: List[i64]) -> mut Window[i64] := u[1 .. 3]
+
+  row(grid, 1).append(5)       # fine: it's a list
+  middle(u)[0] = 9             # fine: changes u
+  middle(u).append(5)          # error: a window can't change size
+  ```
+
+  On Dec 17 `middle` too was written `-> mut List[i64]`. With no type written, the body still tells which it is. **Why:** a list always acts as a list, so what the first line calls one can grow (the user's reason: "but `row()` is a list?"), and the first line is the whole promise, as with [`-> look`](returned-lists.md): a `row` changed to give a window is an error in `row`, not at an `append` in another file, and interfaces and function types have no body to read. Against it: one more word. Weighed: `-> mut` never letting a list grow, no new word, but then a list that can't do what lists do; the body telling, so a written type costs nothing, but a change inside breaks callers; a word for lists that grow, `-> grow List[i64]`, which puts the extra word on the ordinary case.

@@ -226,3 +226,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `old-docs-before-merge` (Dec 22 2026)
 
 - `merge-branch` step 2: a branch that changes what a program does searches the docs for the old behaviour, the user's choice at the third doc left behind. Weighed: the design docs' examples as tests, automatic, but blind to plain sentences, three of that day's wrong places.
+
+### `list-means-list` (Dec 22 2026)
+
+- Decided: `-> mut List[i64]` is a whole list, which may grow; a window given back gets a word of its own, still open. The first three options took from Dec 17's rule that both are written `List[i64]`; the user's "but `row()` is a list?" found the fourth, which changes that rule.
+- `returned-lists.md` was at its budget, so what a caller changes moved whole to `given-back-to-change.md`.

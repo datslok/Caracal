@@ -35,3 +35,13 @@ Checked Dec 15 2026, for the step "`-> look` in a function's type" (ROADMAP.md).
 [late]: https://rustc-dev-guide.rust-lang.org/early_late_parameters.html
 [binder]: https://rust-lang.github.io/rfcs/3216-closure-lifetime-binder.html
 [mojotrait]: https://forum.modular.com/t/how-to-return-a-mutable-reference-to-a-struct-member-in-a-trait/2074
+
+## What a piece of a list is called (Dec 22 2026)
+
+For the word in a written return type ([given back to change](../design/given-back-to-change.md)). Every language here with a type for it keeps it apart from the list that grows, but Go.
+
+| Word | Where |
+|---|---|
+| slice | Rust's `[T]`, "a contiguous sequence of elements in a collection" ([book](https://doc.rust-lang.org/book/ch04-03-slices.html)); Zig's `[]T`; Go's, which `append` also grows ([RANGES.md](RANGES.md)) |
+| span | C++'s [`std::span`](https://www.cppreference.com/w/cpp/container/span.html), Mojo's [`Span`](https://docs.modular.com/mojo/std/memory/span/Span), Swift's [`Span`](https://developer.apple.com/documentation/swift/span.md) and `MutableSpan`; C#'s `Span<T>` *(from memory)* |
+| view | numpy's name for a slice that shares its numbers, Julia's `view(u, 2:4)` *(both from memory)* |
