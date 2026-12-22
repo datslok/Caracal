@@ -113,7 +113,17 @@ A particle box, each particle holding a list so that `a := particles[i]` only lo
 - **No cost seen:** the differences go both ways, up to 4%, which is the runs' own noise.
 - **In `for j in i + 1 ..< n` the check seems to be gone:** both programs have the same number of instructions, as LLVM can see that `j` is never `i`.
 - **With the pairs from a list it is there:** about 50 instructions more, and given the pair (3, 3) the checked program stops, the unchecked one runs on.
-- **Not covered:** the real check may compare addresses, as `checkApart` does for calls, not positions; to be timed again once built. Nor whether it would keep a loop from using vector instructions, which the benchmark step asks of all checks.
+- **Not covered:** whether it would keep a loop from using vector instructions, which the benchmark step asks of all checks.
+- **The real check, timed Dec 22 2026,** once built, against the same program with `a := mut particles[i]`, which has none; nanoseconds a pair, the median of runs taking turns, on the laptop, another box than above:
+
+  | Loop | Particles | Unchecked | Checked |
+  |---|---|---|---|
+  | `for j in i + 1 ..< n`, a force (15 runs) | 16 / 128 / 1024 | 1.24 / 1.26 / 1.26 | 1.23 / 1.27 / 1.28 |
+  | the same, almost no maths (15 runs) | 16 / 128 / 1024 | 0.90 / 0.90 / 0.91 | 0.89 / 0.90 / 0.90 |
+  | the pairs read from a list, a force (21 longer runs) | 16 / 128 / 1024 | 1.11 / 1.12 / 1.22 | 1.13 / 1.15 / 1.27 |
+  | the same, almost no maths (15 runs) | 16 / 128 / 1024 | 0.91 / 0.92 / 1.12 | 0.92 / 0.91 / 1.12 |
+
+  Nothing seen in the plain loop; 2 to 4% with a force between pairs from a list, about 0.04 ns a pair, slower at all three sizes, so likely the check itself.
 - **A case that is no self-interaction:** `leader := ships[0]`, then `ships[i].fuel += leader.fuel` for every `i`, 0 too, from fuels 1, 0, 0: 2, 1, 1 small, 2, 2, 2 big (run).
 
 ## How deep a change counts, run Dec 22 2026

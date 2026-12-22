@@ -763,14 +763,22 @@ class GridMaker(Maker):
                 f"{h} = [{a}.copy(), {g}[{i}].copy()]",
             ]))
 
+    # A position as a number, or as a variable, which only the run compares with another.
+    def position(self, i):
+        if self.chance(0.5):
+            return i
+        at = self.new_name("at")
+        self.put(f"{at} := {i}", f"{at} = {i}")
+        return at
+
     def look_at_row(self):
         g, i, row = self.grid(), self.digit() % 3, self.new_name("row")
         with self.with_row(g, i):
             # Changed while it is read later, only a live name will do (docs/design/plain-names.md).
             live = "mut " if i == 0 or self.chance(0.5) else ""
-            self.put(f"{row} := {live}{g}[{i}]")
+            self.put(f"{row} := {live}{g}[{self.position(i)}]")
             self.put(f"print({row}, len({row}))")
-            self.put(f"{g}[0].append({self.digit()})")
+            self.put(f"{g}[{self.position(0)}].append({self.digit()})")
             self.put(f"print({row})")
 
     def change_row(self):
@@ -798,9 +806,9 @@ class GridMaker(Maker):
         g, i, j, n = self.grid(), self.digit() % 3, self.digit() % 3, self.digit()
         one, other = self.new_name("row"), self.new_name("row")
         with self.with_row(g, max(i, j)):
-            self.put(f"{one} := mut {g}[{i}]")
+            self.put(f"{one} := mut {g}[{self.position(i)}]")
             live = "mut " if i == j or self.chance(0.5) else ""
-            self.put(f"{other} := {live}{g}[{j}]")
+            self.put(f"{other} := {live}{g}[{self.position(j)}]")
             self.put(f"{one}.append(len({other}))")
             if self.chance(0.4):
                 self.put(f"{one} = [{n}]", f"{one}[:] = [{n}]")

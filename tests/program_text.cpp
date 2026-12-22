@@ -49,6 +49,8 @@ const char* opName(Op op) {
         return "tradeWindows";
     case Op::checkWindowsApart:
         return "checkWindowsApart";
+    case Op::checkNameKept:
+        return "checkNameKept";
     case Op::appendToList:
         return "appendToList";
     case Op::reserveList:

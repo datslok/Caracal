@@ -425,6 +425,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::checkWindowsApart:
         checkWindowsApart(instruction);
         return nullptr;
+    case Op::checkNameKept:
+        checkNameKept(instruction);
+        return nullptr;
     case Op::tradePlaces:
         tradePlaces(parts.program.trades[instruction.first]);
         return nullptr;
@@ -563,15 +566,34 @@ void BodyLowerer::checkApart(const program::Instruction& instruction) {
     llvm::Value* meet = leftType == rightType ? builder.CreateICmpEQ(left, right)
                                               : builder.CreateAnd(startsBeforeEnd(left, right, rightType),
                                                                   startsBeforeEnd(right, left, leftType));
-    const program::ApartCheck& check = parts.program.apartChecks[instruction.third];
+    stopWhere(meet, parts.program.apartChecks[instruction.third], instruction.at);
+}
+
+void BodyLowerer::stopWhere(llvm::Value* meet, const program::ApartCheck& check, base::Position at) {
     llvm::BasicBlock* fine = startFailure(meet);
     if (check.position) {
         llvm::Value* position = widened(valueOf(check.position->value), typeOfValue(check.position->value));
-        parts.runtime.sameElement(builder, check.before, position, check.after, place(instruction.at));
+        parts.runtime.sameElement(builder, check.before, position, check.after, place(at));
     } else {
-        parts.runtime.samePlace(builder, check.before, place(instruction.at));
+        parts.runtime.samePlace(builder, check.before, place(at));
     }
     enter(fine);
+}
+
+// The name's positions lie inside their lists, so one equal to them is no negative number read as a large one.
+void BodyLowerer::checkNameKept(const program::Instruction& instruction) {
+    const program::NameCheck& check = parts.program.nameChecks[instruction.first];
+    if (!check.isNeeded) {
+        return;
+    }
+    const auto positionOf = [&](program::InstructionId position) {
+        return widened(valueOf(position.value), typeOfValue(position.value));
+    };
+    llvm::Value* meet = builder.getTrue();
+    for (const auto& [named, changed] : check.positions) {
+        meet = builder.CreateAnd(meet, builder.CreateICmpEQ(positionOf(named), positionOf(changed)));
+    }
+    stopWhere(meet, check.said, instruction.at);
 }
 
 // A list's block is its elements; a place beside one, an element or a part of one, is the block it fills.

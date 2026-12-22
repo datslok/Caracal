@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace program {
@@ -52,6 +53,14 @@ struct ApartCheck {
     std::string before;
     std::optional<InstructionId> position = std::nullopt;
     std::string after = {};
+};
+
+// An Op::checkNameKept: a change under a plain name, `ships[j].fuel = 99` after `a := ships[i]`, that meets it where
+// the positions of each pair are equal. Needed only if the name is read later, known once the body is finished.
+struct NameCheck {
+    std::vector<std::pair<InstructionId, InstructionId>> positions;
+    ApartCheck said = {};
+    bool isNeeded = false;
 };
 
 // What an Op::tradePlaces or Op::tradeWindows exchanges, each place an addressOf or a window, in the line's order.
@@ -135,6 +144,9 @@ enum class Op : std::uint8_t {
     // where their elements lie, so an empty one meets none. Beside a window, one may be an addressOf one of its
     // elements' type, a place it may hold. `third` is the message in Program::apartChecks.
     checkWindowsApart,
+    // Stops the program at `at`, before a change, if it is to what a plain name read later looks at: `first` is its
+    // place in Program::nameChecks. Nothing where that isn't needed. Gives nothing.
+    checkNameKept,
     // The places of Program::trades' `first` exchange what they hold, all read before any is written: no list is copied
     // or freed. Gives nothing.
     tradePlaces,
@@ -408,6 +420,7 @@ struct Program {
     // Each struct check's condition as written, `low <= high`, which a failed one shows.
     std::vector<std::string> checkTexts;
     std::vector<ApartCheck> apartChecks;
+    std::vector<NameCheck> nameChecks;
     std::vector<Trade> trades;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;

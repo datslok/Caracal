@@ -142,6 +142,8 @@ private:
     // Starts the block the error's code goes in when the condition holds, and returns where to go on otherwise.
     llvm::BasicBlock* startFailure(llvm::Value* failed);
     void checkApart(const program::Instruction& instruction);
+    void checkNameKept(const program::Instruction& instruction);
+    void stopWhere(llvm::Value* meet, const program::ApartCheck& check, base::Position at);
     void checkWindowsApart(const program::Instruction& instruction);
     void tradePlaces(const program::Trade& trade);
     void tradeWindows(const program::Instruction& instruction);

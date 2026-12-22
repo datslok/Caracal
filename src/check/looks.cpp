@@ -413,18 +413,21 @@ void BodyChecker::checkLooks() {
     follower.find();
     const std::size_t errorsBefore = context.errorsSoFar();
     std::set<std::uint32_t> lost;
-    // One change may both cut a look off and change what a plain name reads: told once, by the first.
-    std::set<std::pair<std::uint32_t, std::uint32_t>> told;
+    // One change may both cut a look off and change what a plain name reads: told once, by the look cut off.
+    std::set<std::pair<std::uint32_t, std::uint32_t>> cutOff;
+    for (const auto& [change, use] : follower.usedAfter) {
+        if (flowEvents[change].by != FlowEvent::By::changed) {
+            cutOff.emplace(flowEvents[change].item, flowEvents[change].span.start.value);
+        }
+    }
     for (const std::uint32_t change : follower.happens) {
         const FlowEvent& event = flowEvents[change];
         const auto use = follower.usedAfter.find(change);
         if (event.by != FlowEvent::By::copy) {
             if (use != follower.usedAfter.end()) {
-                const bool isNew = told.emplace(event.item, event.span.start.value).second;
-                if (event.by == FlowEvent::By::changed && !isNew) {
-                    continue;
+                if (event.by != FlowEvent::By::changed || !cutOff.contains({event.item, event.span.start.value})) {
+                    reportLookedInto(event, flowEvents[use->second], use->second < change);
                 }
-                reportLookedInto(event, flowEvents[use->second]);
             } else if (const auto left = follower.leftWithout.find(change); left != follower.leftWithout.end()) {
                 reportNotRefilled(event, left->second);
             }
@@ -435,19 +438,23 @@ void BodyChecker::checkLooks() {
     context.lookErrors += context.errorsSoFar() - errorsBefore;
 }
 
-void BodyChecker::reportLookedInto(const FlowEvent& change, const FlowEvent& useEvent) {
+// Met before the change, the use is a loop's next round's.
+void BodyChecker::reportLookedInto(const FlowEvent& change, const FlowEvent& useEvent, bool nextRound) {
     const base::Span use = useEvent.span;
     const auto nameOf = [&](std::uint32_t local) {
         return context.names.text(body().locals[program::LocalId{.value = local}].name);
     };
     const std::string_view look = nameOf(change.item);
     const std::uint32_t line = context.lineOf(use.start);
-    // Used by a loop's next round, the line stands above or is the same.
-    const std::string used = use.start.value < change.span.start.value
+    const std::string used = nextRound
                                  ? std::format("`{}` is used again on line {}, in the loop's next round", look, line)
                                  : std::format("`{}` is used on line {}", look, line);
     if (change.by == FlowEvent::By::changed) {
-        reportChangedUnderName(change, used);
+        if (change.check) {
+            stopChangeUnderName(change, used);
+        } else {
+            reportChangedUnderName(change, used);
+        }
         return;
     }
     if (change.by == FlowEvent::By::given && !change.isList) {

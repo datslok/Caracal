@@ -201,8 +201,8 @@ void BodyChecker::writeIntoWindow(std::uint32_t node, const Operand& target, Ope
         return;
     }
     if (const std::optional<WindowWrite> write = windowWrite(target, std::move(value))) {
-        writeWindow(target, *write, context.nodeSpan(node).start);
         noteChangedUnderNames(target, target.span);
+        writeWindow(target, *write, context.nodeSpan(node).start);
         checkHolder(target, target.span);
     }
 }

@@ -2085,6 +2085,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         checkAllApart(mayMeet, passed, values, muts);
     }
     checkReadsApart(readsBeside, passed, values);
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        if (muts[index]) {
+            noteChangedUnderNames(passed[index], passed[index].span);
+        }
+    }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
     const Type returns = *given;
@@ -2118,7 +2123,6 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                 cutLooksInto(placeOfContents(argument).value(), FlowEvent::By::given, argument.span, name,
                              context.program.types.isList(changedType));
             }
-            noteChangedUnderNames(argument, argument.span);
             if (windowLook(argument) != nullptr) {
                 checkHolder(argument, callee.span);
             } else {

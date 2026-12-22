@@ -419,6 +419,7 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     if (!stored) {
         return;
     }
+    noteChangedUnderNames(element, element.span);
     checkElement(element, place, writeElement(element, place, *stored));
 }
 
@@ -452,7 +453,6 @@ std::optional<Place> BodyChecker::writeElement(const Operand& target, const Elem
 
 // The structs an element written by writeElement lies in are checked.
 void BodyChecker::checkElement(const Operand& target, const ElementPlace& place, const std::optional<Place>& part) {
-    noteChangedUnderNames(target, target.span);
     if (part) {
         checkChanged(part->local, part->path, false, target.span);
         return;
@@ -471,6 +471,7 @@ void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, 
     }
     if (const std::optional<program::InstructionId> stored = listForElement(target, std::move(value))) {
         cutLooksInto(placeOfList(target).value(), FlowEvent::By::replaced, target.span);
+        noteChangedUnderNames(target, target.span);
         checkElement(target, place, writeElement(target, place, *stored));
     }
 }
@@ -582,9 +583,9 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
             return refused(given.error());
         }
         if (*given) {
+            noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
             emit({.op = Op::appendToList, .first = *local, .second = (*given)->value, .at = span.start});
             noteResized(*local, span);
-            noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
             checkChanged(*local, {}, false, span);
             return {.kind = OperandKind::nothing, .span = span};
         }
@@ -600,9 +601,9 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     }
     const program::InstructionId stored =
         own(value, element, MovedInto::namedList, nameOfPlace(placeOfVariable(*local)));
+    noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
     noteResized(*local, span);
-    noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
     checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
@@ -661,12 +662,12 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     if (!local) {
         return Operand::broken(local.error());
     }
-    emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
-    noteResized(*local, span);
     // Less room leaves every value as it was.
     if (method == ListMethod::clear) {
         noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
     }
+    emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
+    noteResized(*local, span);
     checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
