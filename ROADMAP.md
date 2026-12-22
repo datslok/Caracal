@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md)) > The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
-- **Next:** A window named straight from a list, `window-name-check`; timed in a loop
-- **Then:** Names that come through a window: a window of one, a row of one, a loop over one
+- **Next:** A window a function gave back, `part := middle(u)`
+- **Then:** What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
 
 ---
 
@@ -54,9 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
         - [ ] The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
-            - [ ] A window named straight from a list, `window-name-check`; timed in a loop
-            - [ ] Names that come through a window: a window of one, a row of one, a loop over one
-            - [ ] A window an `if` picked, or a function gave back, `part := middle(u)`
+            - [ ] A window a function gave back, `part := middle(u)`
+            - [ ] What a function gave back, changed through a window: `best := pick(ships, i)`, `ships[0 .. 1][j].fuel = 9`
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
@@ -126,6 +125,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
         - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
         - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
+        - [ ] A plain window of a window, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`

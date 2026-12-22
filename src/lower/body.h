@@ -143,6 +143,15 @@ private:
     llvm::BasicBlock* startFailure(llvm::Value* failed);
     void checkApart(const program::Instruction& instruction);
     void checkNameKept(const program::Instruction& instruction);
+    // A first position and one past the last.
+    struct PositionSpan {
+        llvm::Value* first;
+        llvm::Value* past;
+    };
+    PositionSpan windowSpan(std::uint32_t interval);
+    llvm::Value* countIn(const PositionSpan& window);
+    PositionSpan spanOf(const program::ElementsAt& at);
+    llvm::Value* sharePosition(const program::ElementsAt& one, const program::ElementsAt& other);
     llvm::Value* liesThere(const program::GivenLiesAt& given, base::Position at);
     llvm::Value* sideRan(const program::SideRan& ran);
     void stopWhere(llvm::Value* meet, const program::ApartCheck& check, base::Position at);

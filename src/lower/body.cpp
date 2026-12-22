@@ -601,18 +601,43 @@ llvm::Value* BodyLowerer::sideRan(const program::SideRan& ran) {
                                 builder.getInt32(ran.side));
 }
 
+// The positions an element or a window lies at in its list, in 64 bits: a window's ends lie in it, checked as it was
+// made.
+BodyLowerer::PositionSpan BodyLowerer::spanOf(const program::ElementsAt& at) {
+    llvm::Value* first = builder.getInt64(0);
+    llvm::Value* count = builder.getInt64(1);
+    for (const program::InstructionId window : at.windows) {
+        const PositionSpan ends = windowSpan(window.value);
+        first = builder.CreateAdd(first, builder.CreateTrunc(ends.first, builder.getInt64Ty()));
+        count = countIn(ends);
+    }
+    // Checked against its own window already, as the element was read.
+    if (at.position) {
+        first = builder.CreateAdd(first, widened(valueOf(at.position->value), typeOfValue(at.position->value)));
+        count = builder.getInt64(1);
+    }
+    return {.first = first, .past = builder.CreateAdd(first, count)};
+}
+
 // The name's positions lie inside their lists, so one equal to them is no negative number read as a large one.
+llvm::Value* BodyLowerer::sharePosition(const program::ElementsAt& one, const program::ElementsAt& other) {
+    const PositionSpan left = spanOf(one);
+    const PositionSpan right = spanOf(other);
+    if (one.windows.empty() && other.windows.empty()) {
+        return builder.CreateICmpEQ(left.first, right.first);
+    }
+    return builder.CreateICmpSLT(builder.CreateBinaryIntrinsic(llvm::Intrinsic::smax, left.first, right.first),
+                                 builder.CreateBinaryIntrinsic(llvm::Intrinsic::smin, left.past, right.past));
+}
+
 void BodyLowerer::checkNameKept(const program::Instruction& instruction) {
     const program::NameCheck& check = parts.program.nameChecks[instruction.first];
     if (!check.isNeeded) {
         return;
     }
-    const auto positionOf = [&](program::InstructionId position) {
-        return widened(valueOf(position.value), typeOfValue(position.value));
-    };
     llvm::Value* meet = builder.getTrue();
     for (const auto& [named, changed] : check.positions) {
-        meet = builder.CreateAnd(meet, builder.CreateICmpEQ(positionOf(named), positionOf(changed)));
+        meet = builder.CreateAnd(meet, sharePosition(named, changed));
     }
     // A position worked out on a side that didn't run is no value at all, so it counts only where the side ran.
     for (const program::SideRan& side : check.sides) {
@@ -1508,6 +1533,29 @@ llvm::Value* BodyLowerer::elementIn(llvm::Value* list, Type listType, std::uint3
     return builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), index);
 }
 
+// A window's first position and one past its last, as its interval says, a `<` beside an end counted in.
+BodyLowerer::PositionSpan BodyLowerer::windowSpan(std::uint32_t interval) {
+    llvm::Value* ends = valueOf(interval);
+    const Type endType = parts.program.types.shape(typeOfValue(interval)).element;
+    llvm::Type* wide = endType == Type::u64 ? builder.getInt128Ty() : builder.getInt64Ty();
+    const auto widenedEnd = [&](unsigned end) {
+        llvm::Value* written = builder.CreateExtractValue(ends, end);
+        return isUnsigned(endType) ? builder.CreateZExt(written, wide) : builder.CreateSExt(written, wide);
+    };
+    const auto isOpen = [&](unsigned end) {
+        llvm::Value* open = builder.CreateTrunc(builder.CreateExtractValue(ends, end), builder.getInt1Ty());
+        return builder.CreateZExt(open, wide);
+    };
+    return {.first = builder.CreateAdd(widenedEnd(0), isOpen(2)),
+            .past = builder.CreateSub(builder.CreateAdd(widenedEnd(1), llvm::ConstantInt::get(wide, 1)), isOpen(3))};
+}
+
+// How many elements a window holds, none where its end lies before its start.
+llvm::Value* BodyLowerer::countIn(const PositionSpan& window) {
+    llvm::Value* count = builder.CreateTrunc(builder.CreateSub(window.past, window.first), builder.getInt64Ty());
+    return builder.CreateSelect(builder.CreateICmpUGT(window.past, window.first), count, builder.getInt64(0));
+}
+
 /*
  * A window, `u[1 .. 3]` (docs/design/intervals.md): where its first element lies, how many, and no room, so freeing it
  * does nothing. No end of any whole type wraps into range: in 64 bits, one past the largest i64 is still past any list,
@@ -1526,25 +1574,19 @@ llvm::Value* BodyLowerer::listWindow(const program::Instruction& instruction) {
     llvm::Value* writtenEnd = builder.CreateExtractValue(interval, 1);
     llvm::Value* openStart = builder.CreateTrunc(builder.CreateExtractValue(interval, 2), builder.getInt1Ty());
     llvm::Value* openEnd = builder.CreateTrunc(builder.CreateExtractValue(interval, 3), builder.getInt1Ty());
-    llvm::Value* start = builder.CreateAdd(widenedTo(writtenStart, wide), builder.CreateZExt(openStart, wide));
-    // One past its last element.
-    llvm::Value* past =
-        builder.CreateSub(builder.CreateAdd(widenedTo(writtenEnd, wide), llvm::ConstantInt::get(wide, 1)),
-                          builder.CreateZExt(openEnd, wide));
+    const PositionSpan span = windowSpan(instruction.second);
     llvm::Value* length = builder.CreateExtractValue(list, 1);
     llvm::Value* wideLength = builder.CreateZExtOrTrunc(length, wide);
     // Unsigned, so a negative end is past any length too.
     llvm::Value* outside =
-        builder.CreateOr(builder.CreateICmpUGT(start, wideLength), builder.CreateICmpUGT(past, wideLength));
+        builder.CreateOr(builder.CreateICmpUGT(span.first, wideLength), builder.CreateICmpUGT(span.past, wideLength));
     llvm::BasicBlock* fine = startFailure(outside);
     parts.runtime.windowOutOfRange(builder, widenedTo(writtenStart, builder.getInt64Ty()),
                                    widenedTo(writtenEnd, builder.getInt64Ty()), !isUnsigned(endType), openStart,
                                    openEnd, length, place(instruction.at));
     enter(fine);
-    llvm::Value* first = builder.CreateTrunc(start, builder.getInt64Ty());
-    llvm::Value* count = builder.CreateSelect(builder.CreateICmpUGT(past, start),
-                                              builder.CreateTrunc(builder.CreateSub(past, start), builder.getInt64Ty()),
-                                              builder.getInt64(0));
+    llvm::Value* first = builder.CreateTrunc(span.first, builder.getInt64Ty());
+    llvm::Value* count = countIn(span);
     const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
     llvm::Value* elements =
         builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), first);

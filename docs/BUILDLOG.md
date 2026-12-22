@@ -189,3 +189,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Phase 4 grew nearly as fast as it was built: 24 open lines on Dec 10, 73 on Dec 22, about 500 finished between. The user's idea: a bug nothing builds on waits for a round at the phase's end, a foundational one is fixed at once.
 - The round is phase 4's last step, not a list beside it, so phase 5 can't start before it. "Found, not planned yet" went into it.
 - The check for a change through a live name a function gave back moved there too: a silent wrong answer, but a rare one. Windows come next, as ordinary programs use them.
+
+### `window-name-check` (Dec 22 2026)
+
+- `part := u[1 .. 3]` keeps its value: a change inside it, read later, is an error, or a stop where only the run knows ([how](architecture/looks.md)).
+- **Positions, not addresses,** though the plan told the user first said memory: the ends are known since the window was made, so nothing is loaded. Windows of windows, rows of one, loops over one and windows an `if` picked then worked with no code of their own, so two of the three planned steps became one. What a function gave back is left.
+- Two older tests relied on a plain name being live, and got `mut`; the every-use table no longer leaves out a window around a row.
+- **Cost** ([numbers](research/READING_THROUGH_NAMES.md)): none seen in order, 0.04 to 0.21 ns a change with positions from a list.
+- Planted bugs caught: 5 of 6. The sixth showed a guard that did nothing, a position outside its window being told already as it is read; the guard went.

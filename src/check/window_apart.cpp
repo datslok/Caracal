@@ -69,8 +69,8 @@ MeetingTold BodyChecker::windowsMeeting(const Operand& one, const Operand& other
         const Operand& whole = firstWindow ? second : first;
         return meet(std::format("`{}` is part of `{}`", context.textOf(window.span), context.textOf(whole.span)));
     }
-    const WrittenWindowEnds a = writtenEndsOf(*firstWindow);
-    const WrittenWindowEnds b = writtenEndsOf(*secondWindow);
+    const WrittenWindowEnds a = writtenEndsOf(firstWindow->ends);
+    const WrittenWindowEnds b = writtenEndsOf(secondWindow->ends);
     const auto before = [](std::optional<std::int64_t> left, std::optional<std::int64_t> right) {
         return left && right && *left < *right;
     };
@@ -94,8 +94,8 @@ MeetingTold BodyChecker::windowsMeeting(const Operand& one, const Operand& other
 
 // Each end written as a number, a `<` beside it counted in: `u[0 ..< 3]` ends at 2. An end at the edge of its type is
 // left to the running program, which checks it against the list.
-WrittenWindowEnds BodyChecker::writtenEndsOf(const GivenLook& window) {
-    const program::Instruction& interval = body().instructions[window.ends];
+WrittenWindowEnds BodyChecker::writtenEndsOf(program::InstructionId ends) {
+    const program::Instruction& interval = body().instructions[ends];
     if (interval.op != Op::makeInterval) {
         return {};
     }
@@ -141,7 +141,7 @@ MeetingTold BodyChecker::elementMeeting(const Operand& element, const Operand& w
         return {.meeting = Meeting::maybe};
     }
     const std::optional<std::int64_t> position = writtenWhole(elementOf(element)->position);
-    const WrittenWindowEnds ends = writtenEndsOf(look);
+    const WrittenWindowEnds ends = writtenEndsOf(look.ends);
     const auto before = [](std::optional<std::int64_t> left, std::optional<std::int64_t> right) {
         return left && right && *left < *right;
     };

@@ -51,6 +51,8 @@ const std::vector<Named> namesOfLoops = {
     {.ball = "w.rows[q][0]", .named = "w.rows", .read = "s[0]"},
     {.ball = "w.rows[q][p]", .named = "w.rows[p]", .read = "s"},
     {.ball = "w.boxes[q].ball", .named = "w.boxes", .read = "s.ball"},
+    {.ball = "w.balls[q]", .named = "w.balls[0 .. 1]", .read = "s"},
+    {.ball = "w.rows[q][0]", .named = "w.rows[p ..]", .read = "s[0]"},
 };
 
 // The name is a window holding the ball, or the ball is reached through one.
@@ -61,6 +63,8 @@ const std::vector<Named> namesOfWindows = {
     {.ball = "w.boxes[1].ball", .named = "w.boxes[0 <.. 1]", .read = "s[0].ball"},
     {.ball = "m[1]", .named = "w.balls[1]", .read = "s", .before = "m := mut w.balls[0 .. 1]"},
     {.ball = "m[0]", .named = "w.balls[0 .. 1]", .read = "s[1]", .before = "m := mut w.balls[1 .. 1]"},
+    {.ball = "w.balls[1]", .named = "w.balls[0 .. 1][1 .. 1]", .read = "s[0]"},
+    {.ball = "w.rows[1][0]", .named = "m[1]", .read = "s[0]", .before = "m := w.rows[0 .. 1]"},
 };
 const std::vector<Named> namesOfWindowsByRun = {
     {.ball = "w.balls[q]", .named = "w.balls[0 .. 1]", .read = "s[1]"},
@@ -70,6 +74,8 @@ const std::vector<Named> namesOfWindowsByRun = {
     {.ball = "w.boxes[q].ball", .named = "w.boxes[p ..]", .read = "s[0].ball"},
     {.ball = "m[0]", .named = "w.balls[p]", .read = "s", .before = "m := mut w.balls[q ..]"},
     {.ball = "m[q]", .named = "w.balls[p ..]", .read = "s[0]", .before = "m := mut w.balls[0 ..]"},
+    {.ball = "w.balls[1]", .named = "w.balls[p ..][0 ..]", .read = "s[0]"},
+    {.ball = "w.rows[q][0]", .named = "m[0]", .read = "s[0]", .before = "m := w.rows[p ..]"},
 };
 
 // The name is one an `if` picked.
@@ -79,6 +85,7 @@ const std::vector<Named> namesPicked = {
     {.ball = "w.balls[1]", .named = "if p == 0 then w.balls[0] else w.balls[1]", .read = "s"},
     {.ball = "w.rows[q][0]", .named = "if p == 0 then w.rows[0] else w.rows[p]", .read = "s[0]"},
     {.ball = "w.boxes[q].ball", .named = "if p == 0 then w.box else w.boxes[1]", .read = "s.ball"},
+    {.ball = "w.balls[q]", .named = "if p == 0 then w.balls[0 .. 0] else w.balls[p ..]", .read = "s[0]"},
 };
 
 // Functions giving back what they were given, for the names below.
@@ -542,9 +549,13 @@ TEST(aPlainWindowChangedElsewhereStops) {
     stops("windowFilled", "u[low .. high]", "u[high ..] = 0", "u[high ..]");
     stops("windowOverwritten", "u[low .. high]", "u[.. low] = [1, 2, 3]", "u[.. low]");
     stops("windowThroughWindow", "u[low .. high]", "b := mut u[i ..]\nb[i] = 99", "b[1]");
-    stops("windowThroughTwo", "u[low .. high]", "b := mut u[i ..]\nc := mut b[i ..]\nc[high - 2] = 99", "c[2]");
+    stops("windowThroughTwo", "u[low .. high]", "b := mut u[i ..]\nc := mut b[i ..]\nc[k] = 99", "c[0]");
     stops("windowThroughName", "u[low .. high]", "b := mut u[high]\nb = 99", "b");
     stops("windowStruct", "ships[k .. j]", "ships[j].fuel = 99", "ships[j].fuel");
+    stops("windowOfWindow", "u[i ..][i .. high]", "u[low] = 99", "u[2]");
+    stopsAtChange("windowPicked",
+                  numbers + "a := if i == 0 then u[.. low] else u[low .. high]\nu[high] = 99\nprint(a)\n",
+                  "`a` still looks at `u[low .. high]`, so `u[4]`");
     stops("windowInRow", "ships[i].crew[k .. j]", "ships[j].crew[k] = 99", "ships[j].crew[k]");
 }
 

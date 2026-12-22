@@ -205,3 +205,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 4**
 
 - [x] A hook refuses `sleep` in a loop, a wait for a run that tells its own end: `sleep-loop-hook`
+
+**A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](../research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](../research/PLAIN_NAMES_PLAN.md)) > The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)**
+
+- [x] A window named straight from a list, `window-name-check`; timed in a loop
+- [x] Names that come through a window: a window of one, a row of one, a loop over one, one an `if` picked

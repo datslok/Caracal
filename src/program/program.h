@@ -80,12 +80,21 @@ struct GivenLiesAt {
     bool operator==(const GivenLiesAt&) const = default;
 };
 
+// Where in a list something lies: an element, `u[i]`; one of a window, `part[i]`; or all of a window, `part`, with no
+// position. Each window by its interval, the next one lying in it.
+struct ElementsAt {
+    std::vector<InstructionId> windows = {};
+    std::optional<InstructionId> position = std::nullopt;
+
+    bool operator==(const ElementsAt&) const = default;
+};
+
 // An Op::checkNameKept: a change under a plain name, `ships[j].fuel = 99` after `a := ships[i]`, that meets it where
-// each side ran, the positions of each pair are equal, and what a call gave back lies there. Needed only if the name is
+// each side ran, each pair shares an element, and what a call gave back lies there. Needed only if the name is
 // read later, known once the body is finished.
 struct NameCheck {
     std::vector<SideRan> sides;
-    std::vector<std::pair<InstructionId, InstructionId>> positions;
+    std::vector<std::pair<ElementsAt, ElementsAt>> positions;
     std::optional<GivenLiesAt> given = std::nullopt;
     ApartCheck said = {};
     bool isNeeded = false;

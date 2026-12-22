@@ -64,7 +64,7 @@ writeFirst(mut xs: List[f64]) -> i64 :=
     return len(xs)
 add(mut row: List[f64], n: i64) := row.append(n * 1.0)
 addTo(mut x: f64, n: i64) := x += n * 1.0
-row := grid[0]
+row := mut grid[0]
 print(writeRows(grid[0 .. 1]) * 10 + len(row), row)
 add(grid[1], writeRows(grid[0 .. 1]))
 addTo(other[1], writeFirst(other[0 .. 1]))
