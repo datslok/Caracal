@@ -116,6 +116,21 @@ A particle box, each particle holding a list so that `a := particles[i]` only lo
 - **Not covered:** the real check may compare addresses, as `checkApart` does for calls, not positions; to be timed again once built. Nor whether it would keep a loop from using vector instructions, which the benchmark step asks of all checks.
 - **A case that is no self-interaction:** `leader := ships[0]`, then `ships[i].fuel += leader.fuel` for every `i`, 0 too, from fuels 1, 0, 0: 2, 1, 1 small, 2, 2, 2 big (run).
 
+## How deep a change counts, run Dec 22 2026
+
+`first := ships[0]`, a `Ship` holding a `crew` list, then a change, then a read:
+
+| Changed | Read | Caracal today | The value kept? |
+|---|---|---|---|
+| `ships[0].crew.append(5)` | `first.fuel` | 1 | yes |
+| `ships[0].speed = 99` | `first.fuel` | 1 | yes |
+| `ships[0].fuel = 50` | `first.fuel` | 50 | **no** |
+| any of them | `show(first)`, the whole ship | the new ship | **no** |
+
+- **Rust counts the whole:** `first = &ship`, `ship.crew.push(5)`, then `first.fuel` is refused, E0502, as the borrow is of all of `ship`.
+- **Caracal's calls already count by part:** two different fields never overlap, a field and its whole struct do ([parameters](../design/parameters.md)).
+- **Simulations read one field and change another:** `a := particles[i]`, `a.x` read while `particles[j].vx` changes, as in the particle box above. By part that needs no error and no check, also when `i == j`; counting the whole, it stops there.
+
 [mojo]: https://mojolang.org/docs/manual/values/lifetimes/
 [nim]: https://nim-lang.org/docs/destructors.html
 [zig]: https://github.com/ziglang/zig/issues/5973
