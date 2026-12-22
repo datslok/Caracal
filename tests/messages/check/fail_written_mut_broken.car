@@ -1,0 +1,29 @@
+# A mistake in a function whose list a line grows, `down(grid, 1).append(3)`, is told once, also where the function grows
+# what a call of itself gives back before the mistake is found (docs/architecture/returned-lists.md).
+# message at 60: unknown-name: `gird` isn't defined (4)
+# help: did you mean `grid`? It's defined on line 3
+# fix maybe: 60 (4) "grid"
+row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := gird[i]
+down(mut grid: List[List[i64]], n: i64) -> mut List[i64] :=
+    if n == 0 then return grid[0]
+    down(grid, n - 1).append(n)
+    # message at 12: unknown-name: `grd` isn't defined (3)
+    # help: did you mean `grid`? It's defined on line 4
+    # fix maybe: 12 (3) "grid"
+    return grd[n]
+usual(mut grid: List[List[i64]], i: i64 = 1) -> mut List[i64] :=
+    # message at 10: unknown-name: `nope` isn't defined (4)
+    x := nope
+    return grid[i]
+# message at 45: unknown-name: `oops` isn't defined (4)
+# note at 17:1: g is a List[List[i64]] and i is an i64 in this copy, made by the call (16)
+untyped(mut g, i) -> mut List[i64] := g[i + oops]
+# message at 36: mismatched-types: `item` returns a List[i64], but this is an i64 (4)
+# note at 18:1: g is a List[i64] and i is an i64 in this copy, made by the call (16)
+item(mut g, i) -> mut List[i64] := g[i]
+grid := [[1], [2]]
+row(grid, 0).append(3)
+down(grid, 1).append(3)
+usual(grid).append(1)
+untyped(grid, 0).append(1)
+item(grid[0], 0).append(1)

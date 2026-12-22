@@ -200,6 +200,13 @@ bool Parser::parseOperand(bool& callJustOpened) {
             fail(diagnostics::Kind::misplacedLook,
                  "`look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]`");
             return false;
+        case lex::TokenKind::sliceKeyword:
+            if (kindAt(current + 1) != lex::TokenKind::name) {
+                break;
+            }
+            fail(diagnostics::Kind::misplacedSlice,
+                 "`slice` goes right after `-> mut`, as in `rest(mut u: List[f64]) -> mut slice List[f64]`");
+            return false;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
             return false;
@@ -329,7 +336,7 @@ bool Parser::parseBinary(Group group) {
         return false;
     }
     if (group == Group::convert && readingType && kind() == lex::TokenKind::mutKeyword) {
-        failMutInType();
+        fail(diagnostics::Kind::notBuiltYet, "`mut` after the `->` of a function's type isn't built yet");
         return false;
     }
     const bool givesNothing = readingType && kind() == lex::TokenKind::nothingKeyword;

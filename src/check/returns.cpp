@@ -50,6 +50,9 @@ void BodyChecker::returnValue(const Operand& returned) {
                 std::format("`{}` returns {}, but this is {}", name, describe(*written), describeOperand(value)));
             return;
         }
+        if (info->returnsMut && refuseUnsaid(value)) {
+            return;
+        }
         const program::InstructionId result = giveBack(value, *written);
         emit({.op = Op::returnValue, .type = *written, .first = result.value});
         return;

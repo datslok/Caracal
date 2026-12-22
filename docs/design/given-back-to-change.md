@@ -32,7 +32,7 @@ Part of [Caracal's design](../DESIGN.md): a slice, row, struct or number a funct
   ```
 
   - **Its checks and those around it run** after each change. While `s` is used, `fleet` can't change size.
-  - **Changing what a function gives back inside itself** isn't built yet.
+  - **Changing what a function gives back inside itself** isn't built yet, but for a list whose type is written (below).
 
   As built for whole lists (Dec 21 2026, told to the user, not reviewed), as for `grid[1]` itself:
 
@@ -66,7 +66,7 @@ Part of [Caracal's design](../DESIGN.md): a slice, row, struct or number a funct
   ```
 
   **Why:** `mut` already means "may change" in parameters and function types, so the line reads as it works, and it can still promise only a look. Weighed: `-> look` turning changeable by itself when the input is `mut` (Mojo's way), nothing new, but `look` would then sometimes mean "you can change it"; Rust writes `-> &mut [T]` against `-> &[T]`. Leaving it unwritten was out: a function's type or an interface has no body to work it out from.
-- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a slice given back has a word of its own,** `slice` (below); not built yet:
+- **Rule (the user's, Dec 22 2026): `-> mut List[i64]` is a whole list, and a slice given back has a word of its own,** `slice` (below):
 
   ```
   row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
@@ -88,4 +88,11 @@ Part of [Caracal's design](../DESIGN.md): a slice, row, struct or number a funct
   ```
 
   **Why:** a slice is no type of its own here, only a list that can't grow, so an input saying `slice` takes whole lists too ([slices as inputs](slices-as-inputs.md)). And the word goes before a grid's or a text's type later. Against it: longer, and `slice` can't be a name. Weighed: a type, `-> mut Slice[i64]`, shorter and Rust's way, but it asks which of the two an input should say and whether one takes the other, and doesn't tell what it is a slice of. Of the words ([research](../research/RETURNED_LISTS.md)): `Window`, as the messages said until then, is what a window on the screen needs (phase 8); `View` sounds only read; `Segment`, a maths word, is a line in games and fits a grid's column badly. Slice is the best known, and what maths calls a grid's rows and planes *(from memory)*.
+- **Written, as built for lists and slices given back by functions and methods (Dec 22 2026, told to the user, not reviewed);** structs, numbers, interfaces and function types are `not-built-yet`:
+  - **The caller goes by the first line alone,** whatever the body gives: with `first(mut a: List[List[i64]], mut b: List[List[i64]]) -> mut List[i64] := a[0]`, `b` too keeps its size while the result is used. An input without `mut` is never held.
+  - **Each `return` keeps the promise,** told in the function: "`-> mut List[i64]` says `sliced` gives back a whole list, which can grow, but `u[1 .. 2]` is a slice" (help: say `-> mut slice List[i64]`), "... a part of what it was given, but `[1]` is a new list", "... can be changed, but `b` is only looked at".
+  - **`-> mut slice` may give a whole list too;** the caller can't grow it, and `=` writes into it, its length checked.
+  - **A function may change what a call of itself gives back,** `down(grid, n - 1).append(n)` inside `down`, and two functions may call each other, as the first line is known before the body.
+  - **First lines told:** no `mut` input holding such a list, "`noMut` only looks at `u`, so nothing it gives back can be changed"; `-> slice List[i64]` and `-> look slice List[i64]`.
+  - **Under `-> List[i64]`,** giving back a part of a `mut` input offers `-> mut` or `-> mut slice` beside `-> look`.
 - **The messages and docs say "slice" too** (the user's go, Dec 22 2026), where they said "window", one word for one thing. The compiler's own code keeps "window" ([how](../architecture/windows.md)).

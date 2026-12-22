@@ -29,7 +29,8 @@ row(grid, 0) = [7, 8, 9]
 r := mut row(grid, 0)
 r.append(10)
 double(row(grid, 1))
-print(grid, row(grid, 0))
+print(grid)
+print(row(grid, 0))
 u := [1, 2, 3, 4, 5]
 middle(u)[0] = 20
 middle(u)[last] += 1
@@ -37,7 +38,8 @@ print(u)
 middle(u) = [6, 7, 8]
 m := mut middle(u)
 m[0] = 9
-print(u, middle(u))
+print(u)
+print(middle(u))
 middle(u) = 0
 for x in mut middle(u) do x += 1
 double(middle(u))
@@ -51,9 +53,11 @@ own.append(1)
 print(len(own), len(grid[1]))
 )"),
                 R"([[1, 2], [30, 4, 5]]
-[[7, 8, 9, 10], [60, 8, 10]] [7, 8, 9, 10]
+[[7, 8, 9, 10], [60, 8, 10]]
+[7, 8, 9, 10]
 [1, 20, 3, 5, 5]
-[1, 9, 7, 8, 5] [9, 7, 8]
+[1, 9, 7, 8, 5]
+[9, 7, 8]
 [1, 2, 2, 2, 5]
 Ship(fuel = 1, points = [11, 2, 3])
 4 3
@@ -148,7 +152,7 @@ some(v, false)[0] = 60
 named(u)[1] = 70
 inner(v)[0] = 80
 print(u, v)
-picked := if len(u) > 1 then mut row(grid, 0) else mut v
+picked := if len(u) > 1 then mut row(grid, 0) else mut grid[1]
 picked.append(90)
 rowOf := row
 rowOf(grid, 0).append(91)

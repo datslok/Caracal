@@ -207,8 +207,10 @@ void BodyChecker::keepForResult(const std::vector<ListPlace>& given, bool isOpen
 // call's.
 Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>& given, program::InstructionId result,
                               Type type, const std::vector<Operand>& passed, base::Span span) {
-    const bool mayGrow = (context.program.types.holdsList(type) || context.copies[called].givesPlaces) &&
-                         context.copies[called].state != BodyState::done;
+    // Its first line may say all of it before its body is checked.
+    const bool isKnown = context.copies[called].state == BodyState::done ||
+                         context.functions[context.copies[called].definition].returnsMut;
+    const bool mayGrow = (context.program.types.holdsList(type) || context.copies[called].givesPlaces) && !isKnown;
     const Operand value = given.empty() ? valueOperand(result, type, span)
                                         : lookAtGiven(given, mayGrow || context.copies[called].givesNew, result, type,
                                                       passed, span, context.copies[called].givesPlaces);
@@ -225,12 +227,12 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
         const CopyInfo& gives = context.copies[called];
         GivenLook& look = givenLooks.at(value.id);
         look.calledCopy = called;
-        look.mayBeWindow = gives.state != BodyState::done || gives.mayGiveWindow ||
+        look.mayBeWindow = !isKnown || gives.mayGiveWindow ||
                            (gives.fills && context.copies[*gives.fills].mayGiveWindow) ||
                            std::ranges::any_of(look.inputs, [&](const GivenInput& input) {
                                return input.path.empty() && mayBeWindow(input.argument);
                            });
-        if (gives.state == BodyState::done && givesWayBack(gives)) {
+        if (isKnown && givesWayBack(gives)) {
             if (context.program.types.isList(type) && !gives.givesPlaces) {
                 return windowGivenBack(value, given, passed, result, gives);
             }
@@ -418,18 +420,30 @@ std::size_t BodyChecker::parameterCount() const {
 std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
     HandedOver found;
     const std::string_view name = context.textOf(value.span);
-    const std::vector<diagnostics::Help> help = {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)};
+    const diagnostics::Help copied = copyInstead(std::format("copy it: `{}.copy()`", name), value.span);
     const ListPlace place = placeOfList(value).value();
     if (!gatherHanded(place, found)) {
         return context.reportError(diagnostics::Kind::movedOutOfList, value.span,
                                    std::format("`{}` may lie in a list that ends with `{}`, so it can't be given back",
                                                name, context.nameOf(*info)),
-                                   help);
+                                   {copied});
     }
-    if (!info->returnWritten || info->returnsLook || found.looked.empty()) {
+    if (!info->returnWritten || info->returnsPart() || found.looked.empty()) {
         return std::nullopt;
     }
     const bool isInput = place.variable < parameterCount();
+    std::vector<diagnostics::Help> help = {copied};
+    const auto say = [&](std::string text, std::string word) {
+        help.push_back({.text = std::move(text),
+                        .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
+                                                .edits = {{.span = {.start = info->returnTypeSpan.start},
+                                                           .text = std::move(word) + " "}}}});
+    };
+    say("or say that it is only to look at: `-> look`", "look");
+    if (found.own.empty() && context.program.types.isList(value.type) && changesItsPlace(value)) {
+        const std::string word = windowAmong(value) == nullptr ? "mut" : "mut slice";
+        say(std::format("or that it can be changed: `-> {}`", word), word);
+    }
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
         std::format("`{}` {} the caller's, but `-> {}` says `{}` gives {} of the caller's own to change", name,
@@ -437,10 +451,7 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
                     context.program.types.name(value.type, context.names,
                                                static_cast<std::size_t>(context.checkOptions.maxTypeDepth)),
                     context.nameOf(*info), context.program.types.isList(value.type) ? "a list" : "one"),
-        {help.front(),
-         {.text = "or say that it is only to look at: `-> look`",
-          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
-                                  .edits = {{.span = {.start = info->returnTypeSpan.start}, .text = "look "}}}}});
+        std::move(help));
 }
 
 // The list as the caller gets it: one that is an input has no room there, so the caller frees nothing; one of the
@@ -457,7 +468,7 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
         result = {.value = value.id};
         noteGivesNew();
     }
-    if (copy && mayBeWindow(value)) {
+    if (copy && !info->returnsMut && mayBeWindow(value)) {
         context.copies[*copy].mayGiveWindow = true;
     }
     const EarlyCall* ofItself = nullptr;

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-- **Next:** Lists and slices given back by functions and methods: their tests (`written-mut-lists`)
-- **Then:** The same, built: the words read, a caller going by the first line, each `return` held to it
+- **Next:** Structs and tuples, then numbers
+- **Then:** An interface's line, `row(mut self, i: i64) -> mut List[i64]`
 
 ---
 
@@ -55,8 +55,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-                - [x] Lists and slices given back by functions and methods: their tests (`written-mut-lists`)
-                - [ ] The same, built: the words read, a caller going by the first line, each `return` held to it
                 - [ ] Structs and tuples, then numbers
                 - [ ] An interface's line, `row(mut self, i: i64) -> mut List[i64]`
                 - [ ] Function types, `f: mut List[i64] -> mut slice List[i64]`

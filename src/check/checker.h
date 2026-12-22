@@ -165,6 +165,10 @@ struct FunctionInfo {
     bool returnWritten = false;
     // Written `-> look List[f64]`: its calls hold every input the first line allows (docs/design/returned-lists.md).
     bool returnsLook = false;
+    // Written `-> mut List[f64]`: the same for its `mut` inputs, and the caller may change what it gives; with
+    // `-> mut slice List[f64]`, but not its size (docs/design/given-back-to-change.md).
+    bool returnsMut = false;
+    bool returnsSlice = false;
     // Where the written type begins.
     base::Span returnTypeSpan = {};
     // A broken type when written wrong, holding the cause of the message told.
@@ -175,6 +179,11 @@ struct FunctionInfo {
     std::vector<std::uint32_t> copies = {};
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
+
+    // Whether its first line says it gives back a part of what it was given.
+    bool returnsPart() const {
+        return returnsLook || returnsMut;
+    }
 
     // Its first line has a mistake, told: the first cause found is kept.
     void breakSignature(ErrorCause cause) {
@@ -401,6 +410,8 @@ struct CopyInfo {
     // Made for calls whose number, small struct or whole list the line changes, `cell(u, 1) = 99`: gives back where it
     // lies (numbers_given_back.cpp).
     bool givesPlaces = false;
+    // Such a copy's first one, with the same body: a mistake in it is told there alone.
+    std::optional<std::uint32_t> placesOf = std::nullopt;
     // A mistake told in its body: it then gets no such second copy, which would tell it again.
     std::optional<diagnostics::Reported> failed = std::nullopt;
     // The structs with checks inside its `mut` parameters that it may have changed, the inner ones first: its caller
@@ -1169,8 +1180,13 @@ struct Context {
     std::vector<ListPlace> placesInGiven(const ListPlace& place, program::Type from, program::Type given,
                                          program::Type wanted);
     std::vector<ListPlace> looksAllowed(const std::vector<program::Type>& given, program::Type returned);
+    std::vector<ListPlace> changesAllowed(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
+                                          const std::vector<bool>& given, program::Type returned);
     std::string clashMessage(const NamesClash& clash, base::Span left, base::Span right) const;
 };
+
+// written_returns.cpp: a first line's `-> look` or `-> mut`, told where nothing it was given could be that.
+void checkWrittenReturn(Context& context, FunctionInfo& info);
 
 /*
  * Checks one body, the script's or a function's, front to back with a stack of operands, emitting its instructions
@@ -1693,6 +1709,8 @@ private:
     std::optional<std::int64_t> writtenWhole(program::InstructionId value);
     void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed,
                            const std::vector<program::InstructionId>& addresses);
+    // written_returns.cpp: `-> mut List[f64]`.
+    std::optional<ErrorCause> refuseUnsaid(const Operand& value);
     // windows_given_back.cpp: `middle(u)[0] = 99`.
     bool changesItsPlace(const Operand& value);
     void noteWayBack(const Operand& value);

@@ -672,19 +672,56 @@ bool Parser::parseWhere() {
     return true;
 }
 
-// `-> Type` or `-> look Type`, at its arrow.
+// `-> Type`, at its arrow, with what the caller may do before the type.
 bool Parser::parseReturnType() {
     const lex::TokenIndex arrow = here();
     ++current;
-    const bool isLook = kind() == lex::TokenKind::lookKeyword;
-    if (isLook) {
-        ++current;
-    }
+    const NodeKind given = takeReturnWords();
     if (!parseType()) {
         return false;
     }
-    add(isLook ? NodeKind::lookReturnType : NodeKind::returnType, arrow);
+    add(given, arrow);
     return true;
+}
+
+// `look`, `mut` or `mut slice` after the arrow (docs/design/given-back-to-change.md).
+NodeKind Parser::takeReturnWords() {
+    if (kind() == lex::TokenKind::lookKeyword) {
+        ++current;
+        if (kind() == lex::TokenKind::sliceKeyword) {
+            skipMisplaced(diagnostics::Kind::misplacedSlice,
+                          "a list only looked at never changes size, so `look` needs no `slice`");
+        }
+        return NodeKind::lookReturnType;
+    }
+    const bool lacksMut = kind() == lex::TokenKind::sliceKeyword;
+    if (!lacksMut && kind() != lex::TokenKind::mutKeyword) {
+        return NodeKind::returnType;
+    }
+    if (lacksMut) {
+        reportSliceBeforeMut();
+    }
+    current += lacksMut && kindAt(current + 1) == lex::TokenKind::mutKeyword ? 2 : 1;
+    if (kind() == lex::TokenKind::sliceKeyword) {
+        ++current;
+        return NodeKind::sliceReturnType;
+    }
+    return lacksMut ? NodeKind::sliceReturnType : NodeKind::mutReturnType;
+}
+
+// `-> slice List[f64]` or `-> slice mut List[f64]`, read as `-> mut slice List[f64]`.
+void Parser::reportSliceBeforeMut() {
+    const base::Span word = tokenSpan(here());
+    const base::Span next = tokenSpan({.value = current + 1});
+    const bool isSwapped = kindAt(current + 1) == lex::TokenKind::mutKeyword;
+    const base::Span words =
+        isSwapped ? base::Span{.start = word.start, .length = next.start.value + next.length - word.start.value} : word;
+    report(diagnostics::Kind::misplacedSlice, here(),
+           isSwapped ? "`slice` goes after `mut`"
+                     : "a slice given back is one to change, so `slice` goes after `mut`; to only look at, say `look`",
+           {{.text = "write `mut slice`",
+             .fix = diagnostics::Fix{.sureness = isSwapped ? diagnostics::Sureness::sure : diagnostics::Sureness::maybe,
+                                     .edits = {{.span = words, .text = "mut slice"}}}}});
 }
 
 // After the parameters, or an operator's sides: `-> Type` and `where` if written, `:=` and the body.
@@ -929,6 +966,12 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
             skipMisplaced(
                 diagnostics::Kind::misplacedLook,
                 "a function only looks at what it is given unless it says `mut`, so a parameter needs no " "`look`");
+        }
+        if (kind() == lex::TokenKind::sliceKeyword && kindAt(current + 1) == lex::TokenKind::name &&
+            !inside(Opened::structBlock)) {
+            report(diagnostics::Kind::notBuiltYet, here(), "`slice` before an input's type isn't built yet",
+                   {{.text = "until then, a function that only changes the list's elements takes a slice as it is"}});
+            ++current;
         }
         if (typed && !parseType()) {
             return false;

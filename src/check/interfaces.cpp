@@ -96,8 +96,8 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
             return {.unknown = context.brokenTypes.causeOf(written)};
         }
         return {.type = written,
-                .isLook = called.returnsLook && context.mayHoldLists(written),
-                .saysLook = called.returnsLook};
+                .isLook = called.returnsPart() && context.mayHoldLists(written),
+                .saysLook = called.returnsPart()};
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.

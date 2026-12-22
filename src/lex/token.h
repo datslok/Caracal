@@ -99,6 +99,7 @@ enum class TokenKind : std::uint8_t {
     byKeyword,
     keepKeyword,
     lookKeyword,
+    sliceKeyword,
     implementsKeyword,
     thisTypeKeyword,
     checkKeyword,
