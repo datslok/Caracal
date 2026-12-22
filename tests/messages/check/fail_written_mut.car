@@ -1,0 +1,59 @@
+# `-> mut List[i64]` and `-> mut slice List[i64]`: a caller goes by the first line, and each `return` keeps what it says
+# (docs/design/given-back-to-change.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 2]
+whole(mut u: List[i64]) -> mut slice List[i64] := u
+grow(mut xs: List[i64]) := xs.append(0)
+
+# A slice where the first line says a list, whose caller may grow it.
+sliced(mut u: List[i64]) -> mut List[i64] := u[1 .. 2]
+oneSliced(mut u: List[i64], all: bool) -> mut List[i64] := if all then u else u[1 .. 2]
+slicedOn(mut u: List[i64]) -> mut List[i64] := middle(u)
+
+# A new list, or one that may be.
+made(mut u: List[i64]) -> mut List[i64] := [1]
+madeSlice(mut u: List[i64]) -> mut slice List[i64] := [1, 2]
+copied(mut u: List[i64]) -> mut List[i64] := u.copy()
+ofMine(mut u: List[i64]) -> mut List[i64] :=
+    mine := [1, 2]
+    return mine
+orNew(mut u: List[i64], old: bool) -> mut List[i64] := if old then u else [0]
+inMine(mut u: List[i64]) -> mut List[i64] :=
+    mine := [[1], [2]]
+    return row(mine, 0)
+
+# One that is only looked at.
+looked(mut a: List[i64], b: List[i64]) -> mut List[i64] := b
+named(mut u: List[i64]) -> mut slice List[i64] :=
+    part := u[0 .. 1]
+    return part
+wrong(mut u: List[i64]) -> mut List[i64] := u[0]
+
+# First lines with nothing to change, or not built yet.
+noMut(u: List[i64]) -> mut List[i64] := u
+none(n: i64) -> mut List[i64] := [n]
+holds(keep u: List[i64]) -> mut List[i64] := u
+number(mut u: List[i64]) -> mut i64 := u[0]
+pickShip(mut fleet: List[Ship]) -> mut Ship := fleet[0]
+head[T](mut xs: List[T]) -> mut T := xs[0]
+sliceOfNumber(mut u: List[i64]) -> mut slice i64 := u[0]
+HasTrack := interface
+    track(mut self) -> mut List[i64]
+
+# The caller's own, said where it is not.
+own(mut u: List[i64]) -> List[i64] := u
+ownSlice(mut u: List[i64]) -> List[i64] := u[1 ..]
+
+u := [1, 2, 3]
+v := [4, 5]
+grid := [[1], [2]]
+middle(u).append(5)
+whole(u).append(5)
+grow(middle(u))
+kept := [row(grid, 0)]
+only := row(grid, 1)
+only.append(1)
+row(grid, 1) = 0

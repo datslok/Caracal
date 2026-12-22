@@ -1,0 +1,25 @@
+# `mut` and `mut slice` go right after the `->` of a function, before its type (docs/design/given-back-to-change.md).
+a(mut u: List[f64]) -> slice List[f64] := u[1 ..]
+b(mut u: List[f64]) -> slice mut List[f64] := u[1 ..]
+c(u: List[f64]) -> look slice List[f64] := u
+d(mut u: List[f64]) -> mut mut List[f64] := u
+e(mut u: List[f64]) -> mut slice slice List[f64] := u
+f(mut u: List[f64]) -> mut look List[f64] := u
+g(mut u: List[f64]) -> mut := u
+h(mut u: List[f64]) -> mut slice := u
+i(mut u: List[f64]) -> List[mut f64] := u
+
+# Decided, not built yet.
+j(mut u: slice List[f64]) := u[0] = 1.0
+k(f: mut List[f64] -> mut List[f64]) := 1
+l(f: mut List[f64] -> mut slice List[f64]) := 1
+
+# A keyword, so no name.
+slice := 3
+print(slice)
+m(slice) := 2
+n: slice List[f64] = [1.0]
+o := slice u[0]
+Ship := struct
+    points: slice List[f64]
+fine(mut u: List[f64]) -> mut slice List[f64] := u[1 ..]

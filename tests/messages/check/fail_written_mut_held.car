@@ -1,0 +1,16 @@
+# What a `-> mut` gives back may be anything its first line allows, whatever the body gives, so all of it keeps its size
+# while the result is used (docs/design/given-back-to-change.md).
+first(mut a: List[i64], mut b: List[i64]) -> mut List[i64] := a
+beside(mut a: List[i64], b: List[i64]) -> mut List[i64] := a
+u := [1, 2, 3]
+v := [4, 5]
+m := mut first(u, v)
+v.append(6)
+m[0] = 2
+
+# One given without `mut` is never it.
+w := [1, 2, 3]
+x := [4, 5]
+n := mut beside(w, x)
+x.append(6)
+n[0] = 2
