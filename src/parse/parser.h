@@ -139,6 +139,8 @@ private:
     bool parseFunction();
     bool parseParameters();
     bool parseReturnType();
+    NodeKind takeReturnWords();
+    void reportSliceBeforeMut();
     bool parseBlanksAfterName();
     bool parseBlanks();
     bool parseWhere();

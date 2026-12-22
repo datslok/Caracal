@@ -2040,7 +2040,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         if (uncalledBody) {
             return Operand::broken(unknown());
         }
-        if (context.copies[*made].state != BodyState::done) {
+        if (context.copies[*made].state != BodyState::done && !called.returnsMut) {
             return Operand::broken(reportChangedInItself(name, callSpan, *given));
         }
         if (const std::optional<diagnostics::Reported> failed = context.copies[*made].failed) {
@@ -2072,7 +2072,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         }
     }
     // What its result may be: known from its copy, or while that waits for a type, from where it is written.
-    const bool writtenOnly = called.builds || (called.returnWritten && !called.returnsLook);
+    const bool writtenOnly = called.builds || (called.returnWritten && !called.returnsPart());
     const std::uint32_t gives = made ? *made : writtenOnly ? 0 : context.copyWhereWritten(callee.id);
     std::vector<ListPlace> looksInto;
     if (!writtenOnly && (givesPlace || context.program.types.holdsList(*given))) {

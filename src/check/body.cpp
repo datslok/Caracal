@@ -388,19 +388,23 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     const std::optional<std::uint32_t> needed =
         context.copyFor(callee.id, *key, joined(callee.span, context.nodeSpan(node)), copy,
                         leavesDefaultOut ? arguments->given : std::vector<bool>{});
-    if (!needed || called.returnWritten || context.copies[*needed].state == BodyState::open) {
+    if (!needed || (called.returnWritten && !called.returnsMut) || context.copies[*needed].state == BodyState::open) {
         return std::nullopt;
     }
-    if (context.copies[*needed].state == BodyState::done) {
-        // Changed, it calls the copy giving back where its value lies.
-        const std::optional<Type> gives = context.copies[*needed].returnType;
-        const std::optional<std::uint32_t> placed =
-            mayGivePlace(*needed) && !context.copies[*needed].failed && changesCall(node, *gives)
-                ? std::optional(placeCopyOf(*needed, joined(callee.span, context.nodeSpan(node))))
-                : std::nullopt;
-        return placed && context.copies[*placed].state == BodyState::unchecked ? placed : std::nullopt;
+    const bool isDone = context.copies[*needed].state == BodyState::done;
+    if (!isDone && !called.returnsMut) {
+        return needed;
     }
-    return needed;
+    // Changed, it calls the copy giving back where its value lies, made once the first is known to have no mistake.
+    const std::optional<Type> gives = context.copies[*needed].returnType;
+    if (!mayGivePlace(*needed) || context.copies[*needed].failed || !changesCall(node, *gives)) {
+        return std::nullopt;
+    }
+    if (!isDone) {
+        return needed;
+    }
+    const std::uint32_t placed = placeCopyOf(*needed, joined(callee.span, context.nodeSpan(node)));
+    return context.copies[placed].state == BodyState::unchecked ? std::optional(placed) : std::nullopt;
 }
 
 Operand BodyChecker::pop() {

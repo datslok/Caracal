@@ -1,0 +1,18 @@
+# What a `-> mut` gives back may be anything its first line allows, whatever the body gives, so all of it keeps its size
+# while the result is used (docs/design/given-back-to-change.md).
+first(mut a: List[List[i64]], mut b: List[List[i64]]) -> mut List[i64] := a[0]
+beside(mut a: List[List[i64]], b: List[List[i64]]) -> mut List[i64] := a[0]
+a := [[1, 2], [3]]
+b := [[4, 5]]
+m := mut first(a, b)
+# message at 1: looked-into: `m` still looks into `b`, so `b` can't change size here; `m` is used on line 9 (13)
+# help: do this after the last use of `m`
+b.append([6])
+m[0] = 2
+
+# One given without `mut` is never it.
+c := [[1, 2], [3]]
+d := [[4, 5]]
+n := mut beside(c, d)
+d.append([6])
+n[0] = 2

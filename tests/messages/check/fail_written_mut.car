@@ -1,0 +1,132 @@
+# `-> mut List[i64]` and `-> mut slice List[i64]`: a caller goes by the first line, and each `return` keeps what it says
+# (docs/design/given-back-to-change.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 2]
+whole(mut u: List[i64]) -> mut slice List[i64] := u
+grow(mut xs: List[i64]) := xs.append(0)
+
+# A slice where the first line says a list, whose caller may grow it.
+# message at 46: mismatched-types: `-> mut List[i64]` says `sliced` gives back a whole list, which can grow, but `u[1 .. 2]` is a slice (9)
+# help: say so: `-> mut slice List[i64]`
+# fix maybe: 33 (0) "slice "
+sliced(mut u: List[i64]) -> mut List[i64] := u[1 .. 2]
+# message at 60: mismatched-types: `-> mut List[i64]` says `oneSliced` gives back a whole list, which can grow, but `if all then u else u[1 .. 2]` may be a slice (28)
+# help: say so: `-> mut slice List[i64]`
+# fix maybe: 47 (0) "slice "
+oneSliced(mut u: List[i64], all: bool) -> mut List[i64] := if all then u else u[1 .. 2]
+# message at 48: mismatched-types: `-> mut List[i64]` says `slicedOn` gives back a whole list, which can grow, but `middle(u)` is a slice (9)
+# help: say so: `-> mut slice List[i64]`
+# fix maybe: 35 (0) "slice "
+slicedOn(mut u: List[i64]) -> mut List[i64] := middle(u)
+
+# A new list, or one that may be.
+# message at 44: mismatched-types: `-> mut List[i64]` says `made` gives back a part of what it was given, but `[1]` is a new list (3)
+# help: for a list of the caller's own, write `-> List[i64]`
+made(mut u: List[i64]) -> mut List[i64] := [1]
+# message at 55: mismatched-types: `-> mut slice List[i64]` says `madeSlice` gives back a part of what it was given, but `[1, 2]` is a new list (6)
+# help: for a list of the caller's own, write `-> List[i64]`
+madeSlice(mut u: List[i64]) -> mut slice List[i64] := [1, 2]
+# message at 46: mismatched-types: `-> mut List[i64]` says `copied` gives back a part of what it was given, but `u.copy()` is a new list (8)
+# help: for a list of the caller's own, write `-> List[i64]`
+copied(mut u: List[i64]) -> mut List[i64] := u.copy()
+ofMine(mut u: List[i64]) -> mut List[i64] :=
+    mine := [1, 2]
+    # message at 12: mismatched-types: `-> mut List[i64]` says `ofMine` gives back a part of what it was given, but `mine` is a new list (4)
+    # help: for a list of the caller's own, write `-> List[i64]`
+    return mine
+# message at 56: mismatched-types: `-> mut List[i64]` says `orNew` gives back a part of what it was given, but `if old then u else [0]` may be a new list (22)
+# help: for a list of the caller's own, write `-> List[i64]`
+orNew(mut u: List[i64], old: bool) -> mut List[i64] := if old then u else [0]
+inMine(mut u: List[i64]) -> mut List[i64] :=
+    mine := [[1], [2]]
+    # message at 12: moved-out-of-list: `row(mine, 0)` may lie in a list that ends with `inMine`, so it can't be given back (12)
+    # help: copy it: `row(mine, 0).copy()`
+    # fix maybe: 24 (0) ".copy()"
+    return row(mine, 0)
+
+# One that is only looked at.
+# message at 60: look-cant-change: `-> mut List[i64]` says what `looked` gives back can be changed, but `b` is only looked at (1)
+# help: write `mut` on the parameter it is a part of, and on a name holding it
+# help: or say that it is only to look at: `-> look List[i64]`
+looked(mut a: List[i64], b: List[i64]) -> mut List[i64] := b
+named(mut u: List[i64]) -> mut slice List[i64] :=
+    part := u[0 .. 1]
+    # message at 12: look-cant-change: `-> mut slice List[i64]` says what `named` gives back can be changed, but `part` is only looked at (4)
+    # help: write `mut` on the parameter it is a part of, and on a name holding it
+    # help: or say that it is only to look at: `-> look List[i64]`
+    return part
+# message at 45: mismatched-types: `wrong` returns a List[i64], but this is an i64 (4)
+wrong(mut u: List[i64]) -> mut List[i64] := u[0]
+
+# First lines with nothing to change, or not built yet.
+# message at 28: misplaced-mut: `noMut` only looks at `u`, so nothing it gives back can be changed (4)
+# help: write `mut` before the parameter it is a part of
+# help: or say that it is only to look at: `-> look List[i64]`
+noMut(u: List[i64]) -> mut List[i64] := u
+# message at 21: misplaced-mut: there is nothing to change: `none` is given no `List[i64]`, so it gives a new one (4)
+# help: write `-> List[i64]`
+none(n: i64) -> mut List[i64] := [n]
+# message at 33: misplaced-mut: there is nothing to change: `holds` keeps `u`, so it gives back its own (4)
+# help: write `-> List[i64]`
+holds(keep u: List[i64]) -> mut List[i64] := u
+# message at 33: not-built-yet: `-> mut i64` isn't built yet, only `-> mut` before a list's type (3)
+# help: until then, leave the type out: the body tells that it can be changed
+number(mut u: List[i64]) -> mut i64 := u[0]
+# message at 40: not-built-yet: `-> mut Ship` isn't built yet, only `-> mut` before a list's type (4)
+# help: until then, leave the type out: the body tells that it can be changed
+pickShip(mut fleet: List[Ship]) -> mut Ship := fleet[0]
+# message at 33: not-built-yet: `-> mut T` isn't built yet, only `-> mut` before a list's type (1)
+# help: until then, leave the type out: the body tells that it can be changed
+head[T](mut xs: List[T]) -> mut T := xs[0]
+# message at 46: misplaced-slice: only a list has slices, and `i64` is none (3)
+# help: take out the `slice`
+sliceOfNumber(mut u: List[i64]) -> mut slice i64 := u[0]
+HasTrack := interface
+    # message at 28: not-built-yet: `-> mut` in an interface's line isn't built yet (4)
+    track(mut self) -> mut List[i64]
+
+# The caller's own, said where it is not.
+# message at 39: moved-out-of-list: `u` is already the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (1)
+# help: copy it: `u.copy()`
+# fix maybe: 40 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 26 (0) "look "
+# help: or that it can be changed: `-> mut`
+# fix maybe: 26 (0) "mut "
+own(mut u: List[i64]) -> List[i64] := u
+# message at 44: moved-out-of-list: `u[1 ..]` may already be the caller's, but `-> List[i64]` says `ownSlice` gives a list of the caller's own to change (7)
+# help: copy it: `u[1 ..].copy()`
+# fix maybe: 51 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 31 (0) "look "
+# help: or that it can be changed: `-> mut slice`
+# fix maybe: 31 (0) "mut slice "
+ownSlice(mut u: List[i64]) -> List[i64] := u[1 ..]
+
+u := [1, 2, 3]
+v := [4, 5]
+grid := [[1], [2]]
+# message at 1: slice-cant-resize: `middle(u)` is a slice of `u`, so it can't change size (9)
+middle(u).append(5)
+# message at 1: slice-cant-resize: `whole(u)` is a slice of `u`, so it can't change size (8)
+whole(u).append(5)
+# message at 6: slice-cant-resize: `grow` adds to `xs`, but `middle(u)` is a slice, which can't change size (9)
+# note at 9:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `middle(u).copy()`
+# fix maybe: 15 (0) ".copy()"
+grow(middle(u))
+# message at 10: moved-out-of-list: `row(grid, 0)` is a list inside `grid`, so it can't be moved (12)
+# help: copy it: `row(grid, 0).copy()`
+# fix maybe: 22 (0) ".copy()"
+kept := [row(grid, 0)]
+only := row(grid, 1)
+# message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (4)
+# help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
+# fix maybe: 57:9 (0) "mut "
+# help: for a list of your own, copy it: `only := row(grid, 1).copy()`
+only.append(1)
+# message at 16: mismatched-types: `row(grid, 1)` is a List[i64], but this is a whole number (1)
+row(grid, 1) = 0

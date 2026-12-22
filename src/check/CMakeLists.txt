@@ -43,6 +43,7 @@ add_library(check STATIC
     windows.cpp
     window_calls.cpp
     windows_given_back.cpp
+    written_returns.cpp
     checks_given_back.cpp
     window_changes.cpp
     window_apart.cpp

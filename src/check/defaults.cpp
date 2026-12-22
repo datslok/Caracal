@@ -300,7 +300,8 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     const std::optional<std::vector<Type>> key = info->builds || !fit.fits() ? std::nullopt : copyKey(*info, ordered);
     const std::optional<std::uint32_t> needed = key ? context.copyFor(definition, *key, callSpan, copy) : std::nullopt;
     context.copies[*copy].fills = needed;
-    if (needed && !info->returnWritten && context.copies[*needed].state == BodyState::unchecked) {
+    const bool isNeededFirst = !info->returnWritten || (info->returnsMut && givesPlaces());
+    if (needed && isNeededFirst && context.copies[*needed].state == BodyState::unchecked) {
         return needed;
     }
     if (needed && givesPlaces() && !context.copies[*needed].failed) {

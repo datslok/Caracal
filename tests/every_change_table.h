@@ -49,6 +49,8 @@ headOf(mut b: Ball) := b.points[0 .. 0]
 headTwo(mut b: Ball) := headOf(b)
 allOf(mut b: Ball) := b.points
 allTwo(mut b: Ball) := allOf(b)
+allSaid(mut b: Ball) -> mut List[i64] := b.points
+headSaid(mut b: Ball) -> mut slice List[i64] := b.points[0 .. 0]
 numberOf(mut b: Ball) := b.n
 numberTwo(mut b: Ball) := numberOf(b)
 cell(mut xs: List[i64], i: i64) := xs[i]
@@ -117,6 +119,12 @@ inline const std::vector<std::string> changes = {
     "more(allOf(@), r)",
     "x# := mut allTwo(@)\nx#.append(r)",
     "x# := mut allOf(@)\nx# = [r]",
+    "allSaid(@)[0] = r",
+    "allSaid(@).append(r)",
+    "allSaid(@) = [r]",
+    "x# := mut allSaid(@)\nx#.append(r)",
+    "headSaid(@)[0] = r",
+    "fill(headSaid(@), r)",
     "numberOf(@) = r",
     "numberTwo(@) += r",
     "@.number() = r",

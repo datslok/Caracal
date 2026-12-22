@@ -246,3 +246,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable**
 
 - [x] Decide: a function value or interface given a slice, with no body to read: `slice` in its type, `slices-as-inputs`
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](../research/WRITTEN_MUT_PLAN.md))**
+
+- [x] Lists and slices given back by functions and methods: their tests (`written-mut-lists`)
+- [x] The same, built: the words read, a caller going by the first line, each `return` held to it

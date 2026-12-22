@@ -51,6 +51,11 @@ void BodyChecker::noteWayBack(const Operand& value) {
     if (!copy) {
         return;
     }
+    if (info->returnsMut) {
+        // What it lets the caller do is said, and the `return` held to it (refuseUnsaid).
+        tellHolders(value);
+        return;
+    }
     CopyInfo& gives = context.copies[*copy];
     if (!changesItsPlace(value)) {
         gives.givesOnlyLooks = true;
@@ -97,12 +102,12 @@ void BodyChecker::noteWaysBack(const Operand& result, const std::vector<ListPlac
     }
     GivenLook& look = givenLooks.at(result.id);
     look.changed = std::move(changed);
+    look.call = call;
     if (context.checksLists) {
         std::vector<Type> inputs;
         for (const Operand& argument : passed) {
             inputs.push_back(argument.type);
         }
-        look.call = call;
         look.checkedAround = checkedAround(given, inputs);
     }
 }

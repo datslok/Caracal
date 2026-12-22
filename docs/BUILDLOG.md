@@ -255,3 +255,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `written-mut-plan` (Dec 22 2026)
 
 - The plan for `-> mut List[i64]` and `-> mut slice List[i64]`, from reading how `-> look` is built ([plan](research/WRITTEN_MUT_PLAN.md)). Shown to the user; nothing built.
+
+### `written-mut-lists` (Dec 22 2026)
+
+- `-> mut List[i64]` and `-> mut slice List[i64]` on functions and methods, the way `-> look` is built: what a copy gives back is known from its first line, and each `return` is held to that.
+- **A function may grow what a call of itself gives back,** `not-built-yet` where no type is written. For structs, the bug round's `down(fleet, n - 1).fuel = 1`, it waits for the plan's next step.
+- Found by a test of two functions calling each other: `GivenLook::call` was only set where a struct with checks holds a list, but asked for wherever a result may lie in one of several inputs, so the lowering read another function's record, and here one past the last. With no type written the same number was wrong, though no program was seen to fail by it. Now always set.
+- The checks of a written return's first line moved from `check.cpp` to `written_returns.cpp`.
+- Planted bugs caught: 3 of 3.

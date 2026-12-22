@@ -153,13 +153,17 @@ bool BodyChecker::changesWhole(std::uint32_t node) const {
 }
 
 // Whether `made`, the copy a call calls, gives numbers of its own, or whole lists that may change, where one giving
-// back places may do instead. A written `-> i64` promises a number of the caller's own.
+// back places may do instead. A written `-> i64` promises a number of the caller's own; a written `-> mut List[i64]`,
+// a list that may grow, before its body is checked.
 bool BodyChecker::mayGivePlace(std::uint32_t made) const {
     const CopyInfo& gives = context.copies[made];
     const FunctionInfo& definition = context.functions[gives.definition];
-    if (gives.checks || definition.builds || definition.returnWritten || !gives.returnType ||
-        isBroken(*gives.returnType) || *gives.returnType == Type::nothing) {
+    if (gives.checks || definition.builds || !gives.returnType || isBroken(*gives.returnType) ||
+        *gives.returnType == Type::nothing) {
         return false;
+    }
+    if (definition.returnWritten) {
+        return definition.returnsMut && !definition.returnsSlice && givesWayBack(gives);
     }
     if (context.program.types.isList(*gives.returnType)) {
         return gives.state == BodyState::done && givesWayBack(gives) && !gives.givesWindows;
@@ -175,14 +179,17 @@ bool BodyChecker::givesWindowBack(std::uint32_t made, const std::vector<Operand>
     });
 }
 
-// The copy that gives back where the value lies, beside `made`, whose body is checked and has no mistake.
+// The copy that gives back where the value lies, beside `made`, whose body is checked and has no mistake, or is
+// known by its first line.
 std::uint32_t BodyChecker::placeCopyOf(std::uint32_t made, base::Span callSpan) {
     // Copies: making one moves them.
     const std::uint32_t definition = context.copies[made].definition;
     const std::vector<Type> types = context.copies[made].parameterTypes;
     const std::vector<bool> given = context.copies[made].given;
     // Never too deep: a chain of calls that changes numbers is as long as the one that reads them.
-    return context.copyFor(definition, types, callSpan, copy, given, true).value();
+    const std::uint32_t placed = context.copyFor(definition, types, callSpan, copy, given, true).value();
+    context.copies[placed].placesOf = made;
+    return placed;
 }
 
 bool BodyChecker::givesPlaces() const {
@@ -196,10 +203,16 @@ diagnostics::Help BodyChecker::ownInstead(std::string_view written, Type type) c
 }
 
 diagnostics::Reported BodyChecker::reportChangedInItself(std::string_view name, base::Span call, Type type) {
+    std::vector<diagnostics::Help> help = {ownInstead(context.textOf(call), type)};
+    if (context.program.types.isList(type)) {
+        const std::string list = context.program.types.name(
+            type, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+        help.push_back({.text = std::format(
+                            "or write what `{0}` gives, `-> mut {1}`, or `-> mut slice {1}` for a slice", name, list)});
+    }
     return context.reportError(
         diagnostics::Kind::notBuiltYet, call,
-        std::format("changing what `{}` gives back isn't built yet inside `{}` itself", name, name),
-        {ownInstead(context.textOf(call), type)});
+        std::format("changing what `{}` gives back isn't built yet inside `{}` itself", name, name), std::move(help));
 }
 
 } // namespace check

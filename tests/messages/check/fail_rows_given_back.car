@@ -17,6 +17,7 @@ down(mut grid: List[List[i64]], n: i64) :=
     if n == 0 then return grid[0]
     # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (17)
     # help: for one of your own, name a copy: `down(grid, n - 1).copy()`
+    # help: or write what `down` gives, `-> mut List[i64]`, or `-> mut slice List[i64]` for a slice
     down(grid, n - 1).append(3)
     return grid[n]
 grid := [[1, 2], [3, 4]]

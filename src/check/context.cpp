@@ -140,6 +140,12 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
         copies[id].looksInto = looksAllowed(parameterTypes, *copies[id].returnType);
         copies[id].givesNew = true;
     }
+    if (info.returnsMut) {
+        copies[id].looksInto = changesAllowed(info, parameterTypes, given, *copies[id].returnType);
+        copies[id].givesWholes = !info.returnsSlice;
+        copies[id].givesWindows = info.returnsSlice;
+        copies[id].mayGiveWindow = info.returnsSlice;
+    }
     (filler ? info.fillers : info.copies).push_back(id);
     return id;
 }

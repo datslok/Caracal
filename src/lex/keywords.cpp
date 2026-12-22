@@ -50,6 +50,7 @@ constexpr std::array keywordList{
     Keyword{.text = "by", .kind = TokenKind::byKeyword},
     Keyword{.text = "keep", .kind = TokenKind::keepKeyword},
     Keyword{.text = "look", .kind = TokenKind::lookKeyword},
+    Keyword{.text = "slice", .kind = TokenKind::sliceKeyword},
     Keyword{.text = "implements", .kind = TokenKind::implementsKeyword},
     Keyword{.text = "ThisType", .kind = TokenKind::thisTypeKeyword},
     Keyword{.text = "check", .kind = TokenKind::checkKeyword},

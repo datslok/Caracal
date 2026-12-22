@@ -1,6 +1,6 @@
 # The plan: `-> mut List[i64]` and `-> mut slice List[i64]`
 
-How the written types of [changing what a function gives back](../design/given-back-to-change.md) are to be built, from reading the checker on Dec 22 2026. Shown to the user that day; building waits for their go.
+How the written types of [changing what a function gives back](../design/given-back-to-change.md) are to be built, from reading the checker on Dec 22 2026. Shown to the user that day; lists and slices, the first step, built the same day.
 
 ```
 row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
@@ -9,7 +9,7 @@ pick(mut fleet: List[Ship], i: i64) -> mut Ship := fleet[i]
 cell(mut u: List[i64], i: i64) -> mut i64 := u[i]
 ```
 
-All four work today with no type written; written, the first is a parse error ("in a type, `mut` goes right before an input of a function's").
+All four work with no type written; before the first step, writing it was a parse error.
 
 ## The rules, following what is decided
 
@@ -20,7 +20,7 @@ All four work today with no type written; written, the first is a parse error ("
 
 ## What is there already
 
-- **`-> look`, the way to follow:** the parser's `lookReturnType` (`statements.cpp`), `misplacedLook` (`expression.cpp`), `FunctionInfo::returnsLook` read in `readSignature` and checked in `checkWrittenLook` (`check.cpp`), `looksAllowed` for what is held, set as the copy is made (`context.cpp`). `looksAllowed` takes every input; here only the `mut` ones count.
+- **`-> look`, the way to follow:** the parser's `lookReturnType` (`statements.cpp`), `misplacedLook` (`expression.cpp`), `FunctionInfo::returnsLook` read in `readSignature` and checked in `checkWrittenLook` (`written_returns.cpp`), `looksAllowed` for what is held, set as the copy is made (`context.cpp`). `looksAllowed` takes every input; here only the `mut` ones count.
 - **What the body tells today** (`windows_given_back.cpp`): `noteWayBack` sets `givesOnlyLooks`, `givesWholes`, `givesWindows` at each `return`, and `givesWayBack` asks them. Written, the first line sets them from the start and each `return` is held to them. `mayGiveInputBack` (`returned_looks.cpp`) refuses an input under a written `-> List[i64]`; its help could offer `-> mut` too.
 - **Where it lies,** for a row that grows and for numbers: the second copy (`CopyInfo::givesPlaces`, `numbers_given_back.cpp`). `mayGivePlace` turns down every written return type, so `-> mut` must be let through there.
 - **Interfaces** (`interfaces.cpp`, `givenBy`, `callAsked`) and **function types** (`BuiltType::givesLook`, `signatureAt`, `function_values.cpp`) carry a look already; `mut` and `slice` go beside it, in the type's key as well.

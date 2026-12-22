@@ -788,61 +788,6 @@ void giveStructBlanks(Context& context, FunctionInfo& info) {
     info.methodOf = context.kindOf(structure, std::move(placeholders));
 }
 
-// Why a written `look` has nothing to look at: the type is small, or no input but a kept one could hold it.
-std::string nothingToLookAt(const Context& context, const FunctionInfo& info, const std::string& type, bool isSmall,
-                            const std::vector<std::string>& keptNames) {
-    if (isSmall) {
-        return std::format("there is nothing to look at: `{}` is small, so it is copied", type);
-    }
-    if (keptNames.empty()) {
-        return std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
-                           context.nameOf(info), type);
-    }
-    std::string kept;
-    for (std::size_t index = 0; index < keptNames.size(); ++index) {
-        kept += (index == 0 ? "" : index + 1 == keptNames.size() ? " and " : ", ") + keptNames[index];
-    }
-    return std::format("there is nothing to look at: `{}` keeps {}, so it gives back its own", context.nameOf(info),
-                       kept);
-}
-
-// `-> look f64`, or a look where no input holds one. With a blank, or a type left out, a call decides it; in an
-// interface's line, what fits it, as a `ThisType` may hold anything.
-void checkWrittenLook(Context& context, FunctionInfo& info) {
-    const bool isKnown = info.blanks.empty() && std::ranges::all_of(info.parameterTypes, [](const auto& type) {
-                             return type.has_value() && !isBroken(*type);
-                         });
-    if (!isKnown || info.brokenSignature || isBroken(*info.writtenReturnType)) {
-        return;
-    }
-    const Type returned = *info.writtenReturnType;
-    const std::string type = context.program.types.name(returned, context.names,
-                                                        static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
-    // A kept parameter is the function's own, so given back it is the caller's own too: nothing to look at.
-    std::vector<Type> given;
-    std::vector<std::string> keptNames;
-    for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
-        const Type parameter = *info.parameterTypes[index];
-        if (index >= info.parameterKeeps.size() || !info.parameterKeeps[index]) {
-            given.push_back(parameter);
-        } else if (!context.looksAllowed({parameter}, returned).empty()) {
-            keptNames.push_back(std::format("`{}`", context.names.text(info.parameterNames[index])));
-        }
-    }
-    const bool isSmall = !context.program.types.holdsList(returned);
-    const bool isOfThisType = context.withThisType(returned, Type::boolean) != returned;
-    if (info.isAsked && (!isSmall || isOfThisType)) {
-        return;
-    }
-    if (!isSmall && !context.looksAllowed(given, returned).empty()) {
-        return;
-    }
-    info.returnsLook = false;
-    context.report(diagnostics::Kind::misplacedLook, info.returnTypeSpan,
-                   nothingToLookAt(context, info, type, isSmall, keptNames),
-                   {{.text = std::format("write `-> {}`", type)}});
-}
-
 void readSignature(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
@@ -856,8 +801,11 @@ void readSignature(Context& context, FunctionInfo& info) {
     if (context.node(last).kind == parse::NodeKind::whereConditions) {
         last = shape.subtreeBegin(last) - 1;
     }
-    info.returnsLook = context.node(last).kind == parse::NodeKind::lookReturnType;
-    if (info.returnsLook || context.node(last).kind == parse::NodeKind::returnType) {
+    const parse::NodeKind returned = context.node(last).kind;
+    info.returnsLook = returned == parse::NodeKind::lookReturnType;
+    info.returnsSlice = returned == parse::NodeKind::sliceReturnType;
+    info.returnsMut = info.returnsSlice || returned == parse::NodeKind::mutReturnType;
+    if (info.returnsPart() || returned == parse::NodeKind::returnType) {
         info.returnWritten = true;
         info.returnTypeSpan = context.nodeSpan(shape.subtreeBegin(last - 1));
         const TypeRead read = typeAt(context, shape, last - 1);
@@ -879,9 +827,7 @@ void readSignature(Context& context, FunctionInfo& info) {
         readSelf(context, info);
     }
     reportUnusedBlanks(context, info);
-    if (info.returnsLook) {
-        checkWrittenLook(context, info);
-    }
+    checkWrittenReturn(context, info);
 }
 
 // A name a struct's line gives a field or a method.
@@ -1362,9 +1308,15 @@ void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::option
 // written; the copies they make join the end of the list.
 void checkWaitingCopies(Context& context) {
     for (std::uint32_t copy = 0; copy < context.copies.size(); ++copy) {
-        if (context.copies[copy].state == BodyState::unchecked) {
-            checkFrom(context, startBody(context, copy), copy);
+        if (context.copies[copy].state != BodyState::unchecked) {
+            continue;
         }
+        if (const std::optional<std::uint32_t> first = context.copies[copy].placesOf;
+            first && context.copies[*first].failed) {
+            context.copies[copy].state = BodyState::done;
+            continue;
+        }
+        checkFrom(context, startBody(context, copy), copy);
     }
 }
 
