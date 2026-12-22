@@ -251,3 +251,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `names-in-loops` (Dec 22 2026)
 
 - A loop's name needs no rule of its own ([plain names](design/plain-names.md)): run for small and big ships, only a change to the round's own ship gave two answers ([research](research/READING_THROUGH_NAMES.md)). Shown to the user as a design, not a choice, and agreed.
+
+### `names-for-windows` (Dec 22 2026)
+
+- The user, who likes numpy's live windows, chose the same rule as for other names once it was clear that only reading needs no extra word: my first wording, "even if you only read it", had said otherwise.
+- What showed the difference best was a swap through a saved half, silently wrong in numpy and in Caracal today ([research](research/READING_THROUGH_NAMES.md)). With it every question on plain names is decided; the error and its check are next to build.

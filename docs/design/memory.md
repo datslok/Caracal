@@ -150,7 +150,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   u.append(60)           # fine: part isn't used any more
   ```
 
-  A window has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose: `u[1 .. 3].copy()`. A named window changes its list only when named with `mut` ([intervals](intervals.md)).
+  A window has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose: `u[1 .. 3].copy()`. A named window changes its list only when named with `mut` ([intervals](intervals.md)); `u` changed inside it while it is used: [plain names](plain-names.md).
 
   **Why:** a window into a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
 - **The heap,** where lists' elements live: Caracal's own allocator, its block sizes, the test build's checks and the leak report, in [heap](heap.md).

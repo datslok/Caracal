@@ -49,8 +49,15 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   ```
 
   The compiler doesn't know which element a round is on, so this is found while running, as `hit(a, b)` from two loops over one list is: one comparison for each such change, nothing in other loops. By part here too: `other.speed += ship.fuel` for every `other in mut ships` is fine. The old value is `fuel := ship.fuel` first, the live one `for ship in mut ships do`. Left out: a loop's name always live, as small and big would differ again.
+- **Rule (the user's, Dec 22 2026): a window's name follows the same rules:** changing the piece of the list it looks at, while it is still used, is an error.
+
+  ```
+  part := u[1 .. 2]
+  u[1] = 99                # error: `part` still looks at it
+  print(part)
+  ```
+
+  Only reading needs nothing extra, nor does a change after the last use, nor one outside the window. The old numbers are `u[1 .. 2].copy()`, the live ones `mut u[1 .. 2]`, as a simulation naming its windows once before the loop writes. Where the compiler can't tell whether a change lands inside, it is checked while running, `i` against the window's two ends.
+
+  **Why:** one rule for every name; a row, `grid[1]`, and a window into it would else differ. And it catches a silent mistake numpy has: `saved := u[0 .. 1]`, the first half then overwritten, and `saved` written into the second gives `[3, 4, 3, 4]`, never the swap meant ([run](../research/READING_THROUGH_NAMES.md)). Weighed: always live, numpy's way, with no `mut` and no check; sound too, as a window never means two things by its size, but the mistake stays silent.
 - **Neither the error nor the check is built yet.**
-
-## Still open
-
-- **Windows:** `part := u[1 .. 3]` is a plain name too, and always live, so it never means two things; whether it stays so.
