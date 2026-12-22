@@ -188,7 +188,7 @@ print(deep)
 
 TEST(aNamedRowIsALook) {
     CHECK_EQUAL(cleanOutput("gridLook", R"(grid := [[1, 2], [3]]
-row := grid[0]
+row := mut grid[0]
 print(row[1], len(row), row)
 grid[0][1] = 5
 print(row)

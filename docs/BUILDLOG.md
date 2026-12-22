@@ -278,3 +278,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - On the laptop the suite had left the random programs out: any `-Arguments`, its `--timeout 30` too, counted as naming tests. It asks `docs_only.asks_for_tests` now.
 - The suite's Python filter knew only `\`, and would have picked MSYS2's Python with a `/` on `PATH`; found because planted bugs run its tests with such a `PATH`.
 - The hook refusing runs outside the window also ended a slip: scripts were known by their name's end, so `test_plant.py` counted as `plant.py`. Planted: `--no-window` counted as shown, `nice` taken as enough, a running `test_plant.py` counted as heavy.
+
+### `plain-name-error` (Dec 22 2026)
+
+- Changing what a plain name still looks at is an error ([how](architecture/looks.md)). The test making every change under a plain name found none missed; the draft written before had been right but for `shrinkToFit`, counted as a change.
+- I had put changes through what a function gave back in the next step, as which place that is isn't known. They were told at once: the call itself takes the ship as `mut`. Only a window an `if` picked is left.
+- Three older tests showed changes through a plain name, `points := ship.points` then `ship.points[0] = 4`, and now say `mut`.

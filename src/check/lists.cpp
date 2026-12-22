@@ -228,9 +228,11 @@ Operand BodyChecker::listElement(const Operand& list, const std::vector<Operand>
     const program::InstructionId listValue = materialize(list, list.type);
     const program::InstructionId index = materialize(position, defaultType(position));
     const Type element = context.program.types.shape(list.type).element;
-    return valueOperand(
+    const Operand read = valueOperand(
         emit({.op = Op::listElement, .type = element, .first = listValue.value, .second = index.value, .at = at}),
         element, span);
+    noteElementNamed(read);
+    return read;
 }
 
 // `xs[i]`, or a part of it, `ps[i].position.x`: the element read from a list and the parts' numbers leading from it, as
@@ -450,6 +452,7 @@ std::optional<Place> BodyChecker::writeElement(const Operand& target, const Elem
 
 // The structs an element written by writeElement lies in are checked.
 void BodyChecker::checkElement(const Operand& target, const ElementPlace& place, const std::optional<Place>& part) {
+    noteChangedUnderNames(target, target.span);
     if (part) {
         checkChanged(part->local, part->path, false, target.span);
         return;
@@ -581,6 +584,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
         if (*given) {
             emit({.op = Op::appendToList, .first = *local, .second = (*given)->value, .at = span.start});
             noteResized(*local, span);
+            noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
             checkChanged(*local, {}, false, span);
             return {.kind = OperandKind::nothing, .span = span};
         }
@@ -598,6 +602,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
         own(value, element, MovedInto::namedList, nameOfPlace(placeOfVariable(*local)));
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
     noteResized(*local, span);
+    noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
     checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
@@ -658,6 +663,10 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     }
     emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
     noteResized(*local, span);
+    // Less room leaves every value as it was.
+    if (method == ListMethod::clear) {
+        noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
+    }
     checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
 }

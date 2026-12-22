@@ -28,6 +28,7 @@ add_library(check STATIC
     maths.cpp
     methods.cpp
     placeholders.cpp
+    plain_names.cpp
     powers.cpp
     print.cpp
     recursion.cpp

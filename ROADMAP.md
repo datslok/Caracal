@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** Told while compiling: `ships[0]` changed while `first` still reads that part: `plain-name-error`
-- **Then:** `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
+- **Next:** `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
+- **Then:** The same for a loop's name, one an `if` picked, one a function gave back
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] Told while compiling: `ships[0]` changed while `first` still reads that part: `plain-name-error`; its tests are in, seen to fail
         - [ ] `ships[i]` beside `ships[j]`: checked while running, timed again in the particle box
         - [ ] The same for a loop's name, one an `if` picked, one a function gave back
         - [ ] The same for a window: a position against its two ends, timed too

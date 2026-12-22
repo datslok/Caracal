@@ -1,6 +1,6 @@
 # Looks that change
 
-Covers: `src/check/looks.cpp`, `src/check/branch_looks.cpp`, `src/check/choice_branches.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/branch_look_test.cpp`, `tests/choice_look_test.cpp`
+Covers: `src/check/looks.cpp`, `src/check/plain_names.cpp`, `src/check/branch_looks.cpp`, `src/check/choice_branches.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/plain_name_test.cpp`, `tests/branch_look_test.cpp`, `tests/choice_look_test.cpp`
 
 How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the rules](../design/memory.md)). The parser gives the `mut` no node: the checker reads it from the token after the `:=` or the `in`.
 
@@ -38,9 +38,25 @@ A list may not change size, nor a whole variable be replaced, while a look into 
 - **Noted as the body is checked** (`FlowEvent`, each with the next instruction's number): a look, copy or list variable starts, its name is used, or something changes. A change is a copy's own, or what cuts a look: its list resized or moved, or its holder replaced. A list is told by its place (`ListPlace`, [lists.md](lists.md)): a change to one cuts the looks at anything inside it, and a move also those at the list itself. An `=`'s or `+=`'s target isn't a read of a copy (`noteTarget`), so `total += n` alone is lost too. An `=` gives a list variable a new list, so its name there is no use, and what was moved before is forgotten. A list's change is its move, which is also a use of its own, as `a, b := xs, xs` reads both names before the first move.
 - **Parts are told apart:** an event names the part it is about (`FlowEvent::path`). Moving `ship.points` away meets a later use of it, of what holds it or of what is in it, not one of `ship.id` (`notePartNamed`); giving it a new list starts it afresh, and uses a `ship` that was itself moved. A struct's checks, reading every field, count as a use.
 - **A part moved from under a look at what holds it,** `ship.points` while `s` looks at `ship`, is noted for that look too (`notePartInLooks`, `FlowEvent::part`), as it would show an empty list. A new list given to the part, by any name, clears it.
+- **A plain name keeps its value** (`plain_names.cpp`): below.
 - **Followed front to back** (`ChangeFollower`): each change waits by its look or copy until a use meets it. Met, it is a mistake for a look and fine for a copy; never met, the other way round. A look made again, as in a loop's next round, starts with nothing waiting; so does a value of its own in a branch, as the name after the `if` may be a look.
 - **A `mut` parameter's list moved out** must be back wherever the function may end: at each `return` and the body's end that can be reached, a move still waiting is a mistake (`noteLeftWithout`), told at the move (`reportNotRefilled`), unless a use after it is told already. A `return` keeps its word's place for the message (`Instruction::at`).
 - **Branches and loops** are `FlowFollower` (`follow.h`), shared with the warning for functions' kept variables ([function-values.md](function-values.md)): two ways meeting know what either knew, and loops are walked again until nothing new comes round.
 - **Only in a program without other mistakes,** as a line left out for one could be the `return` that makes a use impossible. What looks themselves got wrong doesn't count (`Context::lookErrors`), so every body tells its own.
 - **Where a generic function is written too,** once for all its calls ([interface-check.md](interface-check.md)), but errors only: whether a change to a copy is lost hangs on the types, so those warnings wait for its calls.
 - **Its cost:** nothing in a body without a change noted. Else it grows with the body, once more for each loop inside a loop. A resize is noted for each look still in reach (`openLooks`), not for all ever made.
+
+## A plain name keeps its value
+
+After `first := ships[0]`, changing a part of `ships[0]` that `first` reads later is an error ([the rule](../design/plain-names.md)). It is one more change noted for the walk above (`FlowEvent::By::changed`), its message `reportChangedUnderName`'s.
+
+- **Noted beside each change** (`noteChangedUnderNames`), where a struct's checks are run (`checkChanged`, `checkHolder`), but not inside those: they call themselves for each struct around the change, which would then count as changed too. A new way to change joins `tests/every_change_table.h`, from which `tests/plain_name_test.cpp` makes each change under five plain names, read afterwards and not.
+- **Where it lies, with positions** (`ExactPlace`): a `ListPlace` takes all of a list's elements for one, so a finer place is worked out, each step a part's number or the position as it was read, followed through every look on the way. There is none for what an `if` picked or a call gave back, and nothing is told then.
+- **Told only when surely one place** (`isSameStep`, by `sameRead`): `ships[0]` twice. `ships[i]` twice, on two lines, isn't sure yet.
+- **By part:** the change's path and the use's hold fields and written positions; any other position is `anElement` and meets them all (`ListPlace::mayMeet`). So reading `first.crew[0]` is a use of that element alone (`noteElementNamed`).
+- **A `mut` argument is changed as a whole,** whatever the function does, so a place a call gave back to be changed, `headOf(ships[0])[0] = 5`, is told by the call.
+- **A loop over a plain name's list** uses it at the start of each round (`noteLoopedOver`).
+- **Room isn't value:** `reserve` and `shrinkToFit` change nothing a name reads; `append` and `clear` do.
+- **Told once:** where one change also cuts the look off, that message stands alone.
+- **Not asked yet:** windows and loops' names, two positions only the running program can compare, looks picked or given back ([the plan](../research/PLAIN_NAMES_PLAN.md)).
+- **Its cost:** each change is compared with the plain names in reach; nothing without one.

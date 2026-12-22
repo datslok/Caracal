@@ -20,7 +20,7 @@ inOther := mut other[0]
 # help: do this after the last use of `inOther`
 rows[0], other = other, rows[0]
 inOther += 1
-# What looks at a place sees what it holds now.
-row := rows[0]
+# A live name sees what its place holds now.
+row := mut rows[0]
 rows[0], rows[1] = rows[1], rows[0]
 print(row)

@@ -5,8 +5,9 @@
 #include "every_change_table.h"
 
 #include <algorithm>
-#include <array>
+#include <cstdint>
 #include <format>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -30,12 +31,9 @@ const std::vector<Named> names = {
     {.ball = "w.pair[0]", .named = "w.pair", .read = "s[0]"},
 };
 
-// Changed through what a function gave back or an `if` picked: which place that is, is not asked yet (ROADMAP.md).
+// Changed through a window an `if` picked: which place that is, is not asked yet (ROADMAP.md).
 bool isToldLater(const std::string& change) {
-    const std::array<std::string, 11> later = {"head(@", "headOf(",   "headTwo(",   ".start(",  "allOf(", "allTwo(",
-                                               ".all()", "numberOf(", "numberTwo(", ".number(", "cell("};
-    return change.contains(" if ") ||
-           std::ranges::any_of(later, [&](const std::string& call) { return change.contains(call); });
+    return change.contains("then mut @.points[");
 }
 
 int lineOf(const FrontEnd& front, const diagnostics::Diagnostic& told) {
@@ -72,7 +70,9 @@ TEST(everyChangeUnderAPlainNameIsTold) {
         }
     }
     const auto front = runFrontEnd(program);
+    std::string wrong;
     std::vector<std::string> told;
+    std::set<std::uint32_t> toldAt;
     for (const diagnostics::Diagnostic& one : front->collector.sorted()) {
         if (diagnostics::severity(one.kind) == diagnostics::Severity::warning) {
             continue;
@@ -82,24 +82,25 @@ TEST(everyChangeUnderAPlainNameIsTold) {
             continue;
         }
         const std::string& code = functionOfLine[static_cast<std::size_t>(lineOf(*front, one))];
-        // One message for each change.
         told.push_back(code);
+        if (!toldAt.insert(one.span->start.value).second) {
+            wrong += "told twice at one place:\n" + code;
+        }
     }
-    std::string wrong;
     for (const std::string& code : expected) {
         if (!std::ranges::contains(told, code)) {
             wrong += "not told:\n" + code;
         }
     }
     for (const std::string& code : told) {
-        if (!std::ranges::contains(expected, code) || std::ranges::count(told, code) > 1) {
-            wrong += "told, but fine or told already:\n" + code;
+        if (!std::ranges::contains(expected, code)) {
+            wrong += "told, but fine:\n" + code;
         }
     }
     CHECK_EQUAL(wrong, "");
 }
 
-// By part, and only what is read afterwards.
+// By part, and only what is read afterwards; a list's room is no part of its value.
 TEST(aPlainNameKeepsWhatIsntChanged) {
     const std::string source = R"(Ship := struct
     fuel: i64
@@ -125,6 +126,10 @@ print(own.fuel)
 n := again.crew[0]
 ships[0].crew[0] = 3
 print(n)
+kept := ships[0]
+ships[0].crew.reserve(9)
+ships[0].crew.shrinkToFit()
+print(kept.crew)
 for turn in 0 ..< 2 do
     each := ships[0]
     print(each.fuel)
@@ -132,5 +137,5 @@ for turn in 0 ..< 2 do
 )";
     const ProgramRun run = buildAndRun("plainNameKeeps", source);
     CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.output, "1\n7\n1 7\nShip(fuel = 4, speed = 99, crew = [7, 5])\n6\n6\n7\n7\n8\n");
+    CHECK_EQUAL(run.output, "1\n7\n1 7\nShip(fuel = 4, speed = 99, crew = [7, 5])\n6\n6\n7\n[3, 5]\n7\n8\n");
 }

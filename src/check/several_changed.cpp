@@ -89,10 +89,12 @@ void BodyChecker::writeChange(Change& change, std::vector<Change>& changes, base
 // The structs a changed place lies in are checked, every change of the line done.
 void BodyChecker::checkChange(const Change& change) {
     if (change.window) {
+        noteChangedUnderNames(change.target, change.target.span);
         checkHolder(change.target, change.target.span);
     } else if (change.element) {
         checkElement(change.target, *change.element, change.writtenPart);
     } else {
+        noteChangedUnderNames(change.target, change.target.span);
         checkChanged(change.place.local, change.place.path, false, change.target.span);
     }
 }

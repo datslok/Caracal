@@ -2,7 +2,7 @@
 
 Covers: `src/check/`, `tests/check_test.cpp`, `tests/types_test.cpp`, `tests/interval_test.cpp`, `tests/range_test.cpp`, `tests/suggest_test.cpp`, `tests/whole_to_decimal_test.cpp`, `tests/program_text.h`, `tests/program_text.cpp`, `tests/messages/check/`
 
-The syntax tree into the checked program (`program.md`), after the parser (`compiling.md`): what every name means and what type every value has. What it checks is decided in `docs/design/syntax.md`, `functions.md` and `numbers.md`; the research behind it is in `docs/research/PARSER_AND_ERRORS.md` and `docs/research/CHECKER.md`.
+The syntax tree into the checked program (`program.md`), after the parser (`compiling.md`): what every name means and what type every value has. Its rules are in `docs/design/syntax.md`, `functions.md` and `numbers.md`; its research in `docs/research/PARSER_AND_ERRORS.md` and `docs/research/CHECKER.md`.
 
 ## Files
 
@@ -10,7 +10,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 |---|---|
 | `check.cpp` | The passes over the file, in order |
 | `checker.h` | The parts the files share: the context, the operands, the body checker |
-| `body.cpp` | The walk over a body's nodes: blocks, definitions, changes |
+| `body.cpp` | A body's nodes walked: blocks, definitions, changes |
 | `returns.cpp` | Returns, and a return type worked out from them |
 | `returned_lists.cpp`, `returned_looks.cpp`, `numbers_given_back.cpp` | New lists, inputs, and numbers to change, given back ([returned-lists.md](returned-lists.md)) |
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
@@ -44,7 +44,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `window_changes.cpp` | A window among them, `u[1 ..], n = [7, 8], 5` ([windows.md](windows.md)) |
 | `swaps.cpp` | Places holding lists, two or more, trading what they hold ([tuples.md](tuples.md)) |
 | `constants.cpp` | `const`: a formula's number, taken back out of the program |
-| `looks.cpp`, `follow.h` | Looks that change, changed copies never read, and the walk over a finished body's branches and loops ([looks.md](looks.md)) |
+| `looks.cpp`, `plain_names.cpp`, `follow.h` | Looks that change, plain names, changed copies never read, and the walk over a finished body's branches and loops ([looks.md](looks.md)) |
 | `function_values.cpp`, `changed_since.cpp` | Functions as values, and the warning for a variable changed since ([function-values.md](function-values.md)) |
 | `scopes.cpp` | Which name means what |
 | `suggest.cpp` | "Did you mean": the distance between names |

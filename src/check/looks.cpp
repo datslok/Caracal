@@ -376,8 +376,7 @@ private:
                 if (event.part && events[change].part && event.part->holds(*events[change].part)) {
                     return false;
                 }
-                const bool meets = ListPlace::startsWith(pathOf(change), event.path) ||
-                                   ListPlace::startsWith(event.path, pathOf(change));
+                const bool meets = ListPlace::mayMeet(pathOf(change), event.path);
                 if (meets) {
                     usedAfter.try_emplace(change, index);
                 }
@@ -414,11 +413,17 @@ void BodyChecker::checkLooks() {
     follower.find();
     const std::size_t errorsBefore = context.errorsSoFar();
     std::set<std::uint32_t> lost;
+    // One change may both cut a look off and change what a plain name reads: told once, by the first.
+    std::set<std::pair<std::uint32_t, std::uint32_t>> told;
     for (const std::uint32_t change : follower.happens) {
         const FlowEvent& event = flowEvents[change];
         const auto use = follower.usedAfter.find(change);
         if (event.by != FlowEvent::By::copy) {
             if (use != follower.usedAfter.end()) {
+                const bool isNew = told.emplace(event.item, event.span.start.value).second;
+                if (event.by == FlowEvent::By::changed && !isNew) {
+                    continue;
+                }
                 reportLookedInto(event, flowEvents[use->second]);
             } else if (const auto left = follower.leftWithout.find(change); left != follower.leftWithout.end()) {
                 reportNotRefilled(event, left->second);
@@ -441,6 +446,10 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, const FlowEvent& use
     const std::string used = use.start.value < change.span.start.value
                                  ? std::format("`{}` is used again on line {}, in the loop's next round", look, line)
                                  : std::format("`{}` is used on line {}", look, line);
+    if (change.by == FlowEvent::By::changed) {
+        reportChangedUnderName(change, used);
+        return;
+    }
     if (change.by == FlowEvent::By::given && !change.isList) {
         context.report(diagnostics::Kind::lookedInto, change.span,
                        std::format("`{}` still looks into `{}`, and `{}` may change the lists in it here; {}", look,
@@ -488,6 +497,7 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, const FlowEvent& use
         return;
     case FlowEvent::By::given:
     case FlowEvent::By::copy:
+    case FlowEvent::By::changed:
         return;
     }
 }

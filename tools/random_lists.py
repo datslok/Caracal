@@ -766,7 +766,9 @@ class GridMaker(Maker):
     def look_at_row(self):
         g, i, row = self.grid(), self.digit() % 3, self.new_name("row")
         with self.with_row(g, i):
-            self.put(f"{row} := {g}[{i}]")
+            # Changed while it is read later, only a live name will do (docs/design/plain-names.md).
+            live = "mut " if i == 0 or self.chance(0.5) else ""
+            self.put(f"{row} := {live}{g}[{i}]")
             self.put(f"print({row}, len({row}))")
             self.put(f"{g}[0].append({self.digit()})")
             self.put(f"print({row})")
@@ -797,7 +799,8 @@ class GridMaker(Maker):
         one, other = self.new_name("row"), self.new_name("row")
         with self.with_row(g, max(i, j)):
             self.put(f"{one} := mut {g}[{i}]")
-            self.put(f"{other} := {self.random.choice(['mut ', ''])}{g}[{j}]")
+            live = "mut " if i == j or self.chance(0.5) else ""
+            self.put(f"{other} := {live}{g}[{j}]")
             self.put(f"{one}.append(len({other}))")
             if self.chance(0.4):
                 self.put(f"{one} = [{n}]", f"{one}[:] = [{n}]")
@@ -1729,9 +1732,10 @@ class HolderMaker(Maker):
 
     def look_at_field(self):
         s, points = self.ship(), self.new_name("points")
-        self.put(f"{points} := {s}.points")
+        changes = self.chance(0.5)
+        self.put(f"{points} := {'mut ' if changes else ''}{s}.points")
         self.put(f"print({points}, len({points}))")
-        if self.chance(0.5):
+        if changes:
             self.put(f"{s}.points.append({self.digit()})")
             self.put(f"print({points})")
 

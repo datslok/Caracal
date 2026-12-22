@@ -23,7 +23,7 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
   ```
 
 - **`mut` is offered only where it can be written:** not for a list that can't change.
-- **A test that changes its answer:** `aWindowShowsItsListsChangedElements` relies on a plain window being live; it gets `mut`. Others may turn up; each is looked at, not just edited.
+- **Tests that change their answer:** three relied on a plain name for an element being live, and got `mut`. `aWindowShowsItsListsChangedElements` relies on a plain window being so, and gets it in the third step.
 
 ## Second step: checked while running
 
@@ -40,9 +40,9 @@ How the error and the check of [plain names](../design/plain-names.md) are to be
 
 The user's choice, Dec 22 2026 ([plain names](../design/plain-names.md)), over the whole list as one part, which this plan first had: calls tell `ps[0]` and `ps[1]` apart already. So a change's part and a use's part hold written positions beside fields, and any other position meets them all.
 
-## The first step, from drafting it
+## The first step, as built
 
-Drafted on Dec 22 2026, neither built nor run yet:
+Built on Dec 22 2026 ([how it works](../architecture/looks.md)):
 
 - **A place with its positions:** `ListPlace` takes every element of a list for one place, so the note of a change works out a finer one, each step a part's number or the position as it was read, followed through every look on the way. None for what an `if` picked or a call gave back, which the second step asks.
 - **Noted beside each change, not inside `checkChanged`:** that one calls itself for every struct around the change, so a note in it would tell of the holders as changed too.
