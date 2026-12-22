@@ -70,6 +70,12 @@ TWO_AGREED = "two at once agreed:"
 HEAVY_MARK = Path("build", "heavy-run.txt")
 HEAVY_MARK_SECONDS = 5
 
+# A command line's words and what stands between its commands; a loop's words, bash's and PowerShell's; and the words a
+# command may follow, as it does a break.
+SHELL_TOKEN = re.compile(r"[;&|\n(){}]|[^\s;&|(){}]+")
+LOOP_WORDS = {"for", "while", "until", "foreach", "foreach-object", "%"}
+COMMAND_FOLLOWS = set(";&|\n({") | {"do", "then", "else", "elif", "if", "while", "until", "!"}
+
 # Build files whose text must not hold a forbidden flag, and the ones whose comments start with #.
 BUILD_FILE = re.compile(r"(^CMakeLists\.txt|^CMakePresets\.json|\.cmake)$")
 HASH_COMMENTS = re.compile(r"(^CMakeLists\.txt|\.cmake)$")
@@ -388,6 +394,36 @@ def heredoc_backslash(command_line):
         if "\\" in match.group(0).split("\n", 1)[1]:
             return ("This heredoc's body holds a backslash, which the Bash tool may turn into something else (\\n into "
                     "a line break): write the script to a file with Write, or change the file with Edit.")
+    return None
+
+
+# Why a command line must not run, or None: a sleep inside a loop, which asks again and again whether something is done.
+# One asked for a line that never came, 9 minutes past the end of its build (docs/MISTAKES_FIXED.md).
+def sleep_in_loop(command_line):
+    # For each loop around the token, the braces open where it began: bash's ends at `done`, PowerShell's as its own
+    # brace closes.
+    loops = []
+    braces = 0
+    before = "\n"
+    for token in SHELL_TOKEN.findall(QUOTED.sub('""', HEREDOC.sub("\n", command_line)).lower()):
+        starts_command = before in COMMAND_FOLLOWS
+        if token == "{":
+            # PowerShell's `do {`, whose `while` comes after.
+            if before == "do" and not loops:
+                loops.append(braces)
+            braces += 1
+        elif token == "}":
+            braces -= 1
+            if loops and loops[-1] == braces:
+                loops.pop()
+        elif starts_command and token in LOOP_WORDS:
+            loops.append(braces)
+        elif starts_command and token == "done" and loops:
+            loops.pop()
+        elif starts_command and token in ("sleep", "start-sleep") and loops:
+            return ("A sleep in a loop waits for what may never come: start the run in the background "
+                    "(run_in_background) and carry on, as you are told when it ends. One short sleep alone is fine.")
+        before = token
     return None
 
 
@@ -950,6 +986,7 @@ def check_commands(event):
         block(held)
     problem = (background_run(command_line, in_background) or forbidden_flags(command_line) or
                untagged_run(command_line) or heredoc_backslash(command_line) or sed_in_place(command_line) or
+               sleep_in_loop(command_line) or
                backup_outside(command_line) or discarding_in_chain(command_line) or
                normal_priority_run(command_line) or outside_the_window(command_line) or
                piped_suite(command_line) or tests_after_failed_build(command_line))
