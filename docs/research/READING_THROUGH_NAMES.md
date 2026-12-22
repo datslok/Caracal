@@ -178,7 +178,14 @@ Three ships of fuel 1, 2 and 3, speed 0; small ones hold only numbers, big ones 
 - **Live today, plain or `mut`:** `part := u[1 .. 2]`, then `u[1] = 99`, gives `[99, 3]`; `u[1 .. 2].copy()` gives `[2, 3]`, and a change outside the window shows nowhere.
 - **A silent mistake, in numpy too:** `u` is `[1, 2, 3, 4]`, `saved := u[0 .. 1]`, `u[0 .. 1] = u[2 .. 3]`, `u[2 .. 3] = saved`. Both give `[3, 4, 3, 4]`; with `.copy()` it is `[3, 4, 1, 2]`, the swap meant.
 - **Live on purpose:** a small heat equation, its windows `left` and `right` named once before the loop, gives the same numbers with `mut` as without.
-- **Not timed:** the check of a position against a window's two ends.
+- **The check of a position against a window's two ends, timed Dec 22 2026:** `part := u[0 ..< n]`, then `u[i] = u[i] * 0.5 + 1.0` for each `i` of the other half and `part[0]` read, against the same with `mut`, which has no check; nanoseconds a change, the median of 15 runs taking turns, on the laptop:
+
+  | Loop | n | Unchecked | Checked |
+  |---|---|---|---|
+  | `for i in n ..< 2 * n` | 64 / 1024 / 16384 | 0.46 / 0.47 / 0.52 | 0.45 / 0.46 / 0.52 |
+  | the positions read from a list | 64 / 1024 / 16384 | 0.67 / 0.66 / 0.85 | 0.82 / 0.87 / 0.89 |
+
+  Nothing seen in order, where LLVM can tell that `i` never reaches the window *(not looked at in its output)*; from a list 0.04 to 0.21 ns, 5 to 32% of a loop doing almost nothing else. Not covered: a loop in order whose window LLVM can't place, and so whether the check keeps it from vector instructions; the benchmark step asks that of all checks.
 
 [mojo]: https://mojolang.org/docs/manual/values/lifetimes/
 [nim]: https://nim-lang.org/docs/destructors.html

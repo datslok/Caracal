@@ -16,11 +16,13 @@ using program::Op;
 using program::Type;
 
 void ExactPlace::add(ExactStep step) {
-    // A window's element is some element of its list, a step taken already.
+    // A window's element is one of its list's, a step taken already.
     if (std::exchange(isWindow, false)) {
+        steps.back().position = step.position;
+        steps.back().windows.append_range(step.windows);
         return;
     }
-    steps.push_back(step);
+    steps.push_back(std::move(step));
 }
 
 // The variable a value read by these instructions is in, and the steps from it; none for one with no name.
@@ -92,7 +94,7 @@ ExactPlaces BodyChecker::exactPlacesOf(std::uint32_t local) {
         }
         ExactPlaces all = exactPlaces(look.list);
         for (ExactPlace& place : all.places) {
-            place.add({.part = ListPlace::anElement});
+            place.add({.part = ListPlace::anElement, .windows = {look.ends}});
             place.isWindow = true;
         }
         return all;
@@ -191,7 +193,27 @@ static std::optional<std::vector<program::SideRan>> sidesOfBoth(const ExactPlace
     return sides;
 }
 
-// Whether both lead to one place. An element of a window's, its position not known, may be any.
+static std::optional<std::int64_t> sumOf(std::optional<std::int64_t> one, std::optional<std::int64_t> other) {
+    std::int64_t sum = 0;
+    return one && other && !__builtin_add_overflow(*one, *other, &sum) ? std::optional(sum) : std::nullopt;
+}
+
+// A window in another starts where both starts together lead.
+WrittenSpan BodyChecker::writtenSpan(const ExactStep& step) {
+    WrittenSpan span = {.first = 0};
+    for (const program::InstructionId window : step.windows) {
+        const WrittenWindowEnds ends = writtenEndsOf(window);
+        span = {.first = sumOf(span.first, ends.first), .past = sumOf(sumOf(span.first, ends.last), 1)};
+    }
+    if (step.position) {
+        span.first = sumOf(span.first, writtenWhole(*step.position));
+        span.past = sumOf(span.first, 1);
+    }
+    return step.position || !step.windows.empty() ? span : WrittenSpan{};
+}
+
+// Whether both lead to one place, or share an element where one is a window; an element whose position isn't known may
+// be any.
 Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) {
     if (one.part != other.part) {
         return Meeting::never;
@@ -199,7 +221,19 @@ Meeting BodyChecker::stepsMeeting(const ExactStep& one, const ExactStep& other) 
     if (one.part != ListPlace::anElement) {
         return Meeting::always;
     }
-    return one.position && other.position ? sameRead(*one.position, *other.position) : Meeting::maybe;
+    if (one.position && other.position && one.windows == other.windows) {
+        return sameRead(*one.position, *other.position);
+    }
+    const WrittenSpan left = writtenSpan(one);
+    const WrittenSpan right = writtenSpan(other);
+    const auto endsBefore = [](const WrittenSpan& before, const WrittenSpan& after) {
+        return before.past && after.first && *before.past <= *after.first;
+    };
+    // An empty window ends before it starts.
+    if (endsBefore(left, right) || endsBefore(right, left) || endsBefore(left, left) || endsBefore(right, right)) {
+        return Meeting::never;
+    }
+    return left.first && left.past && right.first && right.past ? Meeting::always : Meeting::maybe;
 }
 
 // What to ask while running to know whether one place is the other or lies in it: positions to compare, and whether
@@ -220,21 +254,28 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
         }
         changed.steps.push_back(named.steps[step]);
     }
+    // Where a call's result lies is asked by walking there, which knows no windows yet (ROADMAP.md).
+    if (std::ranges::any_of(std::span(changed.steps).first(given),
+                            [](const ExactStep& step) { return !step.windows.empty(); })) {
+        return std::nullopt;
+    }
+    const auto isKnown = [](const ExactStep& step) { return step.position || !step.windows.empty(); };
     program::NameCheck when;
     for (std::size_t step = 0; step < std::min(named.steps.size(), changed.steps.size()); ++step) {
         const ExactStep& left = named.steps[step];
         const ExactStep& right = changed.steps[step];
         const Meeting meeting = stepsMeeting(left, right);
-        if (meeting == Meeting::never || (meeting == Meeting::maybe && !right.position)) {
+        if (meeting == Meeting::never || (meeting == Meeting::maybe && !isKnown(right))) {
             return std::nullopt;
         }
-        if (meeting == Meeting::always || (step < given && !left.position)) {
+        if (meeting == Meeting::always || (step < given && !isKnown(left))) {
             continue;
         }
-        if (!left.position) {
+        if (!isKnown(left)) {
             return std::nullopt;
         }
-        when.positions.emplace_back(*left.position, *right.position);
+        when.positions.emplace_back(program::ElementsAt{.windows = left.windows, .position = left.position},
+                                    program::ElementsAt{.windows = right.windows, .position = right.position});
     }
     if (isAsked) {
         when.given = program::GivenLiesAt{
@@ -246,18 +287,22 @@ std::optional<program::NameCheck> BodyChecker::whenMeeting(const ExactPlace& nam
     return when;
 }
 
-// The step as an event's path has it: a part's number, or a position written as one; any other may be every element.
+// A position as an event's path has it; one not written as a number may be every element.
+static std::uint32_t partAtPosition(std::optional<std::int64_t> position) {
+    const bool fits = position && *position >= 0 && *position < std::int64_t{ListPlace::anElement};
+    return fits ? static_cast<std::uint32_t>(*position) : ListPlace::anElement;
+}
+
+// The step as an event's path has it: a part's number, or a position.
 std::uint32_t BodyChecker::partOfStep(const ExactStep& step) {
-    if (step.part != ListPlace::anElement || !step.position) {
-        return step.part;
-    }
-    const program::Instruction& position = body().instructions[*step.position];
-    if (position.op != Op::integer) {
-        return ListPlace::anElement;
-    }
-    const std::int64_t written = context.program.integers[{.value = position.first}];
-    const bool fits = written >= 0 && written < std::int64_t{ListPlace::anElement};
-    return fits ? static_cast<std::uint32_t>(written) : ListPlace::anElement;
+    return step.part != ListPlace::anElement || !step.position ? step.part : partAtPosition(writtenSpan(step).first);
+}
+
+// Which of the window's elements the change is one of: `part[1]` for `u[2]`, `part` being `u[1 .. 3]`.
+std::uint32_t BodyChecker::partInWindow(const ExactStep& window, const ExactStep& changed) {
+    const std::optional<std::int64_t> start = writtenSpan(window).first;
+    const std::optional<std::int64_t> at = changed.position ? writtenSpan(changed).first : std::nullopt;
+    return start && at ? partAtPosition(*at - *start) : ListPlace::anElement;
 }
 
 std::vector<std::uint32_t> BodyChecker::pathOfSteps(std::span<const ExactStep> steps) {
@@ -288,7 +333,7 @@ std::string BodyChecker::nameOfSteps(Type type, std::span<const ExactStep> steps
 }
 
 // `first := ships[0]` or `for ship in ships`, no `mut`, looking at the element itself; or what an `if` picked, one side
-// at least being so; or what a call gave back. A window is not asked yet.
+// at least being so; or a window, or what a call gave back.
 bool BodyChecker::isPlainLook(std::uint32_t local) {
     if (loopRounds.contains(local)) {
         return roles[local] == LocalRole::loopVariable;
@@ -297,9 +342,7 @@ bool BodyChecker::isPlainLook(std::uint32_t local) {
         return std::ranges::any_of(pickedFrom(local), [&](std::uint32_t side) { return isPlainLook(side); });
     }
     const auto looked = lookedParts.find(local);
-    const auto given = givenLooks.find(local);
-    return looked != lookedParts.end() && !looked->second.mutAt &&
-           (given == givenLooks.end() || !given->second.isWindow || given->second.isWhole);
+    return looked != lookedParts.end() && !looked->second.mutAt;
 }
 
 // Each way the change may be to what the name looks at. Just one, with nothing to ask, where it surely is, whichever
@@ -331,6 +374,9 @@ std::vector<NameMet> BodyChecker::meetingsWithName(std::uint32_t look, const Exa
             const std::span<const ExactStep> inside =
                 std::span(place.steps).subspan(std::min(named.steps.size(), place.steps.size()));
             std::vector<std::uint32_t> path = pathOfSteps(inside);
+            if (named.isWindow && place.steps.size() >= named.steps.size()) {
+                path.insert(path.begin(), partInWindow(named.steps.back(), place.steps[named.steps.size() - 1]));
+            }
             isSure = isSure && when->positions.empty() && !when->given && (all.empty() || all.front().path == path);
             when->sides = *std::move(sides);
             // Two arguments in one list ask the same.
@@ -343,8 +389,9 @@ std::vector<NameMet> BodyChecker::meetingsWithName(std::uint32_t look, const Exa
             const bool isGiven = givenLooks.contains(side) && named.given;
             all.push_back({.side = side,
                            .when = *std::move(when),
-                           .name = nameOfSteps(typeOfLocal(look), inside),
+                           .name = named.isWindow ? "" : nameOfSteps(typeOfLocal(look), inside),
                            .path = std::move(path),
+                           .isWindow = named.isWindow,
                            .input = isGiven ? std::optional(named.given->input) : std::nullopt});
         }
     }
@@ -353,6 +400,19 @@ std::vector<NameMet> BodyChecker::meetingsWithName(std::uint32_t look, const Exa
         all.front().when = {};
     }
     return all;
+}
+
+// The position in what is changed, `i` in `u[i]`, where that is all that isn't known in it.
+std::optional<program::InstructionId> BodyChecker::positionTold(const Operand& changed) {
+    const std::optional<ElementLook> element = elementOf(changed);
+    if (!element) {
+        return std::nullopt;
+    }
+    const std::string_view list = context.textOf(element->written);
+    const std::string_view written = context.textOf(changed.span);
+    const bool isElement = written.starts_with(std::format("{}[", list)) && written.find(']') == written.size() - 1;
+    return isElement && list.find_first_of("([") == std::string_view::npos ? std::optional(element->position)
+                                                                           : std::nullopt;
 }
 
 // What is written there is about to change: each plain name in reach that looks at it, or at a part of it, or at what
@@ -383,7 +443,9 @@ void BodyChecker::noteChangedUnderNames(const Operand& changed, base::Span at) {
                                   .path = std::move(met.path),
                                   .check = check,
                                   .side = met.side,
-                                  .input = met.input});
+                                  .input = met.input,
+                                  .written = met.isWindow ? std::string(context.textOf(changed.span)) : "",
+                                  .position = met.isWindow ? positionTold(changed) : std::nullopt});
         }
     }
 }
@@ -419,10 +481,13 @@ void BodyChecker::noteLoopedOver(const Operand& over) {
     }
 }
 
-// "`, so its `fuel` can't change here; `first` is used on line 3", the first mark ending what was looked at.
+// "`, so its `fuel` can't change here; `first` is used on line 3", the first mark ending what was looked at; for a
+// window "so `u[1]` can't".
 static std::string cantChange(const FlowEvent& change, std::string_view used) {
-    return std::format("`, so {} can't change here; {}",
-                       change.name.empty() ? "it" : std::format("its `{}`", change.name), used);
+    const std::string changed = !change.written.empty() ? std::format("`{}`", change.written)
+                                : change.name.empty()   ? "it"
+                                                        : std::format("its `{}`", change.name);
+    return std::format("`, so {} can't change here; {}", changed, used);
 }
 
 // "`pick(ships, i)` gave back `ships[3]`, and `best` still looks at it, so its `fuel` can't change here", the number
@@ -477,7 +542,14 @@ program::ApartCheck BodyChecker::sayStillLooks(const FlowEvent& change, std::str
                 .position = element->second.position,
                 .after = "]" + end};
     }
-    return {.before = std::format("{}{}{}", start, context.textOf(lookedParts.at(looking).value), end)};
+    const std::string_view looked = context.textOf(lookedParts.at(looking).value);
+    if (change.check && change.position) {
+        const std::string_view list = std::string_view(change.written).substr(0, change.written.find('['));
+        return {.before = std::format("{}{}`, so `{}[", start, looked, list),
+                .position = change.position,
+                .after = std::format("]` can't change here; {}", used)};
+    }
+    return {.before = std::format("{}{}{}", start, looked, end)};
 }
 
 // The same while compiling, where whichever side an `if` picked is changed: "`best` still looks at `a.lead` or

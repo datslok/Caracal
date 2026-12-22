@@ -34,12 +34,12 @@ print(part[1 ..], u[1 .. 3][0])
 )");
 }
 
-// The window lies in its list, so a changed element shows through it; a window of a list with no name keeps that list
+// A live window lies in its list, so a changed element shows through it; one of a list with no name keeps that list
 // until the window's last use.
 TEST(aWindowShowsItsListsChangedElements) {
     CHECK_EQUAL(outputAtEveryLimit("windowLooks", R"(made() := [1.5, 2.5, 3.5]
 u := [10, 20, 30, 40, 50]
-part := u[1 .. 3]
+part := mut u[1 .. 3]
 u[2] = 99
 print(part)
 fresh := made()[1 ..]

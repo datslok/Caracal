@@ -126,8 +126,8 @@ bool BodyChecker::isSameWindow(const GivenLook& one, const GivenLook& other) {
 
 // Written as numbers, `..< 2` is `.. 1`; else the two ends must be read alike.
 bool BodyChecker::isSameEnd(const GivenLook& one, const GivenLook& other, bool first) {
-    const WrittenWindowEnds numbers = writtenEndsOf(one);
-    const WrittenWindowEnds otherNumbers = writtenEndsOf(other);
+    const WrittenWindowEnds numbers = writtenEndsOf(one.ends);
+    const WrittenWindowEnds otherNumbers = writtenEndsOf(other.ends);
     const std::optional<std::int64_t> number = first ? numbers.first : numbers.last;
     const std::optional<std::int64_t> otherNumber = first ? otherNumbers.first : otherNumbers.last;
     if (number && otherNumber) {

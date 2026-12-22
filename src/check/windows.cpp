@@ -362,7 +362,7 @@ std::optional<std::int64_t> BodyChecker::writtenLength(const Operand& value) {
 
 // A window's length, where the line writes both its ends.
 std::optional<std::int64_t> BodyChecker::windowLength(const GivenLook& window) {
-    const WrittenWindowEnds ends = writtenEndsOf(window);
+    const WrittenWindowEnds ends = writtenEndsOf(window.ends);
     if (!ends.first || !ends.last) {
         return std::nullopt;
     }

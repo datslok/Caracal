@@ -115,8 +115,14 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
             return;
         }
         for (const auto& [named, changed] : check.positions) {
-            visit(named.value);
-            visit(changed.value);
+            for (const ElementsAt* const at : {&named, &changed}) {
+                for (const InstructionId window : at->windows) {
+                    visit(window.value);
+                }
+                if (at->position) {
+                    visit(at->position->value);
+                }
+            }
         }
         if (check.given) {
             for (const PlaceStep& step : check.given->steps) {

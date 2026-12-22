@@ -284,6 +284,13 @@ struct ListPlace {
 struct ExactStep {
     std::uint32_t part;
     std::optional<program::InstructionId> position = std::nullopt;
+    // Of an element reached through windows: their intervals, the next one lying in it, the position being in the last.
+    std::vector<program::InstructionId> windows = {};
+};
+// The first position of a step and one past its last, where they are written as numbers.
+struct WrittenSpan {
+    std::optional<std::int64_t> first = std::nullopt;
+    std::optional<std::int64_t> past = std::nullopt;
 };
 // What a call gave back, `pick(ships, i)`: its local, which of its inputs lies here, and how many steps lead there.
 // `isKnown`: it surely does, each position known; else only the running program knows.
@@ -298,7 +305,7 @@ struct GivenAt {
 struct ExactPlace {
     std::uint32_t variable;
     std::vector<ExactStep> steps = {};
-    // The last step is some element of a window, so the window's own positions say no more.
+    // The last step is all of a window, so the next is a position in it.
     bool isWindow = false;
     // It lies there only where these sides of an `if` ran.
     std::vector<program::SideRan> sides = {};
@@ -324,6 +331,8 @@ struct NameMet {
     // The part of it changed.
     std::string name;
     std::vector<std::uint32_t> path;
+    // The name is a window's.
+    bool isWindow = false;
     // Of a name for what a call gave back: which of its inputs is changed.
     std::optional<std::uint32_t> input = std::nullopt;
 };
@@ -772,6 +781,10 @@ struct FlowEvent {
     std::optional<std::uint32_t> side = std::nullopt;
     // Of a change under a plain name for what a call gave back: which of its inputs it changes.
     std::optional<std::uint32_t> input = std::nullopt;
+    // Of a change under a window's plain name: what is changed as written, `u[i]`, and the position, told as the
+    // number it is while running.
+    std::string written = "";
+    std::optional<program::InstructionId> position = std::nullopt;
 };
 
 // A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
@@ -1674,7 +1687,7 @@ private:
     MeetingTold windowsMeeting(const Operand& one, const Operand& other);
     bool isElementBeside(const Operand& element, const Operand& window);
     MeetingTold elementMeeting(const Operand& element, const Operand& window);
-    WrittenWindowEnds writtenEndsOf(const GivenLook& window);
+    WrittenWindowEnds writtenEndsOf(program::InstructionId ends);
     std::optional<std::int64_t> writtenWhole(program::InstructionId value);
     void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed,
                            const std::vector<program::InstructionId>& addresses);
@@ -2196,13 +2209,16 @@ private:
     ExactPlaces placesOfField(std::uint32_t local);
     ExactPlaces placesPicked(std::uint32_t picked);
     ExactPlaces placesGiven(std::uint32_t given);
+    WrittenSpan writtenSpan(const ExactStep& step);
     Meeting stepsMeeting(const ExactStep& one, const ExactStep& other);
     std::optional<program::NameCheck> whenMeeting(const ExactPlace& named, ExactPlace changed);
     std::uint32_t partOfStep(const ExactStep& step);
+    std::uint32_t partInWindow(const ExactStep& window, const ExactStep& changed);
     std::vector<std::uint32_t> pathOfSteps(std::span<const ExactStep> steps);
     std::string nameOfSteps(program::Type type, std::span<const ExactStep> steps);
     bool isPlainLook(std::uint32_t local);
     std::vector<NameMet> meetingsWithName(std::uint32_t look, const ExactPlaces& changed);
+    std::optional<program::InstructionId> positionTold(const Operand& changed);
     void noteChangedUnderNames(const Operand& changed, base::Span at);
     void noteElementNamed(const Operand& read);
     void noteLoopedOver(const Operand& over);

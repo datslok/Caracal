@@ -750,9 +750,7 @@ bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
     if (second == Use::look || !overlap(a, b) || copied(b, second)) {
         return true;
     }
-    // A window around what the name looks at, `grid[0 .. 1]` and `row`, isn't asked yet (ROADMAP.md).
-    const bool isAround = b.window && b.path.size() <= a.path.size();
-    const bool isKept = a.isLook && !a.mayChange && !isAround;
+    const bool isKept = a.isLook && !a.mayChange;
     return second == Use::change && !isKept && !brokenBy(a, b);
 }
 
