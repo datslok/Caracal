@@ -7,6 +7,7 @@ Exit code 2 blocks the call and shows stderr to Claude; asking the user or remin
 """
 
 import json
+import msvcrt
 import os
 import re
 import subprocess
@@ -53,6 +54,17 @@ PYTHONS = {"python", "python3", "py"}
 BUILDING_SCRIPTS = ("update_messages.py", "plant.py")
 # Scripts that must never run in the background: the plant tool, and the random programs, which build the compiler.
 FOREGROUND_SCRIPTS = ("tools/plant.py", "tools/random_programs.py")
+
+# What is tuned to use the machine alone, so never two at once (the user's rule, Dec 22 2026). A small Caracal program
+# isn't.
+HEAVY_PROGRAMS = BUILDERS | {"cc1plus"} | (TEST_PROGRAMS - {"caracal"})
+HEAVY_SCRIPTS = BUILDING_SCRIPTS + ("random_programs.py",)
+# Written in a command, as a comment, once the user has agreed to that very case.
+TWO_AGREED = "two at once agreed:"
+# Written, under the project's root, as a heavy run is let through: one sent beside it in the same message is asked
+# about before the first shows among the processes. Calls sent together ran 0.14 s apart, measured Dec 17 2026.
+HEAVY_MARK = Path("build", "heavy-run.txt")
+HEAVY_MARK_SECONDS = 5
 
 # Build files whose text must not hold a forbidden flag, and the ones whose comments start with #.
 BUILD_FILE = re.compile(r"(^CMakeLists\.txt|^CMakePresets\.json|\.cmake)$")
@@ -476,6 +488,83 @@ def background_run(command_line, in_background):
     return None
 
 
+# Every running process: its id, its program's name and its command line, empty where Windows won't show it. None at
+# all if they couldn't be read.
+def all_processes():
+    query = "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId)`t$($_.Name)`t$($_.CommandLine)\" }"
+    try:
+        output = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True,
+                                encoding="utf-8", errors="replace", timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    processes = []
+    for line in output.splitlines():
+        pid, _, rest = line.partition("\t")
+        name, _, command_line = rest.partition("\t")
+        if pid.isdigit() and name:
+            processes.append((int(pid), name, command_line))
+    return processes
+
+
+# Whether a command starts a run that is to have the machine alone.
+def starts_heavy(command):
+    return (command.program in HEAVY_PROGRAMS or runs_suite(command) or
+            (command.program in PYTHONS and any(word.endswith(HEAVY_SCRIPTS) for word in command.words)))
+
+
+# Whether a running process is such a run.
+def is_heavy_process(name, command_line):
+    program = program_name(name)
+    if program in PYTHONS:
+        return any(script in command_line for script in HEAVY_SCRIPTS)
+    if program in ("powershell", "pwsh"):
+        return SUITE_SCRIPT in command_line
+    return program in HEAVY_PROGRAMS
+
+
+# Takes the mark for a heavy run about to start; False if another took it just before. The file's first byte is locked
+# meanwhile, as the hooks of calls sent together ask at the same moment. What counts is when each asked: the lock is
+# tried once a second, so one of many may wait longer than the mark holds.
+def claim_heavy_run():
+    asked = time.time()
+    mark = project_root() / HEAVY_MARK
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    with open(mark, "a+b") as file:
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            claimed = file.read()
+            if claimed and asked - float(claimed) < HEAVY_MARK_SECONDS:
+                return False
+            file.truncate(0)
+            file.write(str(time.time()).encode("ascii"))
+            file.flush()
+            return True
+        finally:
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+# Why a command line must not run, or None: a build, the tests or another heavy run while one goes, the user's own
+# too. Two builds at once filled the laptop's memory until it couldn't be used (docs/MISTAKES_FIXED.md). Asked last, as
+# it marks the run as started. Costs a list of the processes, for a heavy run only.
+def second_heavy_run(command_line):
+    heavy = next((command for command in commands_run(command_line) if starts_heavy(command)), None)
+    if heavy is None or TWO_AGREED in command_line:
+        return None
+    processes = all_processes()
+    if not processes:
+        return "The running programs couldn't be read, so whether a build or test run goes isn't known: look first."
+    for pid, name, running in processes:
+        if is_heavy_process(name, running):
+            return (f"One heavy run at a time (the user's rule): {name} is running (process {pid}), so "
+                    f"'{heavy.text}' waits. Wait for its end, or stop it by its task id if it is yours.")
+    if not claim_heavy_run():
+        return (f"One heavy run at a time (the user's rule): another was just started, so '{heavy.text}' waits. "
+                f"Send it once that one has reported its end.")
+    return None
+
+
 # Why a command line needs the user's go first, or None for a routine one.
 def slow_run(command_line):
     for command in commands_run(command_line):
@@ -787,7 +876,8 @@ def commit_reminders():
 
 
 # The commands check (PreToolUse, Bash and PowerShell): blocks forbidden flags, breaks of the branch flow and
-# a merge or push over uncommitted files, asks before slow runs, reminds of the docs before a commit.
+# a merge or push over uncommitted files, and a second heavy run while one goes; asks before slow runs, reminds of the
+# docs before a commit.
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     in_background = bool(event.get("tool_input", {}).get("run_in_background"))
@@ -810,6 +900,8 @@ def check_commands(event):
                        or tests_first_problem(changed_paths(), committing_on, merging, branch_changes(), command_line))
     if problem is None and ("merge" in subcommands or "push" in subcommands):
         problem = uncommitted_problem(command_line, changed_paths())
+    if problem is None:
+        problem = second_heavy_run(command_line)
     if problem is not None:
         refuse(problem)
     question = slow_run(command_line)
