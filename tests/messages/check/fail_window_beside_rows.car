@@ -22,12 +22,12 @@ grid[0], v[0 .. 1] = [1, 2], grid[0][0 .. 1]
 # fix maybe: 31 (0) ".copy()"
 grid[0 .. 0], n = grid[1 .. 1], 5
 row := [1]
-# message at 19: window-fill-copies: filling `grid[0 .. 1]` with `row` would copy it into each place, but a big value is copied only by `.copy()` (3)
+# message at 19: slice-fill-copies: filling `grid[0 .. 1]` with `row` would copy it into each place, but a big value is copied only by `.copy()` (3)
 # help: write a list of them, or fill it in a loop: `for x in mut grid[0 .. 1] do x = row.copy()`
 grid[0 .. 1], n = row, 5
 w := mut grid[0][0 .. 1]
 picked := if n > 2 then mut v[0 .. 1] else mut grid[1]
-# message at 1: window-cant-resize: `picked` may be a window or a whole list, so `=` would overwrite one and replace the other (6)
+# message at 1: slice-cant-resize: `picked` may be a slice or a whole list, so `=` would overwrite one and replace the other (6)
 # help: to overwrite either, write into all of it: `picked[0 ..] = [1, 2]`
 # fix maybe: 7 (0) "[0 ..]"
 picked, n = [1, 2], 5

@@ -303,7 +303,7 @@ std::string BodyChecker::saySamePlace(const Operand& one, const Operand& other) 
         const std::optional<ElementPlace> element = elementPlace(place);
         return element && element->path.empty();
     };
-    const std::string_view kind = !windowsOf(one).empty()                        ? "window"
+    const std::string_view kind = !windowsOf(one).empty()                        ? "slice"
                                   : isWholeElement(one) && isWholeElement(other) ? "element"
                                                                                  : "place";
     return std::format("`{}` and `{}` are the same {}", context.textOf(one.span), context.textOf(other.span), kind);

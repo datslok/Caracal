@@ -30,7 +30,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   **Why:** freeing plain memory early can only be noticed as less memory used, which long simulation loops need; freeing at the block's end holds big temporaries through them (Rust, Nim). A visible cleanup at the last use happens too early in silence: a timer printing 0 ms, a lock let go, which Mojo's docs warn of ([research](../research/OWNERSHIP.md), section 2). Swift splits it much the same way.
-- **Rule (the user's, Dec 11 2026): naming an element or field gives a look; `mut` lets it change.** `row := grid[1]` reads the row without copying it, and `row[0] = 99` is an error suggesting `row := mut grid[1]`. Small elements also take the `mut` form: `p := mut ps[3]` and then `p.x += 1` changes the particle in the list. Plain `p := ps[3]` on a small element stays a copy. A copy that is changed and never read again warns, because its changes are lost ("did you mean `p := mut ps[i]`?"). Fields work the same way, `mesh := world.meshes[3]`. While a look is used, its list can't change size, as with a window:
+- **Rule (the user's, Dec 11 2026): naming an element or field gives a look; `mut` lets it change.** `row := grid[1]` reads the row without copying it, and `row[0] = 99` is an error suggesting `row := mut grid[1]`. Small elements also take the `mut` form: `p := mut ps[3]` and then `p.x += 1` changes the particle in the list. Plain `p := ps[3]` on a small element stays a copy. A copy that is changed and never read again warns, because its changes are lost ("did you mean `p := mut ps[i]`?"). Fields work the same way, `mesh := world.meshes[3]`. While a look is used, its list can't change size, as with a slice:
 
   ```
   for i in 0 ..< len(ps) do
@@ -41,7 +41,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 
   **Only an element or a field is named so (the user's go, Dec 12 2026):** `b := mut a`, with `a` a whole variable, is an error, as it would only be a second name for `a`. A struct's `check` runs after each line changing it through a look ([checks](checks.md)).
 
-  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps do` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
+  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps do` already use. A look that changes without `mut`, as a slice's name first did, would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
 - **Rule (the user's, Dec 14 2026): two names may be the same element or field; only calls are checked.** It replaces their rule of Dec 11, which stopped the program when two looks met:
 
   ```
@@ -52,7 +52,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   So a `for b in mut ships do` inside a `for a in mut ships do` works, each ship also meeting itself. **Why:** the code clearly says what it does, so it runs, even if it looks odd ([errors](errors.md)). Names in one body can't break it: the compiler sees both come from `ships`, and the path rule below refuses what would. A function can't see that its two parameters are one ship ([parameters](parameters.md)). Against it: `ships[0]` typed twice goes unnoticed, and lines moved into a function may then stop.
-- **Rule (the user's, Dec 11 2026): while a window or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; whether the numbers inside may: [plain names](plain-names.md). Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
+- **Rule (the user's, Dec 11 2026): while a slice or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; whether the numbers inside may: [plain names](plain-names.md). Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
 
   ```
   lists := [[1, 2, 3, 4], [5, 6]]
@@ -61,7 +61,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   print(part)
   ```
 
-  **Why:** it finishes the window rule ("`u` can't change size") at no cost while running; the fix is to finish with `part` first or to `.copy()` it. Keeping the numbers alive behind a window (numpy, Go) would put a counter on every list, paid by every program, and a window would quietly stop being part of its list.
+  **Why:** it finishes the slice rule ("`u` can't change size") at no cost while running; the fix is to finish with `part` first or to `.copy()` it. Keeping the numbers alive behind a slice (numpy, Go) would put a counter on every list, paid by every program, and a slice would quietly stop being part of its list.
 - **Rule (the user's, Dec 11 2026): `ps[i], ps[j] = ps[j], ps[i]` swaps anything.** On big elements it is one exchange of their contents: nothing copied, no hole left, `i == j` does nothing. A line that only looks like a swap, `ps[i], ps[j] = ps[j], other`, moves out of the list and stays an error.
 
   **Why:** it is Python's line, and `a, b = b, a` already swaps variables, so it means the same for big and small elements. A `swap(mut ps[i], mut ps[j])` function (Swift's `swapAt`) would make the line fail only when elements happen to be big, and would need an exception to the overlap rule for `i == j`.
@@ -141,7 +141,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - A `check` may read a struct's lists, and runs after any change inside them, so changing another field of an incomplete struct with a `check` is an error.
   - [Given back](returned-lists.md) by functions too. Not built yet, and said so: `==`, and a tree (`Node` holding a `List[Node]`). `([], 1)` needs the list's type written before it.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it, except a [look at what it was given](returned-lists.md), or a part of what it may change. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
-- **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
+- **Rule (the user's, Dec 1 2026): a slice is a part of its list, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A slice lasts until its last use, and until then `u` can't change size:
 
   ```
   u := [10, 20, 30, 40, 50]
@@ -150,9 +150,9 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   u.append(60)           # fine: part isn't used any more
   ```
 
-  A window has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose: `u[1 .. 3].copy()`. A named window changes its list only when named with `mut` ([intervals](intervals.md)); `u` changed inside it while it is used: [plain names](plain-names.md).
+  A slice has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose: `u[1 .. 3].copy()`. A named slice changes its list only when named with `mut` ([intervals](intervals.md)); `u` changed inside it while it is used: [plain names](plain-names.md).
 
-  **Why:** a window into a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
+  **Why:** a slice of a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
 - **The heap,** where lists' elements live: Caracal's own allocator, its block sizes, the test build's checks and the leak report, in [heap](heap.md).
 - **Two escape hatches:** a `shared` type with reference counting, for graphs and caches; and arenas, for "everything made this frame is freed at frame end".
 - **Rule (the user's, Dec 1 2026): a link back in a `shared` loop is marked `weak`.** A weak link doesn't count, so a parent and child holding each other are still freed:

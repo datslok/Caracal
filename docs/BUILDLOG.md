@@ -235,3 +235,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `slice-is-the-word` (Dec 22 2026)
 
 - Decided: `-> mut slice List[i64]`, a word before the type as `look` is, not a type `Slice[i64]`; the user's question, "mut slice List or just mut slice?", showed that a type of its own would raise questions one list type doesn't have.
+
+### `say-slice` (Dec 22 2026)
+
+- The messages, their names in the JSON output (`slice-cant-resize`), the design docs, cheat sheets and roadmap say "slice" for a part of a list: "`part` is a slice of `u`, so it can't change size". The user saw that the roadmap mixed both words.
+- **The code keeps "window",** and so do the architecture docs, finished steps, research and this log's older entries: renaming files and functions would change nothing for anyone writing Caracal.
+- Two sentences explained one word by the other ("a slice is a window, not a copy") and were rewritten by hand; every other change was read one by one, which caught a "Windows", the system, turned into "Slices".

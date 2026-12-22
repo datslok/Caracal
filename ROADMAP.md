@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]` > Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
-- **Next:** The messages and lessons say "slice" where they say "window" (given-back-to-change.md)
-- **Then:** The random programs write windows
+- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99`
+- **Next:** Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
+- **Then:** The random programs write slices
 
 ---
 
@@ -51,12 +51,11 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] Lists, windows and `last`
-    - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
-        - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
+- [ ] Lists, slices and `last`
+    - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
+        - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces
-                - [ ] The messages and lessons say "slice" where they say "window" (given-back-to-change.md)
-        - [ ] The random programs write windows
+        - [ ] The random programs write slices
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
@@ -70,7 +69,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
         - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
         - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
-        - [ ] Decide: a function value or interface given a window, with no body to read (intervals.md)
+        - [ ] Decide: a function value or interface given a slice, with no body to read (intervals.md)
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
 - [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
     - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
@@ -109,18 +108,18 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 - [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
-        - [ ] The same for a window given back, `x := mut middle(u)`
+        - [ ] The same for a slice given back, `x := mut middle(u)`
     - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
     - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
-        - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for windows (parameters.md)
+        - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
     - [ ] Misleading messages, each found by hand
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
         - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
         - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
-        - [ ] A plain window of a window, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
-        - [ ] An exchange through a window written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
+        - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
+        - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`

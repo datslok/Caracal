@@ -234,3 +234,11 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, windows and `last` > Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step > Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]` > Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces**
 
 - [x] Decide: the word for a window given back to change: `slice`, `slice-is-the-word`
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces > The messages and docs say "slice" where they say "window": `say-slice` (given-back-to-change.md)**
+
+- [x] The tests expect it, seen to fail
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]`, on functions and methods, then function types and interfaces**
+
+- [x] The messages and docs say "slice" where they say "window": `say-slice` (given-back-to-change.md)

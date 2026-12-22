@@ -75,16 +75,16 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 ### Phase 4: lists, slices and functions as values
 
 - **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), with these holes found in the decided rules (Dec 8 2026):
-  - *Functions as values, `shared`:* the `mut` overlap rule covers one call's arguments only: not what a function value captured, or two `shared` names of one object (a window, decided Dec 17 2026, [intervals](design/intervals.md)); with LLVM's `noalias` each would be a wrong program
+  - *Functions as values, `shared`:* the `mut` overlap rule covers one call's arguments only: not what a function value captured, or two `shared` names of one object (a slice, decided Dec 17 2026, [intervals](design/intervals.md)); with LLVM's `noalias` each would be a wrong program
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
-- *Windows given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md))
+- *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md))
 - *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
-- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them), and one given a window, with no body to tell whether it grows it ([intervals](design/intervals.md)), as for an interface; what is an error until then: [functions as values](design/function-values.md)
+- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them), and one given a slice, with no body to tell whether it grows it ([intervals](design/intervals.md)), as for an interface; what is an error until then: [functions as values](design/function-values.md)
 
 ### Phase 4: after lists
 

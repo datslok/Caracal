@@ -1,16 +1,16 @@
 # Writing into a window (docs/design/intervals.md): same length, told while compiling where the line writes both;
 # a list variable moves in; elements of a list can't move out of it; one big value can't fill a window.
 u := [1, 2, 3, 4, 5, 6]
-# message at 13: window-length-mismatch: the window holds 3 elements, but the list written in has 2 (6)
+# message at 13: slice-length-mismatch: the slice holds 3 elements, but the list written in has 2 (6)
 u[1 .. 3] = [7, 8]
-# message at 13: window-length-mismatch: the window holds 2 elements, but the list written in has 3 (9)
+# message at 13: slice-length-mismatch: the slice holds 2 elements, but the list written in has 3 (9)
 u[4 .. 5] = u[0 .. 2]
 k := 1
 both := if k > 0 then mut u[0 .. 1] else mut u[4 .. 5]
-# message at 8: window-length-mismatch: the window holds 2 elements, but the list written in has 3 (9)
+# message at 8: slice-length-mismatch: the slice holds 2 elements, but the list written in has 3 (9)
 both = [1, 2, 3]
 either := if k > 0 then mut u[0 .. 1] else mut u[3 .. 5]
-# message at 10: window-length-mismatch: the window holds 2 or 3 elements, but the list written in has 4 (12)
+# message at 10: slice-length-mismatch: the slice holds 2 or 3 elements, but the list written in has 4 (12)
 either = [1, 2, 3, 4]
 either = [1, 2]
 part := u[1 .. 3]
@@ -35,7 +35,7 @@ grid := [[1, 2], [3, 4], [5, 6]]
 # fix maybe: 28 (0) ".copy()"
 grid[0 .. 1] = grid[1 .. 2]
 row := [0, 0]
-# message at 16: window-fill-copies: filling `grid[0 .. 1]` with `row` would copy it into each place, but a big value is copied only by `.copy()` (3)
+# message at 16: slice-fill-copies: filling `grid[0 .. 1]` with `row` would copy it into each place, but a big value is copied only by `.copy()` (3)
 # help: write a list of them, or fill it in a loop: `for x in mut grid[0 .. 1] do x = row.copy()`
 grid[0 .. 1] = row
 print(grid)

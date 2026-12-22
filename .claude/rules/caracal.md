@@ -14,7 +14,7 @@ Caracal reads like Python; the sheets below list the places your Python habits a
 | Syntax, names, modules, tests | [syntax](../cheatsheets/syntax.md) | `x = 5` creating, `def`, globals, dicts, long formulas, `snake_case`, imports, `def test_`; keywords, what stays as in Python, one-line bodies, borrowings from other languages |
 | Conditions and operators | [operators](../cheatsheets/operators.md) | chained comparisons, `and`/`or` and `%` without brackets, `a if c else b`, written `if c then a else b`, `if items:`, `True` |
 | Numbers, maths, printing | [numbers](../cheatsheets/numbers.md) | `**`, `.5`, `int(x)`, clipping, overflow, `inf` and `nan`, mixing `f32` and `f64`, f-strings and `print`; maths symbols (`≤`, `√`, `r²`) |
-| Tuples, intervals, lists, windows | [collections](../cheatsheets/collections.md) | tuples, `range`, `u[-1]` and slices, copies and moves, changing a list while a name still looks at it or inside its own loop |
+| Tuples, intervals, lists, slices | [collections](../cheatsheets/collections.md) | tuples, `range`, `u[-1]` and slices, copies and moves, changing a list while a name still looks at it or inside its own loop |
 | Functions, structs, interfaces, parameters | [functions](../cheatsheets/functions.md) | `lambda`, `class`, `_private`, untyped functions, raising, changing or storing an argument, `__mul__` |
 
 A decision that changes how Caracal differs from Python updates its row in the topic's sheet; a new topic gets a sheet and a line here (the docs check names a sheet missing from this table).

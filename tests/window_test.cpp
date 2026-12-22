@@ -289,7 +289,7 @@ part := if n > 0 then mut u[0 .. 1] else mut u[2 ..]
 part = [7, 8, 9]
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK(run.errors.starts_with(runtimeError("the window holds 2 elements, but the list written in has 3", 4, 6)));
+    CHECK(run.errors.starts_with(runtimeError("the slice holds 2 elements, but the list written in has 3", 4, 6)));
 }
 
 // Two windows of one list may go to a call that changes one if they share no position (the user's rule, Dec 17 2026):
@@ -586,10 +586,10 @@ print(ps[0].x, q.x)
 // A length that only the running program knows is checked as it writes, stopping at the `=`.
 TEST(aListOfAnotherLengthWrittenIntoAWindowStopsTheProgram) {
     const std::vector<std::pair<std::string, std::string>> cases = {
-        {"u[1 .. k] = [7, 8]", "the window holds 3 elements, but the list written in has 2"},
-        {"u[0 .. 1] = v", "the window holds 2 elements, but the list written in has 3"},
-        {"u[..] = v", "the window holds 5 elements, but the list written in has 3"},
-        {"u[3 ..] = u[k - 3 ..]", "the window holds 2 elements, but the list written in has 5"},
+        {"u[1 .. k] = [7, 8]", "the slice holds 3 elements, but the list written in has 2"},
+        {"u[0 .. 1] = v", "the slice holds 2 elements, but the list written in has 3"},
+        {"u[..] = v", "the slice holds 5 elements, but the list written in has 3"},
+        {"u[3 ..] = u[k - 3 ..]", "the slice holds 2 elements, but the list written in has 5"},
     };
     int number = 0;
     for (const auto& [line, message] : cases) {

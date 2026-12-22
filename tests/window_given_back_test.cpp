@@ -411,5 +411,5 @@ u := [1, 2, 3, 4, 5]
 middle(u) = [7, 8]
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK(run.errors.contains("the window holds 3 elements, but the list written in has 2"));
+    CHECK(run.errors.contains("the slice holds 3 elements, but the list written in has 2"));
 }

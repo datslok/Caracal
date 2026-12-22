@@ -90,7 +90,7 @@ bool BodyChecker::refuseReadAfterTrade(const UnpackedLine& line, const std::vect
             const Operand& traded = line.values[later->target];
             const Meeting met = windowsOf(traded).empty() ? Meeting::never : placesMeeting(traded, value).meeting;
             if (met != Meeting::never) {
-                reportOverwrittenRead(value, "the windows trade", met);
+                reportOverwrittenRead(value, "the slices trade", met);
                 return true;
             }
         }

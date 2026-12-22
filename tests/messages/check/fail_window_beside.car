@@ -21,7 +21,7 @@ u[1], u[0 .. 2] = 1, 0
 u, u[0 .. 1] = [1, 2], 5
 # message at 12: changed-twice: `u` changes twice on this line: `u[0 .. 1]` is part of `u` (1)
 u[0 .. 1], u = 5, [1, 2]
-# message at 16: window-length-mismatch: the window holds 2 elements, but the list written in has 3 (9)
+# message at 16: slice-length-mismatch: the slice holds 2 elements, but the list written in has 3 (9)
 u[0 .. 1], n = [7, 8, 9], 5
 # message at 16: mismatched-types: `u[0 .. 1]` is a List[i64], but this is a list of decimals (10)
 u[0 .. 1], n = [1.5, 2.5], 5
@@ -35,7 +35,7 @@ part := u[1 .. 2]
 part, n = [7, 8], 5
 print(part)
 whole := mut u[0 .. 1]
-# message at 15: moved-out-of-list: `whole` is a window into `u`, so it can't be moved (5)
+# message at 15: moved-out-of-list: `whole` is a slice of `u`, so it can't be moved (5)
 # help: copy it: `whole.copy()`
 # fix maybe: 20 (0) ".copy()"
 whole, v = v, whole
