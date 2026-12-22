@@ -103,6 +103,19 @@ class SplittingCommands(unittest.TestCase):
         self.assertEqual([command.program for command in commands], ["cmake", "caracal", "ninja"])
         self.assertEqual([command.low_priority for command in commands], [True, False, True])
 
+    # The progress window's starter too, which lowers the priority itself: the command is what stands after its --,
+    # however the script's path is written. Any other script keeps its own --.
+    def test_the_progress_windows_starter(self):
+        for starter in ['python -I tools/run.py --name "All of it" --', "python -I tools\\run.py --",
+                        'timeout 600 python -I "C:/x y/tools/run.py" --name Build --',
+                        "nice -n 10 python -I tools/run.py --name Build -- nice -n 10"]:
+            command = claude_hooks.commands_run(f"{starter} ninja -C build/release -j 4")[0]
+            self.assertEqual((command.program, command.low_priority), ("ninja", True), starter)
+            self.assertEqual(command.words, ["ninja", "-C", "build/release", "-j", "4"])
+        for line in ["python -I tools/docs_check.py -- ninja", "python -I tools/run.py --name ninja",
+                     "git diff -- tools/run.py -- ninja"]:
+            self.assertNotEqual(claude_hooks.commands_run(line)[0].program, "ninja", line)
+
     # Quoted text is emptied in the words but kept in the text, where a flag may hide.
     def test_quoted_text(self):
         command = claude_hooks.commands_run('cmake -DCMAKE_CXX_FLAGS="-O2 -DNDEBUG" ..')[0]
@@ -182,7 +195,8 @@ class LowPriority(unittest.TestCase):
     def test_low_priority_runs_pass(self):
         for line in ["nice -n 10 cmake --build build/release", "timeout 600 nice -n 10 ninja -C build/debug",
                      "nice -n 10 build/release/tests.exe npacking", "nice -n 10 python -I tools/update_messages.py",
-                     "powershell -File tools/visible_tests.ps1", "nice -10 build/release/front_speed.exe"]:
+                     "powershell -File tools/visible_tests.ps1", "nice -10 build/release/front_speed.exe",
+                     "python -I tools/run.py --name Build -- ninja -C build/release -j 4"]:
             self.assertIsNone(claude_hooks.normal_priority_run(line), line)
 
     # The same at normal priority is blocked, however the program is named or wrapped.
@@ -199,9 +213,11 @@ class LowPriority(unittest.TestCase):
                      "python tools/docs_check.py", "ls build/release/*.exe"]:
             self.assertIsNone(claude_hooks.normal_priority_run(line), line)
 
-    # The reason says how to run it.
+    # The reason says how to run it: a build in the progress window, so the user sees it.
     def test_reason_says_how(self):
-        self.assertIn("nice -n 10", claude_hooks.normal_priority_run("ninja -C build/debug"))
+        self.assertIn("nice -n 10", claude_hooks.normal_priority_run("build/debug/tests.exe look"))
+        self.assertIn('python -I tools/run.py --name "Build" -- ninja -C build/debug',
+                      claude_hooks.normal_priority_run("ninja -C build/debug"))
 
 
 class SuiteOutput(unittest.TestCase):
@@ -477,7 +493,8 @@ class TestsAfterABuild(unittest.TestCase):
                      "nice -n 10 cmake --build build/debug | tail -3 && nice -n 10 build/debug/tests.exe x",
                      "nice -n 10 ninja -C build/debug || echo failed; nice -n 10 build/debug/tests.exe x",
                      "nice -n 10 cmake --build build/debug && echo built; nice -n 10 build/debug/caracal run a.car",
-                     "nice -n 10 cmake --build build/debug\nnice -n 10 build/debug/tests.exe x"]:
+                     "nice -n 10 cmake --build build/debug\nnice -n 10 build/debug/tests.exe x",
+                     "python -I tools/run.py -- ninja -C build/debug; nice -n 10 build/debug/tests.exe x"]:
             self.assertIsNotNone(claude_hooks.tests_after_failed_build(line), line)
 
     def test_joined_by_and_guarded_or_without_a_build_pass(self):
@@ -1015,7 +1032,8 @@ class OneRunAtATime(unittest.TestCase):
                      "nice -n 10 python -I tools/plant.py p.txt", "nice -n 10 python -I tools/update_messages.py",
                      "python -I tools/random_programs.py --count 300", "nice -n 10 g++ -c a.cpp",
                      "powershell -File tools/visible_tests.ps1 > build/suite.txt",
-                     "nice -n 10 build/release/every_f32.exe"]:
+                     "nice -n 10 build/release/every_f32.exe",
+                     'python -I tools/run.py --name "Build" -- ninja -C build/release']:
             self.setUp()
             code, said, _ = self.check(line, self.BUILDING)
             self.assertEqual(code, 2, line)

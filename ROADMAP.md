@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](docs/research/PROGRESS_WINDOW.md))
-- **Next:** The starter and its window, builds showing in it, and four compilers at once on the laptop
-- **Then:** The other heavy runs in it: `tests.exe`, planted bugs, random programs, the messages' update
+- **Next:** The starter and its window, with builds showing in it
+- **Then:** Each computer's own limit on compilers at once, four on the laptop
 
 ---
 
@@ -52,7 +52,8 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](docs/research/PROGRESS_WINDOW.md))
-    - [ ] The starter and its window, builds showing in it, and four compilers at once on the laptop
+    - [ ] The starter and its window, with builds showing in it
+    - [ ] Each computer's own limit on compilers at once, four on the laptop
     - [ ] The other heavy runs in it: `tests.exe`, planted bugs, random programs, the messages' update
     - [ ] The suite in it, in place of its own window and bars
     - [ ] A hook refuses a heavy run outside it

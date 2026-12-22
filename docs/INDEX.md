@@ -128,6 +128,7 @@
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
+| [architecture/progress-window.md](architecture/progress-window.md) | The window showing how far along builds and other slow commands are: its starter, the lines telling progress, the bar |
 | [architecture/testing.md](architecture/testing.md) | How the tests work: the framework, running them, `visible_tests.ps1`, the progress bar |
 | [architecture/every-use.md](architecture/every-use.md) | The table test of every two uses of places on one line: its places, rules, parts, large structs, cost |
 | [architecture/every-change.md](architecture/every-change.md) | The table test changing a struct with a `check` in every way: its places, changes, how checks print |
