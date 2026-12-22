@@ -61,6 +61,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
                 - [ ] The random programs write them; docs, cheat sheets and lessons
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
             - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
+        - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
+            - [ ] Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
         - [ ] The random programs write slices
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
