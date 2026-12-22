@@ -3,6 +3,7 @@
 Run from the repo root: python -I tools/hooks/test_claude_hooks.py (docs/architecture/hooks.md)
 """
 
+import concurrent.futures
 import io
 import json
 import os
@@ -924,9 +925,9 @@ class RefusedBefore(unittest.TestCase):
 
 
 class EndToEnd(unittest.TestCase):
-    # A routine command passes silently: exit 0, nothing on stdout.
+    # A routine command passes silently: exit 0, nothing on stdout. Not a build, as the suite may be running these tests.
     def test_routine_command_passes(self):
-        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "nice -n 10 ninja -C build/debug"}})
+        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "nice -n 10 git status"}})
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     # A forbidden flag blocks the command: exit 2, the reason on stderr.
@@ -979,6 +980,105 @@ class EndToEnd(unittest.TestCase):
         event = {"tool_name": "Write", "tool_input": {"file_path": "E:/r/docs/a.md", "content": "Never -Ofast."}}
         result = run_hook("build-files", event)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+
+# The commands check: one heavy run at a time (the user's rule, Dec 22 2026).
+class OneRunAtATime(unittest.TestCase):
+    NINJA = "nice -n 10 ninja -C build/release tests.exe"
+    BUILDING = [(7, "explorer.exe", "explorer.exe"), (8, "ninja.exe", "ninja -C build/release")]
+    QUIET = [(7, "explorer.exe", "explorer.exe"), (9, "python.exe", "python -I tools/docs_check.py"),
+             (10, "caracal.exe", "caracal.exe run a.car"), (11, "bash.exe", "bash")]
+
+    # Each test begins with no run just started.
+    def setUp(self):
+        (Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK).unlink(missing_ok=True)
+
+    # What the commands check says to the line while these processes run: its exit code, its stderr, and whether it
+    # asked for the processes at all.
+    def check(self, line, processes, in_background=False):
+        event = {"tool_input": {"command": line, "run_in_background": in_background}}
+        with unittest.mock.patch.object(claude_hooks, "all_processes", return_value=processes) as asked:
+            with unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                try:
+                    claude_hooks.check_commands(event)
+                except SystemExit as stop:
+                    return stop.code, stderr.getvalue(), asked.called
+        return 0, stderr.getvalue(), asked.called
+
+    def test_a_second_heavy_run_is_blocked(self):
+        for line in [self.NINJA, "nice -n 10 cmake --build build/debug", "nice -n 10 build/release/tests.exe look",
+                     "nice -n 10 python -I tools/plant.py p.txt", "nice -n 10 python -I tools/update_messages.py",
+                     "python -I tools/random_programs.py --count 300", "nice -n 10 g++ -c a.cpp",
+                     "powershell -File tools/visible_tests.ps1 > build/suite.txt",
+                     "nice -n 10 build/release/every_f32.exe"]:
+            self.setUp()
+            code, said, _ = self.check(line, self.BUILDING)
+            self.assertEqual(code, 2, line)
+            self.assertIn("ninja.exe", said)
+            self.assertIn("process 8", said)
+
+    # The mistake it is for: a build in the background, then another.
+    def test_a_background_run_counts_alike(self):
+        self.assertEqual(self.check(self.NINJA, self.BUILDING, in_background=True)[0], 2)
+
+    def test_each_heavy_program_running_is_seen(self):
+        for name, line in [("ninja.exe", "ninja"), ("cc1plus.exe", "cc1plus a.cpp"), ("tests.exe", "tests.exe look"),
+                           ("cmake.exe", ""), ("Compile_Speed.exe", ""),
+                           ("python.exe", "python -I tools/plant.py p.txt"),
+                           ("python.exe", r'"C:\x\python.exe" -I "tools\random_programs.py" --count 3'),
+                           ("powershell.exe", "powershell -File tools/visible_tests.ps1")]:
+            self.setUp()
+            self.assertEqual(self.check(self.NINJA, [(5, name, line)])[0], 2, name)
+
+    # A run alone passes, beside an editor, a small Caracal program or a docs check.
+    def test_a_run_alone_passes(self):
+        self.assertEqual(self.check(self.NINJA, self.QUIET)[:2], (0, ""))
+
+    # Light commands pass while a build runs, and pay for no list of processes.
+    def test_light_commands_pass_beside_a_build(self):
+        for line in ["git status", "grep -rn ninja docs", "python -I tools/docs_check.py", "ls build/release/tests.exe",
+                     "nice -n 10 build/release/caracal.exe run a.car --set runName=claude"]:
+            self.assertEqual(self.check(line, self.BUILDING), (0, "", False), line)
+
+    # Two sent in one message come before either shows among the processes.
+    def test_two_sent_together_are_held_to_one(self):
+        self.assertEqual(self.check(self.NINJA, self.QUIET)[0], 0)
+        code, said, _ = self.check(self.NINJA, self.QUIET)
+        self.assertEqual(code, 2)
+        self.assertIn("just started", said)
+
+    # A while later the processes alone say.
+    def test_a_later_run_passes(self):
+        self.assertEqual(self.check(self.NINJA, self.QUIET)[0], 0)
+        mark = Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK
+        past = mark.stat().st_mtime - claude_hooks.HEAVY_MARK_SECONDS - 1
+        os.utime(mark, (past, past))
+        self.assertEqual(self.check(self.NINJA, self.QUIET)[0], 0)
+
+    # Of many asking at the same moment, one gets it, also over an old mark.
+    def test_only_one_of_many_at_once_gets_it(self):
+        mark = Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK
+        for old in [False, True]:
+            if old:
+                os.utime(mark, (1, 1))
+            with concurrent.futures.ThreadPoolExecutor(8) as pool:
+                got = list(pool.map(lambda _: claude_hooks.claim_heavy_run(), range(8)))
+            self.assertEqual(got.count(True), 1, old)
+
+    # The user's go is written in the command.
+    def test_the_users_go_lets_two_run(self):
+        self.assertEqual(self.check(f"{self.NINJA} # {claude_hooks.TWO_AGREED} timing both", self.BUILDING)[0], 0)
+
+    # Not knowing what runs is no reason to start.
+    def test_an_unread_list_blocks(self):
+        code, said, _ = self.check(self.NINJA, [])
+        self.assertEqual(code, 2)
+        self.assertIn("couldn't be read", said)
+
+    # The real list holds this test's own Python.
+    def test_all_processes_finds_a_real_one(self):
+        found = {pid: name for pid, name, _ in claude_hooks.all_processes()}
+        self.assertEqual(found.get(os.getpid(), "").lower(), Path(sys.executable).name.lower())
 
 
 # The commands check: runs that must stay in the foreground.
