@@ -251,3 +251,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Decided: the rule covers inputs too, `mut xs: slice List[i64]`, replacing Dec 17's body reading where a type is written. It also settles what a function value or an interface takes, open since then.
 - intervals.md was near its budget, so the Dec 17 rule moved whole to `slices-as-inputs.md`, below the new one.
+
+### `written-mut-plan` (Dec 22 2026)
+
+- The plan for `-> mut List[i64]` and `-> mut slice List[i64]`, from reading how `-> look` is built ([plan](research/WRITTEN_MUT_PLAN.md)). Shown to the user; nothing built.

@@ -60,3 +60,5 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | numpy's `u[0:2], u[2:4] = u[2:4], u[0:2]` gives `[3, 4, 3, 4, 5, 6]`, its slices being views (Dec 19 2026, from memory) | TUPLES.md, slices trading places |
 | Equivalence-class testing tries one case for each group the tester calls alike (Dec 18 2026, from memory) | COMBINATION_GROWTH.md, grouping by what the checker sees |
 | Rust, Clang and Go tell an undefined name at every use (Dec 20 2026, from memory) | syntax.md, a misspelled name is told at every use |
+| Maths calls a grid's rows and planes slices, one index held still (Dec 22 2026, from memory) | given-back-to-change.md, the word `slice` |
+| C#'s `Span<T>`, numpy's and Julia's "view" (`view(u, 2:4)`) name a part of an array that shares its numbers (Dec 22 2026, from memory) | RETURNED_LISTS.md, what a piece of a list is called |
