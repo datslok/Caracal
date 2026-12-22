@@ -70,7 +70,7 @@ Weighed by them:
 
 - **`i` and `j`:** the compiler can't see whether `ships[i]` and `ships[j]` are one ship. Refused, which is simple but in the way of simulations with two loops, or checked while running, as `hit(ships[i], ships[j])` is, a comparison or two in a hot loop? Decided Dec 22 2026: [checked while running](../design/plain-names.md).
 - **How deep:** does changing `ships[0].crew[2]` count while `first` is used only for its `fuel`? Decided Dec 22 2026: [no, by part](../design/plain-names.md).
-- **Windows:** `part := u[1 .. 3]` is live as documented. Does it stay so without `look`?
+- **Windows:** `part := u[1 .. 3]` is live as documented. Does it stay so without `look`? Decided Dec 22 2026: [no, it follows the same rules](../design/plain-names.md).
 
 ## How other languages do it
 
@@ -146,6 +146,13 @@ Three ships of fuel 1, 2 and 3, speed 0; small ones hold only numbers, big ones 
 - **The loop's name is `ship := ships[k]` anew each round:** a change to a later ship is seen by small and big alike, as that round has not begun. So only a change to the round's own ship gives two answers, the case already decided.
 - **The ways out work here too:** `fuel := ship.fuel` first gives 12, 13, 14 for both, `for ship in mut ships` 19, 21, 26 for both.
 - **A call meets it while running:** `hit(a, b)`, `a` and `b` from two loops over `mut ships`, compiles, and stops in the first round.
+
+## A window, run Dec 22 2026
+
+- **Live today, plain or `mut`:** `part := u[1 .. 2]`, then `u[1] = 99`, gives `[99, 3]`; `u[1 .. 2].copy()` gives `[2, 3]`, and a change outside the window shows nowhere.
+- **A silent mistake, in numpy too:** `u` is `[1, 2, 3, 4]`, `saved := u[0 .. 1]`, `u[0 .. 1] = u[2 .. 3]`, `u[2 .. 3] = saved`. Both give `[3, 4, 3, 4]`; with `.copy()` it is `[3, 4, 1, 2]`, the swap meant.
+- **Live on purpose:** a small heat equation, its windows `left` and `right` named once before the loop, gives the same numbers with `mut` as without.
+- **Not timed:** the check of a position against a window's two ends.
 
 [mojo]: https://mojolang.org/docs/manual/values/lifetimes/
 [nim]: https://nim-lang.org/docs/destructors.html
