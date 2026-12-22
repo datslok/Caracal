@@ -247,3 +247,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user chose that a change counts by part, over any change to the element while it is named ([plain names](design/plain-names.md)). What weighed most: a force loop reads positions and changes velocities, which then needs neither an error nor a check.
 - Rust counts the whole: the same program run there is refused ([research](research/READING_THROUGH_NAMES.md)).
+
+### `names-in-loops` (Dec 22 2026)
+
+- A loop's name needs no rule of its own ([plain names](design/plain-names.md)): run for small and big ships, only a change to the round's own ship gave two answers ([research](research/READING_THROUGH_NAMES.md)). Shown to the user as a design, not a choice, and agreed.

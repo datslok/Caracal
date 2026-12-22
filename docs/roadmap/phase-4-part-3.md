@@ -153,3 +153,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] `.copy()` on every value: small structs, a `T`, tuples and numbers: `names-keep-their-value`
 - [x] Decided: `ships[i]` beside `ships[j]` is checked while running, measured in a particle box: `measure-same-element`
 - [x] Decided: a change counts by part, `ships[0].speed` is free while only `first.fuel` is read: `how-deep-a-change`
+- [x] Decided: a loop's name, `for ship in ships do`, follows the plain name rules: `names-in-loops`
