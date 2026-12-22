@@ -27,6 +27,6 @@ Only the whole suite opens a window (`tools/visible_tests.ps1`), with a bar for 
 
 **What it costs:** one Python start for each slow command, and a status file written each second while it runs; nothing for quick commands, nothing in the compiler.
 
-## Open
+## Each computer's limit on compilers
 
-- How each computer gets its own limit on compilers: the laptop's is 4, home's is not measured.
+**A number set by hand** (the user's choice, Dec 22 2026): 4 on the laptop; they change it at home, or to run more programs beside a build. Left out: working it out from the computer's memory, as most of what is in use has nothing to do with the compilers (the user's point).
