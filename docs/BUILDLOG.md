@@ -260,3 +260,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `plan-plain-name-error` (Dec 22 2026)
 
 - The error's plan, from reading the checker ([PLAIN_NAMES_PLAN.md](research/PLAIN_NAMES_PLAN.md)): the walk behind "`row` still looks into `grid`" carries it, fed where a struct's `check` runs after every change. So the every-change test can prove that no way to change is missed.
+
+### `one-run-at-a-time` (Dec 22 2026)
+
+- Two builds at once made the user's laptop unusable, so a hook blocks a second heavy run while one goes ([how](architecture/hooks.md)). Tried live with `cmake -E sleep`, which counts as a build and only waits: the second was refused.
+- The file two runs sent together share first let two of eight through: Windows tries a taken lock once a second, so the last one waited longer than the 5 seconds the file holds. The time each asked counts now, not when it got the lock.

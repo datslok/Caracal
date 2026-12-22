@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -993,6 +994,10 @@ class OneRunAtATime(unittest.TestCase):
     def setUp(self):
         (Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK).unlink(missing_ok=True)
 
+    # As if a heavy run had been let through so many seconds ago.
+    def mark_started(self, seconds):
+        (Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK).write_text(str(time.time() - seconds), encoding="ascii")
+
     # What the commands check says to the line while these processes run: its exit code, its stderr, and whether it
     # asked for the processes at all.
     def check(self, line, processes, in_background=False):
@@ -1050,17 +1055,14 @@ class OneRunAtATime(unittest.TestCase):
     # A while later the processes alone say.
     def test_a_later_run_passes(self):
         self.assertEqual(self.check(self.NINJA, self.QUIET)[0], 0)
-        mark = Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK
-        past = mark.stat().st_mtime - claude_hooks.HEAVY_MARK_SECONDS - 1
-        os.utime(mark, (past, past))
+        self.mark_started(claude_hooks.HEAVY_MARK_SECONDS + 1)
         self.assertEqual(self.check(self.NINJA, self.QUIET)[0], 0)
 
     # Of many asking at the same moment, one gets it, also over an old mark.
     def test_only_one_of_many_at_once_gets_it(self):
-        mark = Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK
         for old in [False, True]:
             if old:
-                os.utime(mark, (1, 1))
+                self.mark_started(claude_hooks.HEAVY_MARK_SECONDS + 1)
             with concurrent.futures.ThreadPoolExecutor(8) as pool:
                 got = list(pool.map(lambda _: claude_hooks.claim_heavy_run(), range(8)))
             self.assertEqual(got.count(True), 1, old)
