@@ -183,3 +183,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `sleep-loop-hook` (Dec 22 2026)
 
 - A `sleep` in a loop is refused, after one waited 9 minutes past the end of a build that had already told its own ([hooks.md](architecture/hooks.md)). A hook, not a line in `CLAUDE.md`, which would be read each session and could still be forgotten. Planted bugs caught: 2 of 2.
+
+### `bug-round` (Dec 22 2026)
+
+- Phase 4 grew nearly as fast as it was built: 24 open lines on Dec 10, 73 on Dec 22, about 500 finished between. The user's idea: a bug nothing builds on waits for a round at the phase's end, a foundational one is fixed at once.
+- The round is phase 4's last step, not a list beside it, so phase 5 can't start before it. "Found, not planned yet" went into it.
+- The check for a change through a live name a function gave back moved there too: a silent wrong answer, but a rare one. Windows come next, as ordinary programs use them.
