@@ -22,6 +22,7 @@ from unittest import mock
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
+import progress_lines  # noqa: E402
 import run  # noqa: E402
 
 # How long a test waits for something that comes at once on a quiet computer.
@@ -265,6 +266,20 @@ class Starter(unittest.TestCase):
         job = self.job()
         self.assertEqual((job["steps_done"], job["steps_total"]), (3, 4))
         self.assertEqual((job["expected_done"], job["expected_total"]), (60, 100))
+
+    # What the command starts knows, however deep, that a window reads its lines.
+    def test_a_command_is_told_to_tell(self):
+        ran = self.start(f"import os; print(os.environ[{progress_lines.TOLD_VARIABLE!r}])")
+        self.assertEqual(ran.stdout.strip(), "1")
+
+    # A thousand quick tests tell two thousand lines: the status is written no more often than the window reads it.
+    def test_many_messages_write_the_status_seldom(self):
+        code = "for i in range(2000): print('##progress {\"done\": %d, \"total\": 2000}' % i)"
+        with (mock.patch.object(run, "write_whole", wraps=run.write_whole) as written,
+              mock.patch.object(run, "REDRAW_SECONDS", 1000.0), contextlib.redirect_stdout(io.StringIO())):
+            run.run_job([sys.executable, "-I", "-c", code], "many", self.folder, False)
+        self.assertLess(written.call_count, 100)
+        self.assertEqual(self.job()["steps_done"], 1999)
 
     # A job over within a few seconds opens no window; a longer one does, once.
     def test_the_window_waits(self):

@@ -12,8 +12,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import progress_lines  # noqa: E402
 import random_lists  # noqa: E402
 import random_programs  # noqa: E402
+import run  # noqa: E402
 from random_lists import Line  # noqa: E402
 
 # Stands in for caracal, called as it is: `run <file> --set ...`. The programs these tests write are Python already;
@@ -298,6 +300,16 @@ class RunTest(unittest.TestCase):
         self.assertEqual(printed.count("--count 1"), random_programs.MOST_SHOWN)
         self.assertLess(printed.index("--first 0 "), printed.index("--first 1 "))
 
+    # Cutting the failures down is a part of its own: the programs' pace says nothing of how long it takes.
+    def test_the_window_is_told_each_program_and_each_failure_cut(self):
+        with (mock.patch.object(random_lists, "make_program", lambda seed: [line(f"print({seed})")]),
+              mock.patch.dict("os.environ", {progress_lines.TOLD_VARIABLE: "1"})):
+            _, printed = self.run_with("import sys; sys.exit('error: no')", 2)
+        told = [message for message in map(run.message_in, printed.splitlines()) if message]
+        cutting = {"total": 2, "step": "cutting the failures down"}
+        self.assertEqual(told, [{"done": 1, "total": 2, "note": "1 failed"}, {"done": 2, "total": 2, "note": "2 failed"},
+                                *[{"done": done, **cutting} for done in range(3)]])
+
 
 # An old compiler failed 135 of 1000 programs on things already built (docs/MISTAKES.md).
 class BuildFirstTest(unittest.TestCase):
@@ -305,7 +317,9 @@ class BuildFirstTest(unittest.TestCase):
     def main_with(self, build, *arguments):
         done = []
 
-        def run(command, *_):
+        # The build's output isn't kept, so its steps show in the window.
+        def run(command, _, keep_output=False):
+            self.assertFalse(keep_output)
             done.append(command)
             return build
 
@@ -323,7 +337,7 @@ class BuildFirstTest(unittest.TestCase):
 
     def test_the_compiler_is_built_before_its_programs_run(self):
         for preset in ["debug", "release"]:
-            finished = subprocess.CompletedProcess([], 0, stdout="")
+            finished = subprocess.CompletedProcess([], 0)
             code, _, done = self.main_with(finished, "--build", preset)
             self.assertEqual(code, 0)
             self.assertEqual(len(done), 2)
@@ -332,13 +346,12 @@ class BuildFirstTest(unittest.TestCase):
             self.assertEqual(Path(done[1][0]), Path.cwd() / "build" / preset / "caracal.exe")
 
     def test_no_program_runs_after_a_failed_build(self):
-        failed = subprocess.CompletedProcess([], 1, stdout="lists.cpp:3: error: no such name")
+        failed = subprocess.CompletedProcess([], 1)
         for build in [failed, None]:
             code, printed, done = self.main_with(build)
             self.assertEqual(code, 1)
             self.assertIn("the build failed", printed)
             self.assertEqual(len(done), 1)
-        self.assertIn("no such name", self.main_with(failed)[1])
 
 
 if __name__ == "__main__":

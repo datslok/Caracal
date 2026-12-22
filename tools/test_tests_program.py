@@ -4,9 +4,11 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import progress_lines  # noqa: E402
 import tests_program  # noqa: E402
 
 
@@ -24,6 +26,15 @@ class TestsProgramTest(unittest.TestCase):
 
     def test_a_run_past_its_timeout_is_stopped(self):
         self.assertIsNone(tests_program.run([sys.executable, "-c", "import time; time.sleep(30)"], 0.5))
+
+    # Kept output is read by the tool, where the window's lines would be noise; output let through reaches the window.
+    def test_only_output_let_through_tells_the_window(self):
+        variable = progress_lines.TOLD_VARIABLE
+        code = f"import os, sys; sys.exit({variable!r} in os.environ)"
+        with mock.patch.dict("os.environ", {variable: "1"}):
+            for keep, told in [(True, 0), (False, 1)]:
+                ran = tests_program.run([sys.executable, "-I", "-c", code], 30, keep)
+                self.assertEqual(ran.returncode, told, keep)
 
 
 if __name__ == "__main__":
