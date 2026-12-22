@@ -45,7 +45,14 @@ Run in that day's compiler, then planned; the user's go, Dec 22 2026, and built 
 
 ## Third step: windows
 
-- A changed position against the window's two ends, two windows against each other: `placesMeeting` and `checkWindowsApart` compare them for calls today. Timed too.
+The user's go, Dec 22 2026, for the first of three steps: a window named straight from a list; names that come through a window; a window an `if` picked or a function gave back.
+
+- **Positions are compared, not addresses:** a window's ends are numbers known since it was made, so nothing is read from memory, and the check moves out of a loop as easily as `i == j` does. A window of a window adds up the starts. Calls compare addresses (`checkWindowsApart`), as they have only the lists.
+- **One step of a place** is so an element at a position, an element at a position in a window, or a whole window: each a first position and one past the last. Two meet if they share one.
+- **An error while compiling** where every end and position is written as a number, or both are one read.
+- **By part:** `part[k]` is `u[start + k]`, so with `part := u[1 .. 3]`, a change of `u[2]` is one of `part[1]` where the start is written; else it may be any.
+- **The message names what is changed,** `u[1]`, as "its `1`" says nothing.
+- **Risk:** a check inside a tight loop may keep LLVM from doing several numbers at once: timed before going on.
 
 ## Positions written as numbers are told apart
 

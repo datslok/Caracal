@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** The same check for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
-- **Then:** The agents' cheat sheet says it (collections.md), once built
+- **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md)) > The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
+- **Next:** A window named straight from a list, `window-name-check`; timed in a loop
+- **Then:** Names that come through a window: a window of one, a row of one, a loop over one
 
 ---
 
@@ -53,7 +53,10 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] The same check for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
+        - [ ] The same check for a window, named or changed: a position against its two ends (every_use_test's `isAround`)
+            - [ ] A window named straight from a list, `window-name-check`; timed in a loop
+            - [ ] Names that come through a window: a window of one, a row of one, a loop over one
+            - [ ] A window an `if` picked, or a function gave back, `part := middle(u)`
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
@@ -113,6 +116,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 - [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
+        - [ ] The same for a window given back, `x := mut middle(u)`
     - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
     - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size

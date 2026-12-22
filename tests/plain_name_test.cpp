@@ -53,6 +53,25 @@ const std::vector<Named> namesOfLoops = {
     {.ball = "w.boxes[q].ball", .named = "w.boxes", .read = "s.ball"},
 };
 
+// The name is a window holding the ball, or the ball is reached through one.
+const std::vector<Named> namesOfWindows = {
+    {.ball = "w.balls[1]", .named = "w.balls[0 .. 1]", .read = "s[1]"},
+    {.ball = "w.rows[1][0]", .named = "w.rows[0 .. 1]", .read = "s[1][0]"},
+    {.ball = "w.rows[1][0]", .named = "w.rows[1][0 ..< 1]", .read = "s[0]"},
+    {.ball = "w.boxes[1].ball", .named = "w.boxes[0 <.. 1]", .read = "s[0].ball"},
+    {.ball = "m[1]", .named = "w.balls[1]", .read = "s", .before = "m := mut w.balls[0 .. 1]"},
+    {.ball = "m[0]", .named = "w.balls[0 .. 1]", .read = "s[1]", .before = "m := mut w.balls[1 .. 1]"},
+};
+const std::vector<Named> namesOfWindowsByRun = {
+    {.ball = "w.balls[q]", .named = "w.balls[0 .. 1]", .read = "s[1]"},
+    {.ball = "w.balls[1]", .named = "w.balls[p ..]", .read = "s[0]"},
+    {.ball = "w.rows[q][0]", .named = "w.rows[p .. q]", .read = "s[0][0]"},
+    {.ball = "w.rows[q][p]", .named = "w.rows[p][.. q]", .read = "s[0]"},
+    {.ball = "w.boxes[q].ball", .named = "w.boxes[p ..]", .read = "s[0].ball"},
+    {.ball = "m[0]", .named = "w.balls[p]", .read = "s", .before = "m := mut w.balls[q ..]"},
+    {.ball = "m[q]", .named = "w.balls[p ..]", .read = "s[0]", .before = "m := mut w.balls[0 ..]"},
+};
+
 // The name is one an `if` picked.
 const std::vector<Named> namesPicked = {
     {.ball = "w.ball", .named = "if p == 0 then w.ball else w.box.ball", .read = "s"},
@@ -263,6 +282,14 @@ TEST(everyChangeAtAnotherPositionThanAPlainNamesIsChecked) {
 
 TEST(everyChangeUnderALoopsNameIsChecked) {
     everyChangeUnder(namesOfLoops, true, true);
+}
+
+TEST(everyChangeUnderAPlainWindowIsTold) {
+    everyChangeUnder(namesOfWindows, false);
+}
+
+TEST(everyChangeUnderAPlainWindowElsewhereIsChecked) {
+    everyChangeUnder(namesOfWindowsByRun, true);
 }
 
 TEST(everyChangeUnderAPlainNameAnIfPickedIsChecked) {
@@ -493,6 +520,87 @@ for dot in dots do
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "6 6 6\n1 3 6\n1\n3\n6\n32 31 34\n50\n31\n34\n1\n2\n");
+}
+
+// A changed position against the window's two ends, each end the last to stop there; a window changed; and a change
+// through another window or a window of one. `u[i]` is told with the number it is.
+TEST(aPlainWindowChangedElsewhereStops) {
+    const std::string numbers = "u := [10, 11, 12, 13, 14, 15]\nlow, high := 2, 4\n";
+    const auto stops = [&](const std::string& name, const std::string& window, const std::string& change,
+                           const std::string& changed) {
+        stopsAtChange(name, std::format("{}a := {}\n{}\nprint(a)\n", numbers, window, change),
+                      std::format("`a` still looks at `{}`, so `{}`", window, changed));
+    };
+    stops("windowFirst", "u[low .. high]", "u[i + 1] = 99", "u[2]");
+    stops("windowLast", "u[low .. high]", "u[i + 3] = 99", "u[4]");
+    stops("windowWritten", "u[low .. high]", "u[3] += 1", "u[3]");
+    stops("windowOpenStart", "u[i <.. high]", "u[i + 1] = 99", "u[2]");
+    stops("windowOpenEnd", "u[low ..< high]", "u[high - 1] = 99", "u[3]");
+    stops("windowToLast", "u[low ..]", "u[last] = 99", "u[5]");
+    stops("windowFromFirst", "u[.. low]", "u[k] = 99", "u[0]");
+    stops("windowGiven", "u[low .. high]", "fill(u[high])", "u[4]");
+    stops("windowFilled", "u[low .. high]", "u[high ..] = 0", "u[high ..]");
+    stops("windowOverwritten", "u[low .. high]", "u[.. low] = [1, 2, 3]", "u[.. low]");
+    stops("windowThroughWindow", "u[low .. high]", "b := mut u[i ..]\nb[i] = 99", "b[1]");
+    stops("windowThroughTwo", "u[low .. high]", "b := mut u[i ..]\nc := mut b[i ..]\nc[high - 2] = 99", "c[2]");
+    stops("windowThroughName", "u[low .. high]", "b := mut u[high]\nb = 99", "b");
+    stops("windowStruct", "ships[k .. j]", "ships[j].fuel = 99", "ships[j].fuel");
+    stops("windowInRow", "ships[i].crew[k .. j]", "ships[j].crew[k] = 99", "ships[j].crew[k]");
+}
+
+// An element named, its list changed through a window.
+TEST(aPlainNamesElementChangedThroughAWindowStops) {
+    stopsBefore("throughWindow", "ships[i]", "b := mut ships[k ..]\nb[j].fuel = 99", "a.fuel",
+                "`a` still looks at `ships[1]`, so its `fuel`");
+    stopsBefore("throughStart", "ships[1]", "b := mut ships[i ..]\nb[k].fuel = 99", "a.fuel",
+                "`a` still looks at `ships[1]`, so its `fuel`");
+    stopsBefore("throughUnnamed", "ships[i]", "ships[j ..][k].fuel = 99", "a.fuel",
+                "`a` still looks at `ships[1]`, so its `fuel`");
+}
+
+// Beside the window at every start and end, empty ones too; another element of it than the one read; a name not read
+// again, a copy and a live one. A position outside its own window is told as that.
+TEST(aPlainWindowBesideAChangeRunsOn) {
+    const std::string source = R"(u := [0, 0, 0, 0, 0]
+same := 0
+for low in 0 .. 5 do
+    for high in low - 1 .. 4 do
+        part := u[low .. high]
+        for i in 0 .. 4 do
+            if i < low or i > high then u[i] += 1
+        for x in part do same += x
+        later := u[low .. high]
+        for i in 0 .. 4 do u[i] = 0
+        if high < 4 then
+            rest := u[high + 1 ..]
+            u[low .. high] = 7
+            for x in rest do same += x
+        u[0 ..] = 0
+print(same)
+v := [1, 2, 3, 4]
+part := v[1 .. 3]
+v[0] = 9
+v[3] = 8
+print(part[0], part[1])
+k := 0
+v[k] = 7
+print(part[1])
+own := v[1 .. 2].copy()
+live := mut v[1 .. 2]
+v[1] = 5
+print(own, live)
+again := v[0 .. 1]
+v[1 .. 2] = again
+print(v)
+)";
+    const ProgramRun run = buildAndRun("windowBeside", source);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n2 3\n3\n[2, 3] [5, 3]\n[7, 7, 5, 8]\n");
+    const std::string outside = "u := [1, 2, 3, 4]\na := u[k .. 1]\nb := mut u[2 .. 3]\nb[k - 1] = 9\nprint(a)\n";
+    const ProgramRun stopped = buildAndRun("windowOutside", fleet + outside);
+    CHECK_EQUAL(stopped.exitCode, runtimeErrorExitCode);
+    CHECK(stopped.errors.contains("index -1 is out of range for a list of length 2"));
+    CHECK(!stopped.errors.contains("still looks"));
 }
 
 const std::string twoFleets = "one := Fleet([Ship(7, 0, [1])])\ntwo := Fleet([Ship(8, 0, [2])])\n";
