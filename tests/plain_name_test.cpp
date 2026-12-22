@@ -125,6 +125,22 @@ const std::vector<Named> namesGivenByRun = {
     {.ball = "w.boxes[q].ball", .named = "boxAt(w.boxes, p).ball", .read = "s"},
 };
 
+// The same, the ball reached through a window, named as one written out can't be exchanged.
+const std::vector<Named> namesGivenThroughWindows = {
+    {.ball = "m[q]", .named = "ballAt(w.balls, p)", .read = "s", .before = "m := mut w.balls[0 ..]"},
+    {.ball = "m[0]", .named = "ballAt(w.balls, p)", .read = "s", .before = "m := mut w.balls[p ..]"},
+    {.ball = "m[0]", .named = "ballAt(w.balls, p)", .read = "s", .before = "m := mut w.balls[0 ..][p ..]"},
+    {.ball = "m[q][0]", .named = "rowAt(w.rows, p)", .read = "s[0]", .before = "m := mut w.rows[0 ..]"},
+    {.ball = "m[p]", .named = "ballAt(w.rows[p], q)", .read = "s", .before = "m := mut w.rows[q][0 ..]"},
+    {.ball = "m[q].ball", .named = "boxAt(w.boxes, p)", .read = "s.ball", .before = "m := mut w.boxes[0 ..]"},
+    {.ball = "m[q].ball", .named = "ballOfBoxes(w.boxes, p)", .read = "s", .before = "m := mut w.boxes[0 ..]"},
+    {.ball = "m[q][p]", .named = "startOfRow(w.rows, q)", .read = "s[0]", .before = "m := mut w.rows[0 ..]"},
+    {.ball = "m[q]",
+     .named = "if p == 0 then w.ball else ballAt(w.balls, p)",
+     .read = "s",
+     .before = "m := mut w.balls[0 ..]"},
+};
+
 // The name is for a window a function gave back, or lies in one: only the function knows where it begins and ends.
 const std::vector<Named> namesOfWindowsGiven = {
     {.ball = "w.balls[q]", .named = "ballsFrom(w.balls, p)", .read = "s[0]"},
@@ -345,6 +361,10 @@ TEST(everyChangeUnderANameAFunctionGaveBackIsChecked) {
 
 TEST(everyChangeUnderAWindowAFunctionGaveBackIsChecked) {
     everyChangeUnder(namesOfWindowsGiven, true);
+}
+
+TEST(everyChangeThroughAWindowToWhatAFunctionGaveBackIsChecked) {
+    everyChangeUnder(namesGivenThroughWindows, true);
 }
 
 // By part, and only what is read afterwards; a list's room is no part of its value.
@@ -748,6 +768,7 @@ deep(some: List[Fleet], at: i64, inside: i64) := some[at].ships[inside]
 crewOf(some: List[Ship], at: i64) := some[at].crew
 either(one: Ship, two: Ship, at: i64) := if at == 0 then one else two
 row(mut some: List[List[i64]], at: i64) := some[at]
+burnAll(mut some: List[Ship]) := some[0].fuel = 9
 )";
 
 // What a function gave back lies where only the function knew, so the program compares where the two lie.
@@ -840,6 +861,79 @@ print(empty)
     const ProgramRun stopped = buildAndRun("givenOutside", fleet + pickers + outside);
     CHECK_EQUAL(stopped.exitCode, runtimeErrorExitCode);
     CHECK(stopped.errors.contains("index 9 is out of range for a list of length 2"));
+    CHECK(!stopped.errors.contains("still looks"));
+}
+
+// Reached through a window: one element of it, or all of it at once, what was given back at either end.
+TEST(aPlainNameAFunctionGaveBackChangedThroughAWindowStops) {
+    const auto stops = [](const std::string& name, const std::string& given, const std::string& change,
+                          const std::string& read, const std::string& list, const std::string& part) {
+        stopsAtChange(
+            name, pickers + std::format("a := {}\n{}\nprint({}, k)\n", given, change, read),
+            std::format("`{}` gave back a part of `{}`, and `a` still looks at it, so {}", given, list, part));
+    };
+    const std::string pick = "pick(ships, i)";
+    stops("givenByWindow", pick, "ships[0 .. 1][j].fuel = 99", "a.fuel", "ships", "its `fuel`");
+    stops("givenByWindowLater", pick, "ships[j ..][k].fuel = 99", "a.fuel", "ships", "its `fuel`");
+    stops("givenByWindowTwice", pick, "ships[0 ..][j ..][k].fuel = 99", "a.fuel", "ships", "its `fuel`");
+    stops("givenByWindowNamed", pick, "b := mut ships[j ..]\nb[k].fuel = 99", "a.fuel", "ships", "its `fuel`");
+    stops("givenByWindowLoop", pick, "for b in mut ships[j ..] do b.fuel += 1", "a.fuel", "ships", "its `fuel`");
+    stops("givenByWindowRow", "crewOf(ships, i)", "ships[j ..][k].crew[0] = 5", "a", "ships", "it");
+    stops("givenByWindowDeep", "deep(fleets, i, j)", "fleets[j ..][k].ships[j ..][k].fuel = 99", "a.fuel", "fleets",
+          "its `fuel`");
+    stops("givenWholeFirst", pick, "ships[j ..] = [Ship(9, 0, [])]", "a.fuel", "ships", "it");
+    stops("givenWholeLast", pick, "ships[0 .. j] = [Ship(8, 0, []), Ship(9, 0, [])]", "a.fuel", "ships", "it");
+    stops("givenWholeTraded", pick, "ships[k .. k], ships[j .. j] = ships[j .. j], ships[k .. k]", "a.fuel", "ships",
+          "it");
+    stops("givenWholePassed", pick, "burnAll(ships[j ..])", "a.fuel", "ships", "it");
+    // The number of the list the function was given is known there, so it is told.
+    stopsAtChange("givenInWindowDeep",
+                  pickers + "a := fleetOf(fleets, i)\nfleets[j].ships[k ..][j].fuel = 99\nprint(a.ships[0].fuel)\n",
+                  "`fleetOf(fleets, i)` gave back `fleets[1]`, and `a` still looks at it, so its `ships`");
+}
+
+// Every element given back, beside every window, empty ones too: each change through one that misses the element. A
+// position outside the window is told as that.
+TEST(aPlainNameAFunctionGaveBackBesideAWindowRunsOn) {
+    const std::string source = R"(Ship := struct
+    fuel: i64
+    crew: List[i64]
+pick(some: List[Ship], at: i64) := some[at]
+ships := [Ship(0, [0]), Ship(1, [1]), Ship(2, [2]), Ship(3, [3])]
+seen, changed := 0, 0
+for at in 0 .. 3 do
+    for low in 0 .. 3 do
+        for high in low - 1 .. 3 do
+            kept := pick(ships, at)
+            for n in 0 .. high - low do
+                if low + n != at then
+                    ships[low .. high][n].fuel += 100
+                    ships[low .. high][n].fuel -= 100
+                    changed += 1
+            if at < low or at > high then
+                ships[low .. high] = ships[low .. high].copy()
+                changed += 1
+            seen += kept.fuel
+print(seen, changed)
+)";
+    int seen = 0;
+    int changed = 0;
+    for (int at = 0; at <= 3; ++at) {
+        for (int first = 0; first <= 3; ++first) {
+            for (int last = first - 1; last <= 3; ++last) {
+                const bool isIn = first <= at && at <= last;
+                changed += last - first + 1 + (isIn ? -1 : 1);
+                seen += at;
+            }
+        }
+    }
+    const ProgramRun run = buildAndRun("givenBesideWindow", source);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, std::format("{} {}\n", seen, changed));
+    const std::string outside = "a := pick(ships, i)\nships[0 .. 0][j].fuel = 5\nprint(a.fuel)\n";
+    const ProgramRun stopped = buildAndRun("givenOutsideWindow", fleet + pickers + outside);
+    CHECK_EQUAL(stopped.exitCode, runtimeErrorExitCode);
+    CHECK(stopped.errors.contains("index 1 is out of range for a list of length 1"));
     CHECK(!stopped.errors.contains("still looks"));
 }
 

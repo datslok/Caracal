@@ -63,14 +63,6 @@ struct SideRan {
     bool operator==(const SideRan&) const = default;
 };
 
-// A step from a value to one inside it: the part of this number, or a list's element at this position.
-struct PlaceStep {
-    std::uint32_t part = 0;
-    std::optional<InstructionId> position = std::nullopt;
-
-    bool operator==(const PlaceStep&) const = default;
-};
-
 // Where in a list something lies: an element, `u[i]`; one of a window, `part[i]`; or all of a window, `part`, with no
 // position. Each window by its interval, the next one lying in it.
 struct ElementsAt {
@@ -78,6 +70,15 @@ struct ElementsAt {
     std::optional<InstructionId> position = std::nullopt;
 
     bool operator==(const ElementsAt&) const = default;
+};
+
+// A step from a value to what is inside it: the part of this number, or elements of a list. All of a window stands for
+// any one of its elements, only parts of one coming after it.
+struct PlaceStep {
+    std::uint32_t part = 0;
+    std::optional<ElementsAt> elements = std::nullopt;
+
+    bool operator==(const PlaceStep&) const = default;
 };
 
 // That what a call gave back, the look `look`, lies where these steps lead from `variable`.
