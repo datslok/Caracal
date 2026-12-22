@@ -179,3 +179,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - 14 older tests read a plain name after changing what it looks at: named after the change now, or with `mut`. The random programs did too; 1000 of them print what Python prints.
 - **Cost** ([numbers](research/READING_THROUGH_NAMES.md)): none seen with a force, 0.05 to 0.16 ns a change with almost no maths. The first timing had an `if j != i` that may have let LLVM drop the check.
 - Found on the way: a change through a live name a function gave back, silent today; the next step. Planted bugs caught: 6 of 6.
+
+### `sleep-loop-hook` (Dec 22 2026)
+
+- A `sleep` in a loop is refused, after one waited 9 minutes past the end of a build that had already told its own ([hooks.md](architecture/hooks.md)). A hook, not a line in `CLAUDE.md`, which would be read each session and could still be forgotten. Planted bugs caught: 2 of 2.
