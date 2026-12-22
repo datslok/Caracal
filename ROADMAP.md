@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md)) > The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-- **Next:** A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
-- **Then:** The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
+- **Next:** The same check for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
+- **Then:** The agents' cheat sheet says it (collections.md), once built
 
 ---
 
@@ -53,16 +53,11 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
-        - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
-        - [ ] The same for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
+        - [ ] The same check for a window, named or changed: a position against its two ends, timed too (every_use_test's `isAround`)
         - [ ] The agents' cheat sheet says it (collections.md), once built
 - [ ] Lists, windows and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
-            - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
-            - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
-            - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
-                - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for windows (parameters.md)
             - [ ] Written `-> mut List[i64]`, on functions and methods, then in function types and interfaces
                 - [ ] Decide: may `row(grid, 1).append(5)` grow a row when the first line only says `-> mut`?
         - [ ] The random programs write windows
@@ -81,14 +76,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
         - [ ] Decide: a function value or interface given a window, with no body to read (intervals.md)
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
-- [ ] Misleading messages, each found by hand
-    - [ ] `return` alone, its value indented below: three messages for one mistake
-    - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
-    - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
-    - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
-- [ ] The compiler's own code
-    - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
-    - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
 - [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
     - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
     - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`, and of a list, `min(xs)`
@@ -124,6 +111,26 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
+- [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
+    - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
+    - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
+    - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
+    - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
+        - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for windows (parameters.md)
+    - [ ] Misleading messages, each found by hand
+        - [ ] `return` alone, its value indented below: three messages for one mistake
+        - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
+        - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
+        - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
+    - [ ] The compiler's own code
+        - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
+        - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
+    - [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
+    - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
+        - [ ] Under a name an `if` picked it is checked while running instead
+    - [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
+    - [ ] The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s
+        - [ ] Acted on only if it fails again
 
 ## Phase 5: Errors, modules and tests
 
@@ -212,12 +219,3 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 - Before the first public release, decide: the compiler keeps compiling old versions, or only converts them
 - From that release on, `caracal migrate`: old programs rewritten for a new version ([LANGUAGE_VERSIONS.md](docs/research/LANGUAGE_VERSIONS.md))
 - A licence, once Caracal is usable; none until then (the user's choice, Dec 1 2026)
-
-## Found, not planned yet
-
-Bugs and gaps no step holds, each checked again on Dec 21 2026. One becomes a step, or goes, when the user says so.
-
-- Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"; looked at after `down` above
-- `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other; under an `if`'s it is checked
-- A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share a comparison (READING_THROUGH_NAMES.md)
-- The test `oneHelperAtATimeFindsTheSame` failed once, on a busy laptop: its inner run gives each test 1 s; acted on if it fails again

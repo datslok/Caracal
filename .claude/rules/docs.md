@@ -13,7 +13,7 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 | A language decision: what, an example, why, the date | its topic file `docs/design/<topic>.md`, listed in `docs/DESIGN.md` with what's still open | When looked up |
 | A step ahead: one short line, its branch, the doc with its plan | `ROADMAP.md` | When looked up |
 | A finished step | its phase's file in `docs/roadmap/`, moved there by `python -I tools/roadmap.py`, never by hand; a new file gets its row in `docs/INDEX.md` | When looked up |
-| A bug or gap found and not fixed | told to the user, then a step, or "Found, not planned yet" at the end of `ROADMAP.md` | When looked up |
+| A bug or gap found and not fixed | told to the user, then a line in the "Bug round" step of `ROADMAP.md` (what is fixed at once: `CLAUDE.md`, rule 6) | When looked up |
 | Research and sources | `docs/research/<TOPIC>.md`, listed in `docs/INDEX.md` | When looked up |
 | How the compiler and its tools work now | `docs/architecture/<system>.md`, its `Covers:` line naming its folders | When looked up |
 | Why, what was tried and measured (at most 10 bullets a branch) | `docs/BUILDLOG.md` | When looked up |

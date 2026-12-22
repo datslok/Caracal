@@ -41,7 +41,7 @@ Run in that day's compiler, then planned; the user's go, Dec 22 2026, and built 
 - **No walk is needed:** a change to what *holds* the part given back, `fleets[j] = ...` under a ship of it, cuts the look off, an error already; so the changed place is always the part itself or lies in it.
 - **Always the same part,** `lead(docks[0])`: its place is known, so it is told while compiling, or by positions for `lead(docks[i])`.
 - **A list is its first element's place and its length:** two empty lists may lie at one place, and a window may begin where its list does.
-- **After it:** a change through a live name a function gave back, `x := mut pick(ships, j)`. Where `x` lies deep inside `a`, `a := fleets[i]`, asking whether it does may need a walk over what `a` holds. Silent on Dec 22 2026: `x.fuel = 99` shows through `a.fuel`.
+- **Left for phase 4's bug round** (the user's choice, Dec 22 2026): a change through a live name a function gave back, `x := mut pick(ships, j)`. Where `x` lies deep inside `a`, `a := fleets[i]`, asking whether it does may need a walk over what `a` holds. Silent on Dec 22 2026: `x.fuel = 99` shows through `a.fuel`.
 
 ## Third step: windows
 
