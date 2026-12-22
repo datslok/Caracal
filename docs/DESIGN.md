@@ -16,6 +16,8 @@ Facts about other languages are checked, with sources, in [research/FACT_CHECK.m
 
 **Rule (the user's, Dec 8 2026): a behaviour asked for by name isn't a mistake there, even if it would be everywhere else.** `wrap(a + b)` goes round without an error, `fastPower(x, 3)` may be a last digit off, a written `inf` gives no warning where `1.0 / 0.0` does. **Why:** whoever writes the word means it and expects what it does, so stopping or warning them refuses what they asked for. It never makes a wrong answer right: `wrap(small // 300)` stays an error, as dividing doesn't work mod 256 ([wrapping](design/wrapping.md)).
 
+**Rule (the user's, Dec 22 2026): a restriction on how a type behaves is said by a word before it, never by a special case of the type.** Where a function, or something else, gives back a type that can't do all it usually does, its written type says so: `-> look List[i64]` only reads, `-> mut slice List[i64]` can't grow. A plain `-> List[i64]` then does everything a list does. **Why:** "weird special cases for a type" have to be remembered, a word is read where it applies ([where it came from](design/given-back-to-change.md)).
+
 It has three jobs, and every decision is weighed against all three:
 
 - **Games and simulations:** C++ speed, data packed in memory, no pauses.
