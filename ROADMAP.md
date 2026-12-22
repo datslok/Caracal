@@ -53,6 +53,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Every heavy run seen in a progress window, as in GameEngine: `progress-window` ([PROGRESS_WINDOW.md](docs/research/PROGRESS_WINDOW.md))
     - [ ] A hook refuses a heavy run outside it
+        - [x] Tests: each heavy run outside it, however written; what passes
+        - [ ] The hook, its reason a line to send as it stands
 - [ ] A plain name for an element means the same, small or big ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] The error: changing what a plain name still looks at ([PLAIN_NAMES_PLAN.md](docs/research/PLAIN_NAMES_PLAN.md))
         - [ ] Told while compiling: `ships[0]` changed while `first` still reads that part, both lines shown
