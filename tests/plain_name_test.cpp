@@ -21,6 +21,8 @@ struct Named {
     std::string ball;
     std::string named;
     std::string read;
+    // A line before the name's.
+    std::string before = "";
 };
 
 const std::vector<Named> names = {
@@ -29,6 +31,8 @@ const std::vector<Named> names = {
     {.ball = "w.rows[1][0]", .named = "w.rows[1]", .read = "s[0]"},
     {.ball = "w.boxes[1].ball", .named = "w.boxes[1]", .read = "s.ball"},
     {.ball = "w.pair[0]", .named = "w.pair", .read = "s[0]"},
+    {.ball = "m.ball", .named = "m.ball", .read = "s", .before = "m := if p == 0 then mut w.boxes[0] else mut w.box"},
+    {.ball = "m[0]", .named = "m[0]", .read = "s", .before = "m := if p == 0 then mut w.rows[0] else mut w.rows[q]"},
 };
 
 // The same where only the running program knows whether the two places are one.
@@ -49,8 +53,29 @@ const std::vector<Named> namesOfLoops = {
     {.ball = "w.boxes[q].ball", .named = "w.boxes", .read = "s.ball"},
 };
 
-// Changed through a window an `if` picked: which place that is, is not asked yet (ROADMAP.md).
-bool isToldLater(const std::string& change) {
+// The name is one an `if` picked.
+const std::vector<Named> namesPicked = {
+    {.ball = "w.ball", .named = "if p == 0 then w.ball else w.box.ball", .read = "s"},
+    {.ball = "w.balls[q]", .named = "if p == 0 then w.ball else w.balls[p]", .read = "s"},
+    {.ball = "w.balls[1]", .named = "if p == 0 then w.balls[0] else w.balls[1]", .read = "s"},
+    {.ball = "w.rows[q][0]", .named = "if p == 0 then w.rows[0] else w.rows[p]", .read = "s[0]"},
+    {.ball = "w.boxes[q].ball", .named = "if p == 0 then w.box else w.boxes[1]", .read = "s.ball"},
+};
+
+// The ball is changed through a name an `if` picked, under a plain name for a place that may be the one.
+const std::string picksBall = "m := if p == 0 then mut w.ball else mut w.balls[q]";
+const std::string picksBox = "m := if p == 0 then mut w.box else mut w.boxes[q]";
+const std::string picksRow = "m := if p == 0 then mut w.rows[0] else mut w.rows[q]";
+const std::vector<Named> changedThroughPicked = {
+    {.ball = "m", .named = "w.ball", .read = "s", .before = picksBall},
+    {.ball = "m", .named = "w.balls[p]", .read = "s", .before = picksBall},
+    {.ball = "m.ball", .named = "w.boxes[1]", .read = "s.ball", .before = picksBox},
+    {.ball = "m[0]", .named = "w.rows[1]", .read = "s[0]", .before = picksRow},
+    {.ball = "m", .named = "if p == 1 then w.ball else w.balls[1]", .read = "s", .before = picksBall},
+};
+
+// Changed through a window an `if` picked: only the running program knows whether it was the ball's.
+bool isPickedWindow(const std::string& change) {
     return change.contains("then mut @.points[");
 }
 
@@ -116,6 +141,22 @@ std::vector<int> linesChecked(const FrontEnd& front) {
     return lines;
 }
 
+std::string notAsExpected(const std::string& how, const std::vector<std::string>& found,
+                          const std::vector<std::string>& expected) {
+    std::string wrong;
+    for (const std::string& code : expected) {
+        if (!std::ranges::contains(found, code)) {
+            wrong += "not " + how + ":\n" + code;
+        }
+    }
+    for (const std::string& code : found) {
+        if (!std::ranges::contains(expected, code)) {
+            wrong += how + ", but not to be:\n" + code;
+        }
+    }
+    return wrong;
+}
+
 // Each change in a function of its own, the ball read by its plain name afterwards; and again never read, which is
 // fine: told while compiling, or checked while running. In a loop the name is the loop's.
 void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop = false) {
@@ -125,13 +166,15 @@ void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop =
     // By the line: the function it is in, if the change there is to be told.
     std::vector<std::string> functionOfLine(static_cast<std::size_t>(std::ranges::count(program, '\n')));
     std::vector<std::string> expected;
+    std::vector<std::string> expectedByRun;
     int number = 0;
     for (const Named& name : names) {
         for (const std::string& change : all) {
             for (const bool isRead : {true, false}) {
                 const std::string changed = replaced(replaced(change, '@', name.ball), '#', "");
                 const std::string read = isRead ? std::format("print({0}.n, {0}.points)\n", name.read) : "";
-                const std::string start = "i, k, other := 1, 7, [8, 9]\n";
+                const std::string start =
+                    "i, k, other := 1, 7, [8, 9]\n" + (name.before.empty() ? "" : name.before + "\n");
                 const std::string rest = std::format("{}\n{}print(k)\n", changed, read);
                 const std::string lines = inLoop ? std::format("for s in {} do\n{}", name.named, indented(start + rest))
                                                  : std::format("{}s := {}\n{}", start, name.named, rest);
@@ -140,8 +183,8 @@ void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop =
                 program += code;
                 functionOfLine.resize(functionOfLine.size() + static_cast<std::size_t>(std::ranges::count(code, '\n')),
                                       code);
-                if (isRead && !isToldLater(change)) {
-                    expected.push_back(code);
+                if (isRead) {
+                    (byRun || isPickedWindow(change) ? expectedByRun : expected).push_back(code);
                 }
             }
         }
@@ -158,29 +201,17 @@ void everyChangeUnder(const std::vector<Named>& names, bool byRun, bool inLoop =
             CHECK_EQUAL(one.message, "a program with no other mistake");
             continue;
         }
-        const std::string& code = functionOfLine[static_cast<std::size_t>(lineAt(*front, one.span->start))];
-        told.push_back(code);
-        if (!toldAt.insert(one.span->start.value).second || byRun) {
-            wrong += (byRun ? "told while compiling:\n" : "told twice at one place:\n") + code;
+        told.push_back(functionOfLine[static_cast<std::size_t>(lineAt(*front, one.span->start))]);
+        if (!toldAt.insert(one.span->start.value).second) {
+            wrong += "told twice at one place:\n" + told.back();
         }
     }
+    std::vector<std::string> checked;
     for (const int line : linesChecked(*front)) {
-        const std::string& code = functionOfLine[static_cast<std::size_t>(line)];
-        told.push_back(code);
-        if (!byRun) {
-            wrong += "checked while running:\n" + code;
-        }
+        checked.push_back(functionOfLine[static_cast<std::size_t>(line)]);
     }
-    for (const std::string& code : expected) {
-        if (!std::ranges::contains(told, code)) {
-            wrong += "not told:\n" + code;
-        }
-    }
-    for (const std::string& code : told) {
-        if (!std::ranges::contains(expected, code)) {
-            wrong += "told, but fine:\n" + code;
-        }
-    }
+    wrong += notAsExpected("told while compiling", told, expected);
+    wrong += notAsExpected("checked while running", checked, expectedByRun);
     CHECK_EQUAL(wrong, "");
 }
 
@@ -196,6 +227,14 @@ TEST(everyChangeAtAnotherPositionThanAPlainNamesIsChecked) {
 
 TEST(everyChangeUnderALoopsNameIsChecked) {
     everyChangeUnder(namesOfLoops, true, true);
+}
+
+TEST(everyChangeUnderAPlainNameAnIfPickedIsChecked) {
+    everyChangeUnder(namesPicked, true);
+}
+
+TEST(everyChangeThroughANameAnIfPickedIsChecked) {
+    everyChangeUnder(changedThroughPicked, true);
 }
 
 // By part, and only what is read afterwards; a list's room is no part of its value.
@@ -410,4 +449,89 @@ for dot in dots do
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "6 6 6\n1 3 6\n1\n3\n6\n32 31 34\n50\n31\n34\n1\n2\n");
+}
+
+// A name an `if` picked looks where the side that ran did, told by that side's place.
+TEST(aPlainNameAnIfPickedChangedElsewhereStops) {
+    const std::string fuel = "`a` still looks at `ships[1]`, so its `fuel`";
+    const std::string picked = "if k == 1 then ships[0] else ships[i]";
+    stopsBefore("pickedSet", picked, "ships[1].fuel = 99", "a.fuel", fuel);
+    stopsBefore("pickedGiven", picked, "refuel(ships[j])", "a.fuel", "`a` still looks at `ships[1]`, so it");
+    stopsBefore("pickedLoop", picked, "for b in mut ships do b.fuel += 1", "a.fuel", fuel);
+    stopsBefore("pickedFirst", "if k == 0 then ships[i] else ships[0]", "ships[1].fuel = 99", "a.fuel", fuel);
+    stopsBefore("pickedOtherList", "if k == 1 then ships[0] else fleets[i].ships[j]", "fleets[1].ships[1].fuel = 99",
+                "a.fuel", "`a` still looks at `fleets[i].ships[1]`, so its `fuel`");
+    stopsBefore("pickedNested", "if k == 1 then ships[0] else if j == 0 then ships[0] else ships[i]",
+                "ships[1].fuel = 99", "a.fuel", fuel);
+    stopsAtChange("pickedLines", R"(if k == 1 then
+    a := ships[0]
+else
+    n := i
+    a := ships[n]
+ships[1].fuel = 99
+print(a.fuel)
+)",
+                  fuel);
+    stopsAtChange("pickedPart", R"(best := if k == 1 then ships[0] else ships[i]
+a := best.crew
+ships[1].crew[0] = 5
+print(a)
+)",
+                  "`a` still looks at `best.crew`, so it");
+}
+
+// The change goes through a name an `if` picked, or both names do.
+TEST(aPlainNameChangedThroughOneAnIfPickedStops) {
+    const std::string fuel = "`a` still looks at `ships[1]`, so its `fuel`";
+    const std::string best = "best := if k == 1 then mut ships[0] else mut ships[i]\n";
+    stopsAtChange("throughPicked", best + "a := ships[1]\nbest.fuel = 99\nprint(a.fuel)\n", fuel);
+    stopsAtChange("throughPickedMethod", best + "a := ships[1]\nbest.burn()\nprint(a.fuel)\n",
+                  "`a` still looks at `ships[1]`, so it");
+    stopsAtChange("bothPicked", best + "a := if j == 0 then ships[0] else ships[j]\nbest.fuel = 99\nprint(a.fuel)\n",
+                  fuel);
+    stopsAtChange("pickedFromPicked",
+                  best + "a := if j == 0 then ships[0].crew else best.crew\nships[1].crew[0] = 5\nprint(a)\n",
+                  "`a` still looks at `best.crew`, so it");
+}
+
+// The side that didn't run, another part, a side with a value of its own or a `mut`, and a name not read again. In a
+// loop each round asks which side was its own.
+TEST(aPlainNameAnIfPickedBesideAChangeRunsOn) {
+    const ProgramRun run = buildAndRun("pickedBeside", R"(Ship := struct
+    fuel: i64
+    speed: i64
+    crew: List[i64]
+ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9]), Ship(3, 30, [4])]
+i := 1
+best := if ships[0].fuel > ships[i].fuel then ships[0] else ships[i]
+ships[0].fuel = 50
+ships[2].fuel += best.fuel
+ships[1].speed = 5
+print(best.fuel, ships[2].fuel)
+ships[1].fuel = 6
+for turn in 0 ..< 4 do
+    each := if turn % 2 == 0 then ships[turn % 3] else Ship(turn, 0, [turn])
+    if turn % 2 == 1 then
+        ships[0].fuel = 0
+        ships[2].fuel = 0
+    print(each.fuel)
+for at in 0 ..< 3 do
+    if at == 0 then
+        one := ships[at]
+    else
+        n := 3 - at
+        one := ships[n]
+    ships[at].speed += 1
+    ships[(4 - at) % 3].fuel += 1
+    print(one.fuel)
+live := if i == 1 then mut ships[1] else mut ships[2]
+other := ships[2]
+live.fuel = 70
+print(live.fuel, other.fuel)
+some := if i == 1 then mut ships[0] else ships[2]
+ships[0].fuel = 80
+print(some.fuel)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "2 5\n50\n1\n0\n3\n0\n0\n7\n70 1\n80\n");
 }

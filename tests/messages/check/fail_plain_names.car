@@ -204,3 +204,22 @@ for ship in mut ships do
     # fix maybe: 88:15 (0) "mut "
     ship.crew[0] = 5
     print(aboard)
+# Changed whichever side an `if` picked: both looked at lie in what is changed, or one name leads through the other.
+Pair := struct
+    lead: Ship
+    second: Ship
+fill(mut pair: Pair) := pair.lead.fuel = 50
+pair := Pair(Ship(1, 10, [7, 8]), Ship(2, 20, [9]))
+best := if i == 1 then pair.lead else pair.second
+fill(pair)
+print(best.fuel)
+if i == 1 then
+    late := pair.lead
+else
+    late := pair.second
+fill(pair)
+print(late.fuel)
+picked := if i == 1 then mut ships[0] else mut ships[1]
+its := picked.crew
+picked.crew[0] = 9
+print(its)
