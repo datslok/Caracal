@@ -40,6 +40,18 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   A function or method given the whole ship, `show(first)` or `first.energy()`, counts as reading all of it, as only its first line counts, not its body (told to the user, no objection).
 
   **Why:** it complains only where the value read could really have changed. Simulations read positions while changing velocities, `a.x` beside `particles[j].vx`, which so needs no error and no check, also when `i == j`; and calls count by part already ([parameters](parameters.md)). Against it: a line added further down, `show(first)`, can make an earlier change an error, so the message shows both lines. Weighed: any change to the ship while it is named, Rust's way ([research](../research/READING_THROUGH_NAMES.md)), shorter to remember, but it refuses code that gives the right answer.
+- **Rule (the user's, Dec 22 2026): positions in a list written as numbers are parts of their own,** as fields are:
+
+  ```
+  first := ships[0]
+  ships[0].crew[1] = 5
+  print(first.crew[0])     # fine: only crew[1] changed
+  print(first.crew[1])     # error: it did
+  ```
+
+  A position not written as a number, `crew[i]`, may be any of them, so changing it and then reading `first.crew[0]` is an error. For windows too: `part := u[0 .. 1]`, then `u[1] = 99`, then `print(part[0])` is fine.
+
+  **Why:** it complains only where the value read could really have changed, the reason for counting by part, and calls tell `ps[0]` and `ps[1]` apart already ([parameters](parameters.md)). Against it: writing `crew[i]` for `crew[1]` later can make a line an error, also when `i` is 1. Weighed: the whole list as one part, the same for both, but it refuses code that gives the right answer.
 - **A loop's name follows the same rules** (the user's go, Dec 22 2026): `for ship in ships do` names `ship := ships[k]` anew each round.
 
   ```

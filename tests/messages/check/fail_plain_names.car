@@ -1,0 +1,81 @@
+# What a plain name looks at can't change while that part of it is read later (docs/design/plain-names.md).
+Ship := struct
+    fuel: i64
+    speed: i64
+    crew: List[i64]
+    burn(mut self) := self.fuel -= 1
+Fleet := struct
+    lead: Ship
+    rest: List[Ship]
+refuel(mut ship: Ship) := ship.fuel = 50
+ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9])]
+first := ships[0]
+ships[0].fuel = 99
+print(first.fuel)
+# Only a part that was changed counts, a list's written positions too.
+ships[0].speed = 5
+ships[0].crew[1] = 5
+print(first.fuel, first.crew[0])
+ships[0].crew[1] = 6
+print(first.crew[1])
+ships[0].crew[0] = 6
+print(first.crew)
+# A position not written as a number may be any.
+i := 1
+ships[0].crew[i] = 4
+print(first.crew[0])
+ships[0].crew[0] = 4
+print(first.crew[i])
+# The whole of it, given to a function, changed by one, or replaced.
+ships[0].speed = 6
+print(first)
+refuel(ships[0])
+print(first.speed)
+ships[0].burn()
+print(first.fuel)
+ships[0] = Ship(3, 30, [1])
+print(first.fuel)
+# Another live name changes it.
+second := mut ships[0]
+second.fuel = 8
+print(first.fuel)
+# A list, changed inside or in size.
+crew := ships[0].crew
+ships[0].crew[0] = 6
+print(crew)
+ships[0].crew.append(7)
+print(crew)
+for member in mut ships[0].crew do member = 1
+print(crew[0])
+# Told once where the list's elements also go.
+grid := [[1, 2], [3, 4]]
+row := grid[0]
+grid = [[5]]
+print(row)
+# A field, of a variable that can't be named with `mut` too.
+fleet := Fleet(Ship(1, 1, [1]), [Ship(2, 2, [2])])
+lead := fleet.lead
+fleet.lead.fuel = 3
+print(lead.fuel)
+other := fleet.rest[0]
+fleet.rest[0].fuel, fleet.rest[0].speed = 3, 4
+print(other.speed)
+# Used again by the loop's next round.
+again := ships[1]
+for round in 0 ..< 2 do
+    print(again.fuel)
+    ships[1].fuel += 1
+# A loop over it reads it until it ends.
+for member in crew do
+    ships[0].crew[0] = 3
+    print(member)
+# In a branch, read after the `if`.
+if i == 1 then
+    ships[1].fuel = 3
+print(again.fuel)
+# In a function, one with a type left out told once for each copy.
+inside(mut all: List[Ship], amount) :=
+    here := all[0]
+    all[0].fuel = 7
+    print(here.fuel, amount)
+inside(ships, 1)
