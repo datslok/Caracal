@@ -131,6 +131,22 @@ A particle box, each particle holding a list so that `a := particles[i]` only lo
 - **Caracal's calls already count by part:** two different fields never overlap, a field and its whole struct do ([parameters](../design/parameters.md)).
 - **Simulations read one field and change another:** `a := particles[i]`, `a.x` read while `particles[j].vx` changes, as in the particle box above. By part that needs no error and no check, also when `i == j`; counting the whole, it stops there.
 
+## In a loop, run Dec 22 2026
+
+Three ships of fuel 1, 2 and 3, speed 0; small ones hold only numbers, big ones a list too:
+
+| Inside `for ship in ships do` | Small | Big |
+|---|---|---|
+| `ships[0].fuel = 99`, then `ship.fuel` read | 1, 2, 3 | **99**, 2, 3 |
+| `ships[i].fuel += 1`, then `ship.fuel` read, `i` the ship's own place | 1, 2, 3 | **2, 3, 4** |
+| `b.fuel += ship.fuel` for every `b in mut ships` | 12, 13, 14 | **19, 21, 26** |
+| `ships[i + 1].fuel += ship.fuel`, the next ship | 1, 3, 6 | 1, 3, 6 |
+| `b.speed += ship.fuel` for every `b in mut ships` | 6, 6, 6 | 6, 6, 6 |
+
+- **The loop's name is `ship := ships[k]` anew each round:** a change to a later ship is seen by small and big alike, as that round has not begun. So only a change to the round's own ship gives two answers, the case already decided.
+- **The ways out work here too:** `fuel := ship.fuel` first gives 12, 13, 14 for both, `for ship in mut ships` 19, 21, 26 for both.
+- **A call meets it while running:** `hit(a, b)`, `a` and `b` from two loops over `mut ships`, compiles, and stops in the first round.
+
 [mojo]: https://mojolang.org/docs/manual/values/lifetimes/
 [nim]: https://nim-lang.org/docs/destructors.html
 [zig]: https://github.com/ziglang/zig/issues/5973

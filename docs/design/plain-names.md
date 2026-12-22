@@ -40,9 +40,17 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   A function or method given the whole ship, `show(first)` or `first.energy()`, counts as reading all of it, as only its first line counts, not its body (told to the user, no objection).
 
   **Why:** it complains only where the value read could really have changed. Simulations read positions while changing velocities, `a.x` beside `particles[j].vx`, which so needs no error and no check, also when `i == j`; and calls count by part already ([parameters](parameters.md)). Against it: a line added further down, `show(first)`, can make an earlier change an error, so the message shows both lines. Weighed: any change to the ship while it is named, Rust's way ([research](../research/READING_THROUGH_NAMES.md)), shorter to remember, but it refuses code that gives the right answer.
+- **A loop's name follows the same rules** (the user's go, Dec 22 2026): `for ship in ships do` names `ship := ships[k]` anew each round.
+
+  ```
+  for ship in ships do     # a Ship holds a list
+      ships[0].fuel = 99
+      print(ship.fuel)     # stops in the first round, where `ship` is `ships[0]`
+  ```
+
+  The compiler doesn't know which element a round is on, so this is found while running, as `hit(a, b)` from two loops over one list is: one comparison for each such change, nothing in other loops. By part here too: `other.speed += ship.fuel` for every `other in mut ships` is fine. The old value is `fuel := ship.fuel` first, the live one `for ship in mut ships do`. Left out: a loop's name always live, as small and big would differ again.
 - **Neither the error nor the check is built yet.**
 
 ## Still open
 
-- **Loops:** `for ship in ships do`, where `ships[i]` changes inside.
 - **Windows:** `part := u[1 .. 3]` is a plain name too, and always live, so it never means two things; whether it stays so.
