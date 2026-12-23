@@ -1,11 +1,18 @@
 # A mistake in a function giving back a number to change is told once, however often it is changed or read
 # (docs/architecture/returned-lists.md).
+# message at 46: unknown-name: `v` isn't defined (1)
 cell(mut u: List[i64], i: i64) -> mut i64 := v[i]
 down(mut u: List[i64], n: i64) -> mut i64 :=
     if n == 0 then return u[0]
     down(u, n - 1) = n
+    # message at 12: unknown-name: `w` isn't defined (1)
     return w[n]
+# message at 38: unknown-name: `oops` isn't defined (4)
+# note at 14:1: xs is a List[i64] and i is an i64 in this copy, made by the call (10)
 item(mut xs, i) -> mut i64 := xs[i + oops]
+# message at 33: mismatched-types: `-> mut i64` says `summed` gives back a part of what it was given, but `xs[i] + 1` is a new one (9)
+# note at 16:1: xs is a List[i64] and i is an i64 in this copy, made by the call (12)
+# help: for one of the caller's own, write `-> i64`
 summed(mut xs, i) -> mut i64 := xs[i] + 1
 u := [1, 2]
 cell(u, 0) = 3

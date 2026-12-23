@@ -8,50 +8,108 @@ at(mut ps: List[P], i: i64) -> mut P := ps[i]
 item[T](mut xs: List[T], i: i64) -> mut T := xs[i]
 
 # A new one, or one that may be.
+# message at 40: mismatched-types: `-> mut i64` says `summed` gives back a part of what it was given, but `u[0] + 1` is a new one (8)
+# help: for one of the caller's own, write `-> i64`
 summed(mut u: List[i64]) -> mut i64 := u[0] + 1
+# message at 41: mismatched-types: `-> mut i64` says `written` gives back a part of what it was given, but `5` is a new one (1)
+# help: for one of the caller's own, write `-> i64`
 written(mut u: List[i64]) -> mut i64 := 5
+# message at 35: mismatched-types: `-> mut P` says `made` gives back a part of what it was given, but `P(1, 2)` is a new one (7)
+# help: for one of the caller's own, write `-> P`
 made(mut ps: List[P]) -> mut P := P(1, 2)
+# message at 47: mismatched-types: `-> mut i64` says `orNew` gives back a part of what it was given, but `if i > 0 then u[i] else 0` is a new one (25)
+# help: for one of the caller's own, write `-> i64`
 orNew(mut u: List[i64], i: i64) -> mut i64 := if i > 0 then u[i] else 0
+# message at 48: mismatched-types: `-> mut P` says `orMade` gives back a part of what it was given, but `if old then ps[0] else P(1, 2)` may be a new one (30)
+# help: for one of the caller's own, write `-> P`
 orMade(mut ps: List[P], old: bool) -> mut P := if old then ps[0] else P(1, 2)
 named(mut u: List[i64]) -> mut i64 :=
     x := u[0]
+    # message at 12: mismatched-types: `-> mut i64` says `named` gives back a part of what it was given, but `x` is a new one (1)
+    # help: for one of the caller's own, write `-> i64`
+    # help: a name holds a copy; for the part itself, name it with `mut`: `x := mut ...`
     return x
+# message at 59: mismatched-types: `-> mut f64` says `turned` gives back a part of what it was given, but `u[0]` is an i64, so as an f64 it is a new one (4)
+# help: for one of the caller's own, write `-> f64`
 turned(mut u: List[i64], mut xs: List[f64]) -> mut f64 := u[0]
 plain(mut u: List[i64], i: i64) -> i64 := u[i]
+# message at 41: mismatched-types: `-> mut i64` says `through` gives back a part of what it was given, but `plain(u, 0)` is a new one (11)
+# help: for one of the caller's own, write `-> i64`
 through(mut u: List[i64]) -> mut i64 := plain(u, 0)
 inMine(mut u: List[i64]) -> mut i64 :=
     mine := [1, 2]
+    # message at 12: mismatched-types: `-> mut i64` says `inMine` gives back a part of what it was given, but `cell(mine, 0)` is a new one (13)
+    # help: for one of the caller's own, write `-> i64`
     return cell(mine, 0)
 someNew[T](mut xs: List[T], new: T) -> mut T :=
     mine := [new]
+    # message at 12: mismatched-types: `-> mut T` says `someNew` gives back a part of what it was given, but `mine[0]` is a new one (7)
+    # help: for one of the caller's own, write `-> T`
     return mine[0]
 
 # One that is only looked at.
+# message at 54: look-cant-change: `-> mut i64` says what `looked` gives back can be changed, but `b[0]` is only looked at (4)
+# help: write `mut` on the parameter it is a part of, and on a name holding it
+# help: or for one of the caller's own, write `-> i64`
 looked(mut a: List[i64], b: List[i64]) -> mut i64 := b[0]
+# message at 48: look-cant-change: `-> mut i64` says what `lookedNumber` gives back can be changed, but `b` is only looked at (1)
+# help: write `mut` on the parameter it is a part of, and on a name holding it
+# help: or for one of the caller's own, write `-> i64`
 lookedNumber(mut a: i64, b: i64) -> mut i64 := b
+# message at 42: look-cant-change: `-> mut i64` says what `lookedPart` gives back can be changed, but `b.x` is only looked at (3)
+# help: write `mut` on the parameter it is a part of, and on a name holding it
+# help: or for one of the caller's own, write `-> i64`
 lookedPart(mut a: P, b: P) -> mut i64 := b.x
+# message at 54: look-cant-change: `-> mut T` says what `lookedAny` gives back can be changed, but `b[0]` is only looked at (4)
+# help: write `mut` on the parameter it is a part of, and on a name holding it
+# help: or say that it is only to look at: `-> look T`
 lookedAny[T](mut a: List[T], b: List[T]) -> mut T := b[0]
+# message at 39: mismatched-types: `wrong` returns an i64, but this is a List[i64] (1)
 wrong(mut u: List[i64]) -> mut i64 := u
 
 # First lines with nothing to change.
+# message at 28: misplaced-mut: `noMut` only looks at `u`, so nothing it gives back can be changed (3)
+# help: write `mut` before the parameter it is a part of
+# help: or for one of the caller's own, write `-> i64`
 noMut(u: List[i64]) -> mut i64 := u[0]
+# message at 24: misplaced-mut: `noMutPart` only looks at `p`, so nothing it gives back can be changed (3)
+# help: write `mut` before the parameter it is a part of
+# help: or for one of the caller's own, write `-> i64`
 noMutPart(p: P) -> mut i64 := p.x
+# message at 24: misplaced-mut: there is nothing to change: `none` is given no `i64`, so it gives a new one (3)
+# help: write `-> i64`
 none(yes: bool) -> mut i64 := 1
+# message at 46: misplaced-slice: only a list has slices, and `i64` is none (3)
+# help: take out the `slice`
 sliceOfNumber(mut u: List[i64]) -> mut slice i64 := u[0]
+# message at 45: misplaced-slice: only a list has slices, and `T` is none (1)
+# help: take out the `slice`
 sliceOfAny[T](mut xs: List[T]) -> mut slice T := xs[0]
 
 # At a call.
 u := [1, 2, 3]
 ps := [P(1, 2), P(3, 4)]
+# message at 14: mismatched-types: `cell(u, 1)` is an i64, but this is a decimal (3)
 cell(u, 1) = 2.5
+# message at 14: mismatched-types: `cell(u, 1)` is an i64, but this is a bool (4)
 cell(u, 1) = true
+# message at 6: mut-needs-variable: `cell` changes this, so it needs a variable, or a part of one (6)
 cell([1, 2], 1) = 3
+# message at 11: no-such-field: `P` has no field `z`; it has `x` and `y` (1)
 at(ps, 1).z = 3
+# message at 15: mismatched-types: `item(ps, 1)` is a P, but this is a whole number (1)
 item(ps, 1) = 3
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (11)
 plain(u, 0) = 3
 grow(mut u: List[i64]) :=
     u.append(1)
     return 1
+# message at 19: mut-overlap: this may change the size of `u` after `cell(u, 1)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
 cell(u, 1) = grow(u)
+# message at 19: mut-overlap: this may change the size of `u` after `cell(u, 0)` was looked up, earlier on this line (1)
+# help: make the change on a line of its own first
 cell(u, 0) = cell(u, 1)
+# message at 24: resized-in-loop: `cell` may change the size of `u`, but the loop on line 57 runs over it (1)
+# help: call `cell` after the loop
 for n in mut u do cell(u, 0) = n

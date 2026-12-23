@@ -105,7 +105,7 @@ middle(u).append(5)
 # message at 1: slice-cant-resize: `whole(u)` is a slice of `u`, so it can't change size (8)
 whole(u).append(5)
 # message at 6: slice-cant-resize: `grow` adds to `xs`, but `middle(u)` is a slice, which can't change size (9)
-# note at 11:28: `grow` adds to it here (12)
+# note at 9:28: `grow` adds to it here (12)
 # help: for a list of its own, copy it: `middle(u).copy()`
 # fix maybe: 15 (0) ".copy()"
 grow(middle(u))
@@ -116,7 +116,7 @@ kept := [row(grid, 0)]
 only := row(grid, 1)
 # message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (4)
 # help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
-# fix maybe: 59:9 (0) "mut "
+# fix maybe: 54:9 (0) "mut "
 # help: for a list of your own, copy it: `only := row(grid, 1).copy()`
 only.append(1)
 # message at 16: mismatched-types: `row(grid, 1)` is a List[i64], but this is a whole number (1)

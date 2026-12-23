@@ -140,7 +140,8 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
         copies[id].looksInto = looksAllowed(parameterTypes, *copies[id].returnType);
         copies[id].givesNew = true;
     }
-    if (info.returnsMut) {
+    // A small one is a value of the caller's own but in the copy giving back places (numbers_given_back.cpp).
+    if (info.returnsMut && (givesPlaces || program.types.holdsList(*copies[id].returnType))) {
         copies[id].looksInto = changesAllowed(info, parameterTypes, given, *copies[id].returnType);
         copies[id].givesWholes = !info.returnsSlice;
         copies[id].givesWindows = info.returnsSlice;

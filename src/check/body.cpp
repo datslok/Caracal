@@ -265,7 +265,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
         }
         noteRangeInterval(node);
         noteChoice(node);
-        if (context.node(node).kind == parse::NodeKind::returnValue && givesPlaces()) {
+        if (context.node(node).kind == parse::NodeKind::returnValue && returnsPlaces()) {
             noteReturnedPlace(node - 1);
         }
         const parse::NodeKind kind = context.node(node).kind;
@@ -277,7 +277,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
         }
     }
     // The one expression of `cell(mut u, i) := u[i]`.
-    if (givesPlaces() && !filling && range.begin == info->bodyBegin &&
+    if (returnsPlaces() && !filling && range.begin == info->bodyBegin &&
         context.node(info->bodyBegin).kind != parse::NodeKind::blockStart) {
         noteReturnedPlace(static_cast<std::uint32_t>(range.end) - 1);
     }

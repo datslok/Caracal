@@ -9,6 +9,8 @@ other(mut a: List[i64], mut c: List[f64]) -> mut i64 := a[0]
 a := [1, 2]
 b := [P(4, 5)]
 m := mut first(a, b)
+# message at 1: looked-into: `m` still looks into `b`, so `b` can't change size here; `m` is used on line 13 (17)
+# help: do this after the last use of `m`
 b.append(P(6, 7))
 m = 2
 

@@ -256,3 +256,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 4**
 
 - [x] A hook: `git merge` and `git push` wait while the suite or a build runs (the user's choice, Dec 23 2026)
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](../research/WRITTEN_MUT_PLAN.md))**
+
+- [x] Numbers, and structs and tuples without lists, `-> mut i64`; blanks, `-> mut T`
+    - [x] Tests: numbers, small structs, blanks, and a function calling itself
