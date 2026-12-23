@@ -281,3 +281,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An older gap, found by a harder program: where a function is checked as it is written, a slice given to `f` counted as resized, so `f(u[n ..])` was refused if `u` was a `mut u: slice` used again. A direct call never did that; `callAsked` now asks the same.
 - Not in the random programs: they write no slices yet, a step of its own.
 - Planted bugs caught: 6 of 6, after one was replaced that undid only half of a fix.
+
+### `slice-interfaces` (Dec 23 2026)
+
+- `mut xs: slice List[i64]` in an interface's line, the third of the four steps. A method is held to its first line, one with no type written to its body.
+- The second is told at the struct's `implements` line, or where the struct is given if it has none, never at the call inside the function taking the interface, which asked rightly. So what calls gave such a method is left out once it is told: a direct `ship.paint(u[0 .. 1])` elsewhere shows only after that mistake is fixed.
+- Found while planning: of two interfaces asking one type for the same method, the first one's line stood for both, so a `slice` only the second says would have been lost.
+- A harder program (methods calling themselves and each other through interfaces, a blank's type, a struct with a check) found no older bug this time.
+- Planted bugs caught: 6 of 6.
