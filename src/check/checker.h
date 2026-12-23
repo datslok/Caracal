@@ -1179,6 +1179,8 @@ struct Context {
     std::vector<std::vector<std::uint32_t>> placesLike(program::Type whole, program::Type wanted, bool insideLists);
     std::vector<ListPlace> placesInGiven(const ListPlace& place, program::Type from, program::Type given,
                                          program::Type wanted);
+    bool isSameButNames(program::Type left, program::Type right);
+    std::vector<ListPlace> placesAllowed(const std::vector<program::Type>& given, program::Type returned);
     std::vector<ListPlace> looksAllowed(const std::vector<program::Type>& given, program::Type returned);
     std::vector<ListPlace> changesAllowed(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
                                           const std::vector<bool>& given, program::Type returned);
@@ -1748,6 +1750,7 @@ private:
     bool givesWindowBack(std::uint32_t made, const std::vector<Operand>& passed);
     std::uint32_t placeCopyOf(std::uint32_t made, base::Span callSpan);
     bool givesPlaces() const;
+    bool returnsPlaces() const;
     diagnostics::Help ownInstead(std::string_view written, program::Type type) const;
     diagnostics::Reported reportChangedInItself(std::string_view name, base::Span call, program::Type type);
     // window_calls.cpp: windows given to functions that change them.

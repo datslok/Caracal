@@ -285,3 +285,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - A hook blocks `git merge` and `git push` while the suite, a build or another heavy run goes ([hooks.md](architecture/hooks.md), "One at a time"), after `written-mut-structs` was merged with the random programs still running. It asks what the hook on two heavy runs asks, now in one function (`heavy_run_going`).
 - Planted bugs caught: 3 of 3.
+
+### `written-mut-numbers` (Dec 23 2026)
+
+- `-> mut i64`, `-> mut P` for a struct or tuple without lists, and `-> mut T`: the plain copy still gives a value, the second copy the place.
+- Left out: checking the promise in the second copy alone, as a function nobody changes through has none, and its mistake would stay silent.
+- Found by the first run: where a function with a `[T]` is written, `item(xs, i)` of a `T` counted as a new one, since a `T` was taken for what may hold lists. It now goes as a number does there, so changing what another `[T]` function gives works too, `item(xs, 0) = new`.
+- Planted bugs caught: 4 of 4.

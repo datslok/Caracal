@@ -59,7 +59,7 @@ std::optional<ErrorCause> BodyChecker::mayGiveBack(Operand& value, std::optional
 // so unlike another move it needs no note of what can't be used any more.
 program::InstructionId BodyChecker::giveBack(const Operand& value, Type type) {
     // A number turned into another type, or a tuple's names joined, is a new one.
-    if (context.program.types.holdsList(type) || (givesPlaces() && value.type == type)) {
+    if (context.program.types.holdsList(type) || (givesPlaces() && context.isSameButNames(value.type, type))) {
         HandedOver found;
         const bool isEarly = std::ranges::any_of(earlyCalls, [&](const EarlyCall& call) {
             return call.result == value.id && !value.placeLocal && value.kind == OperandKind::value;

@@ -38,7 +38,7 @@ void BodyChecker::noteChangedCall(std::uint32_t node) {
     }
 }
 
-// What a copy giving back places gives, each side of a choice too. One with a side that is no place, `u[0] + 1`, picks
+// What a body giving back places gives, each side of a choice too. One with a side that is no place, `u[0] + 1`, picks
 // a value.
 void BodyChecker::noteReturnedPlace(std::uint32_t node) {
     const std::uint32_t start = placeStart(node);
@@ -153,8 +153,8 @@ bool BodyChecker::changesWhole(std::uint32_t node) const {
 }
 
 // Whether `made`, the copy a call calls, gives numbers of its own, or whole lists that may change, where one giving
-// back places may do instead. A written `-> i64` promises a number of the caller's own; a written `-> mut List[i64]`,
-// a list that may grow, before its body is checked.
+// back places may do instead. A written `-> i64` promises a number of the caller's own; a written `-> mut i64` or
+// `-> mut List[i64]`, one that may change, before its body is checked.
 bool BodyChecker::mayGivePlace(std::uint32_t made) const {
     const CopyInfo& gives = context.copies[made];
     const FunctionInfo& definition = context.functions[gives.definition];
@@ -163,12 +163,12 @@ bool BodyChecker::mayGivePlace(std::uint32_t made) const {
         return false;
     }
     const bool isList = context.program.types.isList(*gives.returnType);
-    if (!isList && context.mayHoldLists(*gives.returnType)) {
-        // Given by where it lies already.
+    if (!isList && context.program.types.holdsList(*gives.returnType)) {
+        // Given by where it lies already. A `T`, where its function is written, is as a number.
         return false;
     }
     if (definition.returnWritten) {
-        return definition.returnsMut && !definition.returnsSlice && givesWayBack(gives);
+        return definition.returnsMut && !definition.returnsSlice && (!isList || givesWayBack(gives));
     }
     return !isList || (gives.state == BodyState::done && givesWayBack(gives) && !gives.givesWindows);
 }
@@ -198,6 +198,16 @@ bool BodyChecker::givesPlaces() const {
     return copy && context.copies[*copy].givesPlaces;
 }
 
+// Whether each `return` must say where its value lies: in a copy giving back places, and in every body under a written
+// `-> mut i64`, which is held to it.
+bool BodyChecker::returnsPlaces() const {
+    if (givesPlaces()) {
+        return true;
+    }
+    const std::optional<Type> written = info != nullptr && info->returnsMut ? writtenReturn() : std::nullopt;
+    return written && !context.program.types.holdsList(*written);
+}
+
 // The help for a call whose result can't change here, `written`: a number is the line's own once named.
 diagnostics::Help BodyChecker::ownInstead(std::string_view written, Type type) const {
     return {.text = context.mayHoldLists(type) ? std::format("for one of your own, name a copy: `{}.copy()`", written)
@@ -206,13 +216,11 @@ diagnostics::Help BodyChecker::ownInstead(std::string_view written, Type type) c
 
 diagnostics::Reported BodyChecker::reportChangedInItself(std::string_view name, base::Span call, Type type) {
     std::vector<diagnostics::Help> help = {ownInstead(context.textOf(call), type)};
-    if (context.program.types.holdsList(type)) {
-        const std::string given = context.program.types.name(
-            type, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
-        const std::string orSlice =
-            context.program.types.isList(type) ? std::format(", or `-> mut slice {}` for a slice", given) : "";
-        help.push_back({.text = std::format("or write what `{}` gives, `-> mut {}`{}", name, given, orSlice)});
-    }
+    const std::string given =
+        context.program.types.name(type, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    const std::string orSlice =
+        context.program.types.isList(type) ? std::format(", or `-> mut slice {}` for a slice", given) : "";
+    help.push_back({.text = std::format("or write what `{}` gives, `-> mut {}`{}", name, given, orSlice)});
     return context.reportError(
         diagnostics::Kind::notBuiltYet, call,
         std::format("changing what `{}` gives back isn't built yet inside `{}` itself", name, name), std::move(help));

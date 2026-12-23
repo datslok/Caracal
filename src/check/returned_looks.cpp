@@ -52,14 +52,22 @@ bool Context::mayHoldLists(Type type) const {
             std::ranges::any_of(program.types.shape(type).parts, [&](Type part) { return mayHoldLists(part); }));
 }
 
+// Whether a value of one type may lie where one of the other does: the same type, or a tuple's names left out.
+bool Context::isSameButNames(Type left, Type right) {
+    return left == right || (program.types.isTuple(left) && joinNames(left, right) == joinNames(right, left));
+}
+
 // Where values of the wanted type lie in one of the type `whole`, itself too; `insideLists`, also those its lists hold.
 // Parts' names don't matter: `(xs: List[i64], n: i64)` may be given back as a `(List[i64], i64)`.
 std::vector<std::vector<std::uint32_t>> Context::placesLike(Type whole, Type wanted, bool insideLists) {
-    if (whole == wanted || (program.types.isTuple(whole) && joinNames(whole, wanted) == joinNames(wanted, whole))) {
+    if (isSameButNames(whole, wanted)) {
         return {{}};
     }
     const bool isList = program.types.isList(whole);
-    if ((isList && !insideLists) || !mayHoldLists(whole)) {
+    const bool hasPlaces =
+        isList || isPlaceholder(whole) || (program.types.hasParts(whole) && !program.types.isFunction(whole));
+    // Lists lie only in what may hold some; a number, in any part but a function's.
+    if ((isList && !insideLists) || !(mayHoldLists(wanted) ? mayHoldLists(whole) : hasPlaces)) {
         return {};
     }
     // A copy: joining names may move the shapes.
@@ -80,12 +88,14 @@ std::vector<std::vector<std::uint32_t>> Context::placesLike(Type whole, Type wan
 }
 
 // What `-> look List[f64]` may give back, going by the types alone, whatever the body gives (the user's choice,
-// docs/design/returned-lists.md). Costs one look at each part of each input's type, once a copy.
+// docs/design/returned-lists.md). A small one is copied, so it lies nowhere.
 std::vector<ListPlace> Context::looksAllowed(const std::vector<Type>& given, Type returned) {
+    return program.types.holdsList(returned) ? placesAllowed(given, returned) : std::vector<ListPlace>{};
+}
+
+// Where a value of the type may lie in inputs of the types `given`. Costs one look at each part of each input's type.
+std::vector<ListPlace> Context::placesAllowed(const std::vector<Type>& given, Type returned) {
     std::vector<ListPlace> places;
-    if (!program.types.holdsList(returned)) {
-        return places;
-    }
     for (std::uint32_t index = 0; index < given.size(); ++index) {
         for (std::vector<std::uint32_t>& path : placesLike(given[index], returned, true)) {
             addPlace(places, {.variable = index, .path = std::move(path)});

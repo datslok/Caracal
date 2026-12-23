@@ -27,7 +27,7 @@ struct Holders {
 Holders holdersOf(Context& context, const FunctionInfo& info, Type returned) {
     Holders holders;
     for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
-        if (context.looksAllowed({*info.parameterTypes[index]}, returned).empty()) {
+        if (context.placesAllowed({*info.parameterTypes[index]}, returned).empty()) {
             continue;
         }
         const bool isKept = index < info.parameterKeeps.size() && info.parameterKeeps[index];
@@ -101,13 +101,15 @@ std::optional<diagnostics::Reported> wrongTypeToChange(Context& context, const F
         return context.reportError(diagnostics::Kind::notBuiltYet, info.returnTypeSpan,
                                    "`-> mut` in an interface's line isn't built yet");
     }
-    if (!context.program.types.holdsList(returned)) {
-        return context.reportError(
-            diagnostics::Kind::notBuiltYet, info.returnTypeSpan,
-            std::format("`-> mut {}` isn't built yet, only `-> mut` before a type holding a list", type),
-            {{.text = "until then, leave the type out: the body tells that it can be changed"}});
-    }
     return std::nullopt;
+}
+
+// The help that takes the promise back: only to look at, or, as a small one is copied, one of the caller's own.
+diagnostics::Help unchangedInstead(const Context& context, Type returned) {
+    const std::string type = nameOf(context, returned);
+    return {.text = context.mayHoldLists(returned)
+                        ? std::format("or say that it is only to look at: `-> look {}`", type)
+                        : std::format("or for one of the caller's own, write `-> {}`", type)};
 }
 
 // `-> mut List[f64]` where no input given with `mut` holds one.
@@ -135,12 +137,11 @@ void checkWrittenMut(Context& context, FunctionInfo& info) {
                        {{.text = std::format("write `-> {}`", type)}});
         return;
     }
-    info.writtenReturnType = context.brokenTypes.make(
-        context.reportError(diagnostics::Kind::misplacedMut, info.returnTypeSpan,
-                            std::format("`{}` only looks at {}, so nothing it gives back can be changed",
-                                        context.nameOf(info), listedAnd(holders.looked)),
-                            {{.text = "write `mut` before the parameter it is a part of"},
-                             {.text = std::format("or say that it is only to look at: `-> look {}`", type)}}));
+    info.writtenReturnType = context.brokenTypes.make(context.reportError(
+        diagnostics::Kind::misplacedMut, info.returnTypeSpan,
+        std::format("`{}` only looks at {}, so nothing it gives back can be changed", context.nameOf(info),
+                    listedAnd(holders.looked)),
+        {{.text = "write `mut` before the parameter it is a part of"}, unchangedInstead(context, returned)}));
 }
 
 } // namespace
@@ -153,8 +154,8 @@ void checkWrittenReturn(Context& context, FunctionInfo& info) {
     }
 }
 
-// Where what `-> mut List[f64]` gives back may lie, by the types alone: in every input given with `mut`. A filler's
-// inputs are those its call gives.
+// Where what `-> mut List[f64]` or `-> mut f64` gives back may lie, by the types alone: in every input given with
+// `mut`. A filler's inputs are those its call gives.
 std::vector<ListPlace> Context::changesAllowed(const FunctionInfo& info, const std::vector<Type>& parameterTypes,
                                                const std::vector<bool>& given, Type returned) {
     std::vector<bool> muts;
@@ -163,7 +164,7 @@ std::vector<ListPlace> Context::changesAllowed(const FunctionInfo& info, const s
             muts.push_back(info.parameterMuts[index]);
         }
     }
-    std::vector<ListPlace> places = looksAllowed(parameterTypes, returned);
+    std::vector<ListPlace> places = placesAllowed(parameterTypes, returned);
     std::erase_if(places, [&](const ListPlace& place) { return !muts[place.variable]; });
     return places;
 }
@@ -171,6 +172,7 @@ std::vector<ListPlace> Context::changesAllowed(const FunctionInfo& info, const s
 // Why a value can't be given back under `-> mut List[f64]` or `-> mut slice List[f64]`, told: it is new, or only looked
 // at, or a slice where a whole list is promised, which a caller may grow.
 std::optional<ErrorCause> BodyChecker::refuseUnsaid(const Operand& value) {
+    const Type returned = writtenReturn().value();
     const std::string type = nameOf(context, *info->writtenReturnType);
     const std::string said = std::format("`-> mut {}{}`", info->returnsSlice ? "slice " : "", type);
     const std::string_view name = context.nameOf(*info);
@@ -181,19 +183,35 @@ std::optional<ErrorCause> BodyChecker::refuseUnsaid(const Operand& value) {
     if (place) {
         gatherHanded(*place, found);
     }
+    if (place && !context.isSameButNames(value.type, returned)) {
+        return context.reportError(
+            diagnostics::Kind::mismatchedTypes, value.span,
+            std::format("{} says `{}` gives back a part of what it was given, but `{}` is {}, so as {} it is a new one",
+                        said, name, written, describeOperand(value), describe(returned)),
+            {{.text = std::format("for one of the caller's own, write `-> {}`", type)}});
+    }
     if (!place || !found.own.empty()) {
+        std::vector<diagnostics::Help> help = {
+            {.text = std::format("for {} of the caller's own, write `-> {}`", isList ? "a list" : "one", type)}};
+        const bool isNamedCopy = value.kind == OperandKind::local && value.id >= parameterCount() &&
+                                 roles[value.id] == LocalRole::variable && !context.program.types.holdsList(returned);
+        if (isNamedCopy) {
+            help.push_back(
+                {.text = std::format("a name holds a copy; for the part itself, name it with `mut`: `{} := mut ...`",
+                                     written)});
+        }
         return context.reportError(
             diagnostics::Kind::mismatchedTypes, value.span,
             std::format("{} says `{}` gives back a part of what it was given, but `{}` {} a new {}", said, name,
                         written, found.looked.empty() ? "is" : "may be", isList ? "list" : "one"),
-            {{.text = std::format("for {} of the caller's own, write `-> {}`", isList ? "a list" : "one", type)}});
+            std::move(help));
     }
     if (!changesItsPlace(value)) {
         return context.reportError(
             diagnostics::Kind::lookCantChange, value.span,
             std::format("{} says what `{}` gives back can be changed, but `{}` is only looked at", said, name, written),
             {{.text = "write `mut` on the parameter it is a part of, and on a name holding it"},
-             {.text = std::format("or say that it is only to look at: `-> look {}`", type)}});
+             unchangedInstead(context, *info->writtenReturnType)});
     }
     if (info->returnsSlice || windowAmong(value) == nullptr) {
         return std::nullopt;
