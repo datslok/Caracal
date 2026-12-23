@@ -1,0 +1,158 @@
+# What a function's type asks to have given back to change: `-> mut List[i64]`, `-> mut slice List[i64]` and
+# `-> mut i64` (docs/design/given-back-to-change.md).
+wantsRow(f: mut List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) := f(g).append(1)
+wantsPart(f: mut List[List[i64]] -> mut slice List[i64], mut g: List[List[i64]]) := f(g)[0] = 1
+wantsCell(f: mut List[i64] -> mut i64, mut u: List[i64]) := f(u) = 1
+Both := struct
+    whole: i64
+    half: f64
+wantsHalf(f: mut Both -> mut f64, mut b: Both) := f(b) = 1
+wantsOwn(f: mut List[List[i64]] -> List[i64], mut g: List[List[i64]]) := print(f(g))
+wantsAny[T](f: mut List[T] -> mut T, mut xs: List[T], keep x: T) := f(xs) = x
+ownAny[T](f: mut List[T] -> T, mut xs: List[T]) := print(f(xs))
+
+row(mut g: List[List[i64]]) -> mut List[i64] := g[0]
+part(mut g: List[List[i64]]) -> mut slice List[i64] := g[0][0 ..]
+looks(g: List[List[i64]]) := g[0]
+new(mut g: List[List[i64]]) -> List[i64] := [1]
+sometimes(mut g: List[List[i64]]) := if len(g) > 1 then g[0] else [1]
+cell(mut u: List[i64]) -> mut i64 := u[0]
+own(mut u: List[i64]) -> i64 := u[0]
+g := [[1], [2]]
+u := [1, 2]
+both := Both(1, 2.5)
+
+# Functions giving something else: a slice, one only looked at, a new one, one of another type.
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `part` gives a slice, which can't grow, not a whole list (4)
+# help: if it needn't grow, write `f: mut List[List[i64]] -> mut slice List[i64]`
+wantsRow(part, g)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `h => h[0][0 ..]` gives a slice, which can't grow, not a whole list (15)
+# help: if it needn't grow, write `f: mut List[List[i64]] -> mut slice List[i64]`
+wantsRow(h => h[0][0 ..], g)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `looks` only looks at what it gives, so it can't be changed (5)
+# help: if looking is enough, write `f: mut List[List[i64]] -> look List[i64]`
+wantsRow(looks, g)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `new` gives a List[i64] of the caller's own, not one to change where it lies (3)
+# help: if one of the caller's own is enough, write `f: mut List[List[i64]] -> List[i64]`
+wantsRow(new, g)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `sometimes` may give a List[i64] of the caller's own, not one to change where it lies (9)
+# help: if one of the caller's own is enough, write `f: mut List[List[i64]] -> List[i64]`
+wantsRow(sometimes, g)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `h => h[0].copy()` gives a List[i64] of the caller's own, not one to change where it lies (16)
+# help: if one of the caller's own is enough, write `f: mut List[List[i64]] -> List[i64]`
+wantsRow(h => h[0].copy(), g)
+# message at 11: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut slice List[i64], but `new` gives a List[i64] of the caller's own, not one to change where it lies (3)
+# help: if one of the caller's own is enough, write `f: mut List[List[i64]] -> List[i64]`
+wantsPart(new, g)
+# message at 11: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `own` gives an i64 of the caller's own, not one to change where it lies (3)
+# help: if one of the caller's own is enough, write `f: mut List[i64] -> i64`
+wantsCell(own, u)
+# message at 11: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `xs => xs[0] + 1` gives an i64 of the caller's own, not one to change where it lies (15)
+# help: if one of the caller's own is enough, write `f: mut List[i64] -> i64`
+wantsCell(xs => xs[0] + 1, u)
+# message at 11: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `xs => len(xs)` gives an i64 of the caller's own, not one to change where it lies (13)
+# help: if one of the caller's own is enough, write `f: mut List[i64] -> i64`
+wantsCell(xs => len(xs), u)
+# message at 11: wrong-argument-type: `f` is a function mut Both -> mut f64, but `b => b.whole` gives an i64, not an f64 (12)
+wantsHalf(b => b.whole, both)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `new` gives a List[i64] of the caller's own, not one to change where it lies (3)
+# help: if one of the caller's own is enough, write `f: mut List[T] -> T`
+wantsAny(new, g, [1])
+# message at 10: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `own` gives an i64 of the caller's own, not one to change where it lies (3)
+# help: if one of the caller's own is enough, write `f: mut List[T] -> T`
+wantsAny(own, u, 1)
+
+# One of the caller's own asked for, one to change given; a number is copied.
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> List[i64], but `row` gives a List[i64] to change where it lies, not the caller's own (3)
+# help: if changing it there is what you want, write `f: mut List[List[i64]] -> mut List[i64]`
+wantsOwn(row, g)
+# message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> List[i64], but `part` gives a List[i64] to change where it lies, not the caller's own (4)
+# help: if changing it there is what you want, write `f: mut List[List[i64]] -> mut slice List[i64]`
+wantsOwn(part, g)
+# message at 8: wrong-argument-type: `f` is a function mut List[List[i64]] -> List[i64], but `row` gives a List[i64] to change where it lies, not the caller's own (3)
+# help: if changing it there is what you want, write `f: mut List[T] -> mut T`
+ownAny(row, g)
+ownAny(cell, u)
+
+# One given on, by its type alone.
+# message at 92: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `f` gives a slice, which can't grow, not a whole list (1)
+# help: if it needn't grow, write `f: mut List[List[i64]] -> mut slice List[i64]`
+onSlice(f: mut List[List[i64]] -> mut slice List[i64], mut g: List[List[i64]]) := wantsRow(f, g)
+# message at 86: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `f` only looks at what it gives, so it can't be changed (1)
+# help: if looking is enough, write `f: mut List[List[i64]] -> look List[i64]`
+onLook(f: mut List[List[i64]] -> look List[i64], mut g: List[List[i64]]) := wantsRow(f, g)
+# message at 81: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut slice List[i64], but `f` gives a List[i64] of the caller's own, not one to change where it lies (1)
+# help: if one of the caller's own is enough, write `f: mut List[List[i64]] -> List[i64]`
+onOwn(f: mut List[List[i64]] -> List[i64], mut g: List[List[i64]]) := wantsPart(f, g)
+# message at 88: wrong-argument-type: `f` is a function mut List[List[i64]] -> List[i64], but `f` gives a List[i64] to change where it lies, not the caller's own (1)
+# help: if changing it there is what you want, write `f: mut List[List[i64]] -> mut List[i64]`
+onChanged(f: mut List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) := wantsOwn(f, g)
+# message at 66: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `f` gives an i64 of the caller's own, not one to change where it lies (1)
+# help: if one of the caller's own is enough, write `f: mut List[i64] -> i64`
+onNumber(f: mut List[i64] -> i64, mut u: List[i64]) := wantsCell(f, u)
+
+# In a function taking one.
+# message at 71: slice-cant-resize: `f(u)` may be a slice of `u`, so it can't change size (4)
+resized(f: mut List[i64] -> mut slice List[i64], mut u: List[i64]) := f(u).append(1)
+# message at 72: slice-cant-resize: `f(u)` may be a slice or a whole list, so `=` would overwrite one and replace the other (4)
+# help: to overwrite either, write into all of it: `f(u)[0 ..] = [1, 2]`
+# fix maybe: 76 (0) "[0 ..]"
+replaced(f: mut List[i64] -> mut slice List[i64], mut u: List[i64]) := f(u) = [1, 2]
+named(f: mut List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) :=
+    r := f(g)
+    # message at 5: look-cant-change: `r` can't change here: it only looks at `f(g)` (1)
+    # help: to change `f(g)` itself, write `r := mut f(g)`
+    # fix maybe: 57:10 (0) "mut "
+    # help: for a list of your own, copy it: `r := f(g).copy()`
+    r.append(1)
+# message at 76: moved-out-of-list: `f(g)` is a list inside `g`, so it can't be moved (4)
+# help: copy it: `f(g).copy()`
+# fix maybe: 80 (0) ".copy()"
+moved(f: mut List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) := [f(g)]
+# message at 87: moved-out-of-list: `f(g)` may already be the caller's, but `-> List[i64]` says `owns` gives a list of the caller's own to change (4)
+# help: copy it: `f(g).copy()`
+# fix maybe: 91 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 74 (0) "look "
+# help: or that it can be changed: `-> mut`
+# fix maybe: 74 (0) "mut "
+owns(f: mut List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) -> List[i64] := f(g)
+# message at 86: mismatched-types: `-> mut List[i64]` says `whole` gives back a whole list, which can grow, but `f(u)` may be a slice (4)
+# help: say so: `-> mut slice List[i64]`
+# fix maybe: 73 (0) "slice "
+whole(f: mut List[i64] -> mut slice List[i64], mut u: List[i64]) -> mut List[i64] := f(u)
+# message at 64: mismatched-types: `f(u)` is an i64, but this is a decimal (3)
+wrong(f: mut List[i64] -> mut i64, mut u: List[i64]) := f(u) = 1.5
+# message at 64: parameter-cant-change: `f` changes `u`, a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := u.copy()`
+# help: to change the caller's own, write `mut u: List[i64]`
+# fix maybe: 39 (0) "mut "
+onlyRead(f: mut List[i64] -> mut i64, u: List[i64]) := print(f(u))
+# message at 80: not-assignable: only a variable, or a part of one, can be changed (7)
+onlyLooks(f: mut List[List[i64]] -> look List[i64], mut g: List[List[i64]]) := f(g)[0] = 1
+# message at 57: not-assignable: only a variable, or a part of one, can be changed (4)
+ownNumber(f: mut List[i64] -> i64, mut u: List[i64]) := f(u) = 1
+
+# Types with nothing to change.
+# message at 33: misplaced-mut: `f` only looks at its first input, so nothing it gives back can be changed (4)
+# help: write `mut` before the input it is a part of
+# help: or say that it is only to look at: `-> look List[i64]`
+noMut(f: List[List[i64]] -> mut List[i64]) := 1
+# message at 40: misplaced-mut: `f` only looks at its first input and its second input, so nothing it gives back can be changed (3)
+# help: write `mut` before the input it is a part of
+# help: or for one of the caller's own, write `-> i64`
+noMutNumber(f: (List[i64], i64) -> mut i64) := 1
+# message at 32: misplaced-mut: there is nothing to change: `f` keeps its first input, so it gives back its own (4)
+# help: write `-> List[i64]`
+keeps(f: keep List[i64] -> mut List[i64]) := 1
+# message at 24: misplaced-mut: there is nothing to change: `f` is given no `List[i64]`, so it gives a new one (4)
+# help: write `-> List[i64]`
+none(f: mut i64 -> mut List[i64]) := 1
+# Told once: the type is then `mut i64 -> List[i64]`.
+none(n => [n])
+# message at 30: misplaced-mut: there is nothing to change: `f` is given no `f64`, so it gives a new one (3)
+# help: write `-> f64`
+half(f: mut List[i64] -> mut f64) := 1
+# message at 38: misplaced-slice: only a list has slices, and `i64` is none (3)
+# help: take out the `slice`
+number(f: mut List[i64] -> mut slice i64) := 1

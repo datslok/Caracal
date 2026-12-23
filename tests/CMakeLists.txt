@@ -67,6 +67,7 @@ add_executable(tests
     returned_look_test.cpp
     returned_part_test.cpp
     written_look_test.cpp
+    written_mut_function_type_test.cpp
     written_mut_interface_test.cpp
     written_mut_number_test.cpp
     written_mut_struct_test.cpp

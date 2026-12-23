@@ -61,28 +61,34 @@ Type Context::withSignature(Type function, Type signature) {
     return program.types.intern(std::move(shape));
 }
 
+// A first line for a function's written type. It has the name of the parameter taking it, so a call through it is told
+// as `f`'s; its inputs have none.
+FunctionInfo Context::askedBy(const program::BuiltType& signature, base::NameId parameter) {
+    FunctionInfo asked = {.isAsked = true,
+                          .nodes = {},
+                          .name = parameter,
+                          .nameSpan = {},
+                          .returnWritten = true,
+                          .returnsLook = signature.givenBack == program::GivenBack::look,
+                          .returnsMut = program::isToChange(signature.givenBack),
+                          .returnsSlice = signature.givenBack == program::GivenBack::sliceToChange,
+                          .writtenReturnType = signature.element};
+    for (const Type input : signature.parts) {
+        addParameter(asked, {}, {}, input);
+        asked.parameterKeeps.back() = signature.keepsInput(asked.parameterKeeps.size() - 1);
+        asked.parameterMuts.back() = signature.mutsInput(asked.parameterMuts.size() - 1);
+    }
+    return asked;
+}
+
 // Any function of a written type, for checking a function taking one where it is written: only its types are known.
-// It has the name of the parameter taking it, so a call through it is told as `f`'s; its inputs have none.
 Type Context::anyFunction(Type signature, base::NameId parameter) {
     const auto [known, isNew] = anyFunctions.try_emplace({signature, parameter}, Type::nothing);
     if (isNew) {
-        const program::BuiltType wanted = program.types.shape(signature);
-        FunctionInfo asked = {.isAsked = true,
-                              .nodes = {},
-                              .name = parameter,
-                              .nameSpan = {},
-                              .returnWritten = true,
-                              .returnsLook = wanted.givesLook,
-                              .writtenReturnType = wanted.element};
-        for (const Type input : wanted.parts) {
-            addParameter(asked, {}, {}, input);
-            asked.parameterKeeps.back() = wanted.keepsInput(asked.parameterKeeps.size() - 1);
-            asked.parameterMuts.back() = wanted.mutsInput(asked.parameterMuts.size() - 1);
-        }
         const Type any = program.types.intern(
             {.kind = program::BuiltKind::function, .definition = static_cast<std::uint32_t>(functions.size())});
         // Added first, as taking it as the signature looks it up.
-        functions.push_back(std::move(asked));
+        functions.push_back(askedBy(program.types.shape(signature), parameter));
         known->second = withSignature(any, signature);
     }
     return known->second;
@@ -692,7 +698,7 @@ Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wante
         return misfit(std::format("`{}` keeps asking for a bigger copy of itself: {} deep", name,
                                   context.checkOptions.maxCopyDepth));
     }
-    given = givenBy(definition, *key, value.span);
+    given = givenBy(definition, *key, value.span, program::isToChange(wanted.givenBack));
     return {};
 }
 
@@ -718,12 +724,12 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     }
     const program::BuiltType wanted = context.program.types.shape(signature);
     if (function.element != Type::nothing) {
-        // A function given on: one giving a new list fits a type asking for a look, not the other way round.
+        // A function given on: by its type alone.
         program::BuiltType had = context.program.types.shape(function.element);
-        const bool givesLook = had.givesLook;
+        const Given gives = givenAs(had.element, had.givenBack);
         const std::vector<bool> keeps = had.keeps;
         const std::vector<bool> muts = had.muts;
-        had.givesLook = wanted.givesLook;
+        had.givenBack = wanted.givenBack;
         had.keeps = wanted.keeps;
         had.muts = wanted.muts;
         had.givesNoValue = wanted.givesNoValue;
@@ -758,7 +764,7 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
                 lent.misfits.front().muts = std::move(eitherMut);
                 return lent;
             }
-            return givesLook && !wanted.givesLook && !wanted.givesNoValue ? looksOnly(value, signature) : Fit{};
+            return wanted.givesNoValue ? Fit{} : givenBackFit(value, gives, wanted);
         }
         return misfit("this is " + describe(value.type));
     }
@@ -781,20 +787,22 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
                                         context.functionName(value.type)))
                    : Fit{};
     }
-    if (!meets({.kind = OperandKind::value, .type = gives}, wanted.element)) {
+    // One changed where it lies is never turned into another type.
+    const Operand result = {.kind = OperandKind::value, .type = gives};
+    if (program::isToChange(wanted.givenBack) ? !fits(result, wanted.element) : !meets(result, wanted.element)) {
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
                                   describe(wanted.element)));
     }
-    return given.isLook && !wanted.givesLook ? looksOnly(value, signature) : Fit{};
+    return givenBackFit(value, given, wanted);
 }
 
 namespace {
 
-// `List[f64] -> look List[f64]`: a function's type as it would be written giving a look.
-std::string withLookWritten(Context& context, Type signature) {
-    program::BuiltType withLook = context.program.types.shape(signature);
-    withLook.givesLook = true;
-    return context.program.types.name(context.program.types.intern(std::move(withLook)), context.names,
+// `List[f64] -> look List[f64]`: a function's type as it would be written giving that instead.
+std::string withGivenBackWritten(Context& context, Type signature, program::GivenBack given) {
+    program::BuiltType other = context.program.types.shape(signature);
+    other.givenBack = given;
+    return context.program.types.name(context.program.types.intern(std::move(other)), context.names,
                                       static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
 }
 
@@ -813,13 +821,18 @@ bool BodyChecker::onlyWorksOut(const Operand& value) const {
     return isWrittenHere && context.node(unnamed.nodes.end - 2).kind != parse::NodeKind::call;
 }
 
-// A function giving a look where the written type asks for a list of the caller's own (docs/design/returned-lists.md).
-Fit BodyChecker::looksOnly(const Operand& value, Type signature) {
-    return {.misfits = {
-                {.asked = nullptr,
-                 .why = std::format("`{}` gives {} only to look at, not the caller's own", context.textOf(value.span),
-                                    describe(context.program.types.shape(signature).element)),
-                 .hint = withLookWritten(context, signature)}}};
+// Whether what a function gives is what its written type says of it: the caller's own, or a part of what it was given,
+// to look at or to change (docs/design/given-back-to-change.md).
+Fit BodyChecker::givenBackFit(const Operand& value, const Given& given, const program::BuiltType& wanted) const {
+    std::optional<GivenMisfit> wrong =
+        givenMisfit(given, wanted.givenBack, std::format("`{}`", context.textOf(value.span)));
+    if (!wrong) {
+        return {};
+    }
+    return {.misfits = {{.asked = nullptr,
+                         .why = std::move(wrong->why),
+                         .hint = std::move(wrong->whenEnough),
+                         .givenBack = wrong->instead}}};
 }
 
 // What to write for a function keeping what its type only lends, `f: keep List[f64] -> Curve`.
@@ -846,9 +859,10 @@ std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& val
         const Misfit& misfit = fit.misfits.front();
         const std::string_view name = context.names.text(parameter);
         std::vector<diagnostics::Help> help;
-        if (!misfit.hint.empty()) {
-            const std::string shown = written ? withLookWritten(context, *written) : misfit.hint;
-            help.push_back({.text = std::format("if looking is enough, write `{}: {}`", name, shown)});
+        if (misfit.givenBack) {
+            help.push_back(
+                {.text = std::format("{}, write `{}: {}`", misfit.hint, name,
+                                     withGivenBackWritten(context, written.value_or(signature), *misfit.givenBack))});
         }
         if (!misfit.keeps.empty()) {
             help.push_back({.text = std::format("to hand it over, write `{}: {}`", name,

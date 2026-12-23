@@ -88,7 +88,7 @@ Part of [Caracal's design](../DESIGN.md): a slice, row, struct or number a funct
   ```
 
   **Why:** a slice is no type of its own here, only a list that can't grow, so an input saying `slice` takes whole lists too ([slices as inputs](slices-as-inputs.md)). And the word goes before a grid's or a text's type later. Against it: longer, and `slice` can't be a name. Weighed: a type, `-> mut Slice[i64]`, shorter and Rust's way, but it asks which of the two an input should say and whether one takes the other, and doesn't tell what it is a slice of. Of the words ([research](../research/RETURNED_LISTS.md)): `Window`, as the messages said until then, is what a window on the screen needs (phase 8); `View` sounds only read; `Segment`, a maths word, is a line in games and fits a grid's column badly. Slice is the best known, and what maths calls a grid's rows and planes *(from memory)*.
-- **Written, as built for lists and slices given back by functions and methods (Dec 22 2026, told to the user, not reviewed);** function types are `not-built-yet`:
+- **Written, as built for lists and slices given back by functions and methods (Dec 22 2026, told to the user, not reviewed):**
   - **The caller goes by the first line alone,** whatever the body gives: with `first(mut a: List[List[i64]], mut b: List[List[i64]]) -> mut List[i64] := a[0]`, `b` too keeps its size while the result is used. An input without `mut` is never held.
   - **Each `return` keeps the promise,** told in the function: "`-> mut List[i64]` says `sliced` gives back a whole list, which can grow, but `u[1 .. 2]` is a slice" (help: say `-> mut slice List[i64]`), "... a part of what it was given, but `[1]` is a new list", "... can be changed, but `b` is only looked at".
   - **`-> mut slice` may give a whole list too;** the caller can't grow it, and `=` writes into it, its length checked.
@@ -130,4 +130,17 @@ Part of [Caracal's design](../DESIGN.md): a slice, row, struct or number a funct
   - **`-> mut slice` takes a method giving a whole list too.** So `t.middle() = [7, 8]` is refused, as for [an `if` that picks a slice or a whole list](intervals.md), and `t.middle()[0 ..] = [7, 8]` offered.
   - **Where `-> List[i64]` is asked for,** one to change where it lies doesn't fit: "to change where it lies, not the caller's own" (help: ask for `-> mut List[i64]`).
   - **Lines told:** no `mut` input, "`row` only looks at `self`, so nothing it gives back can be changed", and `keep self`, which gives back its own.
+- **Written in a function's type, as built (Dec 23 2026, told to the user, not reviewed),** by the same rules, for lists, slices, numbers, structs and blanks:
+
+  ```
+  addTo(f: mut List[List[i64]] -> mut List[i64], mut grid: List[List[i64]]) := f(grid).append(5)
+
+  addTo(row, grid)          # a function by its name
+  addTo(g => g[0], grid)    # or one with no name
+  ```
+
+  - **What fits is as for an interface,** with its messages: "`part` gives a slice, which can't grow, not a whole list" (help: `f: ... -> mut slice List[i64]`). A function value given on goes by its type alone.
+  - **One to change fits where less is asked:** `-> look List[i64]`, and `-> i64`, a copy; not `-> List[i64]`.
+  - **Nothing is turned into another type:** a function giving an `i64` fits `-> f64`, not `-> mut f64`.
+  - **Types told:** no `mut` input, "`f` only looks at its first input, so nothing it gives back can be changed"; no input that could hold it, "`f` is given no `List[i64]`, so it gives a new one".
 - **The messages and docs say "slice" too** (the user's go, Dec 22 2026), where they said "window", one word for one thing. The compiler's own code keeps "window" ([how](../architecture/windows.md)).

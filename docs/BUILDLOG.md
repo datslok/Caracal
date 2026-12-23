@@ -301,3 +301,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A plant that went uncaught showed a check for converted numbers did nothing, `fits` never converting; it was taken out.
 - Found, older, in the bug round: a function taking an interface isn't told where it is written of `print(t.xs, t.grow())`, and one line is told twice.
 - Planted bugs caught: 6 of 6.
+
+### `written-mut-function-types` (Dec 23 2026)
+
+- `f: mut List[i64] -> mut List[i64]`, `-> mut slice List[i64]`, `-> mut i64`, `-> mut Ship` and `-> mut T`. Nothing new while running: a call through `f` is a direct call of the function given.
+- What fits is asked in one place for interfaces and function types (`givenMisfit`), so the messages are the same; `givesLook` became `givenBack`, one of four.
+- Found by running it beside other rules, both older, in the bug round: with `mut g`'s type left out, `f(g)` isn't held to `f`'s type; `f: mut (i64, List[i64]) -> nothing` is refused.
+- Planted bugs caught: 6 of 6.

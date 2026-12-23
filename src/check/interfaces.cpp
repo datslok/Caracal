@@ -84,6 +84,17 @@ diagnostics::Reported Context::reportInterfaceAsType(base::Span span) {
                     textOf(span)));
 }
 
+// What a function gives by its first line, or its type, alone.
+BodyChecker::Given BodyChecker::givenAs(Type type, program::GivenBack said) const {
+    const bool isPart = said != program::GivenBack::own;
+    return {.type = type,
+            .isLook = isPart && context.mayHoldLists(type),
+            .saysLook = isPart,
+            .changes = program::isToChange(said),
+            .isSlice = said == program::GivenBack::sliceToChange,
+            .onlyLooks = said == program::GivenBack::look};
+}
+
 // What a call of the definition with these types gives, its body checked first if its return type is left out.
 // `toChange`: also whether a number or a small struct can be changed where it lies, which its second copy tells
 // (numbers_given_back.cpp).
@@ -98,12 +109,7 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
         if (isBroken(written)) {
             return {.unknown = context.brokenTypes.causeOf(written)};
         }
-        return {.type = written,
-                .isLook = called.returnsPart() && context.mayHoldLists(written),
-                .saysLook = called.returnsPart(),
-                .changes = called.returnsMut,
-                .isSlice = called.returnsSlice,
-                .onlyLooks = called.returnsLook};
+        return givenAs(written, called.givenBack());
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.
@@ -213,52 +219,57 @@ void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type
              .why = std::format("{} gives {}, not {}", what, describe(*given.type), describe(wanted))});
         return;
     }
-    if (asked.returnsMut) {
-        checkGivenToChange(given, asked, what, fit);
-        return;
-    }
-    if (given.isLook && !asked.returnsLook) {
+    if (const std::optional<GivenMisfit> wrong = givenMisfit(given, asked.givenBack(), what)) {
         const std::string type = context.program.types.name(
             *asked.writtenReturnType, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
-        const std::string_view how = given.changes ? "to change where it lies" : "only to look at";
-        const std::string hint = given.changes
-                                     ? std::format("if changing it there is what you want, ask for `-> mut {}{}`",
-                                                   given.isSlice ? "slice " : "", type)
-                                     : std::format("if looking is enough, ask for `-> look {}`", type);
         fit.misfits.push_back(
             {.asked = &asked,
-             .why = std::format("{} gives {} {}, not the caller's own", what, describe(*given.type), how),
-             .hint = hint,
-             .isOfKind = !given.saysLook && bigOnlyForKind(*asked.writtenReturnType, actual)});
+             .why = wrong->why,
+             .hint = std::format("{}, ask for `-> {}{}`", wrong->whenEnough, program::wordsOf(wrong->instead), type),
+             .isOfKind = !asked.returnsMut && !given.saysLook && bigOnlyForKind(*asked.writtenReturnType, actual)});
     }
 }
 
-// Asked for with `-> mut`: one the caller may change where it lies, and grow but for a slice, as the function calling
-// it goes by the interface's line alone.
-void BodyChecker::checkGivenToChange(const Given& given, const FunctionInfo& asked, const std::string& what, Fit& fit) {
-    if (given.changes && (asked.returnsSlice || !given.isSlice)) {
-        return;
+// What is asked for by an interface's line, or by a function's type, against what a function gives: the caller goes by
+// what is asked alone, so one asked for with `-> mut` may be changed where it lies, and grow but for a slice.
+std::optional<BodyChecker::GivenMisfit> BodyChecker::givenMisfit(const Given& given, program::GivenBack asked,
+                                                                 const std::string& what) const {
+    using program::GivenBack;
+    if (asked == GivenBack::look) {
+        return std::nullopt;
     }
-    const std::string type = context.program.types.name(*asked.writtenReturnType, context.names,
-                                                        static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    const std::string gives = describe(*given.type);
+    if (asked == GivenBack::own) {
+        if (!given.isLook) {
+            return std::nullopt;
+        }
+        if (!given.changes) {
+            return GivenMisfit{.why = std::format("{} gives {} only to look at, not the caller's own", what, gives),
+                               .whenEnough = "if looking is enough",
+                               .instead = GivenBack::look};
+        }
+        return GivenMisfit{.why = std::format("{} gives {} to change where it lies, not the caller's own", what, gives),
+                           .whenEnough = "if changing it there is what you want",
+                           .instead = given.isSlice ? GivenBack::sliceToChange : GivenBack::toChange};
+    }
     if (given.changes) {
-        fit.misfits.push_back({.asked = &asked,
-                               .why = std::format("{} gives a slice, which can't grow, not a whole list", what),
-                               .hint = std::format("if it needn't grow, ask for `-> mut slice {}`", type)});
-        return;
+        if (asked == GivenBack::sliceToChange || !given.isSlice) {
+            return std::nullopt;
+        }
+        return GivenMisfit{.why = std::format("{} gives a slice, which can't grow, not a whole list", what),
+                           .whenEnough = "if it needn't grow",
+                           .instead = GivenBack::sliceToChange};
     }
     if (given.onlyLooks) {
         const bool isBig = context.mayHoldLists(*given.type);
-        fit.misfits.push_back({.asked = &asked,
-                               .why = std::format("{} only looks at what it gives, so it can't be changed", what),
-                               .hint = std::format("if {} is enough, ask for `-> {}{}`", isBig ? "looking" : "a copy",
-                                                   isBig ? "look " : "", type)});
-        return;
+        return GivenMisfit{.why = std::format("{} only looks at what it gives, so it can't be changed", what),
+                           .whenEnough = isBig ? "if looking is enough" : "if a copy is enough",
+                           .instead = isBig ? GivenBack::look : GivenBack::own};
     }
-    fit.misfits.push_back({.asked = &asked,
-                           .why = std::format("{} {} {} of the caller's own, not one to change where it lies", what,
-                                              given.isLook ? "may give" : "gives", describe(*given.type)),
-                           .hint = std::format("if one of the caller's own is enough, ask for `-> {}`", type)});
+    return GivenMisfit{.why = std::format("{} {} {} of the caller's own, not one to change where it lies", what,
+                                          given.isLook ? "may give" : "gives", gives),
+                       .whenEnough = "if one of the caller's own is enough",
+                       .instead = GivenBack::own};
 }
 
 // Whether a value of the type asked for holds a list only for some of the struct's blanks: `twin(self) := self` copies

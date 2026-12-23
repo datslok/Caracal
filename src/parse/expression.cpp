@@ -323,24 +323,22 @@ bool Parser::parseBinary(Group group) {
     }
     pending.push_back({.kind = Pending::Kind::binary, .group = group, .token = here(), .chained = chained});
     ++current;
-    // A function's type may give a look, `List[f64] -> look List[f64]`: the checker reads it from the token after the
-    // arrow. A second `look` is told where it stands, as any other.
-    if (group == Group::convert && readingType && kind() == lex::TokenKind::lookKeyword) {
-        ++current;
+    // A function's type may give a part of an input, `List[f64] -> look List[f64]`: the checker reads the words from
+    // the tokens after the arrow. One too many is told where it stands, as any other.
+    if (group == Group::convert && readingType) {
+        takeReturnWords();
     }
     // A function's type may give a tuple, `f64 -> (f64, f64)`.
     const bool givesTuple = readingType && kind() == lex::TokenKind::leftParen;
-    const bool secondLook = readingType && kind() == lex::TokenKind::lookKeyword;
+    const bool secondWord =
+        readingType && (kind() == lex::TokenKind::lookKeyword || kind() == lex::TokenKind::mutKeyword ||
+                        kind() == lex::TokenKind::sliceKeyword);
     if (group == Group::convert && readingType && kind() == lex::TokenKind::keepKeyword) {
         failKeepInExpression();
         return false;
     }
-    if (group == Group::convert && readingType && kind() == lex::TokenKind::mutKeyword) {
-        fail(diagnostics::Kind::notBuiltYet, "`mut` after the `->` of a function's type isn't built yet");
-        return false;
-    }
     const bool givesNothing = readingType && kind() == lex::TokenKind::nothingKeyword;
-    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple && !secondLook && !givesNothing) {
+    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple && !secondWord && !givesNothing) {
         fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
         return false;
     }
