@@ -1,6 +1,6 @@
 # An idea for a lesson: the ship of Theseus
 
-For the lesson on `.copy()` and `mut`, when phase 4's lessons are written. An idea from the user (Dec 23 2026), not a decision: where it goes and what the page is called are theirs to choose.
+For the lesson on `.copy()` and `mut`, when phase 4's lessons are written. An idea from the user (Dec 23 2026), chosen by them the same day to carry that lesson ([lessons](../design/lessons.md)); what the page is called is still theirs to choose.
 
 ## The idea
 

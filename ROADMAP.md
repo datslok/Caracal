@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first > Names, `.copy()` and `mut`
-- **Next:** Decide first: the ship of Theseus in it or not, its form and name ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
+- **Next:** Decide first: what the page is called, and the word after `caracal learn`
 - **Then:** A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
 
 ---
@@ -55,7 +55,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first
             - [ ] Names, `.copy()` and `mut`
-                - [ ] Decide first: the ship of Theseus in it or not, its form and name ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
+                - [ ] Decide first: what the page is called, and the word after `caracal learn`
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
             - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
         - [ ] A lesson on slices, `u[1 .. 3]`
