@@ -1,0 +1,140 @@
+# `mut xs: slice List[i64]` in an interface's line may give the method a slice, so one that needs a whole list doesn't fit
+# (docs/design/slices-as-inputs.md).
+Painter := interface
+    paint(self, mut xs: slice List[i64])
+Plain := interface
+    paint(self, mut xs: List[i64])
+grow(mut xs) := xs.append(0)
+part(p: Painter, mut u: List[i64]) :=
+    p.paint(u[0 .. 0])
+    p.paint(u)
+each[T: Painter](ps: List[T], mut u: List[i64]) :=
+    for p in ps do p.paint(u[0 .. 0])
+wholes(p: Plain, mut u: List[i64]) := p.paint(u)
+
+# By its first line, whatever its body does, used or not.
+Whole := struct
+    # message at 16: doesnt-implement: `Whole` implements `Painter`, but its `paint` takes only a whole list for `xs` (7)
+    # help: to take a slice too, write `mut xs: slice List[i64]`
+    # fix maybe: 19:25 (0) "slice "
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    # help: `Painter` asks for `paint(self, mut xs: slice List[i64])`
+    implements Painter
+    n: i64
+    paint(self, mut xs: List[i64]) := xs[0] = self.n
+Fine := struct
+    implements Painter, Plain
+    n: i64
+    paint(self, mut xs: slice List[i64]) := xs[0] = self.n
+Anything := struct
+    # message at 16: doesnt-implement: `Anything` implements `Painter`, but its `paint` takes only a whole list for `xs` (7)
+    # help: to take a slice too, write `mut xs: slice List[T]`
+    # fix maybe: 27:28 (0) "slice "
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    # help: `Painter` asks for `paint(self, mut xs: slice List[i64])`
+    implements Painter
+    n: i64
+    paint[T](self, mut xs: List[T]) := print(xs)
+
+# With nothing written, by its body, told once where the struct says it.
+Grows := struct
+    # message at 16: slice-cant-resize: `paint` adds to `xs`, but `Painter` may give it a slice, which can't change size (7)
+    # note at 33:28: `paint` adds to it here (17)
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    implements Painter
+    n: i64
+    paint(self, mut xs) := xs.append(self.n)
+Hands := struct
+    # message at 16: slice-cant-resize: `paint` changes the size of `xs`, but `Painter` may give it a slice, which can't change size (7)
+    # note at 37:28: `paint` gives it to `grow` here (8)
+    # note at 7:17: `grow` adds to it here (12)
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    implements Painter
+    n: i64
+    paint(self, mut xs) := grow(xs)
+Replaces := struct
+    # message at 16: not-built-yet: giving a slice to a function that replaces its list whole, as `paint` does, isn't built yet (7)
+    implements Painter
+    n: i64
+    paint(self, mut xs) := xs = [1, 2]
+Kind[T] := struct
+    # message at 16: slice-cant-resize: `paint` empties `xs`, but `Painter` may give it a slice, which can't change size (7)
+    # note at 45:28: `paint` empties it here (10)
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    implements Painter
+    a: T
+    paint(self, mut xs) := xs.clear()
+
+# Where no struct says it, at each call.
+Silent := struct
+    n: i64
+    paint(self, mut xs) := xs.append(self.n)
+SilentWhole := struct
+    n: i64
+    paint(self, mut xs: List[i64]) := xs[0] = self.n
+
+u := [1, 2, 3]
+part(Whole(1), u)
+part(Fine(1), u)
+part(Grows(1), u)
+wholes(Grows(1), u)
+# message at 6: slice-cant-resize: `paint` adds to `xs`, but `Painter` may give it a slice, which can't change size (9)
+# note at 50:28: `paint` adds to it here (17)
+# help: to give it only whole lists, ask for `mut xs: List[i64]`
+part(Silent(1), u)
+# message at 6: slice-cant-resize: `paint` adds to `xs`, but `Painter` may give it a slice, which can't change size (11)
+# note at 50:28: `paint` adds to it here (17)
+# help: to give it only whole lists, ask for `mut xs: List[i64]`
+each([Silent(1)], u)
+wholes(Silent(1), u)
+# message at 6: doesnt-implement: a SilentWhole doesn't implement `Painter`: its `paint` takes only a whole list for `xs` (14)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 53:25 (0) "slice "
+# help: to give it only whole lists, ask for `mut xs: List[i64]`
+# help: `Painter` asks for `paint(self, mut xs: slice List[i64])`
+part(SilentWhole(1), u)
+# message at 25: slice-cant-resize: `paint` adds to `xs`, but `Painter` may give it a slice, which can't change size (1)
+# note at 50:28: `paint` adds to it here (17)
+# help: to give it only whole lists, ask for `mut xs: List[i64]`
+loose(p, mut u) := part(p, u)
+loose(Silent(1), u)
+
+# Two methods told at one line; and a type written in a blank that asks for the interface.
+Tools := interface
+    one(self, mut xs: slice List[i64])
+    two(self, mut xs: slice List[i64])
+Kit := struct
+    # message at 16: slice-cant-resize: `one` adds to `xs`, but `Tools` may give it a slice, which can't change size (5)
+    # note at 74:26: `one` adds to it here (12)
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    # message at 16: slice-cant-resize: `two` adds to `xs`, but `Tools` may give it a slice, which can't change size (5)
+    # note at 75:26: `two` adds to it here (12)
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    implements Tools
+    n: i64
+    one(self, mut xs) := xs.append(1)
+    two(self, mut xs) := xs.append(2)
+Box[T: Painter] := struct
+    item: T
+# message at 16: slice-cant-resize: `paint` adds to `xs`, but `Painter` may give it a slice, which can't change size (6)
+# note at 50:28: `paint` adds to it here (17)
+# help: to give it only whole lists, ask for `mut xs: List[i64]`
+opens(box: Box[Silent]) := print(1)
+
+# One interface's value handed on as another's.
+# message at 44: doesnt-implement: a Plain doesn't implement `Painter`: its `paint` takes only a whole list for `xs` (1)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 6:25 (0) "slice "
+# help: to give it only whole lists, ask for `mut xs: List[i64]`
+# help: `Painter` asks for `paint(self, mut xs: slice List[i64])`
+handOn(p: Plain, mut u: List[i64]) := part(p, u)
+fine(p: Painter, mut u: List[i64]) := wholes(p, u)
+
+# Only a list has slices.
+Wrong := interface
+    # message at 31: misplaced-slice: only a list has slices, and `i64` is none (3)
+    # help: take out the `slice`
+    number(self, mut n: slice i64)
+    # message at 31: misplaced-slice: only a list has slices, and `ThisType` is none (8)
+    # help: take out the `slice`
+    itself(self, mut x: slice ThisType)

@@ -85,10 +85,16 @@ void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> int
                 }
                 versions.push_back(id);
             } else {
-                const bool known = std::ranges::any_of(stands.like.methods, [&](std::uint32_t method) {
+                const auto known = std::ranges::find_if(stands.like.methods, [&](std::uint32_t method) {
                     return context.functions[method].name == asked.name;
                 });
-                if (known) {
+                if (known != stands.like.methods.end()) {
+                    // What fits both takes a slice where either gives one.
+                    std::vector<std::optional<lex::TokenIndex>>& slices = context.functions[*known].parameterSlices;
+                    for (std::size_t index = 0; index < std::min(slices.size(), asked.parameterSlices.size());
+                         ++index) {
+                        slices[index] = slices[index] ? slices[index] : asked.parameterSlices[index];
+                    }
                     continue;
                 }
                 asked.methodOf = type;

@@ -4,6 +4,7 @@
 #include <format>
 #include <map>
 #include <set>
+#include <tuple>
 
 // Windows given to functions that change them (docs/design/intervals.md, the user's rule, Dec 17 2026): a window keeps
 // its size, so a function changing the size of a list it is given can't take one, told from its body and from every
@@ -117,7 +118,7 @@ diagnostics::Diagnostic cantResize(const Context& context, const WindowGiven& gi
                 .message = std::format("`{}` {}, but `{}` may give it a slice, which can't change size",
                                        functionOf(context, given.to.copy), does, given.asked),
                 .notes = std::move(notes),
-                .help = {{.text = std::format("to give it only whole lists, write `{}`", given.askedWhole)}}};
+                .help = {{.text = given.wholeHelp}}};
     }
     return {.kind = diagnostics::Kind::sliceCantResize,
             .span = given.argument,
@@ -185,7 +186,21 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const Operand& cal
     }
 }
 
-// Told once for each window written, though several copies of the function around it give it.
+// The parameters of methods told to resize what their interface may give as a slice.
+static std::set<std::pair<std::uint32_t, std::uint32_t>>
+toldByInterface(const Context& context, const std::map<ListParameter, Reason>& resizing,
+                const std::map<ListParameter, Reason>& replacing) {
+    std::set<std::pair<std::uint32_t, std::uint32_t>> found;
+    for (const WindowGiven& given : context.windowCalls.given) {
+        if (given.isByInterface && (resizing.contains(given.to) || replacing.contains(given.to))) {
+            found.emplace(context.copies[given.to.copy].definition, given.to.parameter);
+        }
+    }
+    return found;
+}
+
+// Told once for each window written, though several copies of the function around it give it. A method told for its
+// interface isn't told again where a call gives it a slice: the function taking the interface asked rightly.
 void settleWindowCalls(Context& context) {
     const WindowCalls& calls = context.windowCalls;
     if (calls.given.empty()) {
@@ -193,10 +208,16 @@ void settleWindowCalls(Context& context) {
     }
     const std::map<ListParameter, Reason> resizing = spread(calls, false);
     const std::map<ListParameter, Reason> replacing = spread(calls, true);
-    std::set<std::pair<std::uint32_t, std::uint32_t>> told;
+    const std::set<std::pair<std::uint32_t, std::uint32_t>> byInterface = toldByInterface(context, resizing, replacing);
+    // By place, and for an interface by method too, as one `implements` may promise several.
+    std::set<std::tuple<std::uint32_t, std::uint32_t, std::uint32_t>> told;
     for (const WindowGiven& given : calls.given) {
-        const std::pair<std::uint32_t, std::uint32_t> place = {given.argument.start.value, given.argument.length};
-        if (told.contains(place)) {
+        const CopyInfo& taking = context.copies[given.to.copy];
+        const std::tuple<std::uint32_t, std::uint32_t, std::uint32_t> place = {
+            given.argument.start.value, given.argument.length, given.isByInterface ? taking.definition + 1 : 0};
+        const bool isCovered = !given.isByInterface && taking.given.empty() &&
+                               byInterface.contains({taking.definition, given.to.parameter});
+        if (isCovered || told.contains(place)) {
             continue;
         }
         if (resizing.contains(given.to)) {

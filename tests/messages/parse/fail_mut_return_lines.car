@@ -49,10 +49,17 @@ Painter := struct
     paint(self, u: slice List[f64]) := u[0]
     fine(self, mut u: slice List[f64]) := u[0] = 1.0
 
-# In an interface: decided, not built yet.
+# In an interface, as in a function.
 Paints := interface
-    # message at 24: not-built-yet: `slice` before an input's type in an interface isn't built yet (5)
     paint(self, mut u: slice List[f64])
+    # message at 22: misplaced-slice: a function without `mut` only looks at its input, and takes a slice as it is, so `u` needs no `slice` (5)
+    # help: take out the `slice`
+    # fix sure: 22 (6) ""
+    viewing(self, u: slice List[f64])
+    # message at 24: misplaced-slice: a kept list is the function's own, never a slice, so `u` needs no `slice` (5)
+    # help: take out the `slice`
+    # fix sure: 24 (6) ""
+    load(self, keep u: slice List[f64])
 # In a function's type: before an input saying `mut`.
 je(f: mut slice List[f64] -> nothing) := 1
 jf(f: (mut slice List[f64], f64) -> nothing) := 1

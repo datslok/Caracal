@@ -208,10 +208,6 @@ void Parser::takeSliceBeforeType(const ParameterWords& words, lex::TokenIndex na
         skipMisplaced(diagnostics::Kind::misplacedSlice, message.c_str());
         return;
     }
-    if (inside(Opened::interfaceBlock)) {
-        report(diagnostics::Kind::notBuiltYet, here(),
-               "`slice` before an input's type in an interface isn't built yet");
-    }
     ++current;
 }
 

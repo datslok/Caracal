@@ -296,3 +296,6 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] In a function's type, `f: mut slice List[i64] -> nothing`
     - [x] Its tests
     - [x] Built: the first line decides which functions fit, or the body where it says nothing
+- [x] In an interface's line
+    - [x] Its tests
+    - [x] Built: a method's first line decides whether it fits, or its body where it says nothing

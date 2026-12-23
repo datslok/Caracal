@@ -193,6 +193,11 @@ struct FunctionInfo {
         return parameterTypes[parameter] || parameterPatterns[parameter] || parameterInterfaces[parameter];
     }
 
+    // Whether its first line says it changes a whole list there, never a slice (docs/design/slices-as-inputs.md).
+    bool takesOnlyWhole(std::size_t parameter) const {
+        return parameterMuts[parameter] && typeIsWritten(parameter) && !sliceOf(parameter);
+    }
+
     // Whether its first line says it gives back a part of what it was given.
     bool returnsPart() const {
         return returnsLook || returnsMut;
@@ -261,9 +266,21 @@ struct Misfit {
     bool isOfKind = false;
 };
 
+// A method with no type written for an input its interface may give a slice, `mut xs: slice List[f64]`: called with
+// these types, its body tells whether it fits, once every body is checked (window_calls.cpp).
+struct SliceToldByBody {
+    std::uint32_t definition;
+    std::vector<program::Type> types;
+    std::uint32_t parameter;
+    // The interface's input without its `slice`, `mut xs: List[f64]`.
+    std::string whole;
+};
+
 // Whether a type fits an interface.
 struct Fit {
     std::vector<Misfit> misfits = {};
+    // Those of its methods that fit only if their bodies keep the size.
+    std::vector<SliceToldByBody> toldByBody = {};
     // A copy whose body must be checked first, as its return type is left out.
     std::optional<std::uint32_t> needs = std::nullopt;
     // A mistake already reported, or a type not known here, leaves the answer open: its cause.
@@ -883,11 +900,12 @@ struct WindowGiven {
     base::Span argument;
     // It may be a whole list: an `if` picked it, or a function gave it back, a window on one path at least.
     bool isPicked = false;
-    // For a function given to a parameter whose type says it may be given a slice, `f: mut slice List[f64] -> nothing`:
-    // that parameter and its type, as a message writes them, and the type without the `slice`. `argument` is then the
-    // function.
+    // For a function given to a parameter whose type says it may be given a slice: what may give it one, as a message
+    // writes it, `f: mut slice List[f64] -> nothing`, and how to ask for whole lists only. `argument` is then the
+    // function. For a method an interface asks for, the interface; `argument` is then the struct, or its `implements`.
     std::string asked = {};
-    std::string askedWhole = {};
+    std::string wholeHelp = {};
+    bool isByInterface = false;
 };
 // Settled once every body is checked, so a call may come before the body, or be inside it, calling itself.
 struct WindowCalls {
@@ -2106,6 +2124,7 @@ private:
     Fit fitOf(program::Type type, std::uint32_t interface, base::Span at);
     Fit argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments);
     std::vector<diagnostics::Help> misfitHelp(std::uint32_t interface, const std::vector<Misfit>& misfits) const;
+    void noteToldByBody(const Fit& fit, std::uint32_t interface, base::Span at);
     std::expected<void, ErrorCause> takenByInterface(const Operand& value, std::uint32_t interface);
     // generics.cpp: what each blank is, from the arguments, or the parts of them, that stand where it does.
     enum class BlankRule : std::uint8_t {
@@ -2224,6 +2243,7 @@ private:
     Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
     Fit calledFit(const Operand& value, const program::BuiltType& wanted, Given& given);
     OrderedArguments argumentsOf(const Operand& value, const std::vector<program::Type>& inputs) const;
+    std::optional<diagnostics::Help> saySliceHelp(const FunctionInfo& called, std::size_t parameter) const;
     std::optional<Misfit> wholeListMisfit(const FunctionInfo& called, std::size_t unwritten,
                                           const program::BuiltType& wanted) const;
     void noteTakesSlices(const Operand& value, program::Type signature, base::NameId parameter, program::Type written);
