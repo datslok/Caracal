@@ -161,4 +161,4 @@ Body(height = 19.902, speed = -0.981)
 - Run the fall for 20 steps with a `bounce` inside the loop. Does the ball come back up?
 - Give the last `Ball` a field `height` of its own. Which height does `ball.fall(0.1)` change, and what does the compiler warn?
 
-**Next:** [Operators](11-operators.md)
+**Next:** [Operators](12-operators.md)

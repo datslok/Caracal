@@ -104,4 +104,4 @@ An interface may also ask for an operator, written as it is defined: `(a: ThisTy
 - Write a `Triangle` with a base and a height that fits `HasArea`, and describe one.
 - Fix the typo in the second program, then change `-> f64` in `HasArea` to `-> i64`. What does it say now?
 
-**Next:** [Blanks](13-blanks.md)
+**Next:** [Blanks](14-blanks.md)

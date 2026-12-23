@@ -50,6 +50,11 @@ TEST(learnKnowsEveryLessonAMessageNames) {
     }
 }
 
+TEST(mistakesOnlyListsHaveNameTheirLesson) {
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::listTypeUnknown), "lists");
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::resizedInLoop), "lists");
+}
+
 TEST(learnAloneListsTheLessons) {
     const driver::RunResult result = learn({});
     CHECK_EQUAL(result.exitCode, 0);
