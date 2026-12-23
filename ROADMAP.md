@@ -54,6 +54,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] A lesson on slices, `u[1 .. 3]`
+            - [x] A test that two messages name it
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
             - [ ] Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
         - [ ] The random programs write slices
