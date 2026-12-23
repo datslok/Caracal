@@ -135,7 +135,7 @@ back(u, 2) = 30
 same(u) = [10, 7, 30, 4]
 same(u).append(5)
 same(u[0]) += 1
-same(u[0 .. 1])[1] = 8
+same(u)[0 .. 1][1] = 8
 print(u)
 grid := [[1], [2]]
 item(grid, 0).append(3)

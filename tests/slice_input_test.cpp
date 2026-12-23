@@ -193,8 +193,8 @@ Pair[T] := struct
     a: T
     first(self, mut xs: slice List[T]) := xs[0] = self.a
 run(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u)
-part(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u[0 .. 0])
-through(d: Doubler, mut u: List[i64]) := d.double(u[1 .. 1])
+part(f: mut slice List[i64] -> nothing, mut u: List[i64]) := f(u[0 .. 0])
+through(d: Doubler, mut u: List[i64]) := d.double(u)
 apply(f, mut u) := f(u)
 two(mut a: slice List[i64], mut b: slice List[i64]) :=
     a[0], b[0] = b[0], a[0]
@@ -233,8 +233,8 @@ e: List[i64] = []
 double(e)
 print(e)
 )"),
-                R"([8, 80, 12]
-[93, 86, 6]
+                R"([80, 8, 12]
+[21, 14, 6]
 [1, 3, 3, 5, 7, 9]
 []
 )");
@@ -618,5 +618,49 @@ print(c)
 [[23, 26, 12], [5, 106, 207]]
 [[25, 28, 14], [5, 106, 207]]
 Counter(points = [1, 28, 17])
+)");
+}
+
+// A written `mut xs: List[i64]` refuses slices, but every whole list fits: a row, a field, one a function gave back or
+// an `if` picked, and one handed on with nothing written. With nothing written a slice fits, as does one only read.
+// Messages: tests/messages/check/fail_slice_whole_inputs.car.
+TEST(aWrittenListInputTakesWholeLists) {
+    CHECK_EQUAL(outputAtEveryLimit("wholeInput", R"(Ship := struct
+    points: List[i64]
+double(mut xs: List[i64]) := xs[0] *= 2
+bare(mut xs) := double(xs)
+loose(mut xs) := xs[0] += 1
+total(xs: List[i64]) := xs[0] + xs[last]
+row(mut grid: List[List[i64]], i: i64) := grid[i]
+written(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+same(mut xs) := xs
+firsts(mut grid: slice List[List[i64]]) := double(grid[0])
+down(mut xs: List[i64], n: i64) -> nothing :=
+    if n == 0 then return
+    xs[0] += n
+    down(xs, n - 1)
+grid := [[1], [2], [3]]
+double(row(grid, 0))
+double(written(grid, 0))
+double(same(grid[1]))
+double(grid[1 .. 2][1])
+firsts(grid[1 ..])
+bare(grid[0])
+named := mut grid[2]
+double(named)
+picked := if grid[0][0] == 8 then mut grid[0] else mut grid[1]
+double(picked)
+print(grid)
+for each in mut grid do double(each)
+print(grid)
+ship := Ship([5, 6])
+double(ship.points)
+down(ship.points, 3)
+loose(ship.points[1 ..])
+print(ship, total(ship.points[1 ..]))
+)"),
+                R"([[16], [8], [12]]
+[[32], [16], [24]]
+Ship(points = [16, 7]) 14
 )");
 }

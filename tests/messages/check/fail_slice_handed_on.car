@@ -1,0 +1,87 @@
+# A slice handed on to where only a whole list is taken, by a function with no type written, or given through a
+# function's type or an interface asking for whole lists (docs/design/slices-as-inputs.md).
+double(mut xs: List[i64]) := xs[0] *= 2
+anything[T](mut a: T) := print(a)
+Ship := struct
+    fuel: i64
+    paint(self, mut xs: List[i64]) := xs[0] = self.fuel
+u := [1, 2, 3]
+
+# With no type written, by where its body hands it on, however deep.
+bare(mut xs) := double(xs)
+outer(mut xs, n: i64 = 1) := bare(xs)
+gives(mut xs) := anything(xs)
+bare(u)
+# message at 6: wrong-argument-type: `bare` needs a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# note at 11:17: `bare` gives it to `double` here, which takes only a whole list (10)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 3:16 (0) "slice "
+bare(u[0 .. 1])
+# message at 7: wrong-argument-type: `outer` needs a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# note at 12:30: `outer` gives it to `bare` here (8)
+# note at 11:17: `bare` gives it to `double` here, which takes only a whole list (10)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 3:16 (0) "slice "
+outer(u[0 .. 1])
+# message at 7: wrong-argument-type: `gives` needs a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# note at 13:18: `gives` gives it to `anything` here, which takes only a whole list (12)
+# help: for a list of its own, copy it: `u[0 .. 1].copy()`
+# fix maybe: 16 (0) ".copy()"
+gives(u[0 .. 1])
+part2(f: mut slice List[i64] -> nothing, mut v: List[i64]) := f(v[0 .. 1])
+# message at 7: wrong-argument-type: `bare` needs a whole list for `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice (4)
+# note at 11:17: `bare` gives it to `double` here, which takes only a whole list (10)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 3:16 (0) "slice "
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part2(bare, u)
+# message at 7: wrong-argument-type: `xs => double(xs)` needs a whole list for `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice (16)
+# note at 13: `xs => double(xs)` gives it to `double` here, which takes only a whole list (10)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 3:16 (0) "slice "
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part2(xs => double(xs), u)
+Painter := interface
+    paint(self, mut xs: slice List[i64])
+Hands := struct
+    # message at 16: wrong-argument-type: `paint` needs a whole list for `xs`, but `Painter` may give it a slice (7)
+    # note at 26:28: `paint` gives it to `double` here, which takes only a whole list (10)
+    # help: to take a slice too, write `mut xs: slice List[i64]`
+    # fix maybe: 3:16 (0) "slice "
+    # help: to give it only whole lists, ask for `mut xs: List[i64]`
+    implements Painter
+    n: i64
+    paint(self, mut xs) := double(xs)
+Hands(1).paint(u[0 .. 1])
+
+# Through a function's type, whatever the function given takes, and through an interface.
+halve(mut xs: slice List[i64]) := xs[0] = 1
+total(xs: List[i64]) -> i64 := xs[0]
+# message at 57: wrong-argument-type: `f: mut List[i64] -> nothing` takes only a whole list, but `v[0 .. 1]` is a slice (9)
+# help: to give it a slice too, write `f: mut slice List[i64] -> nothing`
+run(f: mut List[i64] -> nothing, mut v: List[i64]) := f(v[0 .. 1])
+run(halve, u)
+# message at 48: wrong-argument-type: `f: mut List[i64] -> nothing` takes only a whole list, but `v[0 .. 1]` is a slice (9)
+# help: to give it a slice too, write `f: mut slice List[i64] -> nothing`
+loose(f: mut List[i64] -> nothing, mut v) := f(v[0 .. 1])
+loose(halve, u)
+loose(total, u)
+loose(xs => halve(xs), u)
+# message at 94: wrong-argument-type: `f: (mut slice List[i64], mut List[i64]) -> nothing` takes only a whole list, but `v[1 .. 1]` is a slice (9)
+# help: to give it a slice too, write `f: (mut slice List[i64], mut slice List[i64]) -> nothing`
+second(f: (mut slice List[i64], mut List[i64]) -> nothing, mut v: List[i64]) := f(v[0 .. 0], v[1 .. 1])
+whole(f: mut List[i64] -> nothing, mut xs) := f(xs)
+# message at 14: wrong-argument-type: `whole` needs a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# note at 39:47: `whole` gives it to `f: mut List[i64] -> nothing` here, which takes only a whole list (5)
+# help: to give it a slice too, write `f: mut slice List[i64] -> nothing`
+whole(halve, u[0 .. 1])
+# message at 57: wrong-argument-type: `f: mut List[T] -> nothing` takes only a whole list, but `v[0 .. 1]` is a slice (9)
+# help: to give it a slice too, write `f: mut slice List[T] -> nothing`
+each[T](f: mut List[T] -> nothing, mut v: List[T]) := f(v[0 .. 1])
+Plain := interface
+    paint(self, mut xs: List[i64])
+# message at 48: wrong-argument-type: `paint` takes only a whole list for `xs`, but `v[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 43:25 (0) "slice "
+through(p: Plain, mut v: List[i64]) := p.paint(v[0 .. 1])
+through(Ship(1), u)

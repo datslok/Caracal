@@ -768,7 +768,7 @@ deep(some: List[Fleet], at: i64, inside: i64) := some[at].ships[inside]
 crewOf(some: List[Ship], at: i64) := some[at].crew
 either(one: Ship, two: Ship, at: i64) := if at == 0 then one else two
 row(mut some: List[List[i64]], at: i64) := some[at]
-burnAll(mut some: List[Ship]) := some[0].fuel = 9
+burnAll(mut some: slice List[Ship]) := some[0].fuel = 9
 )";
 
 // What a function gave back lies where only the function knew, so the program compares where the two lie.

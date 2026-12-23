@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
-- **Next:** A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
-- **Then:** A lesson on slices, `u[1 .. 3]`
+- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
+- **Next:** A lesson on slices, `u[1 .. 3]`
+- **Then:** Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
 
 ---
 
@@ -53,8 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-        - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
-            - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
         - [ ] A lesson on slices, `u[1 .. 3]`
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
             - [ ] Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
@@ -134,6 +132,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `print(t.xs, t.grow())` with `t` of an interface is told only once a struct is given, not where written
         - [ ] The same for a function taken by its type, `print(f(g), f(g))`
     - [ ] A function's type isn't held to where an argument's type is left out: `f(g)` with `mut g` may grow a slice
+        - [ ] An interface's line alike: `loose(p: Plain, mut u) := p.paint(u[0 .. 1])` goes by the method given
     - [ ] A tuple can't be a function type's `mut` input: `f: mut (i64, List[i64]) -> nothing` is refused
     - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
         - [ ] Acted on only if it fails again

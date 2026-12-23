@@ -2,10 +2,10 @@
 # function gives a place it may change; one that may be a window keeps its size, however it is written.
 row(mut grid: List[List[i64]], i: i64) := grid[i]
 looked(grid: List[List[i64]], i: i64) := grid[i]
-same(mut u: List[i64]) := u
+same(mut u) := u
 some(mut u: List[i64], all: bool) := if all then u else u[1 ..]
 orNew(mut u: List[i64], all: bool) := if all then u else [0]
-either(mut a: List[i64], mut b: List[i64], first: bool) := if first then a else b
+either(mut a, mut b, first: bool) := if first then a else b
 grow(mut xs: List[i64]) := xs.append(1)
 growSame(mut xs: List[i64]) := same(xs).append(1)
 growNamed(mut xs: List[i64]) :=
@@ -39,7 +39,9 @@ growNamed(u[0 .. 1])
 # help: for a list of its own, copy it: `u[0 .. 1].copy()`
 # fix maybe: 17 (0) ".copy()"
 growOn(u[0 .. 1])
-# message at 13: not-built-yet: giving a slice to a function that replaces its list whole, as `replaceSame` does, isn't built yet (9)
+# message at 13: wrong-argument-type: `replaceSame` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 15:21 (0) "slice "
 replaceSame(u[0 .. 1])
 # message at 1: slice-cant-resize: `same(u[0 .. 1])` is a slice of `u[0 .. 1]`, so it can't change size (15)
 same(u[0 .. 1]).append(5)

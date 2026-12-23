@@ -117,9 +117,32 @@ Short lessons, one page each, with programs to predict and then run. To run them
 
 Caracal is young: good for small programs with numbers, not yet for a game.
 
-- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, a struct lending another's fields and methods (`use motion: Body`), interfaces, functions and structs with a blank (`Pair[T]`), intervals, the everyday maths functions, tables of numbers, and lists that grow, of numbers, structs or other lists (`print(grid, aligned = true)` lines up the columns), also as a struct's fields; a function or method may be given any of these to read, change or keep (`keep mesh: Mesh`, to store it or give it back as the caller's own, and `scrap(keep self)` for a method using up its own value; `f: keep List[f64] -> i64` for a function that does, `f: mut List[f64] -> nothing` for one that may change it, `f: f64 -> nothing` for one giving nothing back), and may give back a new list, or a struct or tuple holding some, or one it was given or a part of it, which the caller then reads where it lies. A slice reads or changes part of a list where it lies, `u[1 .. last - 1]`, `part := mut u[1 .. 3]`, also given to a function that changes its numbers, `double(u[0 .. 2])`, two of one list side by side, `addTo(u[0 .. 2], u[3 .. 5])`; a list or one number written into it at once, `u[1 .. 3] = [7, 8, 9]`, `u[1 .. 3] = 0`, `u[0 .. 2] = u[1 .. 3]` shifting a list along; one an `if` picked, `lane := if fast then mut speeds[.. 2] else mut rest[1 ..]`, changes the list of the side that ran; and one a function gave back, `middle(u)[0] = 99`, changes `u`, as a struct does, `pick(fleet, 1).fuel = 9`, a row, `row(grid, 1).append(5)`, or a number, `cell(u, 1) = 99`; a function's first line may say so, `-> mut List[i64]`, or `-> mut slice List[i64]` for a slice, which can't grow.
-- **Next:** the rest of slices (a function says `slice` to be given one), random numbers and text, with a thousand particles bouncing in a box as the goal.
-- **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
+**Works today,** on Windows:
+
+- **Numbers:** whole numbers and decimals of every size, from `i8` to `f64`, and the everyday maths functions.
+- **The basics:** variables and constants, `if`, loops and intervals (`1 .. n`).
+- **Functions:** default and named arguments, and functions as values, `x => x^2`.
+- **Your own types:** tuples, and structs with methods and operators. A struct can lend another's fields and methods, `use motion: Body`.
+- **One function for many types:** interfaces, and blanks, `Pair[T]`.
+- **Lists that grow:** of numbers, structs or other lists, on their own or inside a struct.
+- **Tables:** `print(grid, aligned = true)` lines up the columns.
+- **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
+- **Slices:** a part of a list, used where it lies, with nothing copied:
+
+```
+u := [1, 2, 3, 4, 5, 6]
+u[1 .. 3] = 0                   # u is [1, 0, 0, 0, 5, 6]
+u[0 .. 1] = u[4 .. 5]           # u is [5, 6, 0, 0, 5, 6]
+
+double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+
+double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
+```
+
+**Next:** the rest of slices, random numbers and text, with a thousand particles bouncing in a box as the goal.
+
+**Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 
 One big idea is decided but not built: **whole-array maths and plots.** This pendulum is the goal, and doesn't run yet:
 

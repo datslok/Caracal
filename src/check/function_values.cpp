@@ -569,7 +569,7 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
     }
     std::optional<Type> gives;
     bool givesNoValue = false;
-    std::vector<bool> mayBeSlices;
+    std::optional<Type> asked;
     if (called.element != Type::nothing) {
         const program::BuiltType signature = context.program.types.shape(called.element);
         if (const std::expected<void, ErrorCause> taken = takeInputs(value, signature, firstArgument); !taken) {
@@ -577,7 +577,7 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
         }
         gives = signature.element;
         givesNoValue = signature.givesNoValue;
-        mayBeSlices = signature.slices;
+        asked = called.element;
     }
     if (called.definition >= firstMathsDefinition) {
         return {.kind = OperandKind::maths,
@@ -592,7 +592,7 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
                       .id = called.definition,
                       .gives = gives,
                       .givesNoValue = givesNoValue,
-                      .mayBeSlices = std::move(mayBeSlices)};
+                      .signature = asked};
     const std::size_t count = operands.size() - firstArgument;
     if (function.isUnnamed) {
         callee.kind = OperandKind::method;
@@ -653,7 +653,8 @@ OrderedArguments BodyChecker::argumentsOf(const Operand& value, const std::vecto
 }
 
 // "to take a slice too, write `mut xs: slice List[f64]`", where its own first line may say it: its type a list.
-std::optional<diagnostics::Help> BodyChecker::saySliceHelp(const FunctionInfo& called, std::size_t parameter) const {
+std::optional<diagnostics::Help> saySliceHelp(const Context& context, const FunctionInfo& called,
+                                              std::size_t parameter) {
     const std::optional<Type> own =
         called.parameterTypes[parameter] ? called.parameterTypes[parameter] : called.parameterPatterns[parameter];
     if (!own || !context.program.types.isList(*own)) {
@@ -689,7 +690,7 @@ std::optional<Misfit> BodyChecker::wholeListMisfit(const FunctionInfo& called, s
     return Misfit{.asked = nullptr,
                   .why = std::format("`{}` takes only a whole list for `{}`", context.nameOf(called), parameter),
                   .slices = std::move(takes),
-                  .saySlice = saySliceHelp(called, *first)};
+                  .saySlice = saySliceHelp(context, called, *first)};
 }
 
 // The same for a function of the file's, whose body may have to be checked first.
@@ -923,6 +924,49 @@ static std::string withSlicesWritten(Context& context, Type signature, const std
     whole.slices = std::ranges::contains(slices, true) ? slices : std::vector<bool>{};
     return context.program.types.name(context.program.types.intern(std::move(whole)), context.names,
                                       static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+}
+
+// What says that a call's parameter takes only a whole list; none where it may be given a slice, or its body tells.
+std::optional<WholeAsked> BodyChecker::wholeAsked(const FunctionInfo& called, const Operand& callee,
+                                                  std::size_t parameter) {
+    const WholeAsked asked = {.definition = callee.id, .parameter = parameter};
+    if (!callee.signature) {
+        return called.takesOnlyWhole(parameter) ? std::optional(asked) : std::nullopt;
+    }
+    // An unnamed function is first given itself, which its type doesn't say.
+    const std::size_t unwritten = callee.writtenParts.size();
+    const program::BuiltType& signature = context.program.types.shape(*callee.signature);
+    if (parameter < unwritten || !signature.mutsInput(parameter - unwritten) ||
+        signature.slicesInput(parameter - unwritten)) {
+        return std::nullopt;
+    }
+    return WholeAsked{.definition = callee.id,
+                      .parameter = parameter,
+                      .signature = callee.signature,
+                      .input = parameter - unwritten,
+                      .callee = callee.span};
+}
+
+// `f: mut List[f64] -> nothing`, or the called function's name.
+std::string wholeAsker(Context& context, const WholeAsked& whole) {
+    if (!whole.signature) {
+        return std::string(context.nameOf(context.functions[whole.definition]));
+    }
+    const std::vector<bool> slices = context.program.types.shape(*whole.signature).slices;
+    return std::format("{}: {}", context.textOf(whole.callee), withSlicesWritten(context, *whole.signature, slices));
+}
+
+// What to write for it to take a slice too, if a word does it.
+std::optional<diagnostics::Help> takeSliceHelp(Context& context, const WholeAsked& whole) {
+    if (!whole.signature) {
+        return saySliceHelp(context, context.functions[whole.definition], whole.parameter);
+    }
+    const program::BuiltType signature = context.program.types.shape(*whole.signature);
+    std::vector<bool> slices = signature.slices;
+    slices.resize(signature.parts.size());
+    slices[whole.input] = true;
+    return diagnostics::Help{.text = std::format("to give it a slice too, write `{}: {}`", context.textOf(whole.callee),
+                                                 withSlicesWritten(context, *whole.signature, slices))};
 }
 
 // A function given to `parameter`, whose type `written` says it may be given a slice: with no type of its own for that
