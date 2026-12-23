@@ -113,6 +113,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
+- [ ] An idea for the phase's lessons, not decided: the ship of Theseus, for `.copy()` and `mut`, after one on lists ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
 - [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
         - [ ] The same for a slice given back, `x := mut middle(u)`
