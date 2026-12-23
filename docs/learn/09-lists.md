@@ -108,4 +108,4 @@ Three marks sit at positions 0, 1 and 2, so there is no position 3. Write `0 ..<
 - Write `biggest(xs: List[f64])`, which gives back the largest value. What does it do with an empty list?
 - Put `marks.append(mark)` inside `for mark in marks do`. What does the message say, and why?
 
-**Next:** [Functions as values](10-functions-as-values.md)
+**Next:** [The same ship](10-copies.md)

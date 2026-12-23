@@ -258,3 +258,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `check-claims-rule` (Dec 23 2026)
 
 - A rule in the docs rules, the user's yes at a mistake's fourth time: a claim about what Caracal does is checked before it is written down. Weighed: no new rule, one line less to read, but a wrong claim then stays until someone trips over it. No hook, as no script can tell whether a sentence is true.
+
+### `names-lesson` (Dec 23 2026)
+
+- Lesson 10, `caracal learn copies`, "The same ship": the user's idea, the ship of Theseus, shown to them first and built as shown. Functions as values to blanks are now 11 to 15.
+- New since the first draft: `museum := ship` handing a whole list over, as Python lets both names share it. A small struct, simply copied, became a sentence about numbers, as structs come later.
+- `looked-into` and `used-after-move` name it.
