@@ -1,0 +1,241 @@
+#include "test.h"
+
+#include "build_helpers.h"
+
+#include <string>
+#include <vector>
+
+// `mut xs: slice List[i64]`, an input that takes a list or a slice and keeps its size
+// (docs/design/slices-as-inputs.md). Every program runs on a checked heap. Messages:
+// tests/messages/check/fail_slice_inputs.car.
+
+// All a named slice does, on a whole list and on a slice; by functions and by a method.
+TEST(aSliceInputTakesAListOrASlice) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInput", R"(Ship := struct
+    fuel: i64
+    points: List[i64]
+    paint(self, mut xs: slice List[i64]) := xs[0] = self.fuel
+double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+set(mut xs: slice List[i64]) :=
+    xs = [7, 8]
+    xs[last] += 1
+fill(mut xs: slice List[i64], n: i64 = 5) := xs = n
+trade(mut a: slice List[i64], mut b: slice List[i64]) :=
+    a, b = b, a
+    a[0], a[1] = a[1], a[0]
+rows(mut grid: slice List[List[i64]]) :=
+    grid[0].append(5)
+    grid[1] = [0]
+    for row in mut grid do row[0] += 1
+ships(mut fleet: slice List[Ship]) :=
+    fleet[0].fuel = 3
+    fleet[0].points.append(2)
+    s := mut fleet[1]
+    s = Ship(9, [])
+u := [1, 2, 3, 4]
+double(u)
+double(u[0 .. 1])
+part := mut u[2 .. 3]
+double(part)
+print(u)
+set(u[1 .. 2])
+print(u)
+fill(u[0 .. 0])
+fill(u[3 ..], 6)
+fill(u[4 ..], 0)
+print(u)
+trade(u[0 .. 1], u[2 .. 3])
+print(u)
+Ship(20, []).paint(u[1 .. 2])
+print(u)
+grid := [[1], [2], [3]]
+rows(grid)
+rows(grid[1 ..])
+print(grid)
+fleet := [Ship(1, []), Ship(2, [1])]
+ships(fleet)
+print(fleet)
+double(fleet[0].points)
+set(xs = u[2 ..])
+print(fleet[0].points, u)
+)"),
+                R"([4, 8, 12, 16]
+[4, 7, 9, 16]
+[5, 7, 9, 6]
+[6, 9, 5, 7]
+[6, 20, 5, 7]
+[[2, 5], [2, 5], [1]]
+[Ship(fuel = 3, points = [2]), Ship(fuel = 9, points = [])]
+[4] [6, 20, 7, 9]
+)");
+}
+
+// Handed on, to itself too, and given back; with nothing written, blanks, an `if` and a name beside it.
+TEST(aSliceInputMeetsTheOldRules) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInputMeets", R"(double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+bare(mut xs) := double(xs)
+both(mut xs: slice List[i64]) :=
+    bare(xs)
+    double(xs[1 .. 1])
+    if len(xs) > 2 then double(xs)
+    if len(xs) == 2 then xs[0] = 0
+down(mut xs: slice List[i64], n: i64) -> nothing :=
+    if n == 0 then return
+    xs[n] = n
+    down(xs[.. n], n - 1)
+even(mut xs: slice List[i64], n: i64) -> nothing :=
+    if n > 0 then odd(xs[1 ..], n - 1)
+odd(mut xs: slice List[i64], n: i64) -> nothing :=
+    xs[0] = -1
+    if n > 0 then even(xs[1 ..], n - 1)
+swapEnds[T](mut xs: slice List[T]) := xs[0], xs[last] = xs[last], xs[0]
+tail(mut xs: slice List[i64]) -> mut slice List[i64] := xs[1 ..]
+tailTold(mut xs: slice List[i64]) := xs[1 ..]
+all(mut xs: slice List[i64]) := xs
+cell(mut xs: slice List[i64], i: i64) -> mut i64 := xs[i]
+cellTold(mut xs: slice List[i64], i: i64) := xs[i]
+row(mut grid: slice List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+pick(mut a: slice List[i64], mut b: slice List[i64], first: bool) :=
+    picked := if first then mut a[0 ..] else mut b[0 ..]
+    picked = [1, 1]
+total(xs: List[i64]) :=
+    sum := 0
+    for x in xs do sum += x
+    return sum
+sumOf(mut xs: slice List[i64]) -> i64 :=
+    own := xs.copy()
+    own.append(100)
+    return total(xs) + total(own)
+u := [1, 2, 3, 4]
+both(u)
+print(u)
+both(u[2 ..])
+print(u)
+down(u, 3)
+print(u)
+even(u, 4)
+print(u)
+swapEnds(u[0 .. 2])
+names := [[0.5], [1.5]]
+swapEnds(names)
+print(u, names)
+tail(u)[0] = 70
+tailTold(u[1 ..])[0] = 71
+all(u)[0] = 72
+cell(u[2 ..], 1) = 73
+print(u)
+cellTold(u, 1) += 1
+print(u)
+print(sumOf(u[0 .. 1]))
+grid := [[1], [2]]
+row(grid[1 ..], 0).append(6)
+pick(u[0 .. 1], grid[1], true)
+pick(u, grid[1], false)
+print(grid, u)
+)"),
+                R"([4, 16, 12, 16]
+[4, 16, 0, 64]
+[4, 1, 2, 3]
+[4, -1, 2, -1]
+[2, -1, 4, -1] [[1.5], [0.5]]
+[72, 70, 71, 73]
+[72, 71, 71, 73]
+386
+[[1], [1, 1]] [1, 1, 71, 73]
+)");
+}
+
+// `=` writes into what was given, so its length must fit, a whole list's too; told where the `=` stands.
+TEST(aSliceInputKeepsItsLength) {
+    const std::string source = R"(set(mut xs: slice List[i64]) :=
+    xs = [7, 8]
+u := [1, 2, 3]
+)";
+    const std::string told = std::string("error at run time: the slice holds 3 elements, but the list written in ") +
+                             "has 2\n --> program.car:2:8 in set\ncalled from program.car:4:1\n";
+    CHECK_EQUAL(buildAndRun("sliceInputLength", source + "set(u)\n").errors, told);
+    CHECK_EQUAL(buildAndRun("sliceInputLengthFits", source + "set(u[1 ..])\nprint(u)\n").output, "[1, 7, 8]\n");
+}
+
+// A struct with a check is checked once the call returns, as for a slice given where no type is written.
+TEST(aStructAroundASliceInputIsChecked) {
+    const std::string source = R"(Ship := struct
+    points: List[i64]
+    check points[0] > 0
+fill(mut xs: slice List[i64], n: i64) := xs = n
+fleet := [Ship([1, 2]), Ship([3, 4])]
+)";
+    const std::vector<std::string> stopped = {"fill(fleet[1].points, 0)\n", "fill(fleet[1].points[0 .. 0], 0)\n"};
+    for (const std::string& line : stopped) {
+        const ProgramRun run = buildAndRun("sliceInputChecked", source + line);
+        CHECK_EQUAL(line + std::to_string(run.exitCode), line + std::to_string(runtimeErrorExitCode));
+        CHECK(run.errors.contains("check failed: points[0] > 0"));
+    }
+    CHECK_EQUAL(outputAtEveryLimit("sliceInputCheckedFine", source + R"(fill(fleet[1].points[1 ..], 0)
+print(fleet)
+)"),
+                "[Ship(points = [1, 2]), Ship(points = [3, 0])]\n");
+}
+
+// Where a whole list to change is asked for, by a function's type and an interface, one taking a slice does less than
+// it may, so it fits; in a method of a struct with blanks; and a list sorted in place, each half a slice.
+TEST(aSliceInputFitsWhereAListIsAsked) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInputFits", R"(double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+Doubler := interface
+    double(self, mut xs: List[i64])
+Two := struct
+    n: i64
+    double(self, mut xs: slice List[i64]) := xs[0] *= self.n
+Pair[T] := struct
+    a: T
+    first(self, mut xs: slice List[T]) := xs[0] = self.a
+run(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u)
+part(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u[0 .. 0])
+through(d: Doubler, mut u: List[i64]) := d.double(u[1 .. 1])
+apply(f, mut u) := f(u)
+two(mut a: slice List[i64], mut b: slice List[i64]) :=
+    a[0], b[0] = b[0], a[0]
+add(mut a: slice List[i64], b: List[i64]) :=
+    for i in 0 ..< len(a) do a[i] += b[i]
+sort(mut xs: slice List[i64]) -> nothing :=
+    if len(xs) < 2 then return
+    pivot := xs[last]
+    k := 0
+    for i in 0 ..< len(xs) do
+        if xs[i] < pivot then
+            xs[i], xs[k] = xs[k], xs[i]
+            k += 1
+    xs[k], xs[last] = xs[last], xs[k]
+    sort(xs[0 ..< k])
+    sort(xs[k + 1 ..])
+loop(mut xs: slice List[i64]) :=
+    for i in 0 ..< 3 do
+        rest := mut xs[i ..]
+        rest[0] += 1
+u := [1, 2, 3]
+run(double, u)
+part(double, u)
+through(Two(10), u)
+apply(double, u)
+print(u)
+Pair(5).first(u)
+two(u[0 .. 0], u[2 .. 2])
+add(u[0 .. 1], u[1 .. 2].copy())
+loop(u)
+print(u)
+s := [5, 3, 9, 1, 7, 3]
+sort(s)
+print(s)
+e: List[i64] = []
+double(e)
+print(e)
+)"),
+                R"([8, 80, 12]
+[93, 86, 6]
+[1, 3, 3, 5, 7, 9]
+[]
+)");
+}

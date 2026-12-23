@@ -159,9 +159,10 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const OrderedArgum
             continue;
         }
         const bool isPicked = pickedWindow(argument) != nullptr;
-        if (windowLook(argument) != nullptr || isPicked) {
-            context.windowCalls.given.push_back(
-                {.to = to, .argument = argument.span, .isPicked = isPicked || mayBeWhole(argument)});
+        const GivenLook* window = windowLook(argument);
+        if (window != nullptr || isPicked) {
+            const bool mayBeList = isPicked || window->input || mayBeWhole(argument);
+            context.windowCalls.given.push_back({.to = to, .argument = argument.span, .isPicked = mayBeList});
             continue;
         }
         for (const std::uint32_t parameter : parametersThatAre(argument)) {

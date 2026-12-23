@@ -44,6 +44,39 @@ Operand BodyChecker::window(const Operand& list, const Operand& ends, base::Posi
     return look;
 }
 
+std::optional<lex::TokenIndex> BodyChecker::sliceOf(std::size_t parameter) const {
+    return parameter < info->parameterSlices.size() ? info->parameterSlices[parameter] : std::nullopt;
+}
+
+// `mut xs: slice List[f64]` (docs/design/slices-as-inputs.md): in the body `xs` is `mut given[0 ..]`, a window over all
+// the function was given, so every rule of a named window holds. Parameters are the first locals, so these come after.
+void BodyChecker::defineSliceInputs() {
+    for (std::uint32_t index = 0; index < info->parameterNames.size(); ++index) {
+        if (!sliceOf(index) || roles[index] != LocalRole::variable) {
+            continue;
+        }
+        const base::Span span = info->parameterSpans[index];
+        const Operand given = {.kind = OperandKind::local,
+                               .span = span,
+                               .type = body().locals[program::LocalId{.value = index}].type,
+                               .id = index};
+        const Type interval =
+            context.program.types.intern({.kind = program::BuiltKind::interval, .element = Type::i64});
+        const program::InstructionId start =
+            emit({.op = Op::integer, .type = Type::i64, .first = context.program.integers.push(0).value});
+        const program::InstructionId end = listLength(given);
+        const program::InstructionId all = emit(
+            {.op = Op::makeInterval, .type = interval, .openEnd = true, .first = start.value, .second = end.value});
+        const Operand look = window(given, valueOperand(all, interval, span), span.start, span);
+        GivenLook& windowed = givenLooks.at(look.id);
+        windowed.changes = true;
+        windowed.input = index;
+        lookedParts.at(look.id).mutAt = span.start;
+        nameGivenLook({.kind = OperandKind::binding, .span = span, .id = info->parameterNames[index].value}, look,
+                      std::nullopt);
+    }
+}
+
 // The window a value is, if it is one.
 BodyChecker::GivenLook* BodyChecker::windowLook(const Operand& value) {
     const auto found = value.kind == OperandKind::local ? givenLooks.find(value.id) : givenLooks.end();
@@ -187,6 +220,15 @@ std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target
         return std::nullopt;
     }
     const std::string_view name = context.textOf(target.span);
+    if (among->input) {
+        const base::Span word = context.spanOf(*sliceOf(*among->input));
+        const base::Span type = context.spanOf({.value = sliceOf(*among->input)->value + 1});
+        const base::Span upToType = {.start = word.start, .length = type.start.value - word.start.value};
+        return context.reportError(diagnostics::Kind::sliceCantResize, target.span,
+                                   std::format("`{}` may be a slice, as its type says, so it can't change size", name),
+                                   {{.text = "to take only a whole list, which can grow, take out the `slice`",
+                                     .fix = diagnostics::Fix{.edits = {{.span = upToType, .text = ""}}}}});
+    }
     return context.reportError(
         diagnostics::Kind::sliceCantResize, target.span,
         windowLook(target) != nullptr && !among->isWhole

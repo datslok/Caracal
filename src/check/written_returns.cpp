@@ -233,7 +233,8 @@ std::optional<ErrorCause> BodyChecker::refuseUnsaid(const Operand& value) {
     if (info->returnsSlice || windowAmong(value) == nullptr) {
         return std::nullopt;
     }
-    const bool isSurely = windowLook(value) != nullptr && !mayBeWhole(value);
+    const GivenLook* window = windowLook(value);
+    const bool isSurely = window != nullptr && !window->input && !mayBeWhole(value);
     return context.reportError(
         diagnostics::Kind::mismatchedTypes, value.span,
         std::format("{} says `{}` gives back a whole list, which can grow, but `{}` {} a slice", said, name, written,

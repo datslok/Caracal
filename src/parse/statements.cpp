@@ -945,7 +945,13 @@ bool Parser::parseOperatorSide() {
 // `keep` for one it keeps (docs/design/parameters.md). A parameter without a default never follows one with a default
 // (docs/design/functions.md); `firstDefault` is the first one's name.
 bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
+    // Not a struct's field, whose line starts here.
+    const lex::TokenKind before = kindAt(current - 1);
+    const bool isInput = before == lex::TokenKind::leftParen || before == lex::TokenKind::comma;
     ParameterWords words = takeWordsBeforeName();
+    if (words.mut) {
+        takeSliceBeforeName();
+    }
     if (kind() != lex::TokenKind::name) {
         fail(diagnostics::Kind::expectedName, "expected a parameter's name, as in `x` or `x: f64`");
         return false;
@@ -967,11 +973,8 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
                 diagnostics::Kind::misplacedLook,
                 "a function only looks at what it is given unless it says `mut`, so a parameter needs no " "`look`");
         }
-        if (kind() == lex::TokenKind::sliceKeyword && kindAt(current + 1) == lex::TokenKind::name &&
-            !inside(Opened::structBlock)) {
-            report(diagnostics::Kind::notBuiltYet, here(), "`slice` before an input's type isn't built yet",
-                   {{.text = "until then, a function that only changes the list's elements takes a slice as it is"}});
-            ++current;
+        if (isInput && kind() == lex::TokenKind::sliceKeyword && kindAt(current + 1) == lex::TokenKind::name) {
+            takeSliceBeforeType(words, name);
         }
         if (typed && !parseType()) {
             return false;

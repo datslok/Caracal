@@ -131,6 +131,9 @@ struct FunctionInfo {
     std::vector<lex::TokenIndex> parameterTokens = {};
     std::vector<bool> parameterMuts = {};
     std::vector<bool> parameterKeeps = {};
+    // The `slice` of `mut xs: slice List[f64]`: given a list or a slice, whose size stays
+    // (docs/design/slices-as-inputs.md).
+    std::vector<std::optional<lex::TokenIndex>> parameterSlices = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
     // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/interfaces.md).
@@ -1399,6 +1402,8 @@ private:
         // A window's interval, its ends.
         program::InstructionId ends = {};
         bool changes = false;
+        // The parameter saying `slice` whose name the window is: over all it was given, a list or a slice.
+        std::optional<std::uint32_t> input = std::nullopt;
         // The copy whose call gave it; none for a window, or what an interface asks for.
         std::optional<std::uint32_t> calledCopy = std::nullopt;
         // The arguments a change to it changes, for a struct or tuple given back, or what a window given back is one
@@ -1697,6 +1702,9 @@ private:
     Operand lastPosition(base::Span span);
     // windows.cpp: windows into a list, `u[1 .. 3]`.
     Operand window(const Operand& list, const Operand& ends, base::Position at, base::Span span);
+    void defineSliceInputs();
+    // The `slice` the parameter says, if it does.
+    std::optional<lex::TokenIndex> sliceOf(std::size_t parameter) const;
     bool isWindowEnds(const std::vector<Operand>& inside) const;
     GivenLook* windowLook(const Operand& value);
     bool isWindowOfNumbers(const Operand& value);
