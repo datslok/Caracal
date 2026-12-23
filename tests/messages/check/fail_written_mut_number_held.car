@@ -1,0 +1,28 @@
+# What a `-> mut i64` gives back may be anything its first line allows, whatever the body gives, so all of it keeps its
+# size while the result is used (docs/design/given-back-to-change.md).
+P := struct
+    x: i64
+    y: f64
+first(mut a: List[i64], mut b: List[P]) -> mut i64 := a[0]
+beside(mut a: List[i64], b: List[P]) -> mut i64 := a[0]
+other(mut a: List[i64], mut c: List[f64]) -> mut i64 := a[0]
+a := [1, 2]
+b := [P(4, 5)]
+m := mut first(a, b)
+b.append(P(6, 7))
+m = 2
+
+# One given without `mut` is never it, nor one holding none of its type.
+c := [0.5]
+n := mut beside(a, b)
+b.append(P(6, 7))
+n = 2
+o := mut other(a, c)
+c.append(1.5)
+o = 2
+
+# Only read, it holds nothing.
+r := first(a, b)
+a.append(3)
+b.append(P(6, 7))
+print(r)

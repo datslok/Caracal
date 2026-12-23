@@ -1,0 +1,57 @@
+# `-> mut i64`, `-> mut P` and `-> mut T`: a caller goes by the first line, and each `return` keeps what it says
+# (docs/design/given-back-to-change.md).
+P := struct
+    x: i64
+    y: i64
+cell(mut u: List[i64], i: i64) -> mut i64 := u[i]
+at(mut ps: List[P], i: i64) -> mut P := ps[i]
+item[T](mut xs: List[T], i: i64) -> mut T := xs[i]
+
+# A new one, or one that may be.
+summed(mut u: List[i64]) -> mut i64 := u[0] + 1
+written(mut u: List[i64]) -> mut i64 := 5
+made(mut ps: List[P]) -> mut P := P(1, 2)
+orNew(mut u: List[i64], i: i64) -> mut i64 := if i > 0 then u[i] else 0
+orMade(mut ps: List[P], old: bool) -> mut P := if old then ps[0] else P(1, 2)
+named(mut u: List[i64]) -> mut i64 :=
+    x := u[0]
+    return x
+turned(mut u: List[i64], mut xs: List[f64]) -> mut f64 := u[0]
+plain(mut u: List[i64], i: i64) -> i64 := u[i]
+through(mut u: List[i64]) -> mut i64 := plain(u, 0)
+inMine(mut u: List[i64]) -> mut i64 :=
+    mine := [1, 2]
+    return cell(mine, 0)
+someNew[T](mut xs: List[T], new: T) -> mut T :=
+    mine := [new]
+    return mine[0]
+
+# One that is only looked at.
+looked(mut a: List[i64], b: List[i64]) -> mut i64 := b[0]
+lookedNumber(mut a: i64, b: i64) -> mut i64 := b
+lookedPart(mut a: P, b: P) -> mut i64 := b.x
+lookedAny[T](mut a: List[T], b: List[T]) -> mut T := b[0]
+wrong(mut u: List[i64]) -> mut i64 := u
+
+# First lines with nothing to change.
+noMut(u: List[i64]) -> mut i64 := u[0]
+noMutPart(p: P) -> mut i64 := p.x
+none(yes: bool) -> mut i64 := 1
+sliceOfNumber(mut u: List[i64]) -> mut slice i64 := u[0]
+sliceOfAny[T](mut xs: List[T]) -> mut slice T := xs[0]
+
+# At a call.
+u := [1, 2, 3]
+ps := [P(1, 2), P(3, 4)]
+cell(u, 1) = 2.5
+cell(u, 1) = true
+cell([1, 2], 1) = 3
+at(ps, 1).z = 3
+item(ps, 1) = 3
+plain(u, 0) = 3
+grow(mut u: List[i64]) :=
+    u.append(1)
+    return 1
+cell(u, 1) = grow(u)
+cell(u, 0) = cell(u, 1)
+for n in mut u do cell(u, 0) = n

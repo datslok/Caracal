@@ -1,0 +1,17 @@
+# A mistake in a function giving back a number to change is told once, however often it is changed or read
+# (docs/architecture/returned-lists.md).
+cell(mut u: List[i64], i: i64) -> mut i64 := v[i]
+down(mut u: List[i64], n: i64) -> mut i64 :=
+    if n == 0 then return u[0]
+    down(u, n - 1) = n
+    return w[n]
+item(mut xs, i) -> mut i64 := xs[i + oops]
+summed(mut xs, i) -> mut i64 := xs[i] + 1
+u := [1, 2]
+cell(u, 0) = 3
+print(cell(u, 0))
+down(u, 1) = 3
+item(u, 0) = 3
+print(item(u, 0))
+summed(u, 0) = 3
+print(summed(u, 0))

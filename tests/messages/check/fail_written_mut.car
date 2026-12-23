@@ -3,8 +3,6 @@
 Ship := struct
     fuel: i64
     points: List[i64]
-Ball := struct
-    x: f64
 row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
 middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 2]
 whole(mut u: List[i64]) -> mut slice List[i64] := u
@@ -74,15 +72,6 @@ none(n: i64) -> mut List[i64] := [n]
 # message at 33: misplaced-mut: there is nothing to change: `holds` keeps `u`, so it gives back its own (4)
 # help: write `-> List[i64]`
 holds(keep u: List[i64]) -> mut List[i64] := u
-# message at 33: not-built-yet: `-> mut i64` isn't built yet, only `-> mut` before a type holding a list (3)
-# help: until then, leave the type out: the body tells that it can be changed
-number(mut u: List[i64]) -> mut i64 := u[0]
-# message at 40: not-built-yet: `-> mut Ball` isn't built yet, only `-> mut` before a type holding a list (4)
-# help: until then, leave the type out: the body tells that it can be changed
-pickBall(mut balls: List[Ball]) -> mut Ball := balls[0]
-# message at 33: not-built-yet: `-> mut T` isn't built yet, only `-> mut` before a type holding a list (1)
-# help: until then, leave the type out: the body tells that it can be changed
-head[T](mut xs: List[T]) -> mut T := xs[0]
 # message at 46: misplaced-slice: only a list has slices, and `i64` is none (3)
 # help: take out the `slice`
 sliceOfNumber(mut u: List[i64]) -> mut slice i64 := u[0]
