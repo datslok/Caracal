@@ -84,7 +84,7 @@ std::optional<ErrorCause> BodyChecker::refuseTypedLook(const Operand& binding, c
     const std::string_view name = context.names.text({.value = binding.id});
     const std::string_view place = context.textOf(value.span);
     const GivenLook* slice = windowAmong(value);
-    const std::string_view word = slice != nullptr && !declared.slice ? "slice " : "";
+    const std::string_view word = slice != nullptr && !declared.slice && !declared.look ? "slice " : "";
     if (value.type != declared.type) {
         const std::string type =
             std::string(word) + context.program.types.name(value.type, context.names,
@@ -148,6 +148,7 @@ diagnostics::Reported BodyChecker::reportLook(std::uint32_t local, base::Span sp
         help.push_back(
             {.text = std::format("to change `{0}` itself, write `{1} := mut {0}`", at, name),
              .fix = diagnostics::Fix{.edits = {{.span = {.start = looked.value.start, .length = 0}, .text = "mut "}}}});
+        takeOutLook(*help.back().fix, {local}, true);
     }
     const bool isList = context.program.types.isList(typeOfLocal(local));
     help.push_back(

@@ -11,6 +11,7 @@ namespace {
 // `mut x := 3` or `x: mut i64 = 3`.
 constexpr const char* mutOnVariable =
     "a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]`";
+constexpr const char* sliceBesideLook = "a list only looked at never changes size, so `look` needs no `slice`";
 
 } // namespace
 
@@ -203,7 +204,9 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     const lex::TokenIndex colon = here();
     ++current;
     skipMisplacedMut(mutOnVariable);
-    takeSliceOfName(nodeKind == NodeKind::typedConstDefinition);
+    const bool isConst = nodeKind == NodeKind::typedConstDefinition;
+    takeSliceOfName(isConst);
+    takeLookOfName(isConst);
     if (!parseType()) {
         return false;
     }
@@ -222,6 +225,10 @@ void Parser::takeSliceOfName(bool isConst) {
         return;
     }
     const lex::TokenKind next = kindAt(current + 1);
+    if (next == lex::TokenKind::lookKeyword) {
+        skipMisplaced(diagnostics::Kind::misplacedSlice, sliceBesideLook);
+        return;
+    }
     if (next != lex::TokenKind::name && next != lex::TokenKind::mutKeyword) {
         return;
     }
@@ -231,6 +238,28 @@ void Parser::takeSliceOfName(bool isConst) {
     }
     ++current;
     skipMisplacedMut(mutOnVariable);
+}
+
+// `row: look List[f64] = grid[0]`, read by the checker as `slice` is. A tuple may hold a list too, so a bracket may
+// follow.
+void Parser::takeLookOfName(bool isConst) {
+    if (kind() != lex::TokenKind::lookKeyword || isFunctionType(current + 1)) {
+        return;
+    }
+    const lex::TokenKind next = kindAt(current + 1);
+    if (next != lex::TokenKind::name && next != lex::TokenKind::leftParen && next != lex::TokenKind::mutKeyword &&
+        next != lex::TokenKind::sliceKeyword && next != lex::TokenKind::thisTypeKeyword) {
+        return;
+    }
+    if (isConst) {
+        skipMisplaced(diagnostics::Kind::misplacedLook, "a const has a value of its own, so its type needs no `look`");
+        return;
+    }
+    ++current;
+    skipMisplacedMut(mutOnVariable);
+    if (kind() == lex::TokenKind::sliceKeyword) {
+        skipMisplaced(diagnostics::Kind::misplacedSlice, sliceBesideLook);
+    }
 }
 
 // From the `:=` or `=` on: the value, with a `mut` before it or before each side of an `if`, where the name may be a
@@ -716,8 +745,7 @@ NodeKind Parser::takeReturnWords() {
     if (kind() == lex::TokenKind::lookKeyword) {
         ++current;
         if (kind() == lex::TokenKind::sliceKeyword) {
-            skipMisplaced(diagnostics::Kind::misplacedSlice,
-                          "a list only looked at never changes size, so `look` needs no `slice`");
+            skipMisplaced(diagnostics::Kind::misplacedSlice, sliceBesideLook);
         }
         return NodeKind::lookReturnType;
     }

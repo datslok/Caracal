@@ -9,24 +9,23 @@ f(look) := 2
 # help: take out the `look`
 # fix sure: 6 (5) ""
 a(x: look List[f64]) := x
-# message at 4: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
 b: look List[f64] = [1.0]
 # message at 25: expected-expression: expected an expression, such as a name or a number (2)
 c(x: List[f64]) -> look := x
-# message at 25: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+# message at 25: misplaced-look: `look` goes before a name's type, as in `row: look List[f64] = grid[0]`, or after a function's `->` (4)
 d(x: List[f64]) -> look look List[f64] := x
-# message at 24: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+# message at 24: misplaced-look: `look` goes before a name's type, as in `row: look List[f64] = grid[0]`, or after a function's `->` (4)
 e(f: List[f64] -> look look List[f64]) := 1
 # message at 7: expected-expression: expected an expression, such as a name or a number (4)
 # help: `look` is a keyword, so it can't be a name
 print(look)
-# message at 6: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+# message at 6: misplaced-look: `look` goes before a name's type, as in `row: look List[f64] = grid[0]`, or after a function's `->` (4)
 g := look xs[0]
 HasTrack := interface
     track(self) -> look List[f64]
 Ship := struct
-    # message at 13: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+    # message at 13: misplaced-look: `look` goes before a name's type, as in `row: look List[f64] = grid[0]`, or after a function's `->` (4)
     points: look List[f64]
-# message at 25: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+# message at 25: misplaced-look: `look` goes before a name's type, as in `row: look List[f64] = grid[0]`, or after a function's `->` (4)
 i(x: List[f64]) -> List[look f64] := x
 fine(x: List[f64]) -> look List[f64] := x

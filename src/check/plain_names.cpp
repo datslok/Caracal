@@ -631,8 +631,10 @@ std::vector<diagnostics::Help> BodyChecker::keepOrFollow(std::uint32_t local) {
         follow.fix->edits.push_back({.span = {.start = looked.value.start, .length = 0}, .text = "mut "});
         mayChange = mayChange && looked.holder;
     }
+    takeOutLook(*keep.fix, sides, false);
     std::vector<diagnostics::Help> help = {std::move(keep)};
     if (mayChange) {
+        takeOutLook(*follow.fix, sides, true);
         help.push_back(std::move(follow));
     }
     return help;

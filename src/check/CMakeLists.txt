@@ -21,6 +21,7 @@ add_library(check STATIC
     clamp.cpp
     lists.cpp
     looks.cpp
+    typed_looks.cpp
     branch_looks.cpp
     missing_colon.cpp
     moves.cpp

@@ -395,9 +395,11 @@ diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Sp
     if (!givenLooks.at(local).changed.empty() && looked.holder) {
         help.push_back(
             mutBefore(std::format("to change `{0}` itself, write `{1} := mut {0}`", written, name), looked.value));
+        takeOutLook(*help.back().fix, {local}, true);
     }
     help.push_back(
         copyInstead(std::format("for {} of your own, copy it: `{} := {}.copy()`", what, name, written), looked.value));
+    takeOutLook(*help.back().fix, {local}, false);
     return context.reportError(diagnostics::Kind::lookCantChange, span,
                                changer.empty()
                                    ? std::format("`{}` can't change here: it may be {}", name, given)

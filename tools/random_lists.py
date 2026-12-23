@@ -61,6 +61,11 @@ class Maker:
         given = f": {word}List[i64] =" if self.chance(0.5) else " :="
         self.put(f"{name}{given} mut {place}", in_python(f"{name} = mut {place}"))
 
+    # A name that only looks, its type written, `look` before it, or not.
+    def name_look(self, name, place, kind="List[i64]"):
+        given = f": look {kind} =" if self.chance(0.5) else " :="
+        self.put(f"{name}{given} {place}", in_python(f"{name} = {place}"))
+
     # The lines put inside the `with` go in the new line's block.
     @contextlib.contextmanager
     def block(self, caracal, python=None):
@@ -301,7 +306,7 @@ class Maker:
                 self.put(f"{each} += {m}", f"{call}[{at}] += {m}")
         elif kind == 4:
             part = self.new_name("part")
-            self.put(f"{part} := {self.random.choice(['partOrAll', 'partIn'])}({x}, {n})")
+            self.name_look(part, f"{self.random.choice(['partOrAll', 'partIn'])}({x}, {n})")
             self.put(f"{y}.append({m})")
             self.put(f"print({part}, len({part}))")
         elif kind == 5:
@@ -1028,7 +1033,7 @@ class GridMaker(Maker):
         def name_one():
             kind = self.random.choice(["look", "look", "change", "own", "move", "made", "unnamed"])
             if kind == "look":
-                self.put(f"{row} := {self.random.choice([f'{g}[{i}]', f'{h}[0]'])}")
+                self.name_look(row, self.random.choice([f"{g}[{i}]", f"{h}[0]"]))
             elif kind == "change":
                 self.put(f"{row} := mut {h}[0]")
                 self.put(f"{row}.append({n})")
@@ -2133,7 +2138,7 @@ class HolderMaker(Maker):
         i, n, seen = self.digit() % 3, self.digit(), self.new_name("seen")
         with self.in_fleet(i):
             if self.chance(0.5):
-                self.put(f"{seen} := fleet[{i}]")
+                self.name_look(seen, f"fleet[{i}]", "Ship")
                 self.put(f"print({seen}.points, {seen})")
                 return
             self.put(f"{seen} := mut fleet[{i}]")

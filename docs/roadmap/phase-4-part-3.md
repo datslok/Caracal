@@ -319,3 +319,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md) > `look` before the type of a name that only looks; a plain type there an error with a fix (`typed-looks`)**
 
 - [x] Its tests
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)**
+
+- [x] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
+    - [x] `look` before the type of a name that only looks; a plain type there an error with a fix (`typed-looks`)
+        - [x] Built: also where a fix writes `mut` or `.copy()` on a line whose type says `look`

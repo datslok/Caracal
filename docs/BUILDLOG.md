@@ -169,3 +169,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The laptop's limit goes from four compilers to eight (the user's choice), after a full build with eight: 316 object files in 5 min 36 s, never out of memory (`docs/architecture/build.md`). Four beside a big game was chosen first, then dropped the same day: the user pauses development while playing.
 - The gain is not known exactly: the same files' last times in Ninja's log, from builds with four, add up to 2976 s, so about 12 min 24 s with four. But they were 9.4 s a file against 8.1 s with eight, when more at once should make each slower, so something else slowed the older builds.
 - Task Manager showed 3.20 GHz, the base speed, while Windows' counter "% Processor Performance" gave about 4.05 GHz: the counter is the one to read here.
+
+### `typed-looks`, the word built (Dec 23 2026)
+
+- `row: look List[i64] = grid[0]`, decided on Dec 22; the user gave the go for the plan, with where the word is an error.
+- Only a check before the name is defined, so no rule of looks and nothing in lowering changed.
+- Missed in the plan, found while writing the tests: older messages offer `mut` or `.copy()` as a fix, which on a line saying `look` gave a second error; the fix takes the word out now.
+- The random programs write it before rows, slices given back and structs.
+- The message file crashed the compiler at first: the search for a `T` in the type read the function around it, and a script's own line has none.
+- A whole variable stays refused inside an `if` too, `if c then mine else theirs`, as with no type written; its message still says "can't be moved".
+- Planted bugs caught: 6 of 6.

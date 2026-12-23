@@ -59,6 +59,6 @@ xs: i64 = mut grid[0][0]
 seen: look List[i64] = grid[0]
 # message at 1: look-cant-change: `seen` can't change here: it only looks at `grid[0]` (4)
 # help: to change `grid[0]` itself, write `seen := mut grid[0]`
-# fix maybe: 31:19 (0) "mut "
+# fix maybe: 31:7 (5) "", 31:24 (0) "mut "
 # help: for a list of your own, copy it: `seen := grid[0].copy()`
 seen.append(3)

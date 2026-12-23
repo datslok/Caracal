@@ -6,56 +6,161 @@ xs := [1, 2]
 grid := [[1], [2]]
 fleet := [Ship(1, [2])]
 longest(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+# message at 18: mismatched-types: `row: List[i64]` says `row` is a value of its own, but it only looks at `grid[0]` (7)
+# help: say so in its type: `row: look List[i64]`
+# fix maybe: 6 (0) "look "
+# help: to change `grid[0]` itself, write `row: List[i64] = mut grid[0]`
+# fix maybe: 18 (0) "mut "
+# help: for one of its own, copy it: `grid[0].copy()`
+# fix maybe: 25 (0) ".copy()"
 row: List[i64] = grid[0]
 row.append(1)
+# message at 14: mismatched-types: `ship: Ship` says `ship` is a value of its own, but it only looks at `fleet[0]` (8)
+# help: say so in its type: `ship: look Ship`
+# fix maybe: 7 (0) "look "
+# help: to change `fleet[0]` itself, write `ship: Ship = mut fleet[0]`
+# fix maybe: 14 (0) "mut "
+# help: for one of its own, copy it: `fleet[0].copy()`
+# fix maybe: 22 (0) ".copy()"
 ship: Ship = fleet[0]
+# message at 19: mismatched-types: `crew: List[i64]` says `crew` is a value of its own, but it only looks at `fleet[0].crew` (13)
+# help: say so in its type: `crew: look List[i64]`
+# fix maybe: 7 (0) "look "
+# help: to change `fleet[0].crew` itself, write `crew: List[i64] = mut fleet[0].crew`
+# fix maybe: 19 (0) "mut "
+# help: for one of its own, copy it: `fleet[0].crew.copy()`
+# fix maybe: 32 (0) ".copy()"
 crew: List[i64] = fleet[0].crew
+# message at 19: mismatched-types: `part: List[i64]` says `part` is a value of its own, but it only looks at `xs[0 .. 1]` (10)
+# help: say so in its type: `part: look List[i64]`
+# fix maybe: 7 (0) "look "
+# help: to change `xs[0 .. 1]` itself, write `part: slice List[i64] = mut xs[0 .. 1]`
+# fix maybe: 7 (0) "slice ", 19 (0) "mut "
+# help: for one of its own, copy it: `xs[0 .. 1].copy()`
+# fix maybe: 29 (0) ".copy()"
 part: List[i64] = xs[0 .. 1]
+# message at 19: mismatched-types: `best: List[i64]` says `best` is a value of its own, but it only looks at `longest(xs, grid[0])` (20)
+# help: say so in its type: `best: look List[i64]`
+# fix maybe: 7 (0) "look "
+# help: for one of its own, copy it: `longest(xs, grid[0]).copy()`
+# fix maybe: 39 (0) ".copy()"
 best: List[i64] = longest(xs, grid[0])
+# message at 42: mismatched-types: `picked: List[i64]` says `picked` is a value of its own, but on one side it only looks at `grid[0]` (7)
+# help: say so in its type: `picked: look List[i64]`
+# fix maybe: 9 (0) "look "
 picked: List[i64] = if len(xs) == 2 then grid[0] else grid[1]
 picked.append(1)
+# message at 50: mismatched-types: `mixed: List[i64]` says `mixed` is a value of its own, but on one side it only looks at `grid[1]` (7)
+# help: say so in its type: `mixed: look List[i64]`
+# fix maybe: 8 (0) "look "
 mixed: List[i64] = if len(xs) == 2 then [1] else grid[1]
+# message at 57: mismatched-types: `half: List[i64]` says `half` is a value of its own, but on one side it only looks at `grid[1]` (7)
+# help: say so in its type: `half: look List[i64]`
+# fix maybe: 7 (0) "look "
 half: List[i64] = if len(xs) == 2 then mut grid[0] else grid[1]
+# message at 45: mismatched-types: `owned: List[i64]` says `owned` is a value of its own, but on one side it is `grid[0]` (7)
+# help: say so in its type: `owned: look List[i64]`
+# fix maybe: 8 (0) "look "
 owned: List[i64] = if len(xs) == 2 then mut grid[0] else [1]
+# message at 81: mismatched-types: `nested: List[i64]` says `nested` is a value of its own, but on one side it only looks at `grid[0]` (7)
+# help: say so in its type: `nested: look List[i64]`
+# fix maybe: 9 (0) "look "
 nested: List[i64] = if len(xs) == 2 then [1] else if len(xs) == 1 then [2] else grid[0]
 
 # Nothing to look at: a small value, or one of its own.
+# message at 9: misplaced-look: there is nothing to look at: `i64` is small, so it is copied (4)
+# help: take out the `look`
+# fix maybe: 9 (5) ""
 number: look i64 = xs[0]
 number += 1
+# message at 8: misplaced-look: there is nothing to look at: `(i64, bool)` is small, so it is copied (4)
+# help: take out the `look`
+# fix maybe: 8 (5) ""
 flags: look (i64, bool) = (1, true)
+# message at 6: misplaced-look: there is nothing to look at: `own` is a value of its own (4)
+# help: take out the `look`
+# fix maybe: 6 (5) ""
 own: look List[i64] = [1, 2]
 own.append(1)
+# message at 9: misplaced-look: there is nothing to look at: `copied` is a value of its own (4)
+# help: take out the `look`
+# fix maybe: 9 (5) ""
 copied: look List[i64] = grid[0].copy()
+# message at 8: misplaced-look: there is nothing to look at: `sides` is a value of its own (4)
+# help: take out the `look`
+# fix maybe: 8 (5) ""
 sides: look List[i64] = if len(xs) == 2 then [1] else grid[0].copy()
+# message at 9: misplaced-look: there is nothing to look at: `i64` is small, so it is copied (4)
+# help: take out the `look`
+# fix maybe: 9 (5) ""
 chosen: look i64 = if len(xs) == 2 then 1 else 2
 
 # A whole variable has a name already.
+# message at 25: misplaced-look: `look` names an element, a field or a slice, but `xs` has a name already (2)
 whole: look List[i64] = xs
 row2 := grid[0]
+# message at 25: misplaced-look: `look` names an element, a field or a slice, but `row2` has a name already (4)
 again: look List[i64] = row2
 
 # `mut` may change it, `look` never does.
+# message at 7: misplaced-look: `mut` says `live` may change what it names, but `look` that it only looks (4)
+# help: to change it, take out the `look`
+# fix maybe: 7 (5) ""
+# help: to only read it, take out the `mut`
 live: look List[i64] = mut grid[0]
+# message at 8: misplaced-look: `mut` says `lives` may change what it names, but `look` that it only looks (4)
+# help: to change it, take out the `look`
+# fix maybe: 8 (5) ""
+# help: to only read it, take out the `mut`
 lives: look List[i64] = if len(xs) == 2 then mut grid[0] else mut grid[1]
+# message at 8: misplaced-look: `mut` says `piece` may change what it names, but `look` that it only looks (4)
+# help: to change it, write `slice` instead of `look`
+# fix maybe: 8 (5) "slice "
+# help: to only read it, take out the `mut`
 piece: look List[i64] = mut xs[0 .. 1]
+# message at 8: misplaced-look: `mut` says `count` may change what it names, but `look` that it only looks (4)
+# help: to change it, take out the `look`
+# fix maybe: 8 (5) ""
+# help: to only read it, take out the `mut`
 count: look i64 = mut xs[0]
 
 # What was wrong before still is.
+# message at 28: mismatched-types: `decimals` is a List[f64], but this is a List[i64] (7)
 decimals: look List[f64] = grid[0]
+# message at 15: unknown-name: `Shp` isn't defined (3)
+# help: did you mean `Ship`? It's defined on line 2
+# fix maybe: 15 (3) "Ship"
 unknown: look Shp = grid[0]
+# message at 1: already-defined: `xs` is already defined on line 5 (2)
+# help: to change it, write `xs = grid[0]`
+# fix maybe: 1 (28) "xs = grid[0]"
 xs: look List[i64] = grid[0]
 seen: look List[i64] = grid[0]
+# message at 1: look-cant-change: `seen` can't change here: it only looks at `grid[0]` (4)
+# help: to change `grid[0]` itself, write `seen := mut grid[0]`
+# fix maybe: 47:7 (5) "", 47:24 (0) "mut "
+# help: for a list of your own, copy it: `seen := grid[0].copy()`
 seen.append(3)
 grid[0].append(4)
 print(seen)
 
 # In a function for any type, only a call tells whether a `T` is big.
 first[T](ts: List[T]) :=
+    # message at 12: mismatched-types: `t: T` says `t` is a value of its own, but it only looks at `ts[0]` (5)
+    # note at 57:1: ts is a List[List[i64]] in this copy, made by the call (11)
+    # help: say so in its type: `t: look T`
+    # fix maybe: 8 (0) "look "
+    # help: for one of its own, copy it: `ts[0].copy()`
+    # fix maybe: 17 (0) ".copy()"
     t: T = ts[0]
     print(t)
 first(xs)
 first(grid)
 made[T](ts: List[T]) :=
+    # message at 8: misplaced-look: there is nothing to look at: `t` is a value of its own (4)
+    # note at 62:1: ts is a List[List[i64]] in this copy, made by the call (10)
+    # help: take out the `look`
+    # fix maybe: 8 (5) ""
     t: look T = ts[0].copy()
     print(t)
 made(xs)

@@ -14,7 +14,7 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
 
   **Why:** the line gave the old number while a `Ship` was small and the new one once it held a list, so adding a field changed what other lines print, with no message. That is one line quietly meaning two things ([errors](errors.md)). Calls had the rule already: a big value looked at by a call can't be changed by a later argument of it ([parameters](parameters.md)). It costs nothing while running, as reading still copies nothing big. Weighed: kept as it was and taught, nothing ever refused, but the trap stays, in generic functions too. Left out: small names live too, as `old := u[i]` would change under its user; and a silent copy when needed, Nim's way, which breaks [the rule that big values copy only with `.copy()`](memory.md).
 - **`mut` is the word for a live name, also one only read** (the user's choice, Dec 21 2026): `mut` says "I can change this", not "I will", so `first := mut ships[0]`, never changed, says what it does and warns of nothing. **Why:** two words cover it, `ships[0].copy()` the old one and `mut ships[0]` the live one, the same for small and big. Weighed: the testers' `look ships[0]`, which adds only "and I promise not to change it"; it can come later without breaking a program.
-- **Rule (the user's, Dec 22 2026): a type written on a name that only looks says `look`;** a plain type there is an error, with a fix. Not built yet:
+- **Rule (the user's, Dec 22 2026): a type written on a name that only looks says `look`;** a plain type there is an error, with a fix:
 
   ```
   row: look List[i64] = grid[0]        # only reads
@@ -22,9 +22,11 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   row := grid[0]                       # no type written: as ever, only reads
   ```
 
-  Until it is built, `row: List[i64] = grid[0]` is taken, and only reads. The same for a struct holding a list, `s: look Ship = fleet[0]`, and for a look a function gives back.
+  The same for a struct or tuple holding a list, `s: look Ship = fleet[0]`, for a slice, `part: look List[i64] = u[1 .. 3]`, and for a look a function gives back.
 
   **Why:** [a restriction is said by a word before the type](../DESIGN.md), so `List[i64]` means the same on a name as after `->`. Against it: one more word, and giving a small `Ship` a list later makes `s: Ship = fleet[0]` an error, as it turns from a copy into a look. Weighed: the right side telling, as built, nothing more to write and no line changed, but an exception to that rule, and `best: List[i64] = longest(x, y)` doesn't show that it only looks.
+  - **Where it goes and doesn't (the user's go, Dec 23 2026):** `look` is an error where there is nothing to look at, as after `->`: a small value, `n: look i64 = xs[0]`, or one of its own, `row: look List[i64] = grid[0].copy()`. Beside `mut` it is one too, `row: look List[i64] = mut grid[0]`, as one says it may change and the other that it only reads; "live, but I promise not to change it" may come later without breaking a program. So is a whole variable, `b: look List[i64] = xs`, as `b := mut xs` is. On an `if` in one line it is said where one side looks, `row: look List[i64] = if c then grid[0] else [5]`, as the name then only reads. In a function for any `T`, `x: look T = xs[0]` looks at a big value and copies a small one, as `-> look T` does; a plain `x: T = xs[0]` is an error only in a call where `T` is big.
+  - **As built (Dec 23 2026, told to the user, not reviewed):** the plain type, `row: List[i64] = grid[0]`, is told "`row: List[i64]` says `row` is a value of its own, but it only looks at `grid[0]`", its fixes `look`, `mut` where it may change, and `.copy()`. One side of an `if` with `mut` and the other a new list only reads too, so it says `look`. A message about a later line, "`row` can't change here", takes the `look` out in the fixes writing `mut` or `.copy()`, and makes it `slice` where `mut` then names a slice.
 - **With a type written, `mut` stays by the value** (the user's choice, Dec 23 2026):
 
   ```
@@ -43,7 +45,7 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   row = [8, 9]                               # writes into `grid[0]`, the lengths the same
   ```
 
-  A whole list may be named so too, as for [inputs](slices-as-inputs.md) and after [`-> mut`](given-back-to-change.md); while `row` is used, `grid[0]` can't change size. A plain `part: List[i64] = mut u[1 .. 3]` is an error, its fix the word. Only looking needs no `slice`: `part: slice List[i64] = u[1 .. 3]` is an error, as `-> look slice` is.
+  A whole list may be named so too, as for [inputs](slices-as-inputs.md) and after [`-> mut`](given-back-to-change.md); while `row` is used, `grid[0]` can't change size. A plain `part: List[i64] = mut u[1 .. 3]` is an error, its fix the word. Only looking needs no `slice` but `look`: `part: slice List[i64] = u[1 .. 3]` is an error, as `-> look slice` is.
   - **With `slice` written, `=` on a name an `if` picked overwrites either side,** a slice or a whole list (the user's go, Dec 23 2026): `part: slice List[i64] = if c then mut u[0 .. 1] else mut grid[1]`, then `part = [7, 8]`. With no type written it stays [an error](intervals.md), as `=` would overwrite one and replace the other; here it can only overwrite.
   - **As built (Dec 23 2026, told to the user, not reviewed):** `row.append(1)` is told "`row` may be a slice, as its type says, so it can't change size", with a fix taking out the word. `mut` still names only an element, a field or what a function gave back, so a whole variable is `mut xs[0 ..]`, not `mut xs`. A `slice` before what is no list, a `T` among them, or on a `const`, is an error.
 - **What it changes:** the path rule of Dec 11 let the numbers inside a look change; through a plain name they no longer may. The rule of Dec 14 stays, as both names say `mut`: two `mut` names may be one ship, and only calls are checked.
