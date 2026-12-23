@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-- **Next:** A lesson on slices, `u[1 .. 3]`
-- **Then:** Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
+- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
+- **Next:** Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
+- **Then:** The random programs write slices
 
 ---
 
@@ -53,8 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-        - [ ] A lesson on slices, `u[1 .. 3]`
-            - [x] A test that two messages name it
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
             - [ ] Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
         - [ ] The random programs write slices

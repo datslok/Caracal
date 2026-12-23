@@ -111,4 +111,4 @@ Dual(value = 3.0, slope = 0.16666666666666666)
 - Give `Mass` a second field, `name: i64`, and compare two masses of 5 kg with `<=`. Read the warning.
 - Give `Dual` a method `sin(self)`, whose slope is `cos(self.value) * self.slope`, and print `sin(Dual(0, 1))`.
 
-**Next:** [Interfaces](14-interfaces.md)
+**Next:** [Interfaces](15-interfaces.md)

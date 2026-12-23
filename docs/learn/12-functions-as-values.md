@@ -85,4 +85,4 @@ print(k, triple(10))
 - Add `print(double(10))` as the last line of the second program, and read the warning.
 - Write `twice(f, x) := f(f(x))`. What is `twice(x => x * 10, 7)`?
 
-**Next:** [Structs](12-structs.md)
+**Next:** [Structs](13-structs.md)
