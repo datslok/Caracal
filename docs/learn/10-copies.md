@@ -60,6 +60,7 @@ print(museum)
 
 - **`mut harbour[0]`** is the ship that sails on. Every plank is new, and it is still the one in the harbour.
 - **`harbour[0].copy()`** is the ship as it was on that line. From there on the two are apart: what happens to one doesn't show in the other.
+- With its type written, a name that only looks says so: `theseus: look List[i64] = harbour[0]`.
 
 ## A whole list has one name
 

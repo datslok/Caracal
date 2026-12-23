@@ -198,7 +198,7 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 break;
             }
             fail(diagnostics::Kind::misplacedLook,
-                 "`look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]`");
+                 "`look` goes before a name's type, as in `row: look List[f64] = grid[0]`, or after a function's `->`");
             return false;
         case lex::TokenKind::sliceKeyword:
             if (readingType && takeSliceOfFunctionInput()) {

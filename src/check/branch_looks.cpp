@@ -131,12 +131,18 @@ diagnostics::Reported BodyChecker::reportPickedLook(std::uint32_t local, base::S
         why = std::format("it only looks at `{}`", at);
         if (allLook && part.holder) {
             help.push_back(mutEverywhere(part));
+            takeOutLook(*help.back().fix, picked.oneLine ? branches : std::vector{*reads}, true);
         } else {
             const bool isList = context.program.types.isList(typeOfLocal(local));
             const base::Position end = {.value = part.value.start.value + part.value.length};
             help.push_back({.text = std::format("for {} of your own, copy it there: `{}{}.copy()`",
                                                 isList ? "a list" : "one", defined, at),
                             .fix = diagnostics::Fix{.edits = {{.span = before(end), .text = ".copy()"}}}});
+            // Another side that looks still needs the word.
+            if (!picked.oneLine ||
+                std::ranges::count_if(branches, [&](std::uint32_t branch) { return looks.contains(branch); }) == 1) {
+                takeOutLook(*help.back().fix, {*reads}, false);
+            }
         }
     } else if (copied) {
         const CopiedPart& part = copies.at(*copied);

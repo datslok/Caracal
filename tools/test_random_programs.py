@@ -121,6 +121,14 @@ class MakingTest(unittest.TestCase):
                       r"row\d*: slice List\[i64\] = mut rowIn\("]:
             self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
 
+    # A row, a slice given back and a struct, each named only to look at.
+    def test_looks_have_their_type_written(self):
+        lines = [text for seed in range(600)
+                 for text in texts(random_lists.make_program(seed)).splitlines()]
+        for shape in [r"row\d*: look List\[i64\] = [gh]\[", r"part\d*: look List\[i64\] = part",
+                      r"seen\d*: look Ship = fleet\["]:
+            self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
+
     def test_rows_given_back_are_changed(self):
         lines = [text for seed in range(1, 600, 3)
                  for text in texts(random_lists.make_program(seed)).splitlines()]

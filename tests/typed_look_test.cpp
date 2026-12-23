@@ -295,3 +295,124 @@ points[0] = -1
                     .errors.starts_with("error at run time"),
                 true);
 }
+
+// `row: look List[i64] = grid[0]` is what `row := grid[0]` is: it only reads. A struct, a tuple, a slice, a part of a
+// look, and what a function gives back to look at.
+TEST(aTypedNameSaysItOnlyLooks) {
+    CHECK_EQUAL(outputAtEveryLimit("typedOnlyLooks",
+                                   ships + R"(longest(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+orNew(a: List[i64], n: i64) -> look List[i64] := if n > 0 then a else [n]
+middle(u: List[i64]) := u[1 .. 2]
+grid := [[1, 2], [3]]
+row: look List[i64] = grid[0]
+print(row, row[1], len(row))
+fleet := [Ship(1, [4, 5]), Ship(2)]
+s: look Ship = fleet[0]
+crew: look List[i64] = s.crew
+print(s.fuel, crew)
+pairs := [(1, [6])]
+pair: look (i64, List[i64]) = pairs[0]
+print(pair)
+u := [1, 2, 3, 4]
+part: look List[i64] = u[1 .. 3]
+inner: look List[i64] = part[1 ..]
+print(part, inner)
+best: look List[i64] = longest(grid[0], grid[1])
+kept: look List[i64] = orNew(u, 0)
+two: look List[i64] = middle(u)
+print(best, kept, two)
+own: List[i64] = grid[0].copy()
+own.append(9)
+fresh: List[i64] = [longest(u, own)[0], 7]
+fresh.append(8)
+print(own, fresh, grid)
+for i in 0 ..< 2 do
+    each: look List[i64] = grid[i]
+    print(each)
+)"),
+                R"([1, 2] 2 2
+1.0 [4, 5]
+(1, [6])
+[2, 3, 4] [3, 4]
+[1, 2] [0] [2, 3]
+[1, 2, 9] [1, 7, 8] [[1, 2], [3]]
+[1, 2]
+[3]
+)");
+}
+
+// On one line, one side only looking is enough: the name only reads. In a long `if` each branch says its own.
+TEST(aTypedLookOnlyReadsWhatAnIfPicked) {
+    CHECK_EQUAL(outputAtEveryLimit("typedOnlyLooksPicked", R"(grid := [[1, 2], [3]]
+u := [4, 5, 6]
+for n in 0 ..< 3 do
+    row: look List[i64] = if n == 0 then grid[0] else grid[1]
+    mixed: look List[i64] = if n == 0 then [7] else if n == 1 then grid[1] else u[0 .. 1]
+    live: look List[i64] = if n == 0 then mut grid[0] else grid[1]
+    slices: look List[i64] = if n == 0 then mut u[0 .. 0] else u[1 .. 2]
+    half: look List[i64] = if n == 0 then mut grid[0] else [8]
+    own: List[i64] = if n == 0 then grid[0].copy() else [9]
+    own.append(n)
+    if n == 1 then
+        long: look List[i64] = grid[0]
+    else
+        long: List[i64] = [n]
+    print(row, mixed, live, slices, half, own, long)
+)"),
+                R"([1, 2] [7] [1, 2] [4] [1, 2] [1, 2, 0] [0]
+[3] [3] [3] [5, 6] [8] [9, 1] [1, 2]
+[3] [4, 5] [3] [5, 6] [8] [9, 2] [2]
+)");
+}
+
+// `look T` looks at a big value and copies a small one, as `-> look T` does; a method's own, and a struct's blank.
+TEST(aTypedLookInAnyType) {
+    CHECK_EQUAL(outputAtEveryLimit("typedOnlyLooksBlank", R"(Stack[T] := struct
+    items: List[T] = []
+    top(self) :=
+        x: look T = self.items[last]
+        print(x)
+        all: look List[T] = self.items
+        return len(all)
+first[T](xs: List[T], c: bool) :=
+    x: look T = xs[0]
+    rest: look List[T] = xs[1 ..]
+    picked: look T = if c then xs[0] else xs[last]
+    print(x, rest, picked)
+small[T](xs: List[T]) :=
+    x: T = xs[0]
+    print(x)
+never[T](xs: List[T]) :=
+    x: look T = xs[0]
+    y: look List[T] = xs[0 .. 0]
+    print(x, y)
+walk(rows: List[List[i64]], i: i64) :=
+    if i == len(rows) then
+        return
+    row: look List[i64] = rows[i]
+    print(row)
+    walk(rows, i + 1)
+first([1, 2], false)
+first([[1], [2, 3]], false)
+small([4, 5])
+print(Stack([1, 2]).top(), Stack([[1], [2]]).top())
+walk([[5], [6]], 0)
+wide: u8 = 200
+s := Stack()
+items: look List[u8] = s.items
+print(len(items))
+s.items.append(wide)
+print(s)
+)"),
+                R"(1 [2] 2
+[1] [[2, 3]] [2, 3]
+4
+2
+[2]
+2 2
+[5]
+[6]
+0
+Stack(items = [200])
+)");
+}

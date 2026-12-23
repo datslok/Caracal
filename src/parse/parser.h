@@ -136,6 +136,7 @@ private:
     bool parseDefinition(NodeKind nodeKind = NodeKind::definition);
     bool parseTypedDefinition(NodeKind nodeKind = NodeKind::typedDefinition);
     void takeSliceOfName(bool isConst);
+    void takeLookOfName(bool isConst);
     bool parseDefined(NodeKind nodeKind, bool mayLook);
     bool parseConst();
     bool parseFunction();

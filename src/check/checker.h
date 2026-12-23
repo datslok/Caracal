@@ -702,6 +702,8 @@ struct Operand {
     std::optional<program::Type> signature = std::nullopt;
     // The `slice` before a name's written type, `part: slice List[f64] = ...` (docs/design/plain-names.md).
     std::optional<lex::TokenIndex> slice = std::nullopt;
+    // The `look` there, `row: look List[f64] = ...`.
+    std::optional<lex::TokenIndex> look = std::nullopt;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
     // (docs/research/ERROR_RECEIPTS.md).
     std::optional<ErrorCause> cause = std::nullopt;
@@ -864,6 +866,8 @@ struct CopiedPart {
     std::optional<std::uint32_t> holder;
     // Where a look's `mut` is written, if it has one.
     std::optional<base::Position> mutAt = std::nullopt;
+    // The `look` its written type says, up to the type.
+    std::optional<base::Span> lookWord = std::nullopt;
 };
 
 // A name given in every branch of an `if`, a look in one of them at least, as it is after the `if` (branch_looks.cpp):
@@ -2292,6 +2296,21 @@ private:
     // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.
     void defineNamed(const Operand& binding, const Operand& value, std::optional<base::Position> mutAt,
                      const Operand* declared);
+    // typed_looks.cpp: `row: look List[f64] = grid[0]`.
+    bool onlyLooks(const Operand& value);
+    bool writesBlank(lex::TokenIndex look);
+    base::Span lookWordOf(const Operand& declared);
+    ErrorCause reportLookUnneeded(const Operand& declared, const std::string& message);
+    ErrorCause reportLookUnsaid(const Operand& binding, const Operand& value, const Operand& declared);
+    ErrorCause reportLookAtOwn(const Operand& binding, const Operand& declared);
+    ErrorCause reportLookChanges(const Operand& binding, const Operand& declared, bool isSlice);
+    std::optional<ErrorCause> refuseSmallLook(const Operand& declared);
+    std::optional<ErrorCause> refuseLookWord(const Operand& binding, Operand value, bool hasMut,
+                                             const Operand& declared);
+    std::optional<ErrorCause> refusePickedLookWord(const Operand& binding, const Operand& declared);
+    void keepLookWord(const Operand& binding, const Operand& declared);
+    bool anySlice(const std::vector<std::uint32_t>& sides);
+    void takeOutLook(diagnostics::Fix& fix, const std::vector<std::uint32_t>& sides, bool changes);
     void defineLook(const Operand& binding, Operand value, base::Position mutAt, const Operand* declared);
     std::optional<ErrorCause> refuseTypedLook(const Operand& binding, const Operand& value, const Operand& declared);
     std::expected<std::uint32_t, ErrorCause> lookHolder(const Operand& value);

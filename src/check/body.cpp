@@ -566,8 +566,13 @@ void BodyChecker::visit(std::uint32_t node) {
         const Operand value = pop();
         const Operand declared = pop();
         const Operand binding = pop();
+        const base::NameId name{.value = binding.id};
         if (value.kind == OperandKind::namedChoice) {
             statementReturns(false);
+            if (const std::optional<ErrorCause> told = refusePickedLookWord(binding, declared)) {
+                newBrokenLocal(name, Type::nothing, binding.span.start, *told);
+            }
+            keepLookWord(binding, declared);
             return;
         }
         if (declared.kind != OperandKind::annotation) {
@@ -576,8 +581,19 @@ void BodyChecker::visit(std::uint32_t node) {
         }
         const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
         const bool isLook = context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword;
-        defineNamed(binding, isLook ? asValue(value) : value,
-                    isLook ? std::optional(context.spanOf(next).start) : std::nullopt, &declared);
+        const Operand given = isLook ? asValue(value) : value;
+        const BindingKind taken = context.scopes.find(name).kind;
+        if (taken == BindingKind::none || taken == BindingKind::partial) {
+            if (const std::optional<ErrorCause> told = refuseLookWord(binding, given, isLook, declared)) {
+                statementReturns(false);
+                newBrokenLocal(name, Type::nothing, binding.span.start, *told);
+                return;
+            }
+            defineNamed(binding, given, isLook ? std::optional(context.spanOf(next).start) : std::nullopt, &declared);
+            keepLookWord(binding, declared);
+            return;
+        }
+        defineNamed(binding, given, isLook ? std::optional(context.spanOf(next).start) : std::nullopt, &declared);
         return;
     }
     case parse::NodeKind::constDefinition:

@@ -5,8 +5,8 @@ middle(mut u: List[i64]) := u[0 .. 0]
 # message at 9: misplaced-slice: `looked` only looks at `xs[0 .. 1]`, so its type needs no `slice` (5)
 # help: to change `xs[0 .. 1]` itself, write `mut xs[0 .. 1]`
 # fix maybe: 27 (0) "mut "
-# help: take out the `slice`
-# fix maybe: 9 (6) ""
+# help: for a name that only looks, write `look` instead
+# fix maybe: 9 (6) "look "
 looked: slice List[i64] = xs[0 .. 1]
 print(looked)
 # message at 6: misplaced-slice: `own` is a list of its own, never a slice, so its type needs no `slice` (5)
@@ -22,15 +22,15 @@ copied.append(3)
 # message at 9: misplaced-slice: `called` only looks at `middle(xs)`, so its type needs no `slice` (5)
 # help: to change `middle(xs)` itself, write `mut middle(xs)`
 # fix maybe: 27 (0) "mut "
-# help: take out the `slice`
-# fix maybe: 9 (6) ""
+# help: for a name that only looks, write `look` instead
+# fix maybe: 9 (6) "look "
 called: slice List[i64] = middle(xs)
 print(called)
 # message at 7: misplaced-slice: `side` only looks at `grid[0]`, so its type needs no `slice` (5)
 # help: to change `grid[0]` itself, write `mut grid[0]`
 # fix maybe: 66 (0) "mut "
-# help: take out the `slice`
-# fix maybe: 7 (6) ""
+# help: for a name that only looks, write `look` instead
+# fix maybe: 7 (6) "look "
 side: slice List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else grid[0]
 # message at 15: misplaced-slice: only a list has slices, and `i64` is none (3)
 # help: take out the `slice`

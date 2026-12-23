@@ -55,6 +55,7 @@ Searched Dec 23 2026 for `row: List[i64] = mut grid[0]`; what is linked was read
 - **Rust** says it on both sides: the type is `&mut i8`, `let j : &mut i8 = ...` ([forum][rust-typed]), and the value `&mut grid[0]` *(from memory)*. There a reference is a type of its own.
 - **Mojo** says it before the name, `ref item_ref = items[1]` ([variables][mojo-ref]); **Hylo** there and at the value, `inout x = &point.x` ([bindings][hylo]). No example with a type was found in either.
 - **Swift** has no such names yet: SE-0519 brings a type, `Inout`, and names the bindings as a later step ([review][swift-0519]).
+- **Only reading, with a type:** searched the same day for `row: look List[i64] = grid[0]`. No such name with its type written was found in Mojo's manual ([variables][mojo-ref]). Swift's SE-0519 has a type for it, `Borrow`, beside `Inout` ([review][swift-0519]). Rust writes `let row: &Vec<i64> = &grid[0]`, C++ `const auto&` or `const std::vector<int>&` *(from memory)*: all say it in the type.
 - **C++** says it by the type alone, `std::vector<int>& row = grid[0]` *(from memory)*.
 
 [rust-typed]: https://users.rust-lang.org/t/a-type-annotation-for-a-mutable-vector-of-mutable-strings/10873

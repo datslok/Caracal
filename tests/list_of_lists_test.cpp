@@ -196,7 +196,7 @@ other := grid[1]
 print(row, other)
 for x in row do
     print(x)
-typed: List[i64] = grid[1]
+typed: look List[i64] = grid[1]
 print(typed)
 r := mut grid[1]
 r.append(4)

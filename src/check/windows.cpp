@@ -119,7 +119,7 @@ void BodyChecker::refuseSliceUnneeded(const Operand& binding, const Operand& val
     const std::string_view text = context.names.text(name);
     const std::string_view written = context.textOf(value.span);
     const bool isGiven = givenLook(value) != nullptr && unnamedChoices.contains(value.id);
-    const bool looks = isGiven || elementPlace(value) || value.placeLocal;
+    const bool looks = onlyLooks(value);
     const std::optional<std::uint32_t> holder = isGiven ? lookedParts.at(value.id).holder
                                                 : looks ? changeableHolder(value)
                                                         : std::nullopt;
@@ -131,8 +131,8 @@ void BodyChecker::refuseSliceUnneeded(const Operand& binding, const Operand& val
     }
     const base::Position start = context.spanOf(*declared.slice).start;
     const base::Span upToType = {.start = start, .length = declared.span.start.value - start.value};
-    help.push_back(
-        {.text = "take out the `slice`", .fix = diagnostics::Fix{.edits = {{.span = upToType, .text = ""}}}});
+    help.push_back({.text = looks ? "for a name that only looks, write `look` instead" : "take out the `slice`",
+                    .fix = diagnostics::Fix{.edits = {{.span = upToType, .text = looks ? "look " : ""}}}});
     const std::string why = looks ? std::format("only looks at `{}`", written) : "is a list of its own, never a slice";
     const ErrorCause told =
         context.reportError(diagnostics::Kind::misplacedSlice, context.spanOf(*declared.slice),

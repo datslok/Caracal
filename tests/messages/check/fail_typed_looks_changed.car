@@ -1,0 +1,28 @@
+# A place changed under a name whose type says `look` (docs/design/plain-names.md): a fix writing `mut` or `.copy()`
+# takes the `look` out, and `mut` for a slice says `slice` in its place.
+xs := [1, 2, 3]
+grid := [[1], [2]]
+row: look List[i64] = grid[0]
+# message at 1: looked-into: `row` still looks at `grid[0]`, so it can't change here; `row` is used on line 7 (10)
+# help: to keep the old value, write `row := grid[0].copy()`
+# fix maybe: 5:6 (5) "", 5:30 (0) ".copy()"
+# help: to follow the change, write `row := mut grid[0]`
+# fix maybe: 5:6 (5) "", 5:23 (0) "mut "
+grid[0][0] = 5
+print(row)
+part: look List[i64] = xs[0 .. 1]
+# message at 1: looked-into: `part` still looks at `xs[0 .. 1]`, so `xs[1]` can't change here; `part` is used on line 10 (5)
+# help: to keep the old value, write `part := xs[0 .. 1].copy()`
+# fix maybe: 8:7 (5) "", 8:34 (0) ".copy()"
+# help: to follow the change, write `part := mut xs[0 .. 1]`
+# fix maybe: 8:7 (5) "slice ", 8:24 (0) "mut "
+xs[1] = 9
+print(part)
+picked: look List[i64] = if len(xs) == 2 then grid[0] else grid[0]
+# message at 1: looked-into: `picked` still looks at `grid[0]`, so it can't change here; `picked` is used on line 13 (10)
+# help: to keep the old value, write `.copy()` on each side
+# fix maybe: 11:9 (5) "", 11:54 (0) ".copy()", 11:67 (0) ".copy()"
+# help: to follow the change, write `mut` on each side
+# fix maybe: 11:9 (5) "", 11:47 (0) "mut ", 11:60 (0) "mut "
+grid[0][0] = 6
+print(picked)
