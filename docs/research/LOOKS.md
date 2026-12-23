@@ -48,6 +48,18 @@ Dec 17 2026, for `part := if c then mut u[0 .. 1] else mut grid[1]`. All *(from 
 - **Swift:** an `ArraySlice` is a value, copied on write, so a change never reaches `u`; there is no such look.
 - So no language lets one `=` overwrite on one side and replace on the other: Rust and numpy both take the window's meaning for the mix.
 
+## A live name with its type written
+
+Searched Dec 23 2026 for `row: List[i64] = mut grid[0]`; what is linked was read in the search's results, not page by page.
+
+- **Rust** says it on both sides: the type is `&mut i8`, `let j : &mut i8 = ...` ([forum][rust-typed]), and the value `&mut grid[0]` *(from memory)*. There a reference is a type of its own.
+- **Mojo** says it before the name, `ref item_ref = items[1]` ([variables][mojo-ref]); **Hylo** there and at the value, `inout x = &point.x` ([bindings][hylo]). No example with a type was found in either.
+- **Swift** has no such names yet: SE-0519 brings a type, `Inout`, and names the bindings as a later step ([review][swift-0519]).
+- **C++** says it by the type alone, `std::vector<int>& row = grid[0]` *(from memory)*.
+
+[rust-typed]: https://users.rust-lang.org/t/a-type-annotation-for-a-mutable-vector-of-mutable-strings/10873
+[mojo-ref]: https://mojolang.org/docs/manual/variables/
+[swift-0519]: https://forums.swift.org/t/se-0519-borrow-and-inout-types-for-safe-first-class-references/85151?page=2
 [ada]: https://ada-lang.io/docs/arm/AA-6/AA-6.4
 [didset]: https://forums.swift.org/t/inout-behavious/58920
 [staticcheck]: https://staticcheck.io/docs/checks

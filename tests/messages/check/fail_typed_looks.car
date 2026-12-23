@@ -1,0 +1,41 @@
+# A type written beside `mut` (docs/design/plain-names.md): the name is the place itself, so nothing is converted.
+Ship := struct
+    fuel: f64
+    crew: List[i64]
+xs := [1, 2]
+grid := [[1], [2]]
+ship := Ship(1, [2])
+ps := [(low := 1, high := 2)]
+x: f64 = mut xs[0]
+x += 1
+row: List[f64] = mut grid[0]
+row.append(2)
+crew: i64 = mut ship.crew
+crew += 1
+pair: (i64, i64) = mut ps[0]
+pair.low = 3
+picked: f64 = if len(xs) == 2 then mut xs[0] else mut xs[1]
+picked += 1
+
+# What may be named is as with no type written.
+whole: List[i64] = mut xs
+number: i64 = mut 3
+fixed(ys: List[i64]) :=
+    y: i64 = mut ys[0]
+    y = 3
+fixed(xs)
+unknown: Shp = mut grid[0]
+xs: i64 = mut grid[0][0]
+
+# Without `mut` it only looks, or is a copy, and the fix keeps the type.
+seen: List[i64] = grid[0]
+seen.append(3)
+
+# A slice says so in its type, which isn't built yet.
+middle(mut u: List[i64]) := u[0 .. 0]
+part: List[i64] = mut xs[0 .. 1]
+part[0] = 3
+given: List[i64] = mut middle(xs)
+given[0] = 3
+either: List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else mut grid[0]
+either[0] = 3
