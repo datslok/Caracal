@@ -652,6 +652,23 @@ OrderedArguments BodyChecker::argumentsOf(const Operand& value, const std::vecto
     return arguments;
 }
 
+// "to take a slice too, write `mut xs: slice List[f64]`", where its own first line may say it: its type a list.
+std::optional<diagnostics::Help> BodyChecker::saySliceHelp(const FunctionInfo& called, std::size_t parameter) const {
+    const std::optional<Type> own =
+        called.parameterTypes[parameter] ? called.parameterTypes[parameter] : called.parameterPatterns[parameter];
+    if (!own || !context.program.types.isList(*own)) {
+        return std::nullopt;
+    }
+    // After the name and its colon.
+    const base::Span type = context.spanOf({.value = called.parameterTokens[parameter].value + 2});
+    const std::string list =
+        context.program.types.name(*own, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    return diagnostics::Help{.text = std::format("to take a slice too, write `mut {}: slice {}`",
+                                                 context.names.text(called.parameterNames[parameter]), list),
+                             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
+                                                     .edits = {{.span = {.start = type.start}, .text = "slice "}}}};
+}
+
 // Why a function whose first line takes only a whole list doesn't fit where `mut slice` is asked, the first such input
 // (docs/design/slices-as-inputs.md). One with no type written is told by its body (noteTakesSlices).
 std::optional<Misfit> BodyChecker::wholeListMisfit(const FunctionInfo& called, std::size_t unwritten,
@@ -660,8 +677,7 @@ std::optional<Misfit> BodyChecker::wholeListMisfit(const FunctionInfo& called, s
     std::optional<std::size_t> first;
     for (std::size_t input = 0; input < takes.size(); ++input) {
         const std::size_t index = input + unwritten;
-        const bool takesWhole = called.parameterMuts[index] && called.typeIsWritten(index) && !called.sliceOf(index);
-        if (takes[input] && takesWhole) {
+        if (takes[input] && called.takesOnlyWhole(index)) {
             takes[input] = false;
             first = first.value_or(index);
         }
@@ -670,21 +686,10 @@ std::optional<Misfit> BodyChecker::wholeListMisfit(const FunctionInfo& called, s
         return std::nullopt;
     }
     const std::string_view parameter = context.names.text(called.parameterNames[*first]);
-    Misfit whole = {.asked = nullptr,
-                    .why = std::format("`{}` takes only a whole list for `{}`", context.nameOf(called), parameter),
-                    .slices = std::move(takes)};
-    const std::optional<Type> own =
-        called.parameterTypes[*first] ? called.parameterTypes[*first] : called.parameterPatterns[*first];
-    if (own && context.program.types.isList(*own)) {
-        // After the name and its colon.
-        const base::Span type = context.spanOf({.value = called.parameterTokens[*first].value + 2});
-        const std::string list = context.program.types.name(
-            *own, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
-        whole.saySlice = {.text = std::format("to take a slice too, write `mut {}: slice {}`", parameter, list),
-                          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
-                                                  .edits = {{.span = {.start = type.start}, .text = "slice "}}}};
-    }
-    return whole;
+    return Misfit{.asked = nullptr,
+                  .why = std::format("`{}` takes only a whole list for `{}`", context.nameOf(called), parameter),
+                  .slices = std::move(takes),
+                  .saySlice = saySliceHelp(called, *first)};
 }
 
 // The same for a function of the file's, whose body may have to be checked first.
@@ -956,7 +961,8 @@ void BodyChecker::noteTakesSlices(const Operand& value, Type signature, base::Na
             {.to = {.copy = *made, .parameter = static_cast<std::uint32_t>(input + unwritten)},
              .argument = value.span,
              .asked = std::format("{}: {}", name, withSlicesWritten(context, written, wanted.slices)),
-             .askedWhole = std::format("{}: {}", name, withSlicesWritten(context, written, others))});
+             .wholeHelp = std::format("to give it only whole lists, write `{}: {}`", name,
+                                      withSlicesWritten(context, written, others))});
     }
 }
 

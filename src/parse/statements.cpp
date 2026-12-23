@@ -973,7 +973,9 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
                 diagnostics::Kind::misplacedLook,
                 "a function only looks at what it is given unless it says `mut`, so a parameter needs no " "`look`");
         }
-        if (isInput && kind() == lex::TokenKind::sliceKeyword && kindAt(current + 1) == lex::TokenKind::name) {
+        const lex::TokenKind next = kindAt(current + 1);
+        if (isInput && kind() == lex::TokenKind::sliceKeyword &&
+            (next == lex::TokenKind::name || next == lex::TokenKind::thisTypeKeyword)) {
             takeSliceBeforeType(words, name);
         }
         if (typed && !parseType()) {

@@ -2,7 +2,7 @@
 
 Part of [Caracal's design](../DESIGN.md): what a function that changes its input says to take a slice, `double(u[0 .. 2])`. What a slice is: [memory](memory.md), [intervals](intervals.md). Two slices in one call: [intervals](intervals.md). Research: [RANGES.md](../research/RANGES.md).
 
-**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; built for functions, methods and functions' types (Dec 23 2026):
+**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; built for functions, methods, functions' types and interfaces (Dec 23 2026):
 
 ```
 double(mut xs: slice List[i64]) :=      # takes a list or a slice, and can't grow it
@@ -43,6 +43,26 @@ part(grow, u)                 # error: `grow` takes only a whole list for `xs`
 - **`f: mut slice List[i64] -> nothing` fits where `mut List[i64]` is asked,** not the other way round.
 - **`slice` is refused** as on a parameter: without `mut`, with `keep`, before `mut`, and before what is no list, a `T` among them.
 - Until the last step, `f: mut List[i64] -> nothing` may still be called with a slice, `f`'s own body telling.
+
+**As built in an interface's line (Dec 23 2026, told to the user, not reviewed):** a function taking the interface may then give the method a slice or a whole list, so what fits is settled as for a function's type:
+
+```
+Painter := interface
+    paint(self, mut xs: slice List[i64])
+
+Ship := struct
+    implements Painter
+    fuel: i64
+    paint(self, mut xs: slice List[i64]) := xs[0] = self.fuel
+
+edge(p: Painter, mut u: List[i64]) := p.paint(u[0 .. 1])
+```
+
+- **A method written `mut xs: List[i64]` doesn't fit,** nor does a `mut xs: List[T]`: "its `paint` takes only a whole list for `xs`". The messages offer `mut xs: slice List[i64]` in the method, or `mut xs: List[i64]` in the interface.
+- **One with no type written is told by its body,** at the struct's `implements` line, or where the struct is given if it has none: "`paint` adds to `xs`, but `Painter` may give it a slice, which can't change size". The method isn't told again at calls giving it a slice, as the function taking the interface asked rightly.
+- **A method that only reads fits,** as does one asked for as `mut xs: List[i64]` that says `slice`.
+- **Two interfaces asked of one type,** one of them saying `slice`: what the type is given may be a slice.
+- **`slice` is refused** without `mut`, with `keep` and before what is no list, a `ThisType` among them.
 
 **As built, until then:** the rule of Dec 17, which the one above replaces where a type is written.
 

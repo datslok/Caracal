@@ -548,3 +548,75 @@ Kit(used = 1, log = [5])
 [3, 3, 90, 5, 30]
 )");
 }
+
+// Methods handing the slice on, to themselves, through another interface and to a method of a blank's type; an
+// interface taking a struct that fits another; and a slice of a list inside a struct with a check.
+TEST(aSliceGivenThroughAnInterfaceMeetsTheOldRules) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInterfaceMeets", R"(Painter := interface
+    paint(self, mut xs: slice List[i64])
+Runner := interface
+    run(self, p: Said, mut xs: slice List[i64])
+Said := struct
+    n: i64
+    paint(self, mut xs) :=
+        if len(xs) > 1 then self.paint(xs[1 ..])
+        xs[0] += self.n
+Mixed := struct
+    implements Painter, Runner
+    n: i64
+    said: Said
+    paint(self, mut xs) :=
+        through(self.said, xs)
+        xs[0], xs[last] = xs[last], xs[0]
+    run(self, p, mut xs) :=
+        through(p, xs)
+        through(p, xs[last ..])
+Pair[T: Painter] := struct
+    implements Painter
+    a: T
+    b: T
+    paint(self, mut xs) :=
+        self.a.paint(xs)
+        self.b.paint(xs[0 .. 0])
+Lends := struct
+    implements Painter
+    use mixed: Mixed
+Counter := struct
+    points: List[i64]
+    check points[0] > 0
+    each(mut self, p: Painter) := p.paint(self.points[1 ..])
+through(p: Painter, mut xs: slice List[i64]) := p.paint(xs)
+runs(r: Runner, mut xs: List[i64]) := r.run(Said(100), xs[1 ..])
+twice[T: Painter](p: T, mut a: slice List[i64], mut b: slice List[i64]) :=
+    part := mut a[0 ..]
+    p.paint(part)
+    p.paint(b)
+    part[0] += 1
+    given(ys => p.paint(ys), b)
+given(f: mut slice List[i64] -> nothing, mut u: slice List[i64]) := f(u)
+grid := [[1, 2, 3], [4, 5, 6]]
+through(Said(1), grid[1])
+print(grid)
+mixed := Mixed(1, Said(10))
+through(mixed, grid[0])
+print(grid)
+runs(mixed, grid[1])
+print(grid)
+through(Pair(Said(1), Said(2)), grid[0])
+through(Lends(mixed), grid[0][0 .. 1])
+print(grid)
+twice(Said(1), grid[0][0 .. 0], grid[0][1 .. 2])
+print(grid)
+c := Counter([1, 2, 3])
+c.each(Said(5))
+c.each(Pair(mixed, mixed))
+print(c)
+)"),
+                R"([[1, 2, 3], [5, 6, 7]]
+[[13, 12, 11], [5, 6, 7]]
+[[13, 12, 11], [5, 106, 207]]
+[[23, 26, 12], [5, 106, 207]]
+[[25, 28, 14], [5, 106, 207]]
+Counter(points = [1, 28, 17])
+)");
+}

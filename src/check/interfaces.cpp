@@ -415,6 +415,7 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
         return;
     }
     std::vector<Type> types;
+    std::vector<SliceToldByBody> toldByBody;
     for (std::size_t index = 0; index < count; ++index) {
         const std::string_view parameter = context.names.text(method.parameterNames[index]);
         if (method.parameterMuts[index] && !asked.parameterMuts[index]) {
@@ -463,6 +464,24 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             }
         }
         types.push_back(taken.value_or(wanted));
+        if (!asked.sliceOf(index) || !method.parameterMuts[index]) {
+            continue;
+        }
+        const std::string whole =
+            std::format("mut {}: {}", context.names.text(asked.parameterNames[index]),
+                        context.program.types.name(*asked.parameterTypes[index], context.names,
+                                                   static_cast<std::size_t>(context.checkOptions.maxTypeDepth)));
+        if (method.takesOnlyWhole(index)) {
+            fit.misfits.push_back({.asked = &asked,
+                                   .why = std::format("its `{}` takes only a whole list for `{}`", name, parameter),
+                                   .hint = std::format("to give it only whole lists, ask for `{}`", whole),
+                                   .saySlice = saySliceHelp(method, index)});
+            return;
+        }
+        if (!method.typeIsWritten(index)) {
+            toldByBody.push_back(
+                {.definition = *found, .types = {}, .parameter = static_cast<std::uint32_t>(index), .whole = whole});
+        }
     }
     if (!method.blanks.empty()) {
         OrderedArguments arguments = {.values = {}, .given = std::vector<bool>(types.size(), true)};
@@ -487,6 +506,10 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             return;
         }
         types = *key;
+    }
+    for (SliceToldByBody& told : toldByBody) {
+        told.types = types;
+        fit.toldByBody.push_back(std::move(told));
     }
     checkGiven(givenBy(*found, types, at, asked.returnsMut), asked, actual, std::format("its `{}`", name), fit);
 }
@@ -579,6 +602,9 @@ std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
                                                        const std::vector<Misfit>& misfits) const {
     std::vector<diagnostics::Help> helps;
     for (const Misfit& misfit : misfits) {
+        if (misfit.saySlice) {
+            helps.push_back(*misfit.saySlice);
+        }
         if (!misfit.hint.empty()) {
             helps.push_back({.text = misfit.hint});
         }
@@ -636,6 +662,26 @@ diagnostics::Reported Context::implementsReceipt(ImplementsLine line) {
     return held.receipt;
 }
 
+// A type that fits if some of its methods keep the size of a list they are given: their bodies tell, once all are
+// checked, as for a slice given to one (settleWindowCalls); `at` is where the struct says it fits, or is given.
+void BodyChecker::noteToldByBody(const Fit& fit, std::uint32_t interface, base::Span at) {
+    // An uncalled body makes no copy.
+    if (uncalledBody) {
+        return;
+    }
+    for (const SliceToldByBody& told : fit.toldByBody) {
+        // One too deep is told where it is called.
+        if (const std::optional<std::uint32_t> made = context.copyFor(told.definition, told.types, at, copy)) {
+            context.windowCalls.given.push_back(
+                {.to = {.copy = *made, .parameter = told.parameter},
+                 .argument = at,
+                 .asked = std::string(context.names.text(context.interfaces[interface].name)),
+                 .wholeHelp = std::format("to give it only whole lists, ask for `{}`", told.whole),
+                 .isByInterface = true});
+        }
+    }
+}
+
 // Whether the value fits the interface its parameter takes; told if not, but for a struct that says it does, which is
 // told at its `implements`.
 std::expected<void, ErrorCause> BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
@@ -647,6 +693,9 @@ std::expected<void, ErrorCause> BodyChecker::takenByInterface(const Operand& val
         }
         if (fit.needs) {
             throw std::logic_error("a fit waiting on a body where none may wait");
+        }
+        if (!fit.toldByBody.empty() && !promised(type, interface, value.span)) {
+            noteToldByBody(fit, interface, value.span);
         }
         return {};
     }
@@ -767,6 +816,9 @@ std::optional<std::uint32_t> BodyChecker::checkImplemented(ImplementsLine line) 
                        "`{}` implements `{}`, but {}", context.names.text(context.functions[definition].name),
                        context.names.text(context.interfaces[implemented.interface].name), reasons(fit.misfits)),
                    .help = std::move(helps)});
+    }
+    if (fit.fits()) {
+        noteToldByBody(fit, implemented.interface, implemented.span);
     }
     return fit.needs;
 }

@@ -691,11 +691,11 @@ std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex na
 }
 
 // The `slice` a `mut` parameter says before its type, `written` being that type's node; none before what is no list,
-// told. An interface's line asks for none yet, told by the parser.
-std::optional<lex::TokenIndex> sliceSaid(Context& context, const FunctionInfo& info, lex::TokenIndex name,
-                                         std::optional<Type> type, std::uint32_t written) {
+// told.
+std::optional<lex::TokenIndex> sliceSaid(Context& context, lex::TokenIndex name, std::optional<Type> type,
+                                         std::uint32_t written) {
     const std::optional<lex::TokenIndex> said = wordOf(context, name, lex::TokenKind::sliceKeyword);
-    if (!said || info.isAsked || (type && isBroken(*type))) {
+    if (!said || (type && isBroken(*type))) {
         return std::nullopt;
     }
     const bool isList = mayBeSlice(context, type.value_or(Type::nothing), context.nodeSpan(written));
@@ -762,7 +762,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterMuts.push_back(isMut);
     info.parameterKeeps.push_back(isKept);
     info.parameterSlices.push_back(
-        isMut && typed ? sliceSaid(context, info, token, type ? type : pattern, shape.subtreeBegin(annotation - 1))
+        isMut && typed ? sliceSaid(context, token, type ? type : pattern, shape.subtreeBegin(annotation - 1))
                        : std::nullopt);
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.push_back(interface);
@@ -1439,6 +1439,8 @@ void checkWrittenConditions(Context& context) {
             }
         } while (needed);
     }
+    // Those made for a method whose body tells whether it takes a slice.
+    checkWaitingCopies(context);
     context.checkingWritten = false;
 }
 
