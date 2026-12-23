@@ -125,6 +125,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
+        - [ ] Find why a file took 9.4 s to compile on Dec 23, about 2.5 s the day before (laptop)
         - [ ] The messages' lessons in a table of their own: naming one rebuilds 203 of 292 files, 8 min 22 s (laptop)
     - [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
     - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other

@@ -142,5 +142,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Lesson 11, `caracal learn slices`, a train too long for its platform: the page was shown to the user first and is built as shown. Functions as values to blanks are now 12 to 16.
 - `slice-cant-resize` and `slice-length-mismatch` name it. Forgetting the word `slice` on a function still names the lesson on functions, as its kind is shared with other wrong inputs.
 - Left out to keep it short: `..<` in a slice, and two slices of one list in a call.
-- Naming a lesson changes `kinds.def`, read by 203 of the 292 C++ files, so two words cost a build of 8 min 22 s on the laptop. Why it took longer than the full build of 3 min 4 s on Dec 22 isn't known. A table of their own for the lessons is on the roadmap (the user's yes).
+- Naming a lesson changes `kinds.def`, read by 203 of the 292 C++ files, so two words cost a build of 8 min 22 s on the laptop. By Ninja's log four ran at once and each file took 9.4 s on average; the full build of 3 min 4 s on Dec 22, with four too, leaves at most about 2.5 s a file. Why isn't known: the user had the laptop as quiet as the day before. A table of their own for the lessons is on the roadmap (the user's yes).
 - The page's one line not run before it was shown, `lesson:`, was wrong by a bare `|` above it; the lessons test caught it.
