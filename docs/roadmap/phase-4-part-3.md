@@ -278,3 +278,14 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Lists, lesson 9: making one, `xs[0]`, `xs[last]`, `append`, a loop; two messages point to it
     - [x] A test that both messages name it: `lists-lesson`
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first > Names, `.copy()` and `mut`**
+
+- [x] Decided: the ship of Theseus carries it, a ship a row of planks: `names-lesson` ([SHIP_OF_THESEUS.md](../research/SHIP_OF_THESEUS.md))
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)**
+
+- [x] Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first
+    - [x] Names, `.copy()` and `mut`
+        - [x] Decided: titled "The same ship", shown by `caracal learn copies`
+        - [x] A test that two messages name it

@@ -46,11 +46,12 @@
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
 | [learn/09-lists.md](learn/09-lists.md) | Lesson 9: a list's values, `append`, `last`, a loop over it, an index out of range |
-| [learn/10-functions-as-values.md](learn/10-functions-as-values.md) | Lesson 10: giving a function to a function, `x => x^2`, the variables it keeps |
-| [learn/11-structs.md](learn/11-structs.md) | Lesson 11: your own types, fields, printing, `==`, methods and `mut` |
-| [learn/12-operators.md](learn/12-operators.md) | Lesson 12: `+`, `*` and `<` on your own types, each order its own line |
-| [learn/13-interfaces.md](learn/13-interfaces.md) | Lesson 13: interfaces, `implements`, a field asked for, `ThisType` |
-| [learn/14-blanks.md](learn/14-blanks.md) | Lesson 14: `[T: Ordered]`, `Pair[T]`, a method's `where` |
+| [learn/10-copies.md](learn/10-copies.md) | Lesson 10: the ship of Theseus: a plain name, `mut`, `.copy()`, and a list handed over |
+| [learn/11-functions-as-values.md](learn/11-functions-as-values.md) | Lesson 11: giving a function to a function, `x => x^2`, the variables it keeps |
+| [learn/12-structs.md](learn/12-structs.md) | Lesson 12: your own types, fields, printing, `==`, methods and `mut` |
+| [learn/13-operators.md](learn/13-operators.md) | Lesson 13: `+`, `*` and `<` on your own types, each order its own line |
+| [learn/14-interfaces.md](learn/14-interfaces.md) | Lesson 14: interfaces, `implements`, a field asked for, `ThisType` |
+| [learn/15-blanks.md](learn/15-blanks.md) | Lesson 15: `[T: Ordered]`, `Pair[T]`, a method's `where` |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check, test or compiler now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
@@ -124,7 +125,7 @@
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [research/READING_THROUGH_NAMES.md](research/READING_THROUGH_NAMES.md) | `first := ships[0]`, then `ships[0]` changed: the old value when a `Ship` is small, the new one when it holds a list; what was run and timed |
-| [research/SHIP_OF_THESEUS.md](research/SHIP_OF_THESEUS.md) | An idea for the lesson on `.copy()` and `mut`, with a draft page: the ship that sails on, or the ship as it was |
+| [research/SHIP_OF_THESEUS.md](research/SHIP_OF_THESEUS.md) | The idea behind lesson 10, on `.copy()` and `mut`, with its first draft: the ship that sails on, or the ship as it was |
 | [research/WRITTEN_MUT_PLAN.md](research/WRITTEN_MUT_PLAN.md) | How `-> mut List[i64]` and `-> mut slice List[i64]` were built, following `-> look`, step by step |
 | [research/PLAIN_NAMES_PLAN.md](research/PLAIN_NAMES_PLAN.md) | How the plain names' error and check are to be built in the checker, in three steps |
 | [research/PROGRESS_WINDOW.md](research/PROGRESS_WINDOW.md) | Every heavy run shown in a window with a bar, as in GameEngine: how it does it, and the plan here |
