@@ -276,3 +276,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by trying a struct with a blank: `Box[T]`, a `T` beside a `List[T]`, counted as holding no list until `T` was known, so `-> mut Box[T]` was refused. One part surely a list now decides (`foundHoldsList`).
 - Found and left for the bug round: `ps[0] = (10, [])` is told the empty list's type is unknown.
 - Planted bugs caught: 3 of 3.
+
+### `ship-of-theseus` (Dec 23 2026)
+
+- An idea of the user's for the lesson on `.copy()` and `mut`, with a draft page ([idea](research/SHIP_OF_THESEUS.md)), not decided. Its three programs were run again on `982b1be`, with the same output and message.
