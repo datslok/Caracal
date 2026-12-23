@@ -265,3 +265,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Tests: lists, slices, numbers, structs, `ThisType`, and methods that don't fit
 - [x] Function types, `f: mut List[i64] -> mut slice List[i64]`
     - [x] Tests: lists, slices, numbers, structs, blanks, and functions that don't fit
+- [x] The random programs write them, in functions, methods, an interface and function types
+    - [x] Tests that each is made, written and worked out

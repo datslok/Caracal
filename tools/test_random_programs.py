@@ -121,6 +121,53 @@ class MakingTest(unittest.TestCase):
             self.assertTrue(any(re.match(" *" + shape.replace(r"rowIn\(.*\)", r"[gh]\[\d\]").replace(
                 r"rowIn\(", r"[gh]\["), line) for line in lines), shape)
 
+    # Each first line that may say `-> mut` says it in some programs and not in others, in every maker, `slice` where it
+    # gives one; one that changes what a call of itself gives always says it, and so do interfaces and function types.
+    def test_written_muts_are_made_beside_worked_out_ones(self):
+        shared = {"rowIn": "List[i64]", "partIn": "slice List[i64]", "partOrAll": "slice List[i64]", "cellIn": "i64",
+                  "itemIn": "T"}
+        ships = {"shipIn": "Ship", "listIn": "List[i64]", "pileIn": "List[T]", "deck": "List[i64]",
+                 "hold": "slice List[i64]"}
+        for maker, expected in [(0, shared), (1, shared), (2, shared | ships)]:
+            made = "".join(texts(random_lists.make_program(seed)) for seed in range(maker, 60, 3))
+            for name, given in expected.items():
+                inputs = r"\((?:[^()]|\(.*?\))*\)"
+                written = re.findall(rf"^ *{name}(?:\[T\])?{inputs}(.*?) :=", made, re.MULTILINE)
+                self.assertEqual(set(written), {"", f" -> mut {given}"}, (maker, name))
+            for always in ["deepRow(mut rows: List[List[i64]], i: i64, n: i64) -> mut List[i64] :=",
+                           "pick: (mut List[List[i64]], i64) -> mut List[i64])",
+                           "pick: (mut List[i64], i64) -> mut slice List[i64])",
+                           "pick: (mut List[i64], i64) -> mut i64)"]:
+                self.assertTrue(always in made, (maker, always))
+        self.assertTrue("    deck(mut self) -> mut List[i64]\n" in made)
+
+    # What is given back is written into, grown, replaced, looped over, named and given on; and each function type
+    # giving it is given named and unnamed functions.
+    def test_what_is_given_back_is_changed_in_every_way(self):
+        lists = [r"partIn\(.*\) = \d", r"partIn\(.*\) = \[", r"for \w+ in mut partIn\(", r"\w+ := mut partOrAll\(",
+                 r"\w+ := partIn\(", r"cellIn\(.*\) \+?= ", r"itemIn\(.*\) \+?= \d", r"\w+ := mut cellIn\(",
+                 r"\w+ := cellIn\(", r"deepRow\(.*\)\.append\(", r"itemIn\(.*\)\.append\(", r"itemIn\(.*\) = \[",
+                 r"partIn\(itemIn\(.*\) = ", r"growBy\(.*, itemIn\)", r"growBy\(.*=>", r"fillBy\(.*, partIn\)",
+                 r"fillBy\(.*=> xs\[", r"setBy\(.*, cellIn\)", r"setBy\(.*=>"]
+        ships = [r"shipIn\(.*\)\.points\.append\(", r"shipIn\(.*\)\.id = ", r"shipIn\(.*\) = Ship\(",
+                 r"\w+ := mut shipIn\(", r"listIn\(p\)\.append\(", r"pileIn\(k\)\.append\(", r"addToDeck\(",
+                 r".*\.deck\(\)\.append\(", r".*\.hold\(.*\) = "]
+        for maker, wanted in [(0, lists), (1, lists), (2, lists + ships)]:
+            made = "".join(texts(random_lists.make_program(seed)) for seed in range(maker, 1500, 3))
+            for shape in wanted:
+                self.assertTrue(re.search(rf"(?m)^ +(?:if .* then )?{shape}", made), (maker, shape))
+
+    # Python copies a slice, so one given back is a Part, which writes into its list (random_programs.py).
+    def test_a_part_changes_its_list_in_python(self):
+        lines = [Line("", text) for text in ["xs = [1, 2, 3, 4]", "part = Part(xs, 2)", "part[0] += 5", "print(part, xs)",
+                                             "fill(part, 9)", "print(xs, len(part))", "part[:] = [6, 7]",
+                                             "xs[3] = 8", "print(part)", "print(Part(xs, 4))", "Part(xs, 1)[-1] = 0",
+                                             "print(xs, part.copy())"]]
+        self.assertEqual(random_programs.python_output(lines),
+                         "[8, 4] [1, 2, 8, 4]\n[1, 2, 9, 9] 2\n[6, 8]\n[]\n[1, 2, 6, 0] [6, 0]\n")
+        with self.assertRaises(random_programs.PythonRefused):
+            random_programs.python_output([*lines, Line("", "part[:] = [1]")])
+
     def test_unnamed_functions_are_lambdas_in_python(self):
         self.assertEqual(random_lists.in_python("visit(a, xs => xs.copy())"), "visit(a, lambda xs: xs.copy())")
         self.assertEqual(random_lists.in_python("often(2, () => made(n))"), "often(2, lambda: made(n))")
