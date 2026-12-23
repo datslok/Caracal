@@ -24,10 +24,37 @@ h(mut u: List[f64]) -> mut slice := u
 # message at 29: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
 i(mut u: List[f64]) -> List[mut f64] := u
 
-# Decided, not built yet.
-# message at 10: not-built-yet: `slice` before an input's type isn't built yet (5)
-# help: until then, a function that only changes the list's elements takes a slice as it is
+# Before an input's type (docs/design/slices-as-inputs.md): only with `mut`, and after the `:`.
 j(mut u: slice List[f64]) := u[0] = 1.0
+# message at 7: misplaced-slice: a function without `mut` only looks at its input, and takes a slice as it is, so `u` needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 7 (6) ""
+ja(u: slice List[f64]) := u[0]
+# message at 12: misplaced-slice: a kept list is the function's own, never a slice, so `u` needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 12 (6) ""
+jb(keep u: slice List[f64]) := u
+# message at 8: misplaced-slice: `slice` goes before the type (5)
+# help: move it before `List`
+# fix sure: 8 (6) "", 17 (0) "slice "
+jc(mut slice u: List[f64]) := u[0] = 1.0
+# message at 7: misplaced-mut: `mut` goes before the parameter's name (3)
+# help: move it before `u`
+# fix sure: 4 (0) "mut ", 7 (4) ""
+jd(u: mut slice List[f64]) := u[0] = 1.0  # old form
+Painter := struct
+    # message at 20: misplaced-slice: a function without `mut` only looks at its input, and takes a slice as it is, so `u` needs no `slice` (5)
+    # help: take out the `slice`
+    # fix sure: 20 (6) ""
+    paint(self, u: slice List[f64]) := u[0]
+    fine(self, mut u: slice List[f64]) := u[0] = 1.0
+
+# In an interface and a function's type: decided, not built yet.
+Paints := interface
+    # message at 24: not-built-yet: `slice` before an input's type in an interface isn't built yet (5)
+    paint(self, mut u: slice List[f64])
+# message at 11: not-built-yet: `slice` before an input of a function's type isn't built yet (5)
+je(f: mut slice List[f64] -> nothing) := 1
 
 # In a function's type too.
 k(f: mut List[f64] -> mut List[f64]) := 1

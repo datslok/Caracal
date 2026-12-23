@@ -1,0 +1,50 @@
+# `mut xs: slice List[i64]` takes a list or a slice, and keeps its size: told in the function, never at its callers
+# (docs/design/slices-as-inputs.md).
+Bag := struct
+    items: List[i64]
+    grab(self, mut xs: slice List[i64]) :=
+        # message at 9: slice-cant-resize: `xs` may be a slice, as its type says, so it can't change size (2)
+        # help: to take only a whole list, which can grow, take out the `slice`
+        # fix maybe: 5:24 (6) ""
+        xs.append(1)
+grow(mut xs: List[i64]) := xs.append(0)
+
+grows(mut xs: slice List[i64]) :=
+    # message at 5: slice-cant-resize: `xs` may be a slice, as its type says, so it can't change size (2)
+    # help: to take only a whole list, which can grow, take out the `slice`
+    # fix maybe: 12:15 (6) ""
+    xs.clear()
+handsOn(mut xs: slice List[i64]) :=
+    # message at 10: slice-cant-resize: `grow` adds to `xs`, but `xs` may be a slice, which can't change size (2)
+    # note at 10:28: `grow` adds to it here (12)
+    # help: for a list of its own, copy it: `xs.copy()`
+    # fix maybe: 12 (0) ".copy()"
+    grow(xs)
+moves(mut xs: slice List[i64]) :=
+    # message at 14: moved-out-of-list: `xs` may be a slice, as its type says, so it can't be moved (2)
+    # help: copy it: `xs.copy()`
+    # fix maybe: 16 (0) ".copy()"
+    bag := Bag(xs)
+    print(bag)
+# message at 50: mismatched-types: `-> mut List[i64]` says `whole` gives back a whole list, which can grow, but `xs` may be a slice (2)
+# help: say so: `-> mut slice List[i64]`
+# fix maybe: 34 (0) "slice "
+whole(mut xs: slice List[i64]) -> mut List[i64] := xs
+# message at 17: misplaced-slice: only a list has slices, and `i64` is none (3)
+# help: take out the `slice`
+number(mut n: slice i64) := n += 1
+# message at 23: misplaced-slice: only a list has slices, and `T` is none (1)
+# help: take out the `slice`
+anything[T](mut x: slice T) := print(x)
+
+u := [1, 2, 3]
+grows(u)
+handsOn(u[0 .. 1])
+moves(u)
+whole(u)
+number(u[0])
+anything(u)
+Bag([]).grab(u)
+grows([1, 2][0 .. 1])
+fixed(xs: List[i64]) := grows(xs[0 .. 1])
+fixed(u)

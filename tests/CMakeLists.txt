@@ -53,6 +53,7 @@ add_executable(tests
     window_beside_test.cpp
     window_trade_test.cpp
     window_given_back_test.cpp
+    slice_input_test.cpp
     call_apart_test.cpp
     read_then_change_test.cpp
     branch_list_test.cpp

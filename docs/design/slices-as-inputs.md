@@ -18,6 +18,8 @@ An `append` in `double` is then an error in `double`, not at its callers. With n
 
 **Why:** it follows [the rule that a restriction is said by a word, never a special case](../DESIGN.md), so a written type means the same going in and coming out: today two functions with the same first line take a slice or not by what their bodies do. Against it: a word on each function meant to take slices, whose callers get an error until it is there. Weighed: the body telling, as decided on Dec 17 (below) and as built today, nothing to write, but an `append` added later breaks calls elsewhere.
 
+**The order it is built in** (the user's go, Dec 23 2026): functions and methods, then function types, then interfaces, and last a written `mut xs: List[i64]` refusing slices, so nothing asks for the word before it can be written everywhere. A `mut a: T` counts as written, so it takes only whole lists then (told in the plan). `xs = [7, 8]` in a function whose `xs` says `slice` writes into what was given, its length checked, as for `-> mut slice`.
+
 **As built, until then:** the rule of Dec 17, which the one above replaces where a type is written.
 
 **Rule (the user's, Dec 17 2026): a slice can't be given to a function that grows its input; the compiler reads the function to tell.** A function that only changes the numbers takes a slice as it takes a list:
