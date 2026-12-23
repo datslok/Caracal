@@ -54,7 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first
-            - [ ] Lists: making one, `xs[0]`, `xs[last]`, `append`, a loop; the messages about lists point to it
+            - [ ] Lists, lesson 9: making one, `xs[0]`, `xs[last]`, `append`, a loop; two messages point to it
+                - [x] A test that both messages name it: `lists-lesson`
             - [ ] Names, `.copy()` and `mut`
                 - [ ] Decide first: the ship of Theseus in it or not, its form and name ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
