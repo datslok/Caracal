@@ -208,7 +208,7 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 break;
             }
             fail(diagnostics::Kind::misplacedSlice,
-                 "`slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut`");
+                 "`slice` goes before a `mut` input's or a name's type, `mut xs: slice List[f64]`, or after `-> mut`");
             return false;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");

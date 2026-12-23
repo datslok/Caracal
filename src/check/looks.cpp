@@ -15,6 +15,18 @@ namespace check {
 using program::Op;
 using program::Type;
 
+// A name's line, `mutAt` being the `mut` before its value, and `declared` the type written for it, if any.
+void BodyChecker::defineNamed(const Operand& binding, const Operand& value, std::optional<base::Position> mutAt,
+                              const Operand* declared) {
+    if (mutAt) {
+        defineLook(binding, value, *mutAt, declared);
+    } else if (declared != nullptr && declared->slice) {
+        refuseSliceUnneeded(binding, value, *declared);
+    } else {
+        define(binding, value, declared != nullptr ? std::optional(declared->type) : std::nullopt);
+    }
+}
+
 // `p := mut ps[3]`: the name stands for the element or the field itself. `declared` is the type written for it, if any.
 void BodyChecker::defineLook(const Operand& binding, Operand value, base::Position mutAt, const Operand* declared) {
     statementReturns(false);
@@ -28,6 +40,9 @@ void BodyChecker::defineLook(const Operand& binding, Operand value, base::Positi
         if (const std::optional<ErrorCause> told = refuseTypedLook(binding, value, *declared)) {
             newBrokenLocal(name, Type::nothing, at, *told);
             return;
+        }
+        if (declared->slice) {
+            value = asSlice(value, *declared->slice);
         }
     }
     if (nameChangingWindow(binding, value, mutAt) || nameWayBack(binding, value, mutAt)) {
@@ -68,21 +83,30 @@ std::optional<ErrorCause> BodyChecker::refuseTypedLook(const Operand& binding, c
     }
     const std::string_view name = context.names.text({.value = binding.id});
     const std::string_view place = context.textOf(value.span);
+    const GivenLook* slice = windowAmong(value);
+    const std::string_view word = slice != nullptr && !declared.slice ? "slice " : "";
     if (value.type != declared.type) {
-        const std::string type = context.program.types.name(
-            value.type, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+        const std::string type =
+            std::string(word) + context.program.types.name(value.type, context.names,
+                                                           static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+        const std::string_view said = declared.slice ? "slice " : "";
         return context.reportError(
             diagnostics::Kind::mismatchedTypes, value.span,
             std::format("`{}` is {}, but `{}` is {}, and `mut` names it where it lies, never converted", name,
                         describe(declared.type), place, describe(value.type)),
-            {{.text = std::format("write its own type: `{}: {} = mut {}`", name, type, place),
+            {{.text = std::format("write its own type: `{}: {}{} = mut {}`", name, said, type, place),
               .fix = diagnostics::Fix{.edits = {{.span = declared.span, .text = type}}}}});
     }
-    if (windowAmong(value) != nullptr) {
+    if (!word.empty()) {
+        const bool isSurely = windowLook(value) != nullptr && !slice->isWhole;
         return context.reportError(
-            diagnostics::Kind::notBuiltYet, value.span,
-            std::format("`{}` may be a slice, and a slice's type written on a name isn't built yet", place),
-            {{.text = std::format("leave the type out: `{} := mut {}`", name, place)}});
+            diagnostics::Kind::mismatchedTypes, value.span,
+            std::format("`{}: {}` says a whole list, which can grow, but `{}` {} a slice", name,
+                        context.textOf(declared.span), place, isSurely ? "is" : "may be"),
+            {{.text = std::format("say so in its type: `{}: slice {} = mut {}`", name, context.textOf(declared.span),
+                                  place),
+              .fix = diagnostics::Fix{
+                  .edits = {{.span = {.start = declared.span.start, .length = 0}, .text = std::string(word)}}}}});
     }
     return std::nullopt;
 }

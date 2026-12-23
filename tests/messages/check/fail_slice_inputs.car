@@ -4,14 +4,14 @@ Bag := struct
     items: List[i64]
     grab(self, mut xs: slice List[i64]) :=
         # message at 9: slice-cant-resize: `xs` may be a slice, as its type says, so it can't change size (2)
-        # help: to take only a whole list, which can grow, take out the `slice`
+        # help: for a whole list only, which can grow, take out the `slice`
         # fix maybe: 5:24 (6) ""
         xs.append(1)
 grow(mut xs: List[i64]) := xs.append(0)
 
 grows(mut xs: slice List[i64]) :=
     # message at 5: slice-cant-resize: `xs` may be a slice, as its type says, so it can't change size (2)
-    # help: to take only a whole list, which can grow, take out the `slice`
+    # help: for a whole list only, which can grow, take out the `slice`
     # fix maybe: 9:15 (6) ""
     xs.clear()
 handsOn(mut xs: slice List[i64]) :=

@@ -113,6 +113,14 @@ class MakingTest(unittest.TestCase):
                     self.assertTrue(any(piece in text for text in given), (maker, name, piece))
 
     # A row is changed by its position, and through a function giving it back: replaced, grown, named, given on.
+    # A slice given back and a whole row, both named with `slice`.
+    def test_slices_have_their_type_written(self):
+        lines = [text for seed in range(1, 600, 3)
+                 for text in texts(random_lists.make_program(seed)).splitlines()]
+        for shape in [r"part\d*: slice List\[i64\] = mut part", r"row\d*: slice List\[i64\] = mut [gh]\[",
+                      r"row\d*: slice List\[i64\] = mut rowIn\("]:
+            self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
+
     def test_rows_given_back_are_changed(self):
         lines = [text for seed in range(1, 600, 3)
                  for text in texts(random_lists.make_program(seed)).splitlines()]

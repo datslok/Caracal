@@ -1,0 +1,58 @@
+# `slice` before a name's type (docs/design/plain-names.md): only for a list that `mut` names.
+xs := [1, 2]
+grid := [[1], [2]]
+middle(mut u: List[i64]) := u[0 .. 0]
+# message at 9: misplaced-slice: `looked` only looks at `xs[0 .. 1]`, so its type needs no `slice` (5)
+# help: to change `xs[0 .. 1]` itself, write `mut xs[0 .. 1]`
+# fix maybe: 27 (0) "mut "
+# help: take out the `slice`
+# fix maybe: 9 (6) ""
+looked: slice List[i64] = xs[0 .. 1]
+print(looked)
+# message at 6: misplaced-slice: `own` is a list of its own, never a slice, so its type needs no `slice` (5)
+# help: take out the `slice`
+# fix maybe: 6 (6) ""
+own: slice List[i64] = [1, 2]
+own.append(3)
+# message at 9: misplaced-slice: `copied` is a list of its own, never a slice, so its type needs no `slice` (5)
+# help: take out the `slice`
+# fix maybe: 9 (6) ""
+copied: slice List[i64] = xs.copy()
+copied.append(3)
+# message at 9: misplaced-slice: `called` only looks at `middle(xs)`, so its type needs no `slice` (5)
+# help: to change `middle(xs)` itself, write `mut middle(xs)`
+# fix maybe: 27 (0) "mut "
+# help: take out the `slice`
+# fix maybe: 9 (6) ""
+called: slice List[i64] = middle(xs)
+print(called)
+# message at 7: misplaced-slice: `side` only looks at `grid[0]`, so its type needs no `slice` (5)
+# help: to change `grid[0]` itself, write `mut grid[0]`
+# fix maybe: 66 (0) "mut "
+# help: take out the `slice`
+# fix maybe: 7 (6) ""
+side: slice List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else grid[0]
+# message at 15: misplaced-slice: only a list has slices, and `i64` is none (3)
+# help: take out the `slice`
+number: slice i64 = mut xs[0]
+number = 3
+# message at 28: misplaced-mut: `mut` names an element or a field, but `xs` is a whole variable, which has a name already (2)
+all: slice List[i64] = mut xs
+# message at 33: mismatched-types: `decimals` is a List[f64], but `grid[0]` is a List[i64], and `mut` names it where it lies, never converted (7)
+# help: write its own type: `decimals: slice List[i64] = mut grid[0]`
+# fix maybe: 17 (9) "List[i64]"
+decimals: slice List[f64] = mut grid[0]
+inside[T](mut ts: List[T]) :=
+    # message at 14: misplaced-slice: only a list has slices, and `T` is none (1)
+    # help: take out the `slice`
+    t: slice T = mut ts[0]
+    t = ts[1]
+inside(xs)
+fixed(ys: List[List[i64]]) :=
+    # message at 30: parameter-cant-change: `ys` is a parameter, which can't change (5)
+    # help: copy it into a variable first, such as `remaining := ys.copy()`
+    # help: to change the caller's own, write `mut ys: List[List[i64]]`
+    # fix maybe: 22:7 (0) "mut "
+    y: slice List[i64] = mut ys[0]
+    y[0] = 3
+fixed(grid)

@@ -13,7 +13,7 @@ b(mut u: List[f64]) -> slice mut List[f64] := u[1 ..]
 c(u: List[f64]) -> look slice List[f64] := u
 # message at 28: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
 d(mut u: List[f64]) -> mut mut List[f64] := u
-# message at 34: misplaced-slice: `slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut` (5)
+# message at 34: misplaced-slice: `slice` goes before a `mut` input's or a name's type, `mut xs: slice List[f64]`, or after `-> mut` (5)
 e(mut u: List[f64]) -> mut slice slice List[f64] := u
 # message at 28: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
 f(mut u: List[f64]) -> mut look List[f64] := u
@@ -85,7 +85,7 @@ jj(f: (f64, slice mut List[f64]) -> nothing) := 1
 jk(f: keep slice List[f64] -> nothing) := 1
 # message at 17: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
 jl(f: (f64, mut mut List[f64]) -> nothing) := 1
-# message at 23: misplaced-slice: `slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut` (5)
+# message at 23: misplaced-slice: `slice` goes before a `mut` input's or a name's type, `mut xs: slice List[f64]`, or after `-> mut` (5)
 jm(f: (f64, mut slice slice List[f64]) -> nothing) := 1
 # message at 7: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
 jn(f: mut slice (List[f64], f64) -> nothing) := 1
@@ -132,11 +132,9 @@ print(slice)
 # message at 3: expected-name: expected a parameter's name, as in `x` or `x: f64` (5)
 # help: `slice` is a keyword, so it can't be a name
 m(slice) := 2
-# message at 4: misplaced-slice: `slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut` (5)
-n: slice List[f64] = [1.0]
-# message at 6: misplaced-slice: `slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut` (5)
+# message at 6: misplaced-slice: `slice` goes before a `mut` input's or a name's type, `mut xs: slice List[f64]`, or after `-> mut` (5)
 o := slice u[0]
 Ship := struct
-    # message at 13: misplaced-slice: `slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut` (5)
+    # message at 13: misplaced-slice: `slice` goes before a `mut` input's or a name's type, `mut xs: slice List[f64]`, or after `-> mut` (5)
     points: slice List[f64]
 fine(mut u: List[f64]) -> mut slice List[f64] := u[1 ..]

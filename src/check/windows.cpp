@@ -12,6 +12,16 @@ namespace check {
 using program::Op;
 using program::Type;
 
+// Only a list has slices.
+std::optional<ErrorCause> refuseSliceOf(Context& context, Type type, base::Span written) {
+    if (context.program.types.isList(type)) {
+        return std::nullopt;
+    }
+    return context.reportError(diagnostics::Kind::misplacedSlice, written,
+                               std::format("only a list has slices, and `{}` is none", context.textOf(written)),
+                               {{.text = "take out the `slice`"}});
+}
+
 // `u[1 .. 3]`: its ends whole numbers of any type, checked against the length when the program runs. Unnamed in a
 // change, `u[1 .. 3][0] = 99`, it may change its list.
 Operand BodyChecker::window(const Operand& list, const Operand& ends, base::Position at, base::Span span) {
@@ -56,21 +66,78 @@ void BodyChecker::defineSliceInputs() {
                                .span = span,
                                .type = body().locals[program::LocalId{.value = index}].type,
                                .id = index};
-        const Type interval =
-            context.program.types.intern({.kind = program::BuiltKind::interval, .element = Type::i64});
-        const program::InstructionId start =
-            emit({.op = Op::integer, .type = Type::i64, .first = context.program.integers.push(0).value});
-        const program::InstructionId end = listLength(given);
-        const program::InstructionId all = emit(
-            {.op = Op::makeInterval, .type = interval, .openEnd = true, .first = start.value, .second = end.value});
-        const Operand look = window(given, valueOperand(all, interval, span), span.start, span);
-        GivenLook& windowed = givenLooks.at(look.id);
-        windowed.changes = true;
-        windowed.input = index;
+        const Operand look = windowOverAll(given, span, *info->sliceOf(index));
+        givenLooks.at(look.id).changes = true;
         lookedParts.at(look.id).mutAt = span.start;
         nameGivenLook({.kind = OperandKind::binding, .span = span, .id = info->parameterNames[index].value}, look,
                       std::nullopt);
     }
+}
+
+// `given[0 ..]`, as the `slice` at `word` asks for.
+Operand BodyChecker::windowOverAll(const Operand& given, base::Span span, lex::TokenIndex word) {
+    const Type interval = context.program.types.intern({.kind = program::BuiltKind::interval, .element = Type::i64});
+    const program::InstructionId start =
+        emit({.op = Op::integer, .type = Type::i64, .first = context.program.integers.push(0).value});
+    const program::InstructionId end = listLength(given);
+    const program::InstructionId all =
+        emit({.op = Op::makeInterval, .type = interval, .openEnd = true, .first = start.value, .second = end.value});
+    const Operand look = window(given, valueOperand(all, interval, span), span.start, span);
+    givenLooks.at(look.id).word = word;
+    return look;
+}
+
+// What `row: slice List[f64] = mut grid[0]` names: a slice as it is, a whole list as `grid[0][0 ..]`. What `mut` can't
+// name stays, for `defineLook` to tell.
+Operand BodyChecker::asSlice(const Operand& value, lex::TokenIndex word) {
+    if (GivenLook* window = windowLook(value); window != nullptr && unnamedChoices.contains(value.id)) {
+        if (window->isWhole) {
+            window->isWhole = false;
+            window->word = word;
+        }
+        return value;
+    }
+    const bool isNamed = value.kind == OperandKind::local && !value.placeLocal && !unnamedChoices.contains(value.id);
+    if (isNamed || (!elementPlace(value) && !value.placeLocal && givenLook(value) == nullptr)) {
+        return value;
+    }
+    return windowOverAll(value, value.span, word);
+}
+
+// `part: slice List[f64] = xs[1 ..]`: without `mut` a name only looks, or has a list of its own, so nothing is left for
+// the word to say.
+void BodyChecker::refuseSliceUnneeded(const Operand& binding, const Operand& value, const Operand& declared) {
+    statementReturns(false);
+    const base::NameId name{.value = binding.id};
+    if (!mayDefine(name, binding.span, nullptr)) {
+        return;
+    }
+    if (value.kind == OperandKind::error) {
+        newBrokenLocal(name, Type::nothing, binding.span.start, causeOf(value));
+        return;
+    }
+    const std::string_view text = context.names.text(name);
+    const std::string_view written = context.textOf(value.span);
+    const bool isGiven = givenLook(value) != nullptr && unnamedChoices.contains(value.id);
+    const bool looks = isGiven || elementPlace(value) || value.placeLocal;
+    const std::optional<std::uint32_t> holder = isGiven ? lookedParts.at(value.id).holder
+                                                : looks ? changeableHolder(value)
+                                                        : std::nullopt;
+    std::vector<diagnostics::Help> help;
+    if (holder) {
+        help.push_back(
+            {.text = std::format("to change `{0}` itself, write `mut {0}`", written),
+             .fix = diagnostics::Fix{.edits = {{.span = {.start = value.span.start, .length = 0}, .text = "mut "}}}});
+    }
+    const base::Position start = context.spanOf(*declared.slice).start;
+    const base::Span upToType = {.start = start, .length = declared.span.start.value - start.value};
+    help.push_back(
+        {.text = "take out the `slice`", .fix = diagnostics::Fix{.edits = {{.span = upToType, .text = ""}}}});
+    const std::string why = looks ? std::format("only looks at `{}`", written) : "is a list of its own, never a slice";
+    const ErrorCause told =
+        context.reportError(diagnostics::Kind::misplacedSlice, context.spanOf(*declared.slice),
+                            std::format("`{}` {}, so its type needs no `slice`", text, why), std::move(help));
+    newBrokenLocal(name, Type::nothing, binding.span.start, told);
 }
 
 // The window a value is, if it is one.
@@ -216,14 +283,19 @@ std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target
         return std::nullopt;
     }
     const std::string_view name = context.textOf(target.span);
-    if (among->input) {
-        const base::Span word = context.spanOf(*info->sliceOf(*among->input));
-        const base::Span type = context.spanOf({.value = info->sliceOf(*among->input)->value + 1});
+    if (among->word) {
+        const base::Span word = context.spanOf(*among->word);
+        const base::Span type = context.spanOf({.value = among->word->value + 1});
         const base::Span upToType = {.start = word.start, .length = type.start.value - word.start.value};
+        std::vector<diagnostics::Help> help;
+        // Beside a slice, on the other side of an `if`, the list still couldn't grow.
+        if (std::ranges::all_of(windowsOf(target), [](const GivenLook* window) { return window->word.has_value(); })) {
+            help.push_back({.text = "for a whole list only, which can grow, take out the `slice`",
+                            .fix = diagnostics::Fix{.edits = {{.span = upToType, .text = ""}}}});
+        }
         return context.reportError(diagnostics::Kind::sliceCantResize, target.span,
                                    std::format("`{}` may be a slice, as its type says, so it can't change size", name),
-                                   {{.text = "to take only a whole list, which can grow, take out the `slice`",
-                                     .fix = diagnostics::Fix{.edits = {{.span = upToType, .text = ""}}}}});
+                                   std::move(help));
     }
     return context.reportError(
         diagnostics::Kind::sliceCantResize, target.span,

@@ -265,7 +265,7 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const Operand& cal
         const bool isPicked = pickedWindow(argument) != nullptr;
         const GivenLook* window = windowLook(argument);
         if (window != nullptr || isPicked) {
-            const bool mayBeList = isPicked || window->input || mayBeWhole(argument);
+            const bool mayBeList = isPicked || window->word || mayBeWhole(argument);
             context.windowCalls.given.push_back(
                 {.to = to, .argument = argument.span, .whole = whole, .isPicked = mayBeList});
             continue;
@@ -291,7 +291,7 @@ std::optional<ErrorCause> BodyChecker::refuseSliceAsked(const FunctionInfo& call
         if (!whole) {
             continue;
         }
-        const bool mayBeList = isPicked || window->input || mayBeWhole(argument);
+        const bool mayBeList = isPicked || window->word || mayBeWhole(argument);
         diagnostics::Diagnostic said = takesWhole(context, *whole, argument.span, mayBeList);
         const ErrorCause cause =
             context.reportError(said.kind, argument.span, std::move(said.message), std::move(said.help));

@@ -29,6 +29,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `typed-slice-names` (Dec 23 2026)
+
+- `part: slice List[i64] = mut u[1 .. 3]`, following from the user's earlier choices for inputs and `-> mut`; the user gave the go for the plan, with `=` allowed on a name an `if` picked once `slice` is written.
+- A whole list named so is made a slice over all of it, as an input saying `slice` is, by the same function. So no rule of slices needed a change, and lowering none at all.
+- A list given back whole is a slice over all of it already; clearing one mark, that it counts as whole, was enough.
+- The random programs name whole rows and slices given back so, written or not.
+- The first message for a misplaced `slice` was too long for a line, and clang-format split it into pieces; a shorter one took its place.
+- Planted bugs caught: 6 of 6.
+
 ### `typed-mut-names` (Dec 23 2026)
 
 - `row: List[i64] = mut grid[0]`, the user's choice of three places for the `mut`. The name is the same look as with no type written, so only the parser and a check of the type are new, and nothing while running.

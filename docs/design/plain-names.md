@@ -34,7 +34,18 @@ Part of [Caracal's design](../DESIGN.md): what `first := ships[0]` gives once `s
   ```
 
   **Why:** "it reads row is a list of i64, and it contains grid[0] which is mutable" (the user's reason). `mut` takes nothing away, so by [the rule on words before a type](../DESIGN.md) the type stays plain, and adding one moves nothing on the line. Against it: the type alone doesn't show that changing `row` changes the grid. Weighed: `row: mut List[i64] = grid[0]`, beside `look` and as after `->`, but `mut` then has two places; and `mut row: List[i64] = grid[0]`, as a function's input, but it reads as Rust's "this variable can change". Other languages: [research](../research/LOOKS.md).
-  - **As built (Dec 23 2026, told to the user, not reviewed):** the type must be the place's own: `x: f64 = mut xs[0]` with whole numbers in `xs` is an error, as nothing can be converted where it lies. It goes on each side of an `if` as ever, `row: List[i64] = if c then mut grid[0] else mut grid[1]`, and names what a function gives back to change. A slice's type isn't built yet.
+  - **As built (Dec 23 2026, told to the user, not reviewed):** the type must be the place's own: `x: f64 = mut xs[0]` with whole numbers in `xs` is an error, as nothing can be converted where it lies. It goes on each side of an `if` as ever, `row: List[i64] = if c then mut grid[0] else mut grid[1]`, and names what a function gives back to change.
+- **A slice's type says `slice`** (the user's go, Dec 23 2026, as following from [the rule on words before a type](../DESIGN.md)):
+
+  ```
+  part: slice List[i64] = mut u[1 .. 3]      # as `part := mut u[1 .. 3]`: it can't grow
+  row: slice List[i64] = mut grid[0]         # as `row := mut grid[0][0 ..]`
+  row = [8, 9]                               # writes into `grid[0]`, the lengths the same
+  ```
+
+  A whole list may be named so too, as for [inputs](slices-as-inputs.md) and after [`-> mut`](given-back-to-change.md); while `row` is used, `grid[0]` can't change size. A plain `part: List[i64] = mut u[1 .. 3]` is an error, its fix the word. Only looking needs no `slice`: `part: slice List[i64] = u[1 .. 3]` is an error, as `-> look slice` is.
+  - **With `slice` written, `=` on a name an `if` picked overwrites either side,** a slice or a whole list (the user's go, Dec 23 2026): `part: slice List[i64] = if c then mut u[0 .. 1] else mut grid[1]`, then `part = [7, 8]`. With no type written it stays [an error](intervals.md), as `=` would overwrite one and replace the other; here it can only overwrite.
+  - **As built (Dec 23 2026, told to the user, not reviewed):** `row.append(1)` is told "`row` may be a slice, as its type says, so it can't change size", with a fix taking out the word. `mut` still names only an element, a field or what a function gave back, so a whole variable is `mut xs[0 ..]`, not `mut xs`. A `slice` before what is no list, a `T` among them, or on a `const`, is an error.
 - **What it changes:** the path rule of Dec 11 let the numbers inside a look change; through a plain name they no longer may. The rule of Dec 14 stays, as both names say `mut`: two `mut` names may be one ship, and only calls are checked.
 - **`.copy()` on every value, as built (Dec 21 2026, told to the user, not reviewed):** small structs and a `T`, the step's two, and with them tuples, numbers and true or false, as a `T` may be any of them. It is a value of its own: `mut ships[0].copy()` and `ships[0].copy().fuel = 3` are errors, and changing `own := ships[0].copy()` warns of nothing. A struct's own field or method called `copy` is found first, also where a `T` is that struct.
 - **Rule (the user's, Dec 22 2026): where only the running program can tell whether two positions are one element, it checks,** and stops if they are:

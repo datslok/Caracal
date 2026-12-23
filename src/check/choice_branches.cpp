@@ -130,12 +130,7 @@ void BodyChecker::openSide() {
 void BodyChecker::nameSide(const Operand& value, std::optional<base::Position> mutAt) {
     if (value.kind != OperandKind::namedChoice) {
         const Operand binding = choiceBinding();
-        const Operand* declared = choiceType();
-        if (mutAt) {
-            defineLook(binding, value, *mutAt, declared);
-        } else {
-            define(binding, value, declared ? std::optional(declared->type) : std::nullopt);
-        }
+        defineNamed(binding, value, mutAt, choiceType());
     }
     endBlock();
 }

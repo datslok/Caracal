@@ -405,17 +405,6 @@ InputWords wordsBefore(const Context& context, lex::TokenIndex input) {
     }
 }
 
-// Only a list has slices: `slice` before another type is told, `written` being where that stands.
-bool mayBeSlice(Context& context, Type type, base::Span written) {
-    if (context.program.types.isList(type)) {
-        return true;
-    }
-    context.report(diagnostics::Kind::misplacedSlice, written,
-                   std::format("only a list has slices, and `{}` is none", context.textOf(written)),
-                   {{.text = "take out the `slice`"}});
-    return false;
-}
-
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
 TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
@@ -454,7 +443,7 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
             built.parts.push_back(*type);
             built.keeps.push_back(words.keep);
             built.muts.push_back(changes);
-            built.slices.push_back(isInput && changes && words.slice && mayBeSlice(context, *type, span));
+            built.slices.push_back(isInput && changes && words.slice && !refuseSliceOf(context, *type, span));
         }
     }
     if (broken) {
@@ -698,8 +687,8 @@ std::optional<lex::TokenIndex> sliceSaid(Context& context, lex::TokenIndex name,
     if (!said || (type && isBroken(*type))) {
         return std::nullopt;
     }
-    const bool isList = mayBeSlice(context, type.value_or(Type::nothing), context.nodeSpan(written));
-    return isList ? said : std::nullopt;
+    const bool isRefused = refuseSliceOf(context, type.value_or(Type::nothing), context.nodeSpan(written)).has_value();
+    return isRefused ? std::nullopt : said;
 }
 
 // Reads the node if it is a parameter, or a struct's field; whether it was one.

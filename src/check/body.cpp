@@ -548,7 +548,7 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     }
     case parse::NodeKind::typeAnnotation:
-        operands.push_back(annotation(pop()));
+        operands.push_back(annotationAt(node));
         return;
     case parse::NodeKind::definition: {
         const Operand value = asValue(pop());
@@ -558,11 +558,8 @@ void BodyChecker::visit(std::uint32_t node) {
             return;
         }
         const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
-        if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
-            defineLook(binding, value, context.spanOf(next).start, nullptr);
-            return;
-        }
-        define(binding, value, std::nullopt);
+        const bool isLook = context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword;
+        defineNamed(binding, value, isLook ? std::optional(context.spanOf(next).start) : std::nullopt, nullptr);
         return;
     }
     case parse::NodeKind::typedDefinition: {
@@ -578,11 +575,9 @@ void BodyChecker::visit(std::uint32_t node) {
             return;
         }
         const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
-        if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
-            defineLook(binding, asValue(value), context.spanOf(next).start, &declared);
-            return;
-        }
-        define(binding, value, declared.type);
+        const bool isLook = context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword;
+        defineNamed(binding, isLook ? asValue(value) : value,
+                    isLook ? std::optional(context.spanOf(next).start) : std::nullopt, &declared);
         return;
     }
     case parse::NodeKind::constDefinition:
