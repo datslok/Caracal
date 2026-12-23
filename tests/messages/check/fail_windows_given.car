@@ -1,5 +1,5 @@
 # Windows given to a function that changes them (docs/design/intervals.md): one that changes their size is refused, told
-# from its body, however many calls deep; one that replaces its list whole waits for its own decision.
+# from its body, however many calls deep; one refused by its first line alone: fail_slice_whole_inputs.car.
 grow(mut xs: List[i64]) := xs.append(0)
 empty(mut xs: List[i64]) := xs.clear()
 room(mut xs: List[i64]) := xs.reserve(10)
@@ -46,7 +46,9 @@ outer(u[2 .. 3])
 # help: for a list of its own, copy it: `u[3 ..].copy()`
 # fix maybe: 13 (0) ".copy()"
 deep(u[3 ..], 2)
-# message at 9: not-built-yet: giving a slice to a function that replaces its list whole, as `replace` does, isn't built yet (9)
+# message at 9: wrong-argument-type: `replace` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 12:17 (0) "slice "
 replace(u[0 .. 1])
 # Inside an `if` and a loop alike.
 # message at 25: slice-cant-resize: `grow` adds to `xs`, but `u[0 .. 1]` is a slice, which can't change size (9)
@@ -86,7 +88,7 @@ setRow(grid[0 .. 1], addRow(grid))
 # message at 34: mut-overlap: this may change the size of `grid[0]` after `grid[0][0 .. 1]` was looked up, earlier on this line (7)
 # help: make the change on a line of its own first
 setFirst(grid[0][0 .. 1], addOne(grid[0]))
-firstOfRows(mut rows: List[List[i64]]) -> i64 :=
+firstOfRows(mut rows: slice List[List[i64]]) -> i64 :=
     rows[0][0] = 5
     return len(rows)
 # message at 39: mut-overlap: this may change the lists in `grid[0 .. 1]` after `grid[0][0 .. 1]` was looked up, earlier on this line (12)

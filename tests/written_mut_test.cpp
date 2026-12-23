@@ -19,7 +19,7 @@ TEST(aFunctionSaysItGivesAListToChange) {
     start(mut self) -> mut slice List[i64] := self.points[0 .. 0]
 row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
 middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 3]
-double(mut xs: List[i64]) :=
+double(mut xs: slice List[i64]) :=
     for x in mut xs do x *= 2
 grid := [[1, 2], [3, 4]]
 row(grid, 1)[0] = 30

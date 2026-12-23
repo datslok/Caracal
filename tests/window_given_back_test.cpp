@@ -12,7 +12,7 @@
 // In place, whole, filled, named with `mut`, looped over and given to a function that changes it.
 TEST(aWindowGivenBackChangesItsList) {
     CHECK_EQUAL(outputAtEveryLimit("givenBackWindow", R"(middle(mut u: List[i64]) := u[1 .. 3]
-double(mut xs: List[i64]) :=
+double(mut xs: slice List[i64]) :=
     for x in mut xs do x *= 2
 u := [1, 2, 3, 4, 5]
 print(middle(u))
@@ -80,7 +80,7 @@ TEST(aWindowGivenBackHoweverItIsReached) {
     fuel: i64
     points: List[i64]
     ends(mut self) := self.points[1 ..]
-middle(mut u: List[i64]) := u[1 .. 3]
+middle(mut u: slice List[i64]) := u[1 .. 3]
 named(mut u: List[i64]) :=
     part := mut u[0 .. 1]
     part[0] += 1
@@ -232,7 +232,7 @@ found(mut fleet: List[Ship], above: i64) :=
 picked(mut fleet: List[Ship], first: bool) :=
     part := if first then mut fleet[0].points[0 .. 0] else mut fleet[1].points[0 .. 0]
     return part
-fill(mut xs: List[i64], n: i64) :=
+fill(mut xs: slice List[i64], n: i64) :=
     for x in mut xs do x = n
 fleet := [Ship([1, 2], 0), Ship([10, 20], 5)]
 crew := Crew(Ship([1, 2], 0), Ship([10, 20], 5))
@@ -361,7 +361,7 @@ TEST(aLargeStructReadBeforeAChangeThroughAWindowGivenBack) {
     e: f64
     f: f64
 tail(mut ps: List[Body]) := ps[1 ..]
-bump(mut ps: List[Body]) :=
+bump(mut ps: slice List[Body]) :=
     ps[0].a += 10.0
     return ps[0].a
 add(p: Body, n: f64) := p.a + n
@@ -379,7 +379,7 @@ print(add(ps[1], bump(tail(ps))), ps[1].a)
 // Two windows of one list in a call that changes one: compared as the program runs, as the line shows no positions.
 TEST(windowsGivenBackAreComparedWhileRunning) {
     const std::string source = R"(after(mut u: List[i64], i: i64, j: i64) := u[i .. j]
-addTo(mut a: List[i64], b: List[i64]) :=
+addTo(mut a: slice List[i64], b: List[i64]) :=
     for i in 0 ..< len(a) do a[i] += b[i]
 u := [1, 2, 3, 4, 5]
 m := mut after(u, 0, 1)

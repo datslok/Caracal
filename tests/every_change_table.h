@@ -43,6 +43,8 @@ setDown(mut b: Ball, r: i64, n: i64) -> nothing :=
         b.n = r
 fill(mut xs: List[i64], r: i64) :=
     for x in mut xs do x = r
+fillPart(mut xs: slice List[i64], r: i64) :=
+    for x in mut xs do x = r
 more(mut xs: List[i64], r: i64) := xs.append(r)
 head(mut xs: List[i64]) := xs[0 .. 0]
 headOf(mut b: Ball) := b.points[0 .. 0]
@@ -96,7 +98,7 @@ inline const std::vector<std::string> changes = {
     "@.points[0 .. 0][0] = r",
     "@.points[0 .. 0] = [r]",
     "@.points[0 ..] = r",
-    "fill(@.points[0 .. 0], r)",
+    "fillPart(@.points[0 .. 0], r)",
     "x# := mut @.points[0 .. 0]\nx#[0] = r",
     "for x# in mut @.points[0 .. 0] do x# = r",
     "x# := if i == 1 then mut @.points[0 .. 0] else mut other[0 .. 0]\nx#[0] = r",
@@ -104,7 +106,7 @@ inline const std::vector<std::string> changes = {
     "headOf(@)[0] = r",
     "headTwo(@)[0] = r",
     "@.start()[0] = r",
-    "fill(headOf(@), r)",
+    "fillPart(headOf(@), r)",
     "x# := mut headOf(@)\nx#[0] = r",
     "allOf(@)[0] = r",
     "allTwo(@)[0] = r",
@@ -124,7 +126,7 @@ inline const std::vector<std::string> changes = {
     "allSaid(@) = [r]",
     "x# := mut allSaid(@)\nx#.append(r)",
     "headSaid(@)[0] = r",
-    "fill(headSaid(@), r)",
+    "fillPart(headSaid(@), r)",
     "numberOf(@) = r",
     "numberTwo(@) += r",
     "@.number() = r",

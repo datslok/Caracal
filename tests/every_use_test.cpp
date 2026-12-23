@@ -358,7 +358,7 @@ std::vector<Use> usesOf(Sort sort) {
 
 std::string parameter(Use use, const std::string& name, Sort sort) {
     const std::string word = use == Use::look ? "" : use == Use::keep ? "keep " : "mut ";
-    return std::format("{}{}: {}", word, name, typeName(sort));
+    return std::format("{}{}: {}{}", word, name, use == Use::write ? "slice " : "", typeName(sort));
 }
 
 // The line changing a parameter, one per parameter that is `mut`.

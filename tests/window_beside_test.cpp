@@ -150,7 +150,7 @@ part := mut ps[1 .. 2]
 part, p = row(5), ps[1]
 print(p.a, ps[1].a)
 add(q: Row, n: f64) := q.f + n
-change(mut rows: List[Row]) :=
+change(mut rows: slice List[Row]) :=
     rows[0] = row(9)
     return 100.0
 print(add(ps[1], change(part)), ps[1].a)

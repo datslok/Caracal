@@ -56,10 +56,11 @@ print(other)
 // changed, or a number changed beside it, all named first, still run (found by the every-use table), and so does its
 // list indexed after the call.
 TEST(aWindowChangedBesideALookARowOrANumberRuns) {
-    CHECK_EQUAL(outputAtEveryLimit("windowChangedBeside", functions + R"(writeRows(mut rows: List[List[f64]]) -> i64 :=
+    CHECK_EQUAL(
+        outputAtEveryLimit("windowChangedBeside", functions + R"(writeRows(mut rows: slice List[List[f64]]) -> i64 :=
     rows[0][0] += 1.0
     return len(rows)
-writeFirst(mut xs: List[f64]) -> i64 :=
+writeFirst(mut xs: slice List[f64]) -> i64 :=
     xs[0] += 1.0
     return len(xs)
 add(mut row: List[f64], n: i64) := row.append(n * 1.0)
@@ -71,7 +72,7 @@ addTo(other[1], writeFirst(other[0 .. 1]))
 print(other[writeFirst(other[0 .. 1])], grid[writeRows(grid[0 .. 1]) - 1])
 print(grid, other)
 )"),
-                R"(21 [2.0]
+        R"(21 [2.0]
 3.0 [2.0, 2.0]
 [[4.0], [2.0, 2.0]] [3.0, 4.0, 3.0]
 )");

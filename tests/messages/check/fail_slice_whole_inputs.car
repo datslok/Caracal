@@ -1,0 +1,86 @@
+# A written `mut xs: List[i64]` takes only a whole list, whatever its body does (docs/design/slices-as-inputs.md).
+double(mut xs: List[i64]) := xs[0] *= 2
+set(mut xs: List[i64]) := xs = [7, 8]
+grow(mut xs: List[i64]) := xs.append(0)
+anything[T](mut a: T) := print(a)
+swapEnds[T](mut xs: List[T]) := xs[0], xs[last] = xs[last], xs[0]
+fill(mut xs: List[i64], n: i64 = 5) := xs[0] = n
+two(mut a: List[i64], mut b: slice List[i64]) := a[0] = b[0]
+tail(mut xs: slice List[i64]) -> mut slice List[i64] := xs[1 ..]
+Ship := struct
+    fuel: i64
+    paint(self, mut xs: List[i64]) := xs[0] = self.fuel
+
+u := [1, 2, 3]
+# message at 8: wrong-argument-type: `double` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 2:16 (0) "slice "
+double(u[0 .. 1])
+# message at 5: wrong-argument-type: `set` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 3:13 (0) "slice "
+set(u[0 .. 1])
+# By its body where that needs a whole list too, as the message can name the line.
+# message at 6: slice-cant-resize: `grow` adds to `xs`, but `u[0 .. 1]` is a slice, which can't change size (9)
+# note at 4:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `u[0 .. 1].copy()`
+# fix maybe: 15 (0) ".copy()"
+grow(u[0 .. 1])
+# message at 10: wrong-argument-type: `anything` takes only a whole list for `a`, but `u[0 .. 1]` is a slice (9)
+# help: for a list of its own, copy it: `u[0 .. 1].copy()`
+# fix maybe: 19 (0) ".copy()"
+anything(u[0 .. 1])
+# message at 10: wrong-argument-type: `swapEnds` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[T]`
+# fix maybe: 6:21 (0) "slice "
+swapEnds(u[0 .. 1])
+# message at 6: wrong-argument-type: `fill` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 7:14 (0) "slice "
+fill(u[0 .. 1])
+# message at 18: wrong-argument-type: `fill` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 7:14 (0) "slice "
+fill(n = 6, xs = u[0 .. 1])
+# message at 5: wrong-argument-type: `two` takes only a whole list for `a`, but `u[0 .. 0]` is a slice (9)
+# help: to take a slice too, write `mut a: slice List[i64]`
+# fix maybe: 8:12 (0) "slice "
+two(u[0 .. 0], u[1 .. 1])
+# message at 15: wrong-argument-type: `paint` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 12:25 (0) "slice "
+Ship(1).paint(u[0 .. 1])
+# message at 8: wrong-argument-type: `double` takes only a whole list for `xs`, but `tail(u)` is a slice (7)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 2:16 (0) "slice "
+double(tail(u))
+part := mut u[1 .. 2]
+# message at 8: wrong-argument-type: `double` takes only a whole list for `xs`, but `part` is a slice (4)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 2:16 (0) "slice "
+double(part)
+rows := [[1], [2]]
+picked := if u[0] == 1 then mut u[0 .. 1] else mut rows[0]
+# message at 8: wrong-argument-type: `double` takes only a whole list for `xs`, but `picked` may be a slice (6)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 2:16 (0) "slice "
+double(picked)
+# message at 10: wrong-argument-type: `swapEnds` takes only a whole list for `xs`, but `rows[0 .. 1]` is a slice (12)
+# help: to take a slice too, write `mut xs: slice List[T]`
+# fix maybe: 6:21 (0) "slice "
+swapEnds(rows[0 .. 1])
+# message at 44: wrong-argument-type: `double` takes only a whole list for `xs`, but `xs` may be a slice (2)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 2:16 (0) "slice "
+handsOn(mut xs: slice List[i64]) := double(xs)
+handsOn(u)
+# message at 38: wrong-argument-type: `double` takes only a whole list for `xs`, but `v[0 .. 1]` is a slice (9)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 2:16 (0) "slice "
+uncalled(mut v: List[i64]) := double(v[0 .. 1])
+itself(mut xs: List[i64], n: i64) -> nothing :=
+    # message at 26: wrong-argument-type: `itself` takes only a whole list for `xs`, but `xs[0 .. 0]` is a slice (10)
+    # help: to take a slice too, write `mut xs: slice List[i64]`
+    # fix maybe: 35:16 (0) "slice "
+    if n > 0 then itself(xs[0 .. 0], n - 1)
+itself(u, 1)

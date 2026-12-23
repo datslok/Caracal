@@ -163,16 +163,16 @@ print(ps[1].x, ps[2].x)
 // A window goes to a function that changes its numbers as a list does (the user's rule, Dec 17 2026): named with `mut`,
 // handed on, given to the function itself, through a default's filler, empty, used after the call, a row's window.
 TEST(aWindowGoesToAFunctionThatChangesIt) {
-    CHECK_EQUAL(outputAtEveryLimit("windowGiven", R"(double(mut xs: List[i64]) :=
+    CHECK_EQUAL(outputAtEveryLimit("windowGiven", R"(double(mut xs: slice List[i64]) :=
     for x in mut xs do x *= 2
-twice(mut xs: List[i64]) :=
+twice(mut xs: slice List[i64]) :=
     double(xs)
     double(xs[1 ..])
-down(mut xs: List[i64], n: i64) :=
+down(mut xs: slice List[i64], n: i64) :=
     if n > 0 then
         xs[0] -= 1
         down(xs[1 ..], n - 1)
-scale(mut xs: List[i64], times: i64 = 3) :=
+scale(mut xs: slice List[i64], times: i64 = 3) :=
     for x in mut xs do x *= times
 u := [1, 2, 3, 4, 5]
 double(u[0 .. 2])
@@ -206,7 +206,7 @@ print(grid)
 // A window an `if` picked changes the list of the side that ran, `mut` on each side (docs/design/memory.md): on one
 // line and in a long `if`, two lists, through a loop, a function, a window of it, beside a whole row.
 TEST(aWindowAnIfPickedChangesItsList) {
-    CHECK_EQUAL(outputAtEveryLimit("windowPicked", R"(double(mut xs: List[i64]) :=
+    CHECK_EQUAL(outputAtEveryLimit("windowPicked", R"(double(mut xs: slice List[i64]) :=
     for x in mut xs do x *= 2
 show(c: bool) :=
     u := [10, 20, 30, 40, 50]
@@ -295,9 +295,9 @@ part = [7, 8, 9]
 // Two windows of one list may go to a call that changes one if they share no position (the user's rule, Dec 17 2026):
 // told while compiling where the ends are written, else compared while running; an empty window holds no position.
 TEST(twoWindowsOfAListApartGoToOneCall) {
-    CHECK_EQUAL(outputAtEveryLimit("windowsApart", R"(addTo(mut xs: List[i64], ys: List[i64]) :=
+    CHECK_EQUAL(outputAtEveryLimit("windowsApart", R"(addTo(mut xs: slice List[i64], ys: List[i64]) :=
     for i in 0 ..< len(xs) do xs[i] += ys[i]
-swapParts(mut xs: List[i64], mut ys: List[i64]) :=
+swapParts(mut xs: slice List[i64], mut ys: slice List[i64]) :=
     for i in 0 ..< len(xs) do
         kept := xs[i]
         xs[i] = ys[i]
@@ -327,9 +327,9 @@ print(u, v)
 
 // Where only the running program knows the ends, two windows sharing a position stop it before the call.
 TEST(twoWindowsOfAListOverlappingStopTheProgram) {
-    const std::string functions = R"(addTo(mut xs: List[i64], ys: List[i64]) :=
+    const std::string functions = R"(addTo(mut xs: slice List[i64], ys: List[i64]) :=
     for i in 0 ..< len(xs) do xs[i] += ys[i]
-swapParts(mut xs: List[i64], mut ys: List[i64]) :=
+swapParts(mut xs: slice List[i64], mut ys: slice List[i64]) :=
     for i in 0 ..< len(xs) do
         kept := xs[i]
         xs[i] = ys[i]
@@ -347,7 +347,7 @@ k, j := 3, 2
         runtimeError("`swapParts` changes both `xs` and `ys`, but here `u[j ..]` and `u[1 .. k]` overlap", 10, 20)));
 }
 
-const std::string elementAndWindow = R"(both(mut xs: List[i64], mut x: i64) :=
+const std::string elementAndWindow = R"(both(mut xs: slice List[i64], mut x: i64) :=
     for y in mut xs do y += x
     x = 0
 count(mut n: i64, xs: List[i64]) :=
@@ -390,12 +390,12 @@ TEST(anElementInsideAWindowStopsTheProgram) {
         runtimeError("`count` changes `n` and looks at `xs`, but here `u[4]` is part of `u[3 .. k]`", 8, 13)));
 }
 
-const std::string elementAndPicked = R"(both(mut xs: List[i64], mut x: i64) :=
+const std::string elementAndPicked = R"(both(mut xs: slice List[i64], mut x: i64) :=
     for y in mut xs do y += x
     x = 0
 count(mut n: i64, xs: List[i64]) :=
     for x in xs do n += x
-firstOf(mut rows: List[List[i64]], row: List[i64]) :=
+firstOf(mut rows: slice List[List[i64]], row: List[i64]) :=
     rows[0][0] = row[0]
 )";
 
@@ -539,7 +539,7 @@ for i in 0 .. 1 do
     else
         u[last - 1 ..] = u[.. 1]
 print(u)
-shift(mut xs: List[i64], n: i64) :=
+shift(mut xs: slice List[i64], n: i64) :=
     if n > 0 then
         xs[.. last - 1] = xs[1 ..]
         shift(xs, n - 1)
@@ -623,7 +623,7 @@ TEST(aStructIsCheckedAfterAFunctionChangesAWindowIntoIt) {
     points: List[i64]
     least: i64
     check points[0] > least
-fill(mut xs: List[i64], n: i64) :=
+fill(mut xs: slice List[i64], n: i64) :=
     for x in mut xs do x = 0
     xs[0] = n
 ship := Ship([10, 20], 5)

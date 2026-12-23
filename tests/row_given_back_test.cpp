@@ -285,7 +285,7 @@ print(grid)
 
 // A window given on and back is still a window: written into, its list keeping its size.
 TEST(aWindowGivenBackWholeIsWrittenInto) {
-    CHECK_EQUAL(outputAtEveryLimit("rowGivenBackWindow", R"(same(mut u: List[i64]) := u
+    CHECK_EQUAL(outputAtEveryLimit("rowGivenBackWindow", R"(same(mut u) := u
 u := [1, 2, 3]
 same(u[0 .. 1]) = [7, 8]
 same(u[1 .. 2])[1] = 9
