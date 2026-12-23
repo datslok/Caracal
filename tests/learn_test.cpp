@@ -55,6 +55,11 @@ TEST(mistakesOnlyListsHaveNameTheirLesson) {
     CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::resizedInLoop), "lists");
 }
 
+TEST(mistakesACopyMendsNameTheLessonOnCopies) {
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::lookedInto), "copies");
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::usedAfterMove), "copies");
+}
+
 TEST(learnAloneListsTheLessons) {
     const driver::RunResult result = learn({});
     CHECK_EQUAL(result.exitCode, 0);

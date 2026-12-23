@@ -20,7 +20,7 @@ docs/learn/
 
 **The lesson on lists is number 9, right after tables** (the user's choice, Dec 23 2026); the later ones moved down one. **Why:** "Functions as values" already uses a `List[f64]`, so lists are explained before they are used. Weighed: last, as 14, no file renumbered and lists of structs shown on the page, but a basic thing after blanks and interfaces.
 
-**The ship of Theseus carries the lesson on names, `.copy()` and `mut`** (the user's choice, Dec 23 2026), a ship a row of planks, `harbour := [[0, 0, 0]]`. **Why:** the riddle asks what the compiler asks, the ship as it was or as it becomes, so the rule is easy to remember. Weighed: a plain grid, nothing to decode and nearer the code people write, but nothing says why you'd want one or the other ([the idea](../research/SHIP_OF_THESEUS.md)).
+**The ship of Theseus carries the lesson on names, `.copy()` and `mut`** (the user's choice, Dec 23 2026), a ship a row of planks, `harbour := [[0, 0, 0]]`. **Why:** the riddle asks what the compiler asks, the ship as it was or as it becomes, so the rule is easy to remember. Weighed: a plain grid, nothing to decode and nearer the code people write, but nothing says why you'd want one or the other ([the idea](../research/SHIP_OF_THESEUS.md)). It is titled "The same ship" and shown by `caracal learn copies` (the user's choice, Dec 23 2026). **Why:** the message above that line has just offered `.copy()`, so the word is easy to guess when stuck. Weighed: `names`, covering `mut` too, but close to `variables`.
 
 ## Every example is a test, its output in its own block
 
