@@ -78,6 +78,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
+    - [ ] The numbers in `README.md`, Python's beside them
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
@@ -134,6 +135,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] A function's type isn't held to where an argument's type is left out: `f(g)` with `mut g` may grow a slice
         - [ ] An interface's line alike: `loose(p: Plain, mut u) := p.paint(u[0 .. 1])` goes by the method given
     - [ ] A tuple can't be a function type's `mut` input: `f: mut (i64, List[i64]) -> nothing` is refused
+    - [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
     - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
         - [ ] Acted on only if it fails again
 

@@ -299,3 +299,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - 72 older tests gave slices to a written `mut xs: List[i64]`, all refused as meant; they say `slice` now. The table of changes got a function for each kind, `fill` and `fillPart`, so whole lists stay tested.
 - Left as it is: where the list's type isn't written, `loose(p: Plain, mut u) := p.paint(u[0 .. 1])`, the method given decides, not the interface's line, as the function is only checked at its calls.
 - Planted bugs caught: 3 of 3.
+
+### `readme-tidy` (Dec 23 2026)
+
+- The README's long paragraphs made lists, its young state said at the top (the user's ask). Its claims checked: `print(42)` is 10.5 KB, not 8.
+- The speed number waits for the particle box (the user's choice).
