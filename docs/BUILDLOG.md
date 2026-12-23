@@ -292,3 +292,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Left out: checking the promise in the second copy alone, as a function nobody changes through has none, and its mistake would stay silent.
 - Found by the first run: where a function with a `[T]` is written, `item(xs, i)` of a `T` counted as a new one, since a `T` was taken for what may hold lists. It now goes as a number does there, so changing what another `[T]` function gives works too, `item(xs, 0) = new`.
 - Planted bugs caught: 4 of 4.
+
+### `written-mut-interfaces` (Dec 23 2026)
+
+- `-> mut List[i64]`, `-> mut slice List[i64]`, `-> mut i64`, `-> mut Ship` and `-> mut ThisType` in an interface's line. Nothing new while running: each struct's own copy was compiled so already.
+- `t.middle() = [7, 8]` through an interface asking for a slice is refused by the user's rule for an `if` that picks a slice or a whole list, as a method giving a whole list fits too. The plan hadn't seen it.
+- Found by running it beside other rules: `gs[i].row(0).append(1)`, with `gs` a `List[T]`, crashed the compiler, as the element wasn't first made a place (`lookedAt`), which a function's own call does.
+- A plant that went uncaught showed a check for converted numbers did nothing, `fits` never converting; it was taken out.
+- Found, older, in the bug round: a function taking an interface isn't told where it is written of `print(t.xs, t.grow())`, and one line is told twice.
+- Planted bugs caught: 6 of 6.

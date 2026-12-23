@@ -88,6 +88,19 @@ bool BodyChecker::givesWayBack(const CopyInfo& gives) {
     return !gives.looksInto.empty() && !gives.givesNew && !gives.givesOnlyLooks;
 }
 
+// The call's result, `value`, as one the caller may change: a list by its three numbers, as a window, or anything by
+// where it lies.
+Operand BodyChecker::givenToChange(const Operand& value, const std::vector<ListPlace>& given,
+                                   const std::vector<Operand>& passed, program::InstructionId call,
+                                   const CopyInfo& gives) {
+    if (context.program.types.isList(value.type) && !gives.givesPlaces) {
+        return windowGivenBack(value, given, passed, call, gives);
+    }
+    noteWaysBack(value, given, passed, call);
+    lookedParts.at(value.id).holder = changeableHolder(passed[given.front().variable]);
+    return value;
+}
+
 // The call's result remembers the arguments a change to it changes, `given` being the places in them it may lie in.
 void BodyChecker::noteWaysBack(const Operand& result, const std::vector<ListPlace>& given,
                                const std::vector<Operand>& passed, program::InstructionId call) {

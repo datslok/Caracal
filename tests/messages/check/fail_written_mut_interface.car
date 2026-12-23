@@ -1,0 +1,201 @@
+# What an interface's line asks to have given back to change: `-> mut List[i64]`, `-> mut slice List[i64]` and
+# `-> mut i64` (docs/design/given-back-to-change.md).
+HasRow := interface
+    row(mut self) -> mut List[i64]
+HasMiddle := interface
+    middle(mut self) -> mut slice List[i64]
+HasCell := interface
+    cell(mut self) -> mut i64
+HasOwn := interface
+    row(mut self) -> List[i64]
+HasHalf := interface
+    half(mut self) -> mut f64
+HasTwin := interface
+    twin(mut self) -> mut ThisType
+
+# Methods giving something else: a new one, one only looked at, a slice, one of another type.
+New := struct
+    # message at 16: doesnt-implement: `New` implements `HasRow`, but its `row` gives a List[i64] of the caller's own, not one to change where it lies (6)
+    # help: if one of the caller's own is enough, ask for `-> List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(mut self) := self.xs.copy()
+NewSaid := struct
+    # message at 16: doesnt-implement: `NewSaid` implements `HasRow`, but its `row` gives a List[i64] of the caller's own, not one to change where it lies (6)
+    # help: if one of the caller's own is enough, ask for `-> List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(mut self) -> List[i64] := [1]
+Sometimes := struct
+    # message at 16: doesnt-implement: `Sometimes` implements `HasRow`, but its `row` may give a List[i64] of the caller's own, not one to change where it lies (6)
+    # help: if one of the caller's own is enough, ask for `-> List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(mut self) := if len(self.xs) > 0 then self.xs else [1]
+Looks := struct
+    # message at 16: doesnt-implement: `Looks` implements `HasRow`, but its `row` only looks at what it gives, so it can't be changed (6)
+    # help: if looking is enough, ask for `-> look List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(self) := self.xs
+LooksSaid := struct
+    # message at 16: doesnt-implement: `LooksSaid` implements `HasRow`, but its `row` only looks at what it gives, so it can't be changed (6)
+    # help: if looking is enough, ask for `-> look List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(mut self) -> look List[i64] := self.xs
+Slice := struct
+    # message at 16: doesnt-implement: `Slice` implements `HasRow`, but its `row` gives a slice, which can't grow, not a whole list (6)
+    # help: if it needn't grow, ask for `-> mut slice List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(mut self) := self.xs[1 ..]
+SliceSaid := struct
+    # message at 16: doesnt-implement: `SliceSaid` implements `HasRow`, but its `row` gives a slice, which can't grow, not a whole list (6)
+    # help: if it needn't grow, ask for `-> mut slice List[i64]`
+    # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+    implements HasRow
+    xs: List[i64]
+    row(mut self) -> mut slice List[i64] := self.xs
+NewSlice := struct
+    # message at 16: doesnt-implement: `NewSlice` implements `HasMiddle`, but its `middle` gives a List[i64] of the caller's own, not one to change where it lies (9)
+    # help: if one of the caller's own is enough, ask for `-> List[i64]`
+    # help: `HasMiddle` asks for `middle(mut self) -> mut slice List[i64]`
+    implements HasMiddle
+    xs: List[i64]
+    middle(mut self) -> List[i64] := [1]
+NewCell := struct
+    # message at 16: doesnt-implement: `NewCell` implements `HasCell`, but its `cell` gives an i64 of the caller's own, not one to change where it lies (7)
+    # help: if one of the caller's own is enough, ask for `-> i64`
+    # help: `HasCell` asks for `cell(mut self) -> mut i64`
+    implements HasCell
+    xs: List[i64]
+    cell(mut self) := self.xs[0] + 1
+OwnCell := struct
+    # message at 16: doesnt-implement: `OwnCell` implements `HasCell`, but its `cell` gives an i64 of the caller's own, not one to change where it lies (7)
+    # help: if one of the caller's own is enough, ask for `-> i64`
+    # help: `HasCell` asks for `cell(mut self) -> mut i64`
+    implements HasCell
+    xs: List[i64]
+    cell(mut self) -> i64 := self.xs[0]
+LooksCell := struct
+    # message at 16: doesnt-implement: `LooksCell` implements `HasCell`, but its `cell` only looks at what it gives, so it can't be changed (7)
+    # help: if a copy is enough, ask for `-> i64`
+    # help: `HasCell` asks for `cell(mut self) -> mut i64`
+    implements HasCell
+    xs: List[i64]
+    cell(self) := self.xs[0]
+Halves := struct
+    # message at 16: doesnt-implement: `Halves` implements `HasHalf`, but its `half` gives an i64, not an f64 (7)
+    # help: `HasHalf` asks for `half(mut self) -> mut f64`
+    implements HasHalf
+    n: i64
+    half(mut self) := self.n
+Twin := struct
+    # message at 16: doesnt-implement: `Twin` implements `HasTwin`, but its `twin` gives a Twin of the caller's own, not one to change where it lies (7)
+    # help: if one of the caller's own is enough, ask for `-> ThisType`
+    # help: `HasTwin` asks for `twin(mut self) -> mut ThisType`
+    implements HasTwin
+    n: i64
+    twin(mut self) := Twin(self.n)
+
+# A list of the caller's own asked for, one to change given.
+Kept := struct
+    # message at 16: doesnt-implement: `Kept` implements `HasOwn`, but its `row` gives a List[i64] to change where it lies, not the caller's own (6)
+    # help: if changing it there is what you want, ask for `-> mut List[i64]`
+    # help: `HasOwn` asks for `row(mut self) -> List[i64]`
+    implements HasOwn
+    xs: List[i64]
+    row(mut self) -> mut List[i64] := self.xs
+KeptSlice := struct
+    # message at 16: doesnt-implement: `KeptSlice` implements `HasOwn`, but its `row` gives a List[i64] to change where it lies, not the caller's own (6)
+    # help: if changing it there is what you want, ask for `-> mut slice List[i64]`
+    # help: `HasOwn` asks for `row(mut self) -> List[i64]`
+    implements HasOwn
+    xs: List[i64]
+    row(mut self) := self.xs[1 ..]
+
+# At a call, where no struct says it.
+Silent := struct
+    xs: List[i64]
+    row(mut self) := self.xs[1 ..]
+grow(mut t: HasRow) := t.row().append(1)
+silent := Silent([1])
+# message at 6: doesnt-implement: a Silent doesn't implement `HasRow`: its `row` gives a slice, which can't grow, not a whole list (6)
+# help: if it needn't grow, ask for `-> mut slice List[i64]`
+# help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+grow(silent)
+
+# In a function taking one.
+# message at 30: slice-cant-resize: `t.middle()` may be a slice of a list inside `t`, so it can't change size (10)
+resized(mut t: HasMiddle) := t.middle().append(1)
+# message at 31: slice-cant-resize: `t.middle()` may be a slice or a whole list, so `=` would overwrite one and replace the other (10)
+# help: to overwrite either, write into all of it: `t.middle()[0 ..] = [1, 2]`
+# fix maybe: 41 (0) "[0 ..]"
+replaced(mut t: HasMiddle) := t.middle() = [1, 2]
+named(mut t: HasRow) :=
+    r := t.row()
+    # message at 5: look-cant-change: `r` can't change here: it only looks at `t.row()` (1)
+    # help: to change `t.row()` itself, write `r := mut t.row()`
+    # fix maybe: 92:10 (0) "mut "
+    # help: for a list of your own, copy it: `r := t.row().copy()`
+    r.append(1)
+# message at 26: moved-out-of-list: `t.row()` is a list inside `t`, so it can't be moved (7)
+# help: copy it: `t.row().copy()`
+# fix maybe: 33 (0) ".copy()"
+moved(mut t: HasRow) := [t.row()]
+# message at 36: moved-out-of-list: `t.row()` may already be the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (7)
+# help: copy it: `t.row().copy()`
+# fix maybe: 43 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 23 (0) "look "
+# help: or that it can be changed: `-> mut`
+# fix maybe: 23 (0) "mut "
+own(mut t: HasRow) -> List[i64] := t.row()
+# message at 45: mismatched-types: `-> mut List[i64]` says `whole` gives back a whole list, which can grow, but `t.middle()` may be a slice (10)
+# help: say so: `-> mut slice List[i64]`
+# fix maybe: 32 (0) "slice "
+whole(mut t: HasMiddle) -> mut List[i64] := t.middle()
+fine(mut t: HasMiddle) -> mut slice List[i64] := t.middle()
+# message at 37: mismatched-types: `t.cell()` is an i64, but this is a decimal (3)
+wrong(mut t: HasCell) := t.cell() = 1.5
+# message at 30: parameter-cant-change: `row` changes `t`, a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := t`
+# help: to change the caller's own, write `mut t: HasRow`
+# fix maybe: 10 (0) "mut "
+onlyRead(t: HasRow) := print(t.row())
+# message at 35: doesnt-implement: a HasMiddle doesn't implement `HasRow`: it has no `row` (1)
+# help: `HasRow` asks for `row(mut self) -> mut List[i64]`
+handsOn(mut t: HasMiddle) := grow(t)
+
+# Lines with nothing to change.
+NoMut := interface
+    # message at 37: misplaced-mut: `row` only looks at `self` and `xs`, so nothing it gives back can be changed (4)
+    # help: write `mut` before the parameter it is a part of
+    # help: or say that it is only to look at: `-> look List[i64]`
+    row(self, xs: List[i64]) -> mut List[i64]
+NoMutNumber := interface
+    # message at 23: misplaced-mut: `cell` only looks at `self`, so nothing it gives back can be changed (3)
+    # help: write `mut` before the parameter it is a part of
+    # help: or for one of the caller's own, write `-> i64`
+    cell(self) -> mut i64
+Keeps := interface
+    # message at 27: misplaced-mut: there is nothing to change: `row` keeps `self`, so it gives back its own (4)
+    # help: write `-> List[i64]`
+    row(keep self) -> mut List[i64]
+Number := interface
+    # message at 33: misplaced-slice: only a list has slices, and `i64` is none (3)
+    # help: take out the `slice`
+    cell(mut self) -> mut slice i64
+Other := interface
+    row(self, mut xs: List[i64]) -> mut List[i64]
+    # message at 35: misplaced-mut: `none` only looks at `self`, so nothing it gives back can be changed (4)
+    # help: write `mut` before the parameter it is a part of
+    # help: or say that it is only to look at: `-> look List[i64]`
+    none(self, mut n: i64) -> mut List[i64]

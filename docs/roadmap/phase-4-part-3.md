@@ -261,3 +261,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Numbers, and structs and tuples without lists, `-> mut i64`; blanks, `-> mut T`
     - [x] Tests: numbers, small structs, blanks, and a function calling itself
+- [x] An interface's line, `row(mut self, i: i64) -> mut List[i64]`
+    - [x] Tests: lists, slices, numbers, structs, `ThisType`, and methods that don't fit

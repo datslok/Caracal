@@ -27,7 +27,11 @@ struct Holders {
 Holders holdersOf(Context& context, const FunctionInfo& info, Type returned) {
     Holders holders;
     for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
-        if (context.placesAllowed({*info.parameterTypes[index]}, returned).empty()) {
+        const Type given = *info.parameterTypes[index];
+        // In an interface's line, a `ThisType` may hold anything.
+        const bool mayHold = !context.placesAllowed({given}, returned).empty() ||
+                             (info.isAsked && context.withThisType(given, Type::boolean) != given);
+        if (!mayHold) {
             continue;
         }
         const bool isKept = index < info.parameterKeeps.size() && info.parameterKeeps[index];
@@ -87,23 +91,6 @@ void checkWrittenLook(Context& context, FunctionInfo& info) {
                    {{.text = std::format("write `-> {}`", type)}});
 }
 
-// What isn't built yet, or never has a slice: told, and no call of it tells more.
-std::optional<diagnostics::Reported> wrongTypeToChange(Context& context, const FunctionInfo& info) {
-    const Type returned = *info.writtenReturnType;
-    const bool isList = context.program.types.isList(returned);
-    const std::string type = nameOf(context, returned);
-    if (!isList && info.returnsSlice) {
-        return context.reportError(diagnostics::Kind::misplacedSlice, info.returnTypeSpan,
-                                   std::format("only a list has slices, and `{}` is none", type),
-                                   {{.text = "take out the `slice`"}});
-    }
-    if (info.isAsked) {
-        return context.reportError(diagnostics::Kind::notBuiltYet, info.returnTypeSpan,
-                                   "`-> mut` in an interface's line isn't built yet");
-    }
-    return std::nullopt;
-}
-
 // The help that takes the promise back: only to look at, or, as a small one is copied, one of the caller's own.
 diagnostics::Help unchangedInstead(const Context& context, Type returned) {
     const std::string type = nameOf(context, returned);
@@ -117,14 +104,17 @@ void checkWrittenMut(Context& context, FunctionInfo& info) {
     if (isBroken(*info.writtenReturnType)) {
         return;
     }
-    if (const std::optional<diagnostics::Reported> told = wrongTypeToChange(context, info)) {
-        info.writtenReturnType = context.brokenTypes.make(*told);
+    const Type returned = *info.writtenReturnType;
+    if (info.returnsSlice && !context.program.types.isList(returned)) {
+        info.writtenReturnType = context.brokenTypes.make(
+            context.reportError(diagnostics::Kind::misplacedSlice, info.returnTypeSpan,
+                                std::format("only a list has slices, and `{}` is none", nameOf(context, returned)),
+                                {{.text = "take out the `slice`"}}));
         return;
     }
     if (!isKnownLine(info)) {
         return;
     }
-    const Type returned = *info.writtenReturnType;
     const Holders holders = holdersOf(context, info, returned);
     if (!holders.changed.empty()) {
         return;

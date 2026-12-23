@@ -1,0 +1,56 @@
+# What a list, slice or number an interface's method gave back to change holds: all of each `mut` input it may lie in
+# (docs/design/given-back-to-change.md).
+Rows := interface
+    fuel: i64
+    row(mut self) -> mut List[i64]
+    middle(mut self) -> mut slice List[i64]
+    cell(mut self) -> mut i64
+    either(mut self, mut xs: List[i64], ys: List[i64]) -> mut List[i64]
+    grow(mut self)
+
+row(mut t: Rows) :=
+    r := mut t.row()
+    r.append(1)
+    t.fuel = 2
+    # message at 5: looked-into: `r` still looks into `t`, and `grow` may change the lists in it here; `r` is used on line 16 (1)
+    # help: do this after the last use of `r`
+    t.grow()
+    r.append(2)
+middle(mut t: Rows) :=
+    m := mut t.middle()
+    # message at 5: looked-into: `m` still looks into `t`, and `grow` may change the lists in it here; `m` is used on line 20 (1)
+    # help: do this after the last use of `m`
+    t.grow()
+    m[0] = 1
+cell(mut t: Rows) :=
+    c := mut t.cell()
+    # message at 5: looked-into: `c` still looks into `t`, and `grow` may change the lists in it here; `c` is used on line 24 (1)
+    # help: do this after the last use of `c`
+    t.grow()
+    c = 1
+before(mut t: Rows) :=
+    r := mut t.row()
+    r.append(1)
+    t.grow()
+either(mut t: Rows) :=
+    xs := [1]
+    ys := [2]
+    r := mut t.either(xs, ys)
+    ys.append(3)
+    xs.append(3)
+    r.append(4)
+unsaid(mut t: Rows) := t.row()
+through(mut t: Rows) :=
+    r := mut unsaid(t)
+    # message at 5: looked-into: `r` still looks into `t`, and `grow` may change the lists in it here; `r` is used on line 40 (1)
+    # help: do this after the last use of `r`
+    t.grow()
+    r.append(1)
+plain(mut t: Rows) :=
+    r := t.row()
+    # message at 5: looked-into: `r` still looks into `t`, and `row` may change the lists in it here; `r` is used on line 44 (1)
+    # help: do this after the last use of `r`
+    # message at 5: looked-into: `r` still looks into `t.row()`, so `t.row()` can't change size here; `r` is used on line 44 (17)
+    # help: do this after the last use of `r`
+    t.row().append(1)
+    print(r)

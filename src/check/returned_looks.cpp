@@ -243,11 +243,7 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
                                return input.path.empty() && mayBeWindow(input.argument);
                            });
         if (isKnown && givesWayBack(gives)) {
-            if (context.program.types.isList(type) && !gives.givesPlaces) {
-                return windowGivenBack(value, given, passed, result, gives);
-            }
-            noteWaysBack(value, given, passed, result);
-            lookedParts.at(value.id).holder = changeableHolder(passed[given.front().variable]);
+            return givenToChange(value, given, passed, result, gives);
         }
     }
     return value;
@@ -281,9 +277,29 @@ Operand BodyChecker::lookAtGiven(const std::vector<ListPlace>& given, bool mayBe
     return {.kind = OperandKind::local, .span = span, .type = type, .id = local};
 }
 
+// What a call of the first line alone gives back to change, as Context::copyFor says for a function's own. A slice
+// asked for may turn out a whole list, so `=` is refused as for an `if` picking either (refuseMixedPick).
+CopyInfo BodyChecker::changesAsked(const FunctionInfo& called, const std::vector<Type>& types,
+                                   const std::vector<Operand>& passed, std::optional<std::uint32_t> writtenAt) {
+    const Type returns = *called.writtenReturnType;
+    CopyInfo gives;
+    gives.givesWholes = true;
+    gives.givesWindows = called.returnsSlice;
+    gives.mayGiveWindow = called.returnsSlice;
+    const bool isChanged = called.returnsMut && writtenAt && changesCall(*writtenAt, returns);
+    // A small one only read is a value of the caller's own.
+    if (!called.returnsMut || !(isChanged || context.program.types.holdsList(returns))) {
+        return gives;
+    }
+    gives.looksInto = context.changesAllowed(called, types, {}, returns);
+    gives.givesPlaces = isChanged && !gives.givesWindows && !givesWindowBack(gives.looksInto, passed);
+    return gives;
+}
+
 // A call of what an interface asks for, or of a function given as a value, in a body that joins no program: its type
-// matters, and what of its arguments its first line says it looks at or changes.
-Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span) {
+// matters, and what of its arguments its first line says it looks at or changes. `writtenAt`: the call's node.
+Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span,
+                               std::optional<std::uint32_t> writtenAt) {
     // Copies: looking up places may add functions.
     const Type returns = *called.writtenReturnType;
     const std::vector<bool> muts = called.parameterMuts;
@@ -293,11 +309,16 @@ Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> 
     for (const std::optional<Type>& parameter : called.parameterTypes) {
         types.push_back(*parameter);
     }
-    std::vector<ListPlace> given;
-    if (called.returnsLook) {
-        given = context.looksAllowed(types, returns);
-        keepForResult(given, false, types, passed);
+    // An element given to a `mut` parameter is reached where it lies in its list, as at any call.
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        if (muts[index]) {
+            passed[index] = lookedAt(passed[index]);
+        }
     }
+    const bool isLook = called.returnsLook;
+    const CopyInfo gives = changesAsked(called, types, passed, writtenAt);
+    const std::vector<ListPlace> given = isLook ? context.looksAllowed(types, returns) : gives.looksInto;
+    keepForResult(given, false, types, passed, gives.givesPlaces);
     // Handed over whatever the function is called with, also one that only looks.
     if (std::ranges::contains(keeps, true)) {
         valuesPassed(passed, types, muts, keeps, MovedInto::kept, name);
@@ -314,7 +335,18 @@ Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> 
     if (returns == Type::nothing) {
         return {.kind = OperandKind::nothing};
     }
-    return given.empty() ? valueOperand(result, returns, {}) : lookAtGiven(given, true, result, returns, passed, span);
+    if (given.empty()) {
+        return valueOperand(result, returns, {});
+    }
+    const Operand value = lookAtGiven(given, isLook, result, returns, passed, span, gives.givesPlaces);
+    if (isLook) {
+        return value;
+    }
+    GivenLook& look = givenLooks.at(value.id);
+    look.mayBeWindow = gives.mayGiveWindow || std::ranges::any_of(look.inputs, [&](const GivenInput& input) {
+                           return input.path.empty() && mayBeWindow(input.argument);
+                       });
+    return givenToChange(value, given, passed, result, gives);
 }
 
 // `best := longest(monday, tuesday)`: the result's variable gets the name.

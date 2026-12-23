@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-- **Next:** An interface's line, `row(mut self, i: i64) -> mut List[i64]`
-- **Then:** Function types, `f: mut List[i64] -> mut slice List[i64]`
+- **Next:** Function types, `f: mut List[i64] -> mut slice List[i64]`
+- **Then:** The random programs write them; docs, cheat sheets and lessons
 
 ---
 
@@ -55,7 +55,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-                - [ ] An interface's line, `row(mut self, i: i64) -> mut List[i64]`
                 - [ ] Function types, `f: mut List[i64] -> mut slice List[i64]`
                 - [ ] The random programs write them; docs, cheat sheets and lessons
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
@@ -127,6 +126,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
         - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
         - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
+        - [ ] `t.row().append(1)` under `r := t.row()` is told twice, once for `t` and once for `t.row()`
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
@@ -135,6 +135,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
         - [ ] Under a name an `if` picked it is checked while running instead
     - [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
+    - [ ] `print(t.xs, t.grow())` with `t` of an interface is told only once a struct is given, not where written
     - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
         - [ ] Acted on only if it fails again
 
