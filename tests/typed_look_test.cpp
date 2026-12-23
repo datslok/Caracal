@@ -5,8 +5,8 @@
 #include <string>
 
 // A type written beside `mut` (docs/design/plain-names.md): `row: List[i64] = mut grid[0]` is what `row := mut grid[0]`
-// is, the element or field itself. Every program runs on a checked heap. Messages:
-// tests/messages/check/fail_typed_looks.car.
+// is, the element or field itself; `part: slice List[i64] = mut u[1 .. 3]` is a slice, a whole list named so too. Every
+// program runs on a checked heap. Messages: tests/messages/check/fail_typed_looks.car, fail_typed_slices.car.
 
 namespace {
 
@@ -115,4 +115,129 @@ items.append(3)
 print(s)
 )"),
                 "Stack(items = [200, 3])\n");
+}
+
+// What `part := mut u[1 .. 3]` and `row := mut grid[1][0 ..]` do.
+TEST(aTypedSliceChangesItsList) {
+    CHECK_EQUAL(outputAtEveryLimit("typedSlice", ships + R"(double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+u := [10, 20, 30, 40, 50]
+part: slice List[i64] = mut u[1 .. 3]
+part[0] = 99
+print(part, u)
+part = [7, 8, 9]
+print(u)
+part = 0
+inner: slice List[i64] = mut part[1 ..]
+inner[0] = 4
+print(part, u)
+grid := [[1, 2], [3, 4]]
+row: slice List[i64] = mut grid[1]
+row = [8, 9]
+row[0] += 1
+double(row)
+print(row, len(row), grid)
+rows: slice List[List[i64]] = mut grid[0 .. 0]
+rows[0].append(5)
+print(grid)
+fleet := [Ship(1, [3, 4]), Ship(2, [5])]
+crew: slice List[i64] = mut fleet[0].crew
+crew[last] = 6
+all: slice List[Ship] = mut fleet[0 ..]
+all[1].crew.append(7)
+print(fleet)
+grid[0], grid[1] = grid[1], grid[0]
+one: slice List[i64] = mut grid[0]
+other: slice List[i64] = mut grid[1]
+one[0], other[0] = other[0], one[0]
+print(grid)
+)"),
+                R"([99, 30, 40] [10, 99, 30, 40, 50]
+[10, 7, 8, 9, 50]
+[0, 4, 0] [10, 0, 4, 0, 50]
+[18, 18] 2 [[1, 2], [18, 18]]
+[[1, 2, 5], [18, 18]]
+[Ship(fuel = 1.0, crew = [3, 6]), Ship(fuel = 2.0, crew = [5, 7])]
+[[1, 18], [18, 2, 5]]
+)");
+}
+
+// A slice, a whole list or either given back; an `if` with a slice on one side and a whole list on the other, which
+// `=` overwrites; a round of a loop, a blank, and an empty struct's list.
+TEST(aTypedSliceNamesAnyList) {
+    CHECK_EQUAL(outputAtEveryLimit("typedSliceAny", R"(middle(mut u: List[i64]) := u[1 .. 2]
+row(mut grid: List[List[i64]], i: i64) := grid[i]
+written(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+either(mut u: List[i64], all: bool) :=
+    if all then
+        return u
+    return u[0 .. 1]
+change[T](mut xs: List[T], new: T) :=
+    first: slice List[T] = mut xs[0 .. 0]
+    first[0] = new
+overwrite(mut grid: List[List[i64]], i: i64) :=
+    into: slice List[i64] = mut grid[i]
+    into = [i, i]
+Stack[T] := struct
+    items: List[T] = []
+u := [1, 2, 3]
+grid := [[1, 2], [3, 4], [5, 6]]
+a: slice List[i64] = mut middle(u)
+a = [7, 8]
+b: slice List[i64] = mut row(grid, 0)
+b = [9, 9]
+c: slice List[i64] = mut written(grid, 1)
+c[0] = 5
+print(u, grid)
+for all in [true, false] do
+    d: slice List[i64] = mut either(u, all)
+    d[0] += 1
+    d = if all then [4, 5, 6] else [0, 0]
+    print(u)
+for n in 0 ..< 2 do
+    picked: slice List[i64] = if n == 0 then mut u[0 .. 1] else mut grid[2]
+    picked = [n + 1, n + 2]
+    picked[0] *= 10
+    if n == 0 then
+        long: slice List[i64] = mut grid[0]
+    else
+        long: slice List[i64] = mut u[1 .. 2]
+    long = 3
+print(u, grid)
+change(u, 6)
+overwrite(grid, 1)
+print(u, grid)
+small: u8 = 200
+s := Stack()
+items: slice List[u8] = mut s.items
+print(len(items))
+s.items.append(small)
+print(s)
+)"),
+                R"([1, 7, 8] [[9, 9], [5, 4], [5, 6]]
+[4, 5, 6]
+[0, 0, 6]
+[10, 3, 3] [[3, 3], [5, 4], [20, 3]]
+[6, 3, 3] [[3, 3], [1, 1], [20, 3]]
+0
+Stack(items = [200])
+)");
+}
+
+// `=` never replaces the whole list named so, on either side of an `if`: another length stops the program.
+TEST(aTypedSliceKeepsItsLength) {
+    const std::string told = std::string("error at run time: the slice holds 1 element, but the list written in ") +
+                             "has 2\n --> program.car:3:5\n";
+    const std::string grid = "grid := [[1, 2], [3]]\n";
+    CHECK_EQUAL(buildAndRun("typedSliceLength", grid + R"(row: slice List[i64] = mut grid[len(grid) - 1]
+row = [7, 8]
+)")
+                    .errors,
+                told);
+    CHECK_EQUAL(buildAndRun("typedSlicePickLength",
+                            grid + R"(row: slice List[i64] = if len(grid) == 1 then mut grid[0][0 .. 1] else mut grid[1]
+row = [7, 8]
+)")
+                    .errors,
+                told);
 }

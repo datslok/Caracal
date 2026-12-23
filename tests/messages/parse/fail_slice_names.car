@@ -1,0 +1,7 @@
+# `slice` before a name's type (docs/design/plain-names.md): never a const's, and right before the type.
+fine: slice List[i64] = mut xs[0 .. 1]
+picked: slice List[i64] = if many then mut xs[0 .. 1] else mut ys
+const c: slice List[i64] = [1]
+after: slice mut List[i64] = xs[0 .. 1]
+before: mut slice List[i64] = xs[0 .. 1]  # old form
+twice: slice slice List[i64] = mut xs[0 .. 1]

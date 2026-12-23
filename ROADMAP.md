@@ -54,7 +54,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
-            - [ ] A slice's written type says `slice`: `part: slice List[i64] = mut u[1 .. 3]`
+            - [ ] A slice's written type says `slice`: `part: slice List[i64] = mut u[1 .. 3]` (`typed-slice-names`)
+                - [x] Its tests
+                - [ ] Built: a whole list named so is a slice over all of it; a plain type on a slice is an error
             - [ ] `look` before the type of a name that only looks; a plain type there an error with a fix
         - [ ] The random programs write slices
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

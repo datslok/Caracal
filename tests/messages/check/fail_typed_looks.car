@@ -62,18 +62,3 @@ seen: List[i64] = grid[0]
 # fix maybe: 31:19 (0) "mut "
 # help: for a list of your own, copy it: `seen := grid[0].copy()`
 seen.append(3)
-
-# A slice says so in its type, which isn't built yet.
-middle(mut u: List[i64]) := u[0 .. 0]
-# message at 23: not-built-yet: `xs[0 .. 1]` may be a slice, and a slice's type written on a name isn't built yet (10)
-# help: leave the type out: `part := mut xs[0 .. 1]`
-part: List[i64] = mut xs[0 .. 1]
-part[0] = 3
-# message at 24: not-built-yet: `middle(xs)` may be a slice, and a slice's type written on a name isn't built yet (10)
-# help: leave the type out: `given := mut middle(xs)`
-given: List[i64] = mut middle(xs)
-given[0] = 3
-# message at 46: not-built-yet: `xs[0 .. 1]` may be a slice, and a slice's type written on a name isn't built yet (10)
-# help: leave the type out: `either := mut xs[0 .. 1]`
-either: List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else mut grid[0]
-either[0] = 3

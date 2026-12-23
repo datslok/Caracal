@@ -1,0 +1,59 @@
+# A slice's written type says `slice` (docs/design/plain-names.md).
+middle(mut u: List[i64]) := u[0 .. 0]
+whole(mut u: List[List[i64]]) -> mut List[i64] := u[0]
+either(mut u: List[i64], all: bool) :=
+    if all then
+        return u
+    return u[0 .. 0]
+grow(mut xs) := xs.append(1)
+xs := [1, 2]
+grid := [[1], [2]]
+
+# A plain type is a whole list's.
+part: List[i64] = mut xs[0 .. 1]
+part[0] = 3
+given: List[i64] = mut middle(xs)
+given[0] = 3
+maybe: List[i64] = mut either(xs, true)
+maybe[0] = 3
+picked: List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else mut grid[0]
+picked[0] = 3
+
+# The word keeps its size, whatever is named.
+row: slice List[i64] = mut grid[0]
+row.append(2)
+grow(row)
+grid[0].append(3)
+print(row)
+real: slice List[i64] = mut xs[0 .. 1]
+real.append(2)
+back: slice List[i64] = mut whole(grid)
+back.clear()
+some: slice List[i64] = if len(xs) == 2 then mut grid[0] else mut grid[1]
+some.append(3)
+mixed: slice List[i64] = if len(xs) == 2 then mut grid[0] else mut xs[0 .. 0]
+mixed.append(3)
+moved := row
+short: slice List[i64] = mut xs[0 .. 1]
+short = [1, 2, 3]
+
+# Only a list that `mut` names needs it.
+looked: slice List[i64] = xs[0 .. 1]
+print(looked)
+own: slice List[i64] = [1, 2]
+own.append(3)
+copied: slice List[i64] = xs.copy()
+copied.append(3)
+side: slice List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else grid[0]
+number: slice i64 = mut xs[0]
+number = 3
+all: slice List[i64] = mut xs
+decimals: slice List[f64] = mut grid[0]
+inside[T](mut ts: List[T]) :=
+    t: slice T = mut ts[0]
+    t = ts[1]
+inside(xs)
+fixed(ys: List[List[i64]]) :=
+    y: slice List[i64] = mut ys[0]
+    y[0] = 3
+fixed(grid)
