@@ -68,8 +68,8 @@ class Maker:
         self.depth -= 1
         self.lines = outer
 
-    # A first line as the body works it out, or saying `-> look`, which holds every input it allows: both are made, so
-    # the rules of each are tried (returned-lists.md).
+    # A first line as the body works it out, or saying `-> look` or `-> mut`, which hold every input they allow: both are
+    # made, so the rules of each are tried (returned-lists.md, given-back-to-change.md).
     def first_line(self, worked, written):
         return (written if self.chance(0.5) else worked) + " :="
 
@@ -192,11 +192,6 @@ class Maker:
             self.put("grow(xs, n)")
             self.put("return xs", kept=True)
         self.put("rowAt(rows, i) := rows[i]", "def rowAt(rows, i): return rows[i]")
-        # Given back to change, itself or through a call of itself.
-        with self.block("rowIn(mut rows: List[List[i64]], i: i64, n: i64) :=", "def rowIn(rows, i, n):"):
-            with self.block("if n <= 6"):
-                self.put("return rows[i]", kept=True)
-            self.put("return rowIn(rows, i, n - 4)", kept=True)
         with self.block(self.first_line("firstLong(rows: List[List[i64]], n: i64)",
                                         "firstLong(rows: List[List[i64]], n: i64) -> look List[i64]"),
                         "def firstLong(rows, n):"):
@@ -204,6 +199,157 @@ class Maker:
                 with self.block("if len(row) >= n"):
                     self.put("return row")
             self.put("return [n]", kept=True)
+        self.put_giving_to_change_functions()
+
+    # Functions giving back what their `mut` input holds, to change where it lies: a row, a slice, a slice or the whole
+    # list, a number, and anything; and one changing what a call of itself gives, so it is always written.
+    def put_giving_to_change_functions(self):
+        with self.block(self.first_line("rowIn(mut rows: List[List[i64]], i: i64, n: i64)",
+                                        "rowIn(mut rows: List[List[i64]], i: i64, n: i64) -> mut List[i64]"),
+                        "def rowIn(rows, i, n):"):
+            with self.block("if n <= 6"):
+                self.put("return rows[i]", kept=True)
+            self.put("return rowIn(rows, i, n - 4)", kept=True)
+        with self.block("deepRow(mut rows: List[List[i64]], i: i64, n: i64) -> mut List[i64] :=",
+                        "def deepRow(rows, i, n):"):
+            with self.block("if n <= 2"):
+                self.put("return rows[i]", kept=True)
+            self.put("deepRow(rows, i, n - 3).append(n)")
+            self.put("return deepRow(rows, i, n - 3)", kept=True)
+        self.put(self.first_line("partIn(mut xs: List[i64], n: i64)",
+                                 "partIn(mut xs: List[i64], n: i64) -> mut slice List[i64]")
+                 + " xs[n % (len(xs) + 1) ..]", "def partIn(xs, n): return Part(xs, n % (len(xs) + 1))")
+        with self.block(self.first_line("partOrAll(mut xs: List[i64], n: i64)",
+                                        "partOrAll(mut xs: List[i64], n: i64) -> mut slice List[i64]"),
+                        "def partOrAll(xs, n):"):
+            with self.block("if n % 3 == 0"):
+                self.put("return xs", kept=True)
+            self.put("return partIn(xs, n)", kept=True)
+        self.put(self.first_line("cellIn(mut xs: List[i64], i: i64)", "cellIn(mut xs: List[i64], i: i64) -> mut i64")
+                 + " xs[i]", "def cellIn(xs, i): return xs[i]")
+        self.put(self.first_line("itemIn[T](mut xs: List[T], i: i64)", "itemIn[T](mut xs: List[T], i: i64) -> mut T")
+                 + " xs[i]", "def itemIn(xs, i): return xs[i]")
+        self.put_asking_to_change_functions()
+
+    # Functions asked for one that gives back what it is given, to change: a row, a slice, a number.
+    def put_asking_to_change_functions(self):
+        with self.block(self.may_say_nothing("growBy(mut rows: List[List[i64]], i: i64, "
+                                             "pick: (mut List[List[i64]], i64) -> mut List[i64])"),
+                        "def growBy(rows, i, pick):"):
+            self.put("pick(rows, i).append(i)")
+            self.put("pick(rows, i)[0] += 1")
+            with self.block("if len(rows) % 2 == 0"):
+                self.put("kept := mut pick(rows, i)")
+                self.put("kept = [len(kept), i]", "kept[:] = [len(kept), i]")
+        with self.block(self.may_say_nothing("fillBy(mut xs: List[i64], n: i64, "
+                                             "pick: (mut List[i64], i64) -> mut slice List[i64])"),
+                        "def fillBy(xs, n, pick):"):
+            with self.block("for x in mut pick(xs, n)", "for i in range(len(pick(xs, n)))"):
+                self.put("x += n", "pick(xs, n)[i] += n")
+            self.put("part := mut pick(xs, n)")
+            with self.block("if len(part) > 0"):
+                self.put("part[0] = n")
+        # Python can't change a number where it lies, so there `pick` gives its position.
+        with self.block(self.may_say_nothing("setBy(mut xs: List[i64], i: i64, "
+                                             "pick: (mut List[i64], i64) -> mut i64)"), "def setBy(xs, i, pick):"):
+            self.put("pick(xs, i) = i", "xs[pick(xs, i)] = i")
+            self.put("pick(xs, i) += len(xs)", "xs[pick(xs, i)] += len(xs)")
+
+    # What may be given where a function's type says `-> mut`, in both languages.
+    def row_picker(self):
+        return self.random.choice(["itemIn", "(rows, j) => rows[j]", "(rows, j) => rowIn(rows, j, 9)",
+                                   "(rows, j) => deepRow(rows, j, 4)", "(rows, j) => itemIn(rows, j)"])
+
+    def part_picker(self):
+        return self.random.choice([
+            ("partIn", "partIn"), ("partOrAll", "partOrAll"), ("(xs, m) => xs", "lambda xs, m: xs"),
+            ("(xs, m) => partIn(xs, m + 1)", "lambda xs, m: partIn(xs, m + 1)"),
+            ("(xs, m) => xs[m % (len(xs) + 1) ..]", "lambda xs, m: Part(xs, m % (len(xs) + 1))")])
+
+    def cell_picker(self):
+        return self.random.choice([
+            ("cellIn", "lambda xs, i: i"), ("itemIn", "lambda xs, i: i"), ("(xs, i) => xs[i]", "lambda xs, i: i"),
+            ("(xs, i) => cellIn(xs, 0)", "lambda xs, i: 0"), ("(xs, i) => xs[last]", "lambda xs, i: -1")])
+
+    # A list changed through a slice or a number a function gave back of it; `x` and `y` are lists.
+    def change_part_given(self, x, y):
+        n, m, i = self.digit(), self.digit(), self.digit() % 3
+        kind = self.random.randrange(8)
+        if kind == 0:
+            self.put(f"partIn({x}, {n}) = {m}", f"fill(partIn({x}, {n}), {m})")
+        elif kind == 1:
+            # From 0, as 3 goes evenly into len + 1.
+            with self.block(f"if len({x}) == 2"):
+                self.put(f"partIn({x}, 3) = [{n}, {m}]", f"partIn({x}, 3)[:] = [{n}, {m}]")
+        elif kind == 2:
+            part = self.new_name("part")
+            self.put(f"{part} := mut {self.random.choice(['partOrAll', 'partIn'])}({x}, {n})")
+            self.put(f"if len({x}) > 0 then {x}[0] = {m}")
+            self.put(f"if len({part}) > 0 then {part}[0] += {n}")
+            self.put(f"{y}.append(len({part}))")
+            self.put(f"print({part})")
+        elif kind == 3:
+            each, at = self.new_name("each"), self.new_name("at")
+            call = f"{self.random.choice(['partIn', 'partIn', 'partOrAll'])}({x}, {n})"
+            with self.block(f"for {each} in mut {call}", f"for {at} in range(len({call}))"):
+                self.put(f"{each} += {m}", f"{call}[{at}] += {m}")
+        elif kind == 4:
+            part = self.new_name("part")
+            self.put(f"{part} := {self.random.choice(['partOrAll', 'partIn'])}({x}, {n})")
+            self.put(f"{y}.append({m})")
+            self.put(f"print({part}, len({part}))")
+        elif kind == 5:
+            caracal, python = self.part_picker()
+            self.put(f"fillBy({x}, {n}, {caracal})", f"fillBy({x}, {n}, {python})")
+        elif kind == 6:
+            caracal, python = self.cell_picker()
+            with self.block(f"if len({x}) > {i}"):
+                self.put(f"setBy({x}, {i}, {caracal})", f"setBy({x}, {i}, {python})")
+        else:
+            self.change_cell_given(x, i)
+        self.put(f"print({x})")
+
+    # A number of `x`: set, changed, named to change, or a copy that lets the list grow.
+    def change_cell_given(self, x, i):
+        n, cell, kind = self.digit(), self.new_name("cell"), self.random.randrange(3)
+        with self.block(f"if len({x}) > {i}"):
+            if kind == 0:
+                sign = self.random.choice(["=", "+="])
+                self.put(f"{self.random.choice(['cellIn', 'itemIn'])}({x}, {i}) {sign} {n}", f"{x}[{i}] {sign} {n}")
+            elif kind == 1:
+                self.put(f"{cell} := mut cellIn({x}, {i})", "pass")
+                self.put(f"{cell} += {n}", f"{x}[{i}] += {n}")
+                self.put(f"print({cell})", f"print({x}[{i}])")
+            else:
+                self.put(f"{cell} := cellIn({x}, {i})")
+                self.put(f"{x}.append({n})")
+                self.put(f"cellIn({x}, {i}) = {n}", f"{x}[{i}] = {n}")
+                self.put(f"print({cell})")
+
+    # Row i of `rows`, there already, changed where a function gave it back.
+    def change_row_given(self, rows, i):
+        n, m = self.digit(), self.digit()
+        kind = self.random.randrange(5)
+        if kind == 0:
+            self.put(f"deepRow({rows}, {i}, {n}).append({m})")
+        elif kind == 1:
+            self.put(f"itemIn({rows}, {i}).append({n})")
+        elif kind == 2:
+            self.put(f"itemIn({rows}, {i}) = [{n}, {m}]", f"itemIn({rows}, {i})[:] = [{n}, {m}]")
+        elif kind == 3:
+            self.put(f"partIn(itemIn({rows}, {i}), {n}) = {m}", f"fill(partIn(itemIn({rows}, {i}), {n}), {m})")
+        else:
+            self.put(f"growBy({rows}, {i}, {self.row_picker()})")
+        self.put(f"print({rows})")
+
+    # A list's own numbers, or a row in a list of lists made of two.
+    def change_given_lists(self, x, y):
+        if self.chance(0.6):
+            self.change_part_given(x, y)
+            return
+        rows = self.new_name("rows")
+        self.put(f"{rows} := [{x}.copy(), [{self.digit()}]]")
+        self.change_row_given(rows, self.digit() % 2)
 
     # `-> nothing` written, or left out: an answer is then given, and dropped by what calls it.
     def may_say_nothing(self, start):
@@ -523,7 +669,8 @@ class ListMaker(Maker):
     GIVEN = ["a", "b", "c"]
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
-             "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step"]
+             "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step",
+             "change_given", "change_given"]
 
     def make(self):
         self.put_looking_functions()
@@ -557,6 +704,9 @@ class ListMaker(Maker):
 
     def step(self):
         self.step_lists(*self.two_lists())
+
+    def change_given(self):
+        self.change_given_lists(*self.two_lists())
 
     def new(self):
         n = self.digit()
@@ -671,7 +821,8 @@ class GridMaker(Maker):
              "cell", "row_in_literal", "read_literal",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
              "returned_row", "returned_row", "returned_grid", "returned_grid", "drop", "drop", "drop", "branch",
-             "count_up", "repeat", "leave", "step", "step"]
+             "count_up", "repeat", "leave", "step", "step", "change_given", "change_given", "change_given",
+             "change_given"]
 
     def make(self):
         self.put_looking_functions()
@@ -727,6 +878,18 @@ class GridMaker(Maker):
             with self.with_row(g, i):
                 self.put(f"stepOne({self.row_to_change(g, i)}, {self.stepper()})")
             self.put(f"print({g})")
+
+    # A row, a list beside the grid, or a row's numbers, changed where a function gave them back.
+    def change_given(self):
+        g, i = self.grid(), self.digit() % 3
+        if self.chance(0.3):
+            self.change_part_given(*self.random.sample("ab", 2))
+            return
+        with self.with_row(g, i):
+            if self.chance(0.6):
+                self.change_row_given(g, i)
+            else:
+                self.change_part_given(f"{g}[{i}]", self.row())
 
     # Row i to change, by its position or given back by a function.
     def row_to_change(self, grid, i):
@@ -1204,7 +1367,7 @@ class HolderMaker(Maker):
              "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
              "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
              "returned_stack", "drop", "drop", "drop_ships", "drop_ships", "drop_ships",
-             "step", "step"]
+             "step", "step", "change_given", "change_given", "change_ship_given", "change_ship_given"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -1213,13 +1376,19 @@ class HolderMaker(Maker):
             self.put("size(self) := len(self.items)", "pass")
         with self.block("HasTrack := interface", "if True:"):
             self.put("track(self) -> look List[i64]", "pass")
+        with self.block("HasDeck := interface", "if True:"):
+            self.put("deck(mut self) -> mut List[i64]", "pass")
+            self.put("hold(mut self, n: i64) -> mut slice List[i64]", "pass")
         with self.block("Ship := struct", "if True:"):
-            for field_line in ["implements HasTrack", "id: i64", "points: List[i64]", "rows: List[List[i64]] = []",
+            for field_line in ["implements HasTrack, HasDeck", "id: i64", "points: List[i64]", "rows: List[List[i64]] = []",
                                "check len(rows) < 99"]:
                 self.put(field_line, "pass")
             self.put("weight(self) -> i64 := weigh(self)", "pass")
             self.put("load(mut self, n: i64) -> i64 := refit(self, n)", "pass")
             self.put(self.first_line("track(self)", "track(self) -> look List[i64]") + " self.points", "pass")
+            self.put(self.first_line("deck(mut self)", "deck(mut self) -> mut List[i64]") + " self.points", "pass")
+            self.put(self.first_line("hold(mut self, n: i64)", "hold(mut self, n: i64) -> mut slice List[i64]")
+                     + " partIn(self.points, n)", "pass")
             # Methods using up their own ship: changed, then a part of it given back, or itself handed on.
             with self.block(self.first_line("scrap(keep self, n: i64)", "scrap(keep self, n: i64) -> List[i64]"),
                             "if True:"):
@@ -1412,6 +1581,17 @@ class HolderMaker(Maker):
                  "def taller(one, two): return one if one.size() > two.size() else two")
         self.put(self.first_line("itemsOf(pile)", "itemsOf(pile: Stack[i64]) -> look List[i64]") + " pile.items",
                  "def itemsOf(pile): return pile.items")
+        self.put(self.first_line("shipIn(mut ships: List[Ship], i: i64)",
+                                 "shipIn(mut ships: List[Ship], i: i64) -> mut Ship") + " ships[i]",
+                 "def shipIn(ships, i): return ships[i]")
+        self.put(self.first_line("listIn(mut p: (List[i64], i64))", "listIn(mut p: (List[i64], i64)) -> mut List[i64]")
+                 + " p[0]", "def listIn(p): return p[0]")
+        self.put(self.first_line("pileIn[T](mut pile: Stack[T])", "pileIn[T](mut pile: Stack[T]) -> mut List[T]")
+                 + " pile.items", "def pileIn(pile): return pile.items")
+        with self.block(self.may_say_nothing("addToDeck(mut t: HasDeck, n: i64)"), "def addToDeck(t, n):"):
+            self.put("t.deck().append(n)")
+            with self.block("for x in mut t.hold(n)", "for i in range(len(t.hold(n)))"):
+                self.put("x += 1", "t.hold(n)[i] += 1")
 
     # Asked for a look by an interface and by function types, given named and unnamed functions; one asking for a new
     # list changes it.
@@ -1479,6 +1659,44 @@ class HolderMaker(Maker):
         self.put(f"fly({s}, " + self.random.choice([self.ship_looker(), f"ship => refit(ship, {n})",
                                                      f"ship => ship.points.append({n})", f"ship => ship.load({n})"]) + ")")
         self.put(f"print({s})")
+
+    def change_given(self):
+        self.change_given_lists(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+
+    # A ship, or a list inside a ship, a tuple or a stack, changed where a function, a method or an interface gave it.
+    def change_ship_given(self):
+        s, n, m, i = self.ship(), self.digit(), self.digit(), self.digit() % 3
+        kind = self.random.randrange(3)
+        if kind == 0:
+            self.put(*self.random.choice([
+                (f"listIn(p).append({n})",), (f"listIn(p) = [{n}, {m}]", f"listIn(p)[:] = [{n}, {m}]"),
+                (f"pileIn(k).append({n})",), (f"pileIn(k) = [{n}]", f"pileIn(k)[:] = [{n}]")]))
+            self.put("print(p, k)")
+            return
+        if kind == 1:
+            self.put(*self.random.choice([
+                (f"{s}.deck().append({n})",), (f"{s}.deck() = [{n}, {m}]", f"{s}.deck()[:] = [{n}, {m}]"),
+                (f"{s}.hold({n}) = {m}", f"fill({s}.hold({n}), {m})"), (f"addToDeck({s}, {n})",)]))
+            self.put(f"print({s})")
+            return
+        with self.in_fleet(i):
+            call = f"{self.random.choice(['shipIn', 'shipIn', 'itemIn'])}(fleet, {i})"
+            change = self.random.randrange(5)
+            if change == 0:
+                self.put(f"{call}.points.append({n})")
+            elif change == 1:
+                self.put(f"{call}.id = {n}")
+            elif change == 2:
+                self.put(f"{call} = Ship({n}, [{m}])", f"{call}.become(Ship({n}, [{m}]))")
+            elif change == 3:
+                self.put(f"addToDeck({call}, {n})")
+            else:
+                kept = self.new_name("kept")
+                self.put(f"{kept} := mut {call}")
+                self.put(f"{kept}.points.append({n})")
+                self.put(f"{kept}.rows = [{kept}.points.copy()]")
+                self.put(f"print({kept})")
+            self.put("print(fleet)")
 
     def drop_ships(self):
         s, n, i = self.ship(), self.digit(), self.digit() % 3

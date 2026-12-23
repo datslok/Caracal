@@ -54,6 +54,39 @@ def row_text(cells, length):
 def grid_text(rows, between):
     return "[" + between + ("," + (between or " ")).join(rows) + ("\n" if between else "") + "]"
 
+# A list from `start` on, still that list's own elements: Caracal's slice, where Python's is a copy.
+class Part:
+    def __init__(self, xs, start):
+        self.xs, self.start = xs, start
+
+    def __len__(self):
+        return len(self.xs) - self.start
+
+    # Its position in the list; an end counts from the list's.
+    def place(self, i):
+        if not -len(self) <= i < len(self):
+            raise IndexError(i)
+        return len(self.xs) + i if i < 0 else self.start + i
+
+    def __getitem__(self, i):
+        return self.xs[self.place(i)]
+
+    # `part[:] = ys` too, which can't change its size.
+    def __setitem__(self, i, value):
+        if not isinstance(i, slice):
+            self.xs[self.place(i)] = value
+        elif i == slice(None) and len(value) == len(self):
+            self.xs[self.start:] = value
+        else:
+            raise ValueError("a slice can't change size")
+
+    def copy(self):
+        return self.xs[self.start:]
+
+def fill(part, value):
+    for i in range(len(part)):
+        part[i] = value
+
 # What random_lists.py calls a Ship, a Stack and a tuple.
 class Ship:
     def __init__(self, id, points, rows=None):
@@ -71,6 +104,12 @@ class Ship:
 
     def track(self):
         return self.points
+
+    def deck(self):
+        return self.points
+
+    def hold(self, n):
+        return partIn(self.points, n)
 
     # `keep self`: the caller's ship is made anew after these, so sharing its lists is safe.
     def scrap(self, n):
@@ -120,6 +159,8 @@ def inside(value):
     return row_text([inside(x) for x in value], len(value)) if isinstance(value, list) else str(value)
 
 def shown(value):
+    if isinstance(value, Part):
+        value = value.copy()
     if isinstance(value, (Ship, Stack, Pair)):
         return inside(value)
     if isinstance(value, list) and value and isinstance(value[0], (list, Ship, Stack)):

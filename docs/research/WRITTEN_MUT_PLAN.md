@@ -33,7 +33,8 @@ All four work with no type written; before the first step, writing it was a pars
 - Numbers, and structs and tuples without lists, by the second copy; with them a bare `-> mut T`, which may be either (built Dec 23 2026).
 - Interfaces (built Dec 23 2026).
 - Function types, `f: mut List[i64] -> mut slice List[i64]` (built Dec 23 2026).
-- The random programs write them; docs, cheat sheets and lessons.
+- The random programs write them (built Dec 23 2026).
+- Docs and cheat sheets; a lesson, asked first.
 
 **After it:** inputs, `mut xs: slice List[i64]` ([slices as inputs](../design/slices-as-inputs.md)). Until then a slice given to a written `mut xs: List[i64]` works as today.
 
