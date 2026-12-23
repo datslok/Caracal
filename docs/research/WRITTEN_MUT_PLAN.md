@@ -1,6 +1,6 @@
 # The plan: `-> mut List[i64]` and `-> mut slice List[i64]`
 
-How the written types of [changing what a function gives back](../design/given-back-to-change.md) are to be built, from reading the checker on Dec 22 2026. Shown to the user that day; lists and slices, the first step, built the same day.
+How the written types of [changing what a function gives back](../design/given-back-to-change.md) were built, planned from reading the checker on Dec 22 2026 and shown to the user that day; all of it built by Dec 23. How it works now: [lists given back](../architecture/returned-lists.md).
 
 ```
 row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
@@ -34,7 +34,7 @@ All four work with no type written; before the first step, writing it was a pars
 - Interfaces (built Dec 23 2026).
 - Function types, `f: mut List[i64] -> mut slice List[i64]` (built Dec 23 2026).
 - The random programs write them (built Dec 23 2026).
-- Docs and cheat sheets; a lesson, asked first.
+- Docs and cheat sheets (done Dec 23 2026). The lessons became a step of their own on the roadmap.
 
 **After it:** inputs, `mut xs: slice List[i64]` ([slices as inputs](../design/slices-as-inputs.md)). Until then a slice given to a written `mut xs: List[i64]` works as today.
 

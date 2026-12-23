@@ -267,3 +267,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Tests: lists, slices, numbers, structs, blanks, and functions that don't fit
 - [x] The random programs write them, in functions, methods, an interface and function types
     - [x] Tests that each is made, written and worked out
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)**
+
+- [x] Slices given back: `middle(u)[0] = 99`
+    - [x] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](../research/WRITTEN_MUT_PLAN.md))
+        - [x] Docs and cheat sheets

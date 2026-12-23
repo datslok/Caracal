@@ -243,3 +243,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Python copies a slice and can't change a number where it lies, so the prologue has a `Part`, which writes into its list, and a changed number is written as `a[1] = 9` there.
 - No bug found in the compiler.
 - Planted bugs caught: 3 of 3, after four were replaced. Two only loosened what is refused, which correct programs can't show; two crashed the compiler, which is no catch.
+
+### `written-mut-docs` (Dec 23 2026)
+
+- Docs and cheat sheets for `-> mut`: the functions sheet was 76 bytes under its budget, so changing through what a function gives back has a row of its own in the collections sheet. Each form in it was run first.
+- The lessons on lists and on names moved up from the phase's end to right after this step (the user's question: why was the ship of Theseus so far down?).
+- Seen: a mistake about a list still points to `caracal learn structs`, as no lesson on lists exists; the lists lesson's step says to change that.
