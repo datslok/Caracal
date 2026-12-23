@@ -185,6 +185,14 @@ struct FunctionInfo {
         return returnsLook || returnsMut;
     }
 
+    // What it says of what it gives.
+    program::GivenBack givenBack() const {
+        return returnsSlice  ? program::GivenBack::sliceToChange
+               : returnsMut  ? program::GivenBack::toChange
+               : returnsLook ? program::GivenBack::look
+                             : program::GivenBack::own;
+    }
+
     // Its first line has a mistake, told: the first cause found is kept.
     void breakSignature(ErrorCause cause) {
         brokenSignature = brokenSignature.value_or(cause);
@@ -226,6 +234,8 @@ struct Misfit {
     const FunctionInfo* asked;
     std::string why;
     std::string hint = "";
+    // What a function's type would have to say it gives instead; `hint` is then when that would do.
+    std::optional<program::GivenBack> givenBack = std::nullopt;
     // A function keeping an input only lent to it: the inputs its type would have to say `keep` for.
     std::vector<bool> keeps = {};
     // One changing an input only lent to it: the inputs its type would have to say `mut` for.
@@ -1110,6 +1120,7 @@ struct Context {
     std::string_view functionName(program::Type function) const;
     std::string describeFunction(program::Type type) const;
     program::Type withSignature(program::Type function, program::Type signature);
+    static FunctionInfo askedBy(const program::BuiltType& signature, base::NameId parameter);
     program::Type anyFunction(program::Type signature, base::NameId parameter);
     std::string inputName(const FunctionInfo& info, std::size_t parameter) const;
     // Unnamed functions with other types put in, inputs kept or changed or answer dropped, by the definition each is
@@ -1189,6 +1200,9 @@ struct Context {
 
 // written_returns.cpp: a first line's `-> look` or `-> mut`, told where nothing it was given could be that.
 void checkWrittenReturn(Context& context, FunctionInfo& info);
+std::expected<program::Type, ErrorCause> signatureMutChecked(Context& context, const FunctionInfo& info,
+                                                             program::Type signature, base::NameId parameter,
+                                                             base::Span returnedSpan);
 
 /*
  * Checks one body, the script's or a function's, front to back with a stack of operands, emitting its instructions
@@ -2045,7 +2059,14 @@ private:
     };
     Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at,
                   bool toChange = false);
-    void checkGivenToChange(const Given& given, const FunctionInfo& asked, const std::string& what, Fit& fit);
+    // Why what is given isn't what is asked for, and what to ask for `whenEnough` holds, "if looking is enough".
+    struct GivenMisfit {
+        std::string why;
+        std::string whenEnough;
+        program::GivenBack instead;
+    };
+    Given givenAs(program::Type type, program::GivenBack said) const;
+    std::optional<GivenMisfit> givenMisfit(const Given& given, program::GivenBack asked, const std::string& what) const;
     bool comparesEqual(program::Type left, program::Type right);
     std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides);
     void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,
@@ -2178,7 +2199,7 @@ private:
     Fit calledWith(const Operand& value, program::Type signature, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
     bool onlyWorksOut(const Operand& value) const;
-    Fit looksOnly(const Operand& value, program::Type signature);
+    Fit givenBackFit(const Operand& value, const Given& given, const program::BuiltType& wanted) const;
     std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,
                                                      base::NameId parameter,
                                                      std::optional<program::Type> written = std::nullopt);

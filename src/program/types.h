@@ -133,6 +133,27 @@ enum class BuiltKind : std::uint8_t {
     list,
 };
 
+// What a function's written type says of what it gives: the caller's own, or a part of an input, only to look at or to
+// change, a slice of it never in size (docs/design/given-back-to-change.md).
+enum class GivenBack : std::uint8_t {
+    own,
+    look,
+    toChange,
+    sliceToChange,
+};
+
+// Before the type, as Caracal writes it.
+constexpr std::string_view wordsOf(GivenBack given) {
+    return given == GivenBack::look            ? "look "
+           : given == GivenBack::toChange      ? "mut "
+           : given == GivenBack::sliceToChange ? "mut slice "
+                                               : "";
+}
+
+constexpr bool isToChange(GivenBack given) {
+    return given == GivenBack::toChange || given == GivenBack::sliceToChange;
+}
+
 struct BuiltType {
     BuiltKind kind;
     // An interval's ends and a range's points: a number type. Unused by a tuple and a struct.
@@ -148,8 +169,8 @@ struct BuiltType {
     // What a struct's blanks are, `f64` in `Pair[f64]`: with the definition, what makes it one type.
     std::vector<Type> blankTypes = {};
     bool fieldsGiven = false;
-    // A function's written type giving a look, `List[f64] -> look List[f64]` (docs/design/returned-lists.md).
-    bool givesLook = false;
+    // A function's written type giving a part of an input, `List[f64] -> look List[f64]`.
+    GivenBack givenBack = GivenBack::own;
     // A function's written type saying `-> nothing`, its element nothing: a call gives no value, where one giving a
     // `T` that is nothing gives nothing held (docs/design/function-values.md).
     bool givesNoValue = false;
@@ -293,7 +314,7 @@ public:
                         name(built.parts[part], partNames, tupleDepth);
             }
             text += bare ? " -> " : ") -> ";
-            return text + (built.givesLook ? "look " : "") + name(built.element, partNames, tupleDepth);
+            return text + std::string(wordsOf(built.givenBack)) + name(built.element, partNames, tupleDepth);
         }
         if (built.kind != BuiltKind::tuple) {
             const char* label = built.kind == BuiltKind::interval ? "Interval"
@@ -366,7 +387,7 @@ private:
         for (const base::NameId name : shape.names) {
             key.push_back(name.value);
         }
-        key.push_back(shape.givesLook ? 1 : 0);
+        key.push_back(static_cast<std::uint32_t>(shape.givenBack));
         key.push_back(shape.givesNoValue ? 1 : 0);
         // Its length first, so the `mut`s after it are never read as `keep`s.
         key.push_back(static_cast<std::uint32_t>(shape.keeps.size()));

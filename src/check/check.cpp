@@ -361,6 +361,24 @@ TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot
     }
 }
 
+// What the words after the `->` of a function's type say; those in the wrong order were told by the parser.
+program::GivenBack givenBackAfter(const Context& context, lex::TokenIndex arrow) {
+    bool isMut = false;
+    for (std::uint32_t index = arrow.value + 1;; ++index) {
+        switch (context.tokens.tokens[{.value = index}].kind()) {
+        case lex::TokenKind::lookKeyword:
+            return program::GivenBack::look;
+        case lex::TokenKind::sliceKeyword:
+            return program::GivenBack::sliceToChange;
+        case lex::TokenKind::mutKeyword:
+            isMut = true;
+            break;
+        default:
+            return isMut ? program::GivenBack::toChange : program::GivenBack::own;
+        }
+    }
+}
+
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
 TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
@@ -376,8 +394,7 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     }
     const lex::TokenIndex arrow = context.node(typeRoot).token;
     program::BuiltType built = {.kind = program::BuiltKind::signature,
-                                .givesLook = context.tokens.tokens[{.value = arrow.value + 1}].kind() ==
-                                             lex::TokenKind::lookKeyword,
+                                .givenBack = givenBackAfter(context, arrow),
                                 .givesNoValue = context.node(typeRoot - 1).kind == parse::NodeKind::nothingType};
     roots.push_back(typeRoot - 1);
     std::optional<ErrorCause> broken;
@@ -426,7 +443,8 @@ Type signatureLookChecked(Context& context, const FunctionInfo& info, Type signa
                           base::Span returnedSpan) {
     program::BuiltType built = context.program.types.shape(signature);
     const auto holdsBlank = [&](Type type) { return context.holdsBlank(info, type); };
-    if (!built.givesLook || holdsBlank(built.element) || std::ranges::any_of(built.parts, holdsBlank)) {
+    if (built.givenBack != program::GivenBack::look || holdsBlank(built.element) ||
+        std::ranges::any_of(built.parts, holdsBlank)) {
         return signature;
     }
     const bool isSmall = !context.program.types.holdsList(built.element);
@@ -450,7 +468,7 @@ Type signatureLookChecked(Context& context, const FunctionInfo& info, Type signa
                              : std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
                                            context.names.text(parameter), type),
                    {{.text = "take out the `look`"}});
-    built.givesLook = false;
+    built.givenBack = program::GivenBack::own;
     return context.program.types.intern(std::move(built));
 }
 
@@ -652,13 +670,15 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     std::optional<Type> signature;
     if (typed && !info.builds && !info.symbol && !info.isAsked &&
         context.node(annotation - 1).kind == parse::NodeKind::conversion) {
-        const TypeRead read = signatureAt(context, shape, annotation - 1);
+        const base::NameId name = context.nameAt(nameNode);
+        const base::Span returned = context.nodeSpan(shape.subtreeBegin(annotation - 2));
+        const TypeRead read = signatureAt(context, shape, annotation - 1).and_then([&](Type written) {
+            return signatureMutChecked(context, info, written, name, returned);
+        });
         if (!read) {
             info.breakSignature(read.error());
         }
-        signature = read ? std::optional(signatureLookChecked(context, info, *read, context.nameAt(nameNode),
-                                                              context.nodeSpan(shape.subtreeBegin(annotation - 2))))
-                         : std::nullopt;
+        signature = read ? std::optional(signatureLookChecked(context, info, *read, name, returned)) : std::nullopt;
         type = read ? std::nullopt : std::optional(context.brokenTypes.make(read.error()));
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);

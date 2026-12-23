@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-- **Next:** Function types, `f: mut List[i64] -> mut slice List[i64]`
-- **Then:** The random programs write them; docs, cheat sheets and lessons
+- **Next:** The random programs write them; docs, cheat sheets and lessons
+- **Then:** A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
 
 ---
 
@@ -55,8 +55,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-                - [ ] Function types, `f: mut List[i64] -> mut slice List[i64]`
-                    - [x] Tests: lists, slices, numbers, structs, blanks, and functions that don't fit
                 - [ ] The random programs write them; docs, cheat sheets and lessons
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
             - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
@@ -137,6 +135,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] Under a name an `if` picked it is checked while running instead
     - [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
     - [ ] `print(t.xs, t.grow())` with `t` of an interface is told only once a struct is given, not where written
+        - [ ] The same for a function taken by its type, `print(f(g), f(g))`
+    - [ ] A function's type isn't held to where an argument's type is left out: `f(g)` with `mut g` may grow a slice
+    - [ ] A tuple can't be a function type's `mut` input: `f: mut (i64, List[i64]) -> nothing` is refused
     - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
         - [ ] Acted on only if it fails again
 

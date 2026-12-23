@@ -38,7 +38,7 @@ Holders holdersOf(Context& context, const FunctionInfo& info, Type returned) {
         std::vector<std::string>& names = isKept                      ? holders.kept
                                           : info.parameterMuts[index] ? holders.changed
                                                                       : holders.looked;
-        names.push_back(std::format("`{}`", context.names.text(info.parameterNames[index])));
+        names.push_back(context.inputName(info, index));
     }
     return holders;
 }
@@ -127,11 +127,14 @@ void checkWrittenMut(Context& context, FunctionInfo& info) {
                        {{.text = std::format("write `-> {}`", type)}});
         return;
     }
-    info.writtenReturnType = context.brokenTypes.make(context.reportError(
-        diagnostics::Kind::misplacedMut, info.returnTypeSpan,
-        std::format("`{}` only looks at {}, so nothing it gives back can be changed", context.nameOf(info),
-                    listedAnd(holders.looked)),
-        {{.text = "write `mut` before the parameter it is a part of"}, unchangedInstead(context, returned)}));
+    // A function's type has inputs with no names.
+    const std::string_view input = info.parameterNames.front() == base::NameId{} ? "input" : "parameter";
+    info.writtenReturnType = context.brokenTypes.make(
+        context.reportError(diagnostics::Kind::misplacedMut, info.returnTypeSpan,
+                            std::format("`{}` only looks at {}, so nothing it gives back can be changed",
+                                        context.nameOf(info), listedAnd(holders.looked)),
+                            {{.text = std::format("write `mut` before the {} it is a part of", input)},
+                             unchangedInstead(context, returned)}));
 }
 
 } // namespace
@@ -142,6 +145,30 @@ void checkWrittenReturn(Context& context, FunctionInfo& info) {
     } else if (info.returnsMut) {
         checkWrittenMut(context, info);
     }
+}
+
+// `f: mut List[f64] -> mut List[f64]`, a function's type, held to the same as a first line; without its `mut` where
+// there is nothing to change. With a blank, a call decides.
+std::expected<Type, ErrorCause> signatureMutChecked(Context& context, const FunctionInfo& info, Type signature,
+                                                    base::NameId parameter, base::Span returnedSpan) {
+    program::BuiltType written = context.program.types.shape(signature);
+    if (!program::isToChange(written.givenBack)) {
+        return signature;
+    }
+    FunctionInfo asked = Context::askedBy(written, parameter);
+    asked.returnTypeSpan = returnedSpan;
+    if (context.holdsBlank(info, signature)) {
+        asked.blanks = info.blanks;
+    }
+    checkWrittenMut(context, asked);
+    if (isBroken(*asked.writtenReturnType)) {
+        return std::unexpected(context.brokenTypes.causeOf(*asked.writtenReturnType));
+    }
+    if (asked.returnsMut) {
+        return signature;
+    }
+    written.givenBack = program::GivenBack::own;
+    return context.program.types.intern(std::move(written));
 }
 
 // Where what `-> mut List[f64]` or `-> mut f64` gives back may lie, by the types alone: in every input given with

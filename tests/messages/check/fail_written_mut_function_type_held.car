@@ -24,10 +24,15 @@ before(f: mut List[i64] -> mut i64, mut u: List[i64]) :=
     c = 1
     u.append(1)
 either(f: (mut List[i64], mut List[i64], List[i64]) -> mut List[i64], mut a: List[i64], mut b: List[i64]) :=
+    # `r` is `a` or `b` itself, so both may grow.
     other := [2]
     r := mut f(a, b, other)
     other.append(3)
-    # message at 5: looked-into: `r` still looks into `b`, so `b` can't change size here; `r` is used on line 25 (11)
-    # help: do this after the last use of `r`
     b.append(3)
+    r.append(4)
+rowOf(f: (mut List[List[i64]], mut List[List[i64]]) -> mut List[i64], mut a: List[List[i64]], mut b: List[List[i64]]) :=
+    r := mut f(a, b)
+    # message at 5: looked-into: `r` still looks into `b`, so `b` can't change size here; `r` is used on line 30 (13)
+    # help: do this after the last use of `r`
+    b.append([3])
     r.append(4)

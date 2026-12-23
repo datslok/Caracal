@@ -220,7 +220,6 @@ writes(f: mut List[List[i64]] -> mut slice List[i64], mut g: List[List[i64]]) :=
     f(g)[0] = 6
 counts(f: mut List[i64] -> mut i64, mut u: List[i64]) :=
     number(f, u)
-    decimal(f, u)
     runs(f, u)
     f(u) = 8
 several(f: (mut List[i64], List[i64], mut List[i64]) -> mut List[i64], mut a: List[i64], mut b: List[i64]) :=
@@ -245,6 +244,7 @@ writes(part, g)
 print(g)
 u := [5, 7]
 number(cell, u)
+decimal(cell, u)
 runs(cell, u)
 counts(cell, u)
 counts(xs => xs[1], u)
@@ -266,13 +266,99 @@ print(g)
 [6] 1
 [[6, 2, 1], [3, 4]]
 105 [5, 7]
-105 [5, 7]
 2.5
+105 [5, 7]
 107 [8, 7]
-3.5
 [8, 8]
 [1, 2] [2, 2]
 [8, 8]
 [[16, 3, 1], [13, 3]]
 )");
+}
+
+// Of a struct with a check, a kind, a tuple, a struct's own fields through its methods, in an `if`'s branches, by a
+// function calling itself, and by a function another one made.
+TEST(whatAFunctionGivesToChangeMeetsOtherRules) {
+    CHECK_EQUAL(outputAtEveryLimit("functionTypeMutBeside", R"(Grid := struct
+    rows: List[List[i64]]
+    apply(mut self, f: mut List[List[i64]] -> mut List[i64]) := f(self.rows).append(1)
+    each(mut self, f: mut Grid -> mut List[i64]) -> mut List[i64] := f(self)
+    all(mut self, f: mut List[i64] -> mut i64) :=
+        for r in mut self.rows do f(r) += 1
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    check fuel >= 0
+Pair[T] := struct
+    a: T
+    b: T
+fuelOf(mut s: Ship) -> mut i64 := s.fuel
+burn(f: mut Ship -> mut i64, mut s: Ship) := f(s) -= 1
+both(f: mut Pair[i64] -> mut i64, mut p: Pair[i64]) := f(p) += 1
+anyPair[T](f: mut Pair[T] -> mut T, mut p: Pair[T], keep x: T) := f(p) = x
+tuples[T](f: mut T -> mut List[i64], mut t: T) :=
+    n := 0
+    f(t).append(4)
+    f(t), n = [9], 3
+    f(t).append(n)
+later(f: mut List[i64] -> mut i64, mut u: List[i64], n: i64) :=
+    if n > 0 then
+        x := mut f(u)
+        x += n
+        later(f, u, n - 1)
+    else
+        for i in 0 .. 2 do
+            f(u) *= 2
+picked(f: mut List[i64] -> mut i64, g: mut List[i64] -> mut i64, mut u: List[i64], one: bool) :=
+    if one then
+        x := mut f(u)
+    else
+        x := mut g(u)
+    x += 100
+maker(k: i64) := xs => xs[k]
+total(f: mut List[f64] -> mut f64, mut u: List[f64]) := f(u) += 1
+s := Ship(2, [])
+burn(fuelOf, s)
+burn(x => x.fuel, s)
+p := Pair(1, 2)
+both(q => q.b, p)
+anyPair(q => q.a, p, 7)
+r := Pair([1], [2])
+anyPair(q => q.a, r, [3, 3])
+t := (1, [2])
+tuples(q => q[1], t)
+print(s, p, r, t)
+u := [1, 2, 3]
+later(xs => xs[1], u, 2)
+picked(xs => xs[0], xs => xs[2], u, false)
+later(maker(2), u, 1)
+print(u)
+w := [0.5]
+total(xs => xs[0], w)
+print(w)
+grid := Grid([[1], [2]])
+grid.apply(r => r[1])
+grid.each(x => x.rows[0]).append(5)
+grid.all(r => r[last])
+k := 0
+grid.each(x => x.rows[k])[0] = 50
+print(grid.rows)
+)"),
+                R"(Ship(fuel = 0, points = []) Pair(a = 7, b = 3) Pair(a = [3, 3], b = [2]) (1, [9, 3])
+[1, 40, 832]
+[1.5]
+[[50, 6], [2, 2]]
+)");
+}
+
+// A change through it is checked as any other.
+TEST(aChangeThroughAFunctionsTypeRunsTheChecks) {
+    const ProgramRun run = buildAndRun("functionTypeMutCheck", R"(Ship := struct
+    fuel: i64
+    check fuel >= 0
+burn(f: mut Ship -> mut i64, mut s: Ship) := f(s) -= 1
+s := Ship(0)
+burn(x => x.fuel, s)
+)");
+    CHECK(run.errors.starts_with("error at run time: check failed: fuel >= 0"));
 }
