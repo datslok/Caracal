@@ -45,11 +45,12 @@
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
-| [learn/09-functions-as-values.md](learn/09-functions-as-values.md) | Lesson 9: giving a function to a function, `x => x^2`, the variables it keeps |
-| [learn/10-structs.md](learn/10-structs.md) | Lesson 10: your own types, fields, printing, `==`, methods and `mut` |
-| [learn/11-operators.md](learn/11-operators.md) | Lesson 11: `+`, `*` and `<` on your own types, each order its own line |
-| [learn/12-interfaces.md](learn/12-interfaces.md) | Lesson 12: interfaces, `implements`, a field asked for, `ThisType` |
-| [learn/13-blanks.md](learn/13-blanks.md) | Lesson 13: `[T: Ordered]`, `Pair[T]`, a method's `where` |
+| [learn/09-lists.md](learn/09-lists.md) | Lesson 9: a list's values, `append`, `last`, a loop over it, an index out of range |
+| [learn/10-functions-as-values.md](learn/10-functions-as-values.md) | Lesson 10: giving a function to a function, `x => x^2`, the variables it keeps |
+| [learn/11-structs.md](learn/11-structs.md) | Lesson 11: your own types, fields, printing, `==`, methods and `mut` |
+| [learn/12-operators.md](learn/12-operators.md) | Lesson 12: `+`, `*` and `<` on your own types, each order its own line |
+| [learn/13-interfaces.md](learn/13-interfaces.md) | Lesson 13: interfaces, `implements`, a field asked for, `ThisType` |
+| [learn/14-blanks.md](learn/14-blanks.md) | Lesson 14: `[T: Ordered]`, `Pair[T]`, a method's `where` |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check, test or compiler now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |

@@ -249,3 +249,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Docs and cheat sheets for `-> mut`: the functions sheet was 76 bytes under its budget, so changing through what a function gives back has a row of its own in the collections sheet. Each form in it was run first.
 - The lessons on lists and on names moved up from the phase's end to right after this step (the user's question: why was the ship of Theseus so far down?).
 - Seen: a mistake about a list still points to `caracal learn structs`, as no lesson on lists exists; the lists lesson's step says to change that.
+
+### `lists-lesson` (Dec 23 2026)
+
+- Lesson 9, `caracal learn lists`: the page was shown to the user first and is built as shown. Functions as values to blanks are now 10 to 14; `caracal learn structs` and the messages go by name, so nothing else changed.
+- `list-type-unknown` and `resized-in-loop` name it. The entry above has this wrong: the kinds naming `structs` are mostly about `mut`, and list mistakes named no lesson.

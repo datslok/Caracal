@@ -18,6 +18,8 @@ docs/learn/
 
 **Phase 4's own types take four pages** (the user's choice, Dec 9 2026): structs, operators, interfaces, then blanks (`sum[T: Adds]`, `Pair[T]`). **Why:** each stays one topic, easy to find again, `caracal learn interfaces`; interfaces alone fill a page. Weighed: three, operators and interfaces on one page, as they're used together, but too crowded.
 
+**The lesson on lists is number 9, right after tables** (the user's choice, Dec 23 2026); the later ones moved down one. **Why:** "Functions as values" already uses a `List[f64]`, so lists are explained before they are used. Weighed: last, as 14, no file renumbered and lists of structs shown on the page, but a basic thing after blanks and interfaces.
+
 ## Every example is a test, its output in its own block
 
 **Rule (the user's, Dec 2 2026): a lesson's program is a ```` ```car ```` block, and what it prints follows in an ```` ```output ```` block,** checked exactly by the tests:
