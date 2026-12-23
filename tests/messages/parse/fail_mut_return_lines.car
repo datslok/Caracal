@@ -28,10 +28,31 @@ i(mut u: List[f64]) -> List[mut f64] := u
 # message at 10: not-built-yet: `slice` before an input's type isn't built yet (5)
 # help: until then, a function that only changes the list's elements takes a slice as it is
 j(mut u: slice List[f64]) := u[0] = 1.0
-# message at 23: not-built-yet: `mut` after the `->` of a function's type isn't built yet (3)
+
+# In a function's type too.
 k(f: mut List[f64] -> mut List[f64]) := 1
-# message at 23: not-built-yet: `mut` after the `->` of a function's type isn't built yet (3)
 l(f: mut List[f64] -> mut slice List[f64]) := 1
+# message at 24: misplaced-slice: a slice given back is one to change, so `slice` goes after `mut`; to only look at, say `look` (5)
+# help: write `mut slice`
+# fix maybe: 24 (5) "mut slice"
+la(f: mut List[f64] -> slice List[f64]) := 1
+# message at 24: misplaced-slice: `slice` goes after `mut` (5)
+# help: write `mut slice`
+# fix sure: 24 (9) "mut slice"
+lb(f: mut List[f64] -> slice mut List[f64]) := 1
+# message at 25: misplaced-slice: a list only looked at never changes size, so `look` needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 25 (6) ""
+lc(f: List[f64] -> look slice List[f64]) := 1
+# message at 28: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
+ld(f: mut List[f64] -> mut mut List[f64]) := 1
+# message at 28: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+le(f: mut List[f64] -> mut look List[f64]) := 1
+# message at 27: expected-name: expected a type after `->`, as in `x -> f64` (1)
+lf(f: mut List[f64] -> mut) := 1
+# message at 28: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
+lg(f: mut List[f64] -> mut nothing) := 1
+lh(f: mut List[(f64, f64)] -> mut (f64, f64)) := 1
 
 # A keyword, so no name.
 # message at 1: expected-name: expected a name before `:=` (5)

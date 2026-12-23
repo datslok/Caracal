@@ -1,0 +1,33 @@
+# What a list, slice or number a function's type gives back to change holds: all of each `mut` input it may lie in
+# (docs/design/given-back-to-change.md).
+row(f: mut List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) :=
+    r := mut f(g)
+    r.append(1)
+    # message at 5: looked-into: `r` still looks into `g`, so `g` can't change size here; `r` is used on line 7 (13)
+    # help: do this after the last use of `r`
+    g.append([1])
+    r.append(2)
+middle(f: mut List[i64] -> mut slice List[i64], mut u: List[i64]) :=
+    m := mut f(u)
+    # message at 5: looked-into: `m` still looks into `u`, so `u` can't change size here; `m` is used on line 11 (11)
+    # help: do this after the last use of `m`
+    u.append(1)
+    m[0] = 1
+cell(f: mut List[i64] -> mut i64, mut u: List[i64]) :=
+    c := mut f(u)
+    # message at 5: looked-into: `c` still looks into `u`, so `u` can't change size here; `c` is used on line 15 (11)
+    # help: do this after the last use of `c`
+    u.append(1)
+    c = 1
+before(f: mut List[i64] -> mut i64, mut u: List[i64]) :=
+    c := mut f(u)
+    c = 1
+    u.append(1)
+either(f: (mut List[i64], mut List[i64], List[i64]) -> mut List[i64], mut a: List[i64], mut b: List[i64]) :=
+    other := [2]
+    r := mut f(a, b, other)
+    other.append(3)
+    # message at 5: looked-into: `r` still looks into `b`, so `b` can't change size here; `r` is used on line 25 (11)
+    # help: do this after the last use of `r`
+    b.append(3)
+    r.append(4)
