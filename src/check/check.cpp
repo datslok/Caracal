@@ -625,12 +625,14 @@ void readLender(Context& context, FunctionInfo& info, std::optional<Type> held, 
     info.lends.push_back(static_cast<std::uint32_t>(info.parameterNames.size()));
 }
 
-// Where the parameter named at `name` says `word`, `mut` or `keep`: before its name, or after its colon, which the
-// parser told and read as if it were before. In a function's type, those after the colon are its input's.
+// Where the parameter named at `name` says `word`: `mut` or `keep`, before its name, or `slice`, after its colon; on
+// the other side the parser told it and read it as if in its place. In a function's type, those after the colon are its
+// input's.
 std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex name, lex::TokenKind word) {
     const auto kindAt = [&](std::uint32_t index) { return context.tokens.tokens[{.value = index}].kind(); };
     const auto isWord = [&](std::uint32_t index) {
-        return kindAt(index) == lex::TokenKind::mutKeyword || kindAt(index) == lex::TokenKind::keepKeyword;
+        return kindAt(index) == lex::TokenKind::mutKeyword || kindAt(index) == lex::TokenKind::keepKeyword ||
+               kindAt(index) == lex::TokenKind::sliceKeyword;
     };
     for (std::uint32_t index = name.value; index > 0 && isWord(index - 1); --index) {
         if (kindAt(index - 1) == word) {
@@ -645,6 +647,24 @@ std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex na
             return lex::TokenIndex{.value = index};
         }
     }
+    return std::nullopt;
+}
+
+// The `slice` a `mut` parameter says before its type, `written` being that type's node; none before what is no list,
+// told. An interface's line asks for none yet, told by the parser.
+std::optional<lex::TokenIndex> sliceSaid(Context& context, const FunctionInfo& info, lex::TokenIndex name,
+                                         std::optional<Type> type, std::uint32_t written) {
+    const std::optional<lex::TokenIndex> said = wordOf(context, name, lex::TokenKind::sliceKeyword);
+    if (!said || info.isAsked || (type && isBroken(*type))) {
+        return std::nullopt;
+    }
+    if (type && context.program.types.isList(*type)) {
+        return said;
+    }
+    const base::Span span = context.nodeSpan(written);
+    context.report(diagnostics::Kind::misplacedSlice, span,
+                   std::format("only a list has slices, and `{}` is none", context.textOf(span)),
+                   {{.text = "take out the `slice`"}});
     return std::nullopt;
 }
 
@@ -707,6 +727,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterTokens.push_back(token);
     info.parameterMuts.push_back(isMut);
     info.parameterKeeps.push_back(isKept);
+    info.parameterSlices.push_back(
+        isMut && typed ? sliceSaid(context, info, token, type ? type : pattern, shape.subtreeBegin(annotation - 1))
+                       : std::nullopt);
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.push_back(interface);
     info.parameterSignatures.push_back(signature);
@@ -749,6 +772,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     const bool hasBlanks = context.holdsBlank(info, *info.methodOf);
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
     info.parameterKeeps.insert(info.parameterKeeps.begin(), false);
+    info.parameterSlices.insert(info.parameterSlices.begin(), std::nullopt);
     info.parameterTypes.insert(info.parameterTypes.begin(), hasBlanks ? std::nullopt : info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
     info.parameterSignatures.insert(info.parameterSignatures.begin(), std::nullopt);

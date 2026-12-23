@@ -166,6 +166,8 @@ private:
     static bool isParameterWord(lex::TokenKind word);
     ParameterWords takeWordsBeforeName();
     void takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name);
+    void takeSliceBeforeName();
+    void takeSliceBeforeType(const ParameterWords& words, lex::TokenIndex name);
     bool isFunctionType(std::uint32_t start) const;
     bool atFunctionInput(std::uint32_t word);
     void failKeepInExpression();

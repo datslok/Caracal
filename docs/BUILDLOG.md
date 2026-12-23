@@ -264,3 +264,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Lesson 10, `caracal learn copies`, "The same ship": the user's idea, the ship of Theseus, shown to them first and built as shown. Functions as values to blanks are now 11 to 15.
 - New since the first draft: `museum := ship` handing a whole list over, as Python lets both names share it. A small struct, simply copied, became a sentence about numbers, as structs come later.
 - `looked-into` and `used-after-move` name it.
+
+### `slice-inputs` (Dec 23 2026)
+
+- `mut xs: slice List[i64]` on functions and methods. The order of its four steps, the refusal last, shown to the user first.
+- Written by hand first, `xs := mut p[0 ..]` in today's Caracal: eleven such functions ran right, so inside a function `xs` is just that, a named slice over what was given, and no rule had to be written again. Weighed: a flag asked about at each change of size, write, trade and `return`, a special case in each.
+- The plan said nothing new while running. Measured: about 1 ns a call, 200 million calls of a function doing nearly nothing taking 0.2 s longer (laptop, each run twice, building included), as each call makes its own slice.
+- Not in the tables of every use: inside, `xs` is the named `mut` slice they already have. The random programs get it in their own step, "The random programs write slices".
+- Planted bugs caught: 3 of 3.

@@ -175,6 +175,12 @@ bool Parser::parseOperand(bool& callJustOpened) {
                     ++current;
                     continue;
                 }
+                if (kindAt(current + 1) == lex::TokenKind::sliceKeyword && isFunctionType(typeStart)) {
+                    ++current;
+                    fail(diagnostics::Kind::notBuiltYet,
+                         "`slice` before an input of a function's type isn't built yet");
+                    return false;
+                }
                 failMutInType();
                 return false;
             }
@@ -205,7 +211,7 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 break;
             }
             fail(diagnostics::Kind::misplacedSlice,
-                 "`slice` goes right after `-> mut`, as in `rest(mut u: List[f64]) -> mut slice List[f64]`");
+                 "`slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut`");
             return false;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");

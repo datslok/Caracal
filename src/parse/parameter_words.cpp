@@ -25,7 +25,7 @@ Parser::ParameterWords Parser::takeWordsBeforeName() {
     while (isParameterWord(kind())) {
         const lex::TokenKind next = kindAt(current + 1);
         std::optional<lex::TokenIndex>& said = words.of(kind());
-        if (said || (next != lex::TokenKind::name && !isParameterWord(next))) {
+        if (said || (next != lex::TokenKind::name && !isParameterWord(next) && next != lex::TokenKind::sliceKeyword)) {
             break;
         }
         said = here();
@@ -141,6 +141,48 @@ void Parser::takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name) {
     if (after.mut && !words.keep) {
         reportAfterColon(*after.mut, name);
     }
+}
+
+// `mut slice xs: List[f64]`, the order after `-> mut`: told, then read as if written before the type.
+void Parser::takeSliceBeforeName() {
+    if (kind() != lex::TokenKind::sliceKeyword || kindAt(current + 1) != lex::TokenKind::name ||
+        kindAt(current + 2) != lex::TokenKind::colon) {
+        return;
+    }
+    const lex::TokenIndex type = {.value = current + 3};
+    report(diagnostics::Kind::misplacedSlice, here(), "`slice` goes before the type",
+           {{.text = std::format("move it before `{}`", tokenText(type)),
+             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                     .edits = {{.span = spanWithSpace(here()), .text = ""},
+                                               {.span = {.start = tokenSpan(type).start}, .text = "slice "}}}}});
+    ++current;
+}
+
+// `mut xs: slice List[f64]`, which takes a list or a slice (docs/design/slices-as-inputs.md); the checker reads it from
+// the token before the type.
+void Parser::takeSliceBeforeType(const ParameterWords& words, lex::TokenIndex name) {
+    if (words.keep) {
+        const std::string message =
+            std::format("a kept list is the function's own, never a slice, so `{}` needs no `slice`", tokenText(name));
+        skipMisplaced(diagnostics::Kind::misplacedSlice, message.c_str());
+        return;
+    }
+    if (!words.mut) {
+        const std::string message = std::format(
+            "a function without `mut` only looks at its input, and takes a slice as it is, so `{}` needs no `slice`",
+            tokenText(name));
+        skipMisplaced(diagnostics::Kind::misplacedSlice, message.c_str());
+        return;
+    }
+    if (isFunctionType(current + 1)) {
+        skipMisplaced(diagnostics::Kind::misplacedSlice, "only a list has slices, and a function is none");
+        return;
+    }
+    if (inside(Opened::interfaceBlock)) {
+        report(diagnostics::Kind::notBuiltYet, here(),
+               "`slice` before an input's type in an interface isn't built yet");
+    }
+    ++current;
 }
 
 void Parser::reportAfterColon(lex::TokenIndex word, lex::TokenIndex name) {

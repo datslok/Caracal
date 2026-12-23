@@ -126,11 +126,14 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
             kept.push_back(index);
             continue;
         }
-        // One the function may change is a variable to it, the caller's own.
+        // One the function may change is a variable to it, the caller's own; one saying `slice` is reached only through
+        // a window over it, which takes the name.
+        const LocalRole role = isMut ? LocalRole::variable : LocalRole::parameter;
         const program::LocalId local =
-            newLocal(name, type, span.start, isMut ? LocalRole::variable : LocalRole::parameter);
+            sliceOf(index) ? addLocal(name, type, role) : newLocal(name, type, span.start, role);
         body().locals[local].byAddress = isMut;
     }
+    defineSliceInputs();
     defineKeptParameters(kept);
 }
 

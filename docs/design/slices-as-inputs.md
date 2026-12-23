@@ -2,7 +2,7 @@
 
 Part of [Caracal's design](../DESIGN.md): what a function that changes its input says to take a slice, `double(u[0 .. 2])`. What a slice is: [memory](memory.md), [intervals](intervals.md). Two slices in one call: [intervals](intervals.md). Research: [RANGES.md](../research/RANGES.md).
 
-**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; not built yet:
+**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; built for functions and methods (Dec 23 2026):
 
 ```
 double(mut xs: slice List[i64]) :=      # takes a list or a slice, and can't grow it
@@ -11,7 +11,7 @@ grow(mut xs: List[i64]) := xs.append(0)      # takes only a whole list
 
 double(u)                     # fine
 double(u[0 .. 2])             # fine
-grow(u[0 .. 2])               # error: the first line asks for a whole list
+grow(u[0 .. 2])               # error: the first line asks for a whole list (not built yet: told by the body)
 ```
 
 An `append` in `double` is then an error in `double`, not at its callers. With no type written, `double(mut xs)`, the body still tells. A function that only reads takes a slice as ever, with no word. In a function's type and in an interface it is written alike, which settles what they take with no body to read.
@@ -19,6 +19,13 @@ An `append` in `double` is then an error in `double`, not at its callers. With n
 **Why:** it follows [the rule that a restriction is said by a word, never a special case](../DESIGN.md), so a written type means the same going in and coming out: today two functions with the same first line take a slice or not by what their bodies do. Against it: a word on each function meant to take slices, whose callers get an error until it is there. Weighed: the body telling, as decided on Dec 17 (below) and as built today, nothing to write, but an `append` added later breaks calls elsewhere.
 
 **The order it is built in** (the user's go, Dec 23 2026): functions and methods, then function types, then interfaces, and last a written `mut xs: List[i64]` refusing slices, so nothing asks for the word before it can be written everywhere. A `mut a: T` counts as written, so it takes only whole lists then (told in the plan). `xs = [7, 8]` in a function whose `xs` says `slice` writes into what was given, its length checked, as for `-> mut slice`.
+
+**As built for functions and methods (Dec 23 2026, told to the user, not reviewed):** inside, `xs` does what `part := mut u[0 ..]` does, whatever was given.
+
+- **Its size stays:** "`xs` may be a slice, as its type says, so it can't change size", with a fix taking out the `slice`; handing it to a function that grows it, moving it and giving it back under `-> mut List[i64]` are errors in the function too.
+- **`xs = [7, 8]` writes into it,** and its length is checked while running, a whole list's too; `xs = 0` fills it.
+- **It fits where a whole list to change is asked for,** by `f: mut List[i64] -> nothing` or an interface, as it does less than it may.
+- **`slice` is refused** without `mut`, with `keep`, before the name (`mut slice xs: List[i64]`) and before what is no list, a `T` among them.
 
 **As built, until then:** the rule of Dec 17, which the one above replaces where a type is written.
 

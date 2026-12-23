@@ -43,7 +43,7 @@ set(u[1 .. 2])
 print(u)
 fill(u[0 .. 0])
 fill(u[3 ..], 6)
-fill(u[2 .. 1], 0)
+fill(u[4 ..], 0)
 print(u)
 trade(u[0 .. 1], u[2 .. 3])
 print(u)
@@ -79,7 +79,8 @@ bare(mut xs) := double(xs)
 both(mut xs: slice List[i64]) :=
     bare(xs)
     double(xs[1 .. 1])
-    if len(xs) > 2 then double(xs) else xs[0] = 0
+    if len(xs) > 2 then double(xs)
+    if len(xs) == 2 then xs[0] = 0
 down(mut xs: slice List[i64], n: i64) -> nothing :=
     if n == 0 then return
     xs[n] = n
@@ -126,7 +127,8 @@ all(u)[0] = 72
 cell(u[2 ..], 1) = 73
 print(u)
 cellTold(u, 1) += 1
-print(u, sumOf(u[0 .. 1]))
+print(u)
+print(sumOf(u[0 .. 1]))
 grid := [[1], [2]]
 row(grid[1 ..], 0).append(6)
 pick(u[0 .. 1], grid[1], true)
@@ -139,7 +141,8 @@ print(grid, u)
 [4, -1, 2, -1]
 [2, -1, 4, -1] [[1.5], [0.5]]
 [72, 70, 71, 73]
-[72, 71, 71, 73] 386
+[72, 71, 71, 73]
+386
 [[1], [1, 1]] [1, 1, 71, 73]
 )");
 }
@@ -150,8 +153,9 @@ TEST(aSliceInputKeepsItsLength) {
     xs = [7, 8]
 u := [1, 2, 3]
 )";
-    const std::string told = "the slice holds 3 elements, but the list written in has 2";
-    CHECK_EQUAL(buildAndRun("sliceInputLength", source + "set(u)\n").errors, runtimeError(told, 2, 8));
+    const std::string told = std::string("error at run time: the slice holds 3 elements, but the list written in ") +
+                             "has 2\n --> program.car:2:8 in set\ncalled from program.car:4:1\n";
+    CHECK_EQUAL(buildAndRun("sliceInputLength", source + "set(u)\n").errors, told);
     CHECK_EQUAL(buildAndRun("sliceInputLengthFits", source + "set(u[1 ..])\nprint(u)\n").output, "[1, 7, 8]\n");
 }
 
@@ -173,4 +177,65 @@ fleet := [Ship([1, 2]), Ship([3, 4])]
 print(fleet)
 )"),
                 "[Ship(points = [1, 2]), Ship(points = [3, 0])]\n");
+}
+
+// Where a whole list to change is asked for, by a function's type and an interface, one taking a slice does less than
+// it may, so it fits; in a method of a struct with blanks; and a list sorted in place, each half a slice.
+TEST(aSliceInputFitsWhereAListIsAsked) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInputFits", R"(double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+Doubler := interface
+    double(self, mut xs: List[i64])
+Two := struct
+    n: i64
+    double(self, mut xs: slice List[i64]) := xs[0] *= self.n
+Pair[T] := struct
+    a: T
+    first(self, mut xs: slice List[T]) := xs[0] = self.a
+run(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u)
+part(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u[0 .. 0])
+through(d: Doubler, mut u: List[i64]) := d.double(u[1 .. 1])
+apply(f, mut u) := f(u)
+two(mut a: slice List[i64], mut b: slice List[i64]) :=
+    a[0], b[0] = b[0], a[0]
+add(mut a: slice List[i64], b: List[i64]) :=
+    for i in 0 ..< len(a) do a[i] += b[i]
+sort(mut xs: slice List[i64]) -> nothing :=
+    if len(xs) < 2 then return
+    pivot := xs[last]
+    k := 0
+    for i in 0 ..< len(xs) do
+        if xs[i] < pivot then
+            xs[i], xs[k] = xs[k], xs[i]
+            k += 1
+    xs[k], xs[last] = xs[last], xs[k]
+    sort(xs[0 ..< k])
+    sort(xs[k + 1 ..])
+loop(mut xs: slice List[i64]) :=
+    for i in 0 ..< 3 do
+        rest := mut xs[i ..]
+        rest[0] += 1
+u := [1, 2, 3]
+run(double, u)
+part(double, u)
+through(Two(10), u)
+apply(double, u)
+print(u)
+Pair(5).first(u)
+two(u[0 .. 0], u[2 .. 2])
+add(u[0 .. 1], u[1 .. 2].copy())
+loop(u)
+print(u)
+s := [5, 3, 9, 1, 7, 3]
+sort(s)
+print(s)
+e: List[i64] = []
+double(e)
+print(e)
+)"),
+                R"([8, 80, 12]
+[93, 86, 6]
+[1, 3, 3, 5, 7, 9]
+[]
+)");
 }

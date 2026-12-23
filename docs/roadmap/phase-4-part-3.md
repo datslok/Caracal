@@ -289,3 +289,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Names, `.copy()` and `mut`
         - [x] Decided: titled "The same ship", shown by `caracal learn copies`
         - [x] A test that two messages name it
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)**
+
+- [x] On functions and methods: inside, `xs` is a slice of what was given
