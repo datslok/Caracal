@@ -280,3 +280,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `ship-of-theseus` (Dec 23 2026)
 
 - An idea of the user's for the lesson on `.copy()` and `mut`, with a draft page ([idea](research/SHIP_OF_THESEUS.md)), not decided. Its three programs were run again on `982b1be`, with the same output and message.
+
+### `merge-waits-for-suite` (Dec 23 2026)
+
+- A hook blocks `git merge` and `git push` while the suite, a build or another heavy run goes ([hooks.md](architecture/hooks.md), "One at a time"), after `written-mut-structs` was merged with the random programs still running. It asks what the hook on two heavy runs asks, now in one function (`heavy_run_going`).
+- Planted bugs caught: 3 of 3.

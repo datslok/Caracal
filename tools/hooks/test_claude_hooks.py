@@ -1182,6 +1182,54 @@ class OneRunAtATime(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("couldn't be read", said)
 
+    # The mistake it is for: a merge and push sent once the C++ tests had passed, the random programs still going.
+    def test_a_merge_or_push_waits_for_the_suite(self):
+        random_left = [(9, "powershell.exe", "powershell -File tools/visible_tests.ps1"),
+                       (10, "python.exe", "python -I tools/random_programs.py --count 1000")]
+        for line in ["git merge --no-ff x -m y", "git push -q origin main", "git merge -q --no-ff x && git push",
+                     "git -C . push origin main", f"git push # {claude_hooks.TWO_AGREED} no such go"]:
+            for running in [self.BUILDING, random_left]:
+                said = self.waits(line, running)
+                self.assertIn("is running (process", said, line)
+                self.assertIn("Passed:", said)
+
+    def test_a_merge_with_nothing_running_passes(self):
+        self.assertIsNone(self.waits("git merge --no-ff x && git push origin main", self.QUIET))
+
+    # One sent in the same message as the suite comes before the suite shows among the processes.
+    def test_a_merge_beside_a_run_just_started_waits(self):
+        self.mark_started(1)
+        self.assertIn("just started", self.waits("git merge --no-ff x", self.QUIET))
+        self.mark_started(claude_hooks.HEAVY_MARK_SECONDS + 1)
+        self.assertIsNone(self.waits("git merge --no-ff x", self.QUIET))
+
+    # What brings nothing into main never waits, and asks for no list of processes.
+    def test_ending_a_merge_or_deleting_a_branch_passes_beside_a_run(self):
+        for line in ["git merge --abort", "git push origin --delete x", "git push -d origin x", "git commit -m merge",
+                     "git log --merges", "grep merge a.txt"]:
+            with unittest.mock.patch.object(claude_hooks, "all_processes", return_value=self.BUILDING) as asked:
+                self.assertIsNone(claude_hooks.merge_beside_run(line), line)
+                self.assertFalse(asked.called, line)
+
+    def test_a_merge_with_an_unread_list_waits(self):
+        self.assertIn("couldn't be read", self.waits("git push", []))
+
+    # Through the whole check, with nothing uncommitted.
+    def test_the_commands_check_holds_a_push(self):
+        self.addCleanup(clear_mark)
+        clear_mark()
+        with unittest.mock.patch.object(claude_hooks, "changed_paths", return_value=[]):
+            code, said, _ = self.check("git push origin main", self.BUILDING)
+            self.assertEqual(code, 2)
+            self.assertIn("ninja.exe is running (process 8)", said)
+            clear_mark()
+            self.assertEqual(self.check("git push origin main", self.QUIET)[0], 0)
+
+    # Why the line waits while these processes run, or None.
+    def waits(self, line, processes):
+        with unittest.mock.patch.object(claude_hooks, "all_processes", return_value=processes):
+            return claude_hooks.merge_beside_run(line)
+
     # The real list holds this test's own Python.
     def test_all_processes_finds_a_real_one(self):
         found = {pid: name for pid, name, _ in claude_hooks.all_processes()}
