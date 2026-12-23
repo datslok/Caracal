@@ -2004,6 +2004,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(unknown());
     }
     if (called.isAsked) {
+        if (const std::optional<ErrorCause> told = refuseSliceAsked(called, callee, arguments)) {
+            return Operand::broken(*told);
+        }
         return callAsked(called, arguments.values, callSpan, writtenAt);
     }
     if (called.builds && !leavesDefaultOut) {

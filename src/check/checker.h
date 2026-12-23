@@ -698,8 +698,8 @@ struct Operand {
     std::optional<program::Type> gives = std::nullopt;
     // That type says `-> nothing`, so the call gives no value.
     bool givesNoValue = false;
-    // Which inputs that type says may be slices: the function given was held to it where it was given.
-    std::vector<bool> mayBeSlices = {};
+    // That type itself, which says which inputs may be slices: the function given was held to it where it was given.
+    std::optional<program::Type> signature = std::nullopt;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
     // (docs/research/ERROR_RECEIPTS.md).
     std::optional<ErrorCause> cause = std::nullopt;
@@ -717,6 +717,12 @@ diagnostics::Help copyInstead(std::string text, base::Span list);
 // window_calls.cpp: each window given to a function that changes its size, told once every body is checked.
 struct Context;
 void settleWindowCalls(Context& context);
+// function_values.cpp: what asks for a whole list, as a message names it, and what to write for it to take a slice too.
+struct WholeAsked;
+std::string wholeAsker(Context& context, const WholeAsked& whole);
+std::optional<diagnostics::Help> takeSliceHelp(Context& context, const WholeAsked& whole);
+std::optional<diagnostics::Help> saySliceHelp(const Context& context, const FunctionInfo& called,
+                                              std::size_t parameter);
 // embedding.cpp: "`a`, `b` or `c`"
 std::string eitherOf(const std::vector<std::string>& choices);
 std::string listedOr(const std::vector<std::string>& choices);
@@ -889,15 +895,27 @@ struct ParameterResized {
     SizeChange change;
     base::Span at;
 };
+// What says that a call's parameter takes only a whole list (docs/design/slices-as-inputs.md): the called function's
+// first line, or the written type of the parameter it is called through, `f`, standing at `callee`.
+struct WholeAsked {
+    std::uint32_t definition;
+    std::size_t parameter;
+    std::optional<program::Type> signature = std::nullopt;
+    // The input's number in that type.
+    std::size_t input = 0;
+    base::Span callee = {};
+};
 // The parameter given whole to another function's `mut` one, at that call.
 struct ParameterHanded {
     ListParameter from;
     ListParameter to;
     base::Span at;
+    std::optional<WholeAsked> whole = std::nullopt;
 };
 struct WindowGiven {
     ListParameter to;
     base::Span argument;
+    std::optional<WholeAsked> whole = std::nullopt;
     // It may be a whole list: an `if` picked it, or a function gave it back, a window on one path at least.
     bool isPicked = false;
     // For a function given to a parameter whose type says it may be given a slice: what may give it one, as a message
@@ -912,6 +930,8 @@ struct WindowCalls {
     std::vector<ParameterResized> resized = {};
     std::vector<ParameterHanded> handed = {};
     std::vector<WindowGiven> given = {};
+    // The arguments told where their function was checked as written, so its copies don't tell them again.
+    std::vector<base::Span> toldAsWritten = {};
 };
 // Two arguments of a call, by their order there, that only the running program can tell apart (methods.cpp).
 struct ApartPair {
@@ -2243,7 +2263,10 @@ private:
     Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
     Fit calledFit(const Operand& value, const program::BuiltType& wanted, Given& given);
     OrderedArguments argumentsOf(const Operand& value, const std::vector<program::Type>& inputs) const;
-    std::optional<diagnostics::Help> saySliceHelp(const FunctionInfo& called, std::size_t parameter) const;
+    std::optional<WholeAsked> wholeAsked(const FunctionInfo& called, const Operand& callee, std::size_t parameter);
+    std::optional<ErrorCause> refuseSliceAsked(const FunctionInfo& called, const Operand& callee,
+                                               const OrderedArguments& arguments);
+    bool saysSlice(const Operand& callee, std::size_t parameter) const;
     std::optional<Misfit> wholeListMisfit(const FunctionInfo& called, std::size_t unwritten,
                                           const program::BuiltType& wanted) const;
     void noteTakesSlices(const Operand& value, program::Type signature, base::NameId parameter, program::Type written);

@@ -475,7 +475,7 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             fit.misfits.push_back({.asked = &asked,
                                    .why = std::format("its `{}` takes only a whole list for `{}`", name, parameter),
                                    .hint = std::format("to give it only whole lists, ask for `{}`", whole),
-                                   .saySlice = saySliceHelp(method, index)});
+                                   .saySlice = saySliceHelp(context, method, index)});
             return;
         }
         if (!method.typeIsWritten(index)) {

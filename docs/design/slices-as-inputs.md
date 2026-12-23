@@ -11,7 +11,7 @@ grow(mut xs: List[i64]) := xs.append(0)      # takes only a whole list
 
 double(u)                     # fine
 double(u[0 .. 2])             # fine
-grow(u[0 .. 2])               # error: the first line asks for a whole list (not built yet: told by the body)
+grow(u[0 .. 2])               # error: the first line asks for a whole list
 ```
 
 An `append` in `double` is then an error in `double`, not at its callers. With no type written, `double(mut xs)`, the body still tells. A function that only reads takes a slice as ever, with no word. In a function's type and in an interface it is written alike, which settles what they take with no body to read.
@@ -42,7 +42,6 @@ part(grow, u)                 # error: `grow` takes only a whole list for `xs`
 - **With no type written its body tells,** where the function is given, whether or not `f` is ever called: "`grow` adds to `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size". One replacing its list whole is `not-built-yet`, as below.
 - **`f: mut slice List[i64] -> nothing` fits where `mut List[i64]` is asked,** not the other way round.
 - **`slice` is refused** as on a parameter: without `mut`, with `keep`, before `mut`, and before what is no list, a `T` among them.
-- Until the last step, `f: mut List[i64] -> nothing` may still be called with a slice, `f`'s own body telling.
 
 **As built in an interface's line (Dec 23 2026, told to the user, not reviewed):** a function taking the interface may then give the method a slice or a whole list, so what fits is settled as for a function's type:
 
@@ -64,13 +63,29 @@ edge(p: Painter, mut u: List[i64]) := p.paint(u[0 .. 1])
 - **Two interfaces asked of one type,** one of them saying `slice`: what the type is given may be a slice.
 - **`slice` is refused** without `mut`, with `keep` and before what is no list, a `ThisType` among them.
 
-**As built, until then:** the rule of Dec 17, which the one above replaces where a type is written.
+**As built, a written `mut xs: List[i64]` refusing slices (Dec 23 2026, told to the user, not reviewed):** whatever its body does.
+
+```
+double(mut xs: List[i64]) := xs[0] *= 2
+bare(mut xs) := double(xs)
+run(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u[0 .. 1])      # error, though `f` may be one taking slices
+
+double(u[0 .. 1])             # error: `double` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice
+bare(u[0 .. 1])               # error: `bare` needs a whole list for `xs`, as it gives it to `double`
+```
+
+- **The help is the word,** `mut xs: slice List[i64]`, or `f: mut slice List[i64] -> nothing`; for a `mut a: T`, which can't say it, `.copy()`.
+- **A function that grows its list is told by the line that does,** "`grow` adds to `xs`, but `u[0 .. 2]` is a slice, which can't change size", as adding the word wouldn't help there.
+- **With no type written,** handing the list on to where only a whole one is taken counts as growing it does, however deep, with a note for each call.
+- **What a function gave back whole,** `double(row(grid, 1))`, is a whole list.
+
+**Where no type is written,** the rule of Dec 17 stays:
 
 **Rule (the user's, Dec 17 2026): a slice can't be given to a function that grows its input; the compiler reads the function to tell.** A function that only changes the numbers takes a slice as it takes a list:
 
 ```
-grow(mut xs: List[i64]) := xs.append(0)
-double(mut xs: List[i64]) :=
+grow(mut xs) := xs.append(0)
+double(mut xs) :=
     for x in mut xs do x *= 2
 
 u := [1, 2, 3, 4, 5]

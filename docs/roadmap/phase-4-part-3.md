@@ -299,3 +299,10 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] In an interface's line
     - [x] Its tests
     - [x] Built: a method's first line decides whether it fits, or its body where it says nothing
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)**
+
+- [x] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
+    - [x] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
+        - [x] Its tests, and the word in the older ones
+        - [x] Built: told by the first line, or by where a function with nothing written hands its list

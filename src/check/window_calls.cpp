@@ -6,10 +6,11 @@
 #include <set>
 #include <tuple>
 
-// Windows given to functions that change them (docs/design/intervals.md, the user's rule, Dec 17 2026): a window keeps
-// its size, so a function changing the size of a list it is given can't take one, told from its body and from every
-// body it hands that list to. Settled once every body is checked, so a call may come before the body it calls, or lie
-// inside it. Its cost grows with the calls handing a list on, each followed once.
+// Windows given to functions that change them (docs/design/slices-as-inputs.md): a function whose first line writes
+// `mut xs: List[f64]` takes only whole lists. With no type written its body tells, and every body it hands that list
+// to: a window keeps its size, so one changing the size can't take it, nor one handing it where a whole list is asked.
+// Settled once every body is checked, so a call may come before the body it calls, or lie inside it. Its cost grows
+// with the calls handing a list on, each followed once.
 
 namespace check {
 
@@ -21,18 +22,10 @@ struct Reason {
     std::optional<std::size_t> handed = std::nullopt;
 };
 
-// Every parameter whose size changes, replaced whole or not, each with the nearest reason: a breadth-first walk back
-// along the calls handing a list on, from the lines that change one.
-std::map<ListParameter, Reason> spread(const WindowCalls& calls, bool replaces) {
-    std::map<ListParameter, Reason> reasons;
-    std::deque<ListParameter> waiting;
-    for (std::size_t index = 0; index < calls.resized.size(); ++index) {
-        const ParameterResized& resized = calls.resized[index];
-        if ((resized.change == SizeChange::replaces) == replaces &&
-            reasons.emplace(resized.parameter, Reason{.resized = index}).second) {
-            waiting.push_back(resized.parameter);
-        }
-    }
+// Adds every parameter handed on, however deep, to one of those waiting, each with the nearest call leading there: a
+// breadth-first walk back along the calls handing a list on.
+void followBack(const WindowCalls& calls, std::map<ListParameter, Reason>& reasons,
+                std::deque<ListParameter>& waiting) {
     std::map<ListParameter, std::vector<std::size_t>> handedTo;
     for (std::size_t index = 0; index < calls.handed.size(); ++index) {
         handedTo[calls.handed[index].to].push_back(index);
@@ -50,6 +43,21 @@ std::map<ListParameter, Reason> spread(const WindowCalls& calls, bool replaces) 
             }
         }
     }
+}
+
+// Every parameter whose size changes, replaced whole or not, each with the nearest reason, from the lines that change
+// one.
+std::map<ListParameter, Reason> spread(const WindowCalls& calls, bool replaces) {
+    std::map<ListParameter, Reason> reasons;
+    std::deque<ListParameter> waiting;
+    for (std::size_t index = 0; index < calls.resized.size(); ++index) {
+        const ParameterResized& resized = calls.resized[index];
+        if ((resized.change == SizeChange::replaces) == replaces &&
+            reasons.emplace(resized.parameter, Reason{.resized = index}).second) {
+            waiting.push_back(resized.parameter);
+        }
+    }
+    followBack(calls, reasons, waiting);
     return reasons;
 }
 
@@ -85,6 +93,10 @@ std::string saidOf(SizeChange change, std::string_view list) {
         break;
     }
     return std::format("replaces {}", list);
+}
+
+diagnostics::Help copyForOwn(std::string_view window, base::Span argument) {
+    return copyInstead(std::format("for a list of its own, copy it: `{}.copy()`", window), argument);
 }
 
 // The message, its notes following the list from the call down to the line that changes its size.
@@ -125,7 +137,77 @@ diagnostics::Diagnostic cantResize(const Context& context, const WindowGiven& gi
             .message = std::format("`{}` {}, but `{}` {} a slice, which can't change size",
                                    functionOf(context, given.to.copy), does, window, given.isPicked ? "may be" : "is"),
             .notes = std::move(notes),
-            .help = {copyInstead(std::format("for a list of its own, copy it: `{}.copy()`", window), given.argument)}};
+            .help = {copyForOwn(window, given.argument)}};
+}
+
+// Every parameter handed on to where only a whole list is taken, each with the nearest call leading there.
+std::map<ListParameter, Reason> spreadWhole(const WindowCalls& calls) {
+    std::map<ListParameter, Reason> reasons;
+    std::deque<ListParameter> waiting;
+    for (std::size_t index = 0; index < calls.handed.size(); ++index) {
+        const ParameterHanded& handed = calls.handed[index];
+        if (handed.whole && reasons.emplace(handed.from, Reason{.handed = index}).second) {
+            waiting.push_back(handed.from);
+        }
+    }
+    followBack(calls, reasons, waiting);
+    return reasons;
+}
+
+// "`double` takes only a whole list for `xs`, but `u[0 .. 1]` is a slice".
+diagnostics::Diagnostic takesWhole(Context& context, const WholeAsked& whole, base::Span argument, bool mayBeList) {
+    const FunctionInfo& called = context.functions[whole.definition];
+    const std::string input = whole.signature ? "" : std::format(" for {}", context.inputName(called, whole.parameter));
+    const std::string_view window = context.textOf(argument);
+    const std::optional<diagnostics::Help> say = takeSliceHelp(context, whole);
+    return {.kind = diagnostics::Kind::wrongArgumentType,
+            .span = argument,
+            .message = std::format("`{}` takes only a whole list{}, but `{}` {} a slice", wholeAsker(context, whole),
+                                   input, window, mayBeList ? "may be" : "is"),
+            .help = {say ? *say : copyForOwn(window, argument)}};
+}
+
+// The same for a function with no type written, its notes following the list down to the call asking for a whole one.
+diagnostics::Diagnostic needsWhole(Context& context, const WindowGiven& given,
+                                   const std::map<ListParameter, Reason>& reasons) {
+    const WindowCalls& calls = context.windowCalls;
+    ListParameter reached = given.to;
+    Reason reason = reasons.at(reached);
+    passFillers(context, reached, reason, reasons);
+    const std::string parameter = parameterName(context, reached);
+    std::vector<diagnostics::Note> notes;
+    const ParameterHanded* handed = &calls.handed[*reason.handed];
+    while (!handed->whole) {
+        ListParameter to = handed->to;
+        reason = reasons.at(to);
+        passFillers(context, to, reason, reasons);
+        notes.push_back({.text = std::format("`{}` gives it to `{}` here", functionOf(context, handed->from.copy),
+                                             functionOf(context, to.copy)),
+                         .span = handed->at});
+        handed = &calls.handed[*reason.handed];
+    }
+    notes.push_back({.text = std::format("`{}` gives it to `{}` here, which takes only a whole list",
+                                         functionOf(context, handed->from.copy), wholeAsker(context, *handed->whole)),
+                     .span = handed->at});
+    const std::string_view window = context.textOf(given.argument);
+    const std::string gives = given.asked.empty()
+                                  ? std::format("`{}` {} a slice", window, given.isPicked ? "may be" : "is")
+                                  : std::format("`{}` may give it a slice", given.asked);
+    std::vector<diagnostics::Help> help;
+    if (const std::optional<diagnostics::Help> say = takeSliceHelp(context, *handed->whole)) {
+        help.push_back(*say);
+    }
+    if (!given.asked.empty()) {
+        help.push_back({.text = given.wholeHelp});
+    } else if (help.empty()) {
+        help.push_back(copyForOwn(window, given.argument));
+    }
+    return {.kind = diagnostics::Kind::wrongArgumentType,
+            .span = given.argument,
+            .message = std::format("`{}` needs a whole list for {}, but {}", functionOf(context, given.to.copy),
+                                   parameter, gives),
+            .notes = std::move(notes),
+            .help = std::move(help)};
 }
 
 } // namespace
@@ -153,9 +235,17 @@ std::vector<std::uint32_t> BodyChecker::parametersThatAre(const Operand& list) {
     return found;
 }
 
+// Whether the type the function is called through says that it may be given a slice there.
+bool BodyChecker::saysSlice(const Operand& callee, std::size_t parameter) const {
+    const std::size_t unwritten = callee.writtenParts.size();
+    return callee.signature && parameter >= unwritten &&
+           context.program.types.shape(*callee.signature).slicesInput(parameter - unwritten);
+}
+
 // Each window this call gives to a parameter that may change, and each of this body's own list parameters it hands
 // on whole; numbered among the arguments given, as the called copy numbers its parameters. One that `callee`'s written
-// type says may be a slice was settled where the function was given (noteTakesSlices).
+// type says may be a slice was settled where the function was given (noteTakesSlices). A function that only reads is
+// asked too, as the type it is called through may say `mut List[f64]`.
 void BodyChecker::noteWindowCalls(const FunctionInfo& called, const Operand& callee, const OrderedArguments& arguments,
                                   std::uint32_t made, base::Span callSpan) {
     std::uint32_t at = 0;
@@ -165,34 +255,60 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const Operand& cal
         }
         const Operand& argument = arguments.values[at];
         const ListParameter to = {.copy = made, .parameter = at++};
-        if (!called.parameterMuts[index] || !context.program.types.isList(argument.type)) {
+        if (!context.program.types.isList(argument.type)) {
             continue;
         }
-        const std::size_t input = index - callee.writtenParts.size();
-        if (input < callee.mayBeSlices.size() && callee.mayBeSlices[input]) {
+        const std::optional<WholeAsked> whole = wholeAsked(called, callee, index);
+        if (!whole && (!called.parameterMuts[index] || saysSlice(callee, index))) {
             continue;
         }
         const bool isPicked = pickedWindow(argument) != nullptr;
         const GivenLook* window = windowLook(argument);
         if (window != nullptr || isPicked) {
             const bool mayBeList = isPicked || window->input || mayBeWhole(argument);
-            context.windowCalls.given.push_back({.to = to, .argument = argument.span, .isPicked = mayBeList});
+            context.windowCalls.given.push_back(
+                {.to = to, .argument = argument.span, .whole = whole, .isPicked = mayBeList});
             continue;
         }
         for (const std::uint32_t parameter : parametersThatAre(argument)) {
             context.windowCalls.handed.push_back(
-                {.from = {.copy = *copy, .parameter = parameter}, .to = to, .at = callSpan});
+                {.from = {.copy = *copy, .parameter = parameter}, .to = to, .at = callSpan, .whole = whole});
         }
     }
 }
 
-// The parameters of methods told to resize what their interface may give as a slice.
+// Where a function is checked as written, a call of what an interface or a function's type asks for has no body to wait
+// for: a window given where only a whole list is taken is told at once.
+std::optional<ErrorCause> BodyChecker::refuseSliceAsked(const FunctionInfo& called, const Operand& callee,
+                                                        const OrderedArguments& arguments) {
+    std::optional<ErrorCause> told;
+    for (std::size_t index = 0; index < arguments.values.size(); ++index) {
+        const Operand& argument = arguments.values[index];
+        const GivenLook* window = windowLook(argument);
+        const bool isPicked = pickedWindow(argument) != nullptr;
+        const std::optional<WholeAsked> whole =
+            window != nullptr || isPicked ? wholeAsked(called, callee, index) : std::nullopt;
+        if (!whole) {
+            continue;
+        }
+        const bool mayBeList = isPicked || window->input || mayBeWhole(argument);
+        diagnostics::Diagnostic said = takesWhole(context, *whole, argument.span, mayBeList);
+        const ErrorCause cause =
+            context.reportError(said.kind, argument.span, std::move(said.message), std::move(said.help));
+        context.windowCalls.toldAsWritten.push_back(argument.span);
+        told = told.value_or(cause);
+    }
+    return told;
+}
+
+// The parameters of methods told to need whole lists where their interface may give a slice.
 static std::set<std::pair<std::uint32_t, std::uint32_t>>
 toldByInterface(const Context& context, const std::map<ListParameter, Reason>& resizing,
-                const std::map<ListParameter, Reason>& replacing) {
+                const std::map<ListParameter, Reason>& wholes, const std::map<ListParameter, Reason>& replacing) {
     std::set<std::pair<std::uint32_t, std::uint32_t>> found;
     for (const WindowGiven& given : context.windowCalls.given) {
-        if (given.isByInterface && (resizing.contains(given.to) || replacing.contains(given.to))) {
+        const bool isTold = resizing.contains(given.to) || wholes.contains(given.to) || replacing.contains(given.to);
+        if (given.isByInterface && isTold) {
             found.emplace(context.copies[given.to.copy].definition, given.to.parameter);
         }
     }
@@ -208,9 +324,14 @@ void settleWindowCalls(Context& context) {
     }
     const std::map<ListParameter, Reason> resizing = spread(calls, false);
     const std::map<ListParameter, Reason> replacing = spread(calls, true);
-    const std::set<std::pair<std::uint32_t, std::uint32_t>> byInterface = toldByInterface(context, resizing, replacing);
+    const std::map<ListParameter, Reason> wholes = spreadWhole(calls);
+    const std::set<std::pair<std::uint32_t, std::uint32_t>> byInterface =
+        toldByInterface(context, resizing, wholes, replacing);
     // By place, and for an interface by method too, as one `implements` may promise several.
     std::set<std::tuple<std::uint32_t, std::uint32_t, std::uint32_t>> told;
+    for (const base::Span& written : calls.toldAsWritten) {
+        told.emplace(written.start.value, written.length, 0);
+    }
     for (const WindowGiven& given : calls.given) {
         const CopyInfo& taking = context.copies[given.to.copy];
         const std::tuple<std::uint32_t, std::uint32_t, std::uint32_t> place = {
@@ -221,7 +342,12 @@ void settleWindowCalls(Context& context) {
             continue;
         }
         if (resizing.contains(given.to)) {
+            // By its body even where its first line says it, as that names the line.
             context.collector.report(cantResize(context, given, resizing));
+        } else if (given.whole) {
+            context.collector.report(takesWhole(context, *given.whole, given.argument, given.isPicked));
+        } else if (wholes.contains(given.to)) {
+            context.collector.report(needsWhole(context, given, wholes));
         } else if (replacing.contains(given.to)) {
             context.collector.report(
                 {.kind = diagnostics::Kind::notBuiltYet,

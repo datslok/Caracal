@@ -289,3 +289,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found while planning: of two interfaces asking one type for the same method, the first one's line stood for both, so a `slice` only the second says would have been lost.
 - A harder program (methods calling themselves and each other through interfaces, a blank's type, a struct with a check) found no older bug this time.
 - Planted bugs caught: 6 of 6.
+
+### `slice-refusal` (Dec 23 2026)
+
+- A written `mut xs: List[i64]` refuses slices, the last of the four steps.
+- A function that also grows its list keeps the older message, naming the line that grows it: offering `slice` there would only lead to the next error. So the refusal waits until every body is checked, though the first line alone decides.
+- Handing a list on with no type written counts too, `bare(mut xs) := double(xs)`: else `bare(u[0 .. 1])` would give `double` the slice its first line refuses.
+- Found by the first small program: a mistake in a function taking `f` was told where the function is written and again for its call; now once.
+- 72 older tests gave slices to a written `mut xs: List[i64]`, all refused as meant; they say `slice` now. The table of changes got a function for each kind, `fill` and `fillPart`, so whole lists stay tested.
+- Left as it is: where the list's type isn't written, `loose(p: Plain, mut u) := p.paint(u[0 .. 1])`, the method given decides, not the interface's line, as the function is only checked at its calls.
+- Planted bugs caught: 3 of 3.
