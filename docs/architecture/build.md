@@ -45,10 +45,12 @@ Configuring takes about a second; a build grows with the files changed, as Ninja
 
 ## How many compilers at once
 
-**The number in `compilers-at-once.txt`,** at the repo's root (the user's choice, Dec 22 2026): 4 on the laptop. Git ignores the file, as each computer has its own; without it, Ninja's own limit. To let more programs run beside a build, lower the number: it counts from the next build on, which compiles nothing again for it. The first time the file is made in a folder already set up, `cmake --preset release` once.
+**The number in `compilers-at-once.txt`,** at the repo's root (the user's choice, Dec 22 2026): 8 on the laptop, 4 while a big game runs there (the user's choice, Dec 23 2026), changed by hand. Git ignores the file, as each computer has its own; without it, Ninja's own limit. To let more programs run beside a build, lower the number: it counts from the next build on, which compiles nothing again for it. The first time the file is made in a folder already set up, `cmake --preset release` once.
 
 **How** (`tools/compilers_at_once.cmake`): a Ninja pool of that size, so it holds however a build is started, the suite's and the plant tool's too. Compiling, linking and the runtime's clang commands share it; the light Python steps don't. A wrong number stops the build. A smaller `-j` still counts.
 
 **Why a limit:** Ninja starts as many as the processor has threads, plus 2, and never looks at the memory. On the laptop (16 threads, 15 GB, about 5 GB of it free) that is 18, wanting nearly 10 GB.
 
-Measured there on Dec 22 2026, a release build of 76 files with four: 3 min 4 s, about 9.7 s a file, at most 2.9 GB used, 2.1 GB still free at the lowest. A compiler peaks at 0.54 GB for the typical file and 1.04 GB for the biggest, `codegen.cpp`; linking `tests.exe` takes 0.76 GB. On Dec 23, 204 of the 292 files took 8 min 22 s, 9.4 s each.
+**Eight, measured there on Dec 23 2026:** a full release build, 316 object files, took 5 min 36 s, 8.1 s a file, at about 4.05 GHz. The memory free was 2.1 GB at the median and 310 MB at the lowest, under 500 MB for 3 s, with a browser and an editor open. A full build with four was not timed.
+
+**Four, on Dec 22 2026,** a release build of 76 files: 3 min 4 s, about 9.7 s a file, at most 2.9 GB used, 2.1 GB still free at the lowest. A compiler peaks at 0.54 GB for the typical file and 1.04 GB for the biggest, `codegen.cpp`; linking `tests.exe` takes 0.76 GB. On Dec 23, 204 of the 292 files took 8 min 22 s, 9.4 s each.
