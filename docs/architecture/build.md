@@ -51,4 +51,4 @@ Configuring takes about a second; a build grows with the files changed, as Ninja
 
 **Why a limit:** Ninja starts as many as the processor has threads, plus 2, and never looks at the memory. On the laptop (16 threads, 15 GB, about 5 GB of it free) that is 18, wanting nearly 10 GB.
 
-Measured there on Dec 22 2026, a full release build with four: 3 min 4 s, at most 2.9 GB used, 2.1 GB still free at the lowest. A compiler peaks at 0.54 GB for the typical file and 1.04 GB for the biggest, `codegen.cpp`; linking `tests.exe` takes 0.76 GB.
+Measured there on Dec 22 2026, a release build of 76 files with four: 3 min 4 s, about 9.7 s a file, at most 2.9 GB used, 2.1 GB still free at the lowest. A compiler peaks at 0.54 GB for the typical file and 1.04 GB for the biggest, `codegen.cpp`; linking `tests.exe` takes 0.76 GB. On Dec 23, 204 of the 292 files took 8 min 22 s, 9.4 s each.
