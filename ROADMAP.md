@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-- **Next:** Docs and cheat sheets; a lesson, asked first (no lesson on lists yet)
-- **Then:** A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
+- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first
+- **Next:** Lists: making one, `xs[0]`, `xs[last]`, `append`, a loop; the messages about lists point to it
+- **Then:** Decide first: the ship of Theseus in it or not, its form and name ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
 
 ---
 
@@ -53,11 +53,13 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-        - [ ] Slices given back: `middle(u)[0] = 99`
-            - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-                - [ ] Docs and cheat sheets; a lesson, asked first (no lesson on lists yet)
+        - [ ] Two lessons, moved up here from the phase's end (the user agreed, Dec 23 2026); each page shown first
+            - [ ] Lists: making one, `xs[0]`, `xs[last]`, `append`, a loop; the messages about lists point to it
+            - [ ] Names, `.copy()` and `mut`
+                - [ ] Decide first: the ship of Theseus in it or not, its form and name ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
             - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
+        - [ ] A lesson on slices, `u[1 .. 3]`
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
             - [ ] Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
         - [ ] The random programs write slices
@@ -110,7 +112,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
-- [ ] An idea for the phase's lessons, not decided: the ship of Theseus, for `.copy()` and `mut`, after one on lists ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
 - [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
         - [ ] The same for a slice given back, `x := mut middle(u)`

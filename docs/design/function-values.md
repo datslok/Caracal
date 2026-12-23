@@ -107,6 +107,7 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   ```
 
   **Why:** a stepper is written as it would be called directly, `mut` meaning the same everywhere, and it costs nothing while running: `run` gets a copy per function given, so `step(ps)` is a direct call. Swift's `(inout T) -> U` is the same ([research](../research/FUNCTION_VALUES.md)). Weighed: never, the stepper taking the list with `keep` and giving it back, `ps = step(ps)`, so every change shows, but each stepper is longer and written unlike a direct call.
+  What the function gives back may be written `-> mut` too, `f: mut List[i64] -> mut slice List[i64]` ([given back to change](given-back-to-change.md)).
 - **The user's choice, Dec 17 2026: a function that only looks fits where `mut` is asked,** as where `keep` is (parameters.md):
 
   ```
