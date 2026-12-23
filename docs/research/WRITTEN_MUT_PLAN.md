@@ -24,12 +24,13 @@ All four work with no type written; before the first step, writing it was a pars
 - **What the body tells today** (`windows_given_back.cpp`): `noteWayBack` sets `givesOnlyLooks`, `givesWholes`, `givesWindows` at each `return`, and `givesWayBack` asks them. Written, the first line sets them from the start and each `return` is held to them. `mayGiveInputBack` (`returned_looks.cpp`) refuses an input under a written `-> List[i64]`; its help could offer `-> mut` too.
 - **Where it lies,** for a row that grows and for numbers: the second copy (`CopyInfo::givesPlaces`, `numbers_given_back.cpp`). `mayGivePlace` turns down every written return type, so `-> mut` must be let through there.
 - **Interfaces** (`interfaces.cpp`, `givenBy`, `callAsked`) and **function types** (`BuiltType::givesLook`, `signatureAt`, `function_values.cpp`) carry a look already; `mut` and `slice` go beside it, in the type's key as well.
-- **Known before the body:** changing what a call of the function itself gives, `not-built-yet` today as its returns aren't all known, may then work where the type is written (the bug round's `down(fleet, n - 1).fuel = 1`). To try, not promised.
+- **Known before the body:** changing what a call of the function itself gives, `not-built-yet` today as its returns aren't all known, may then work where the type is written (the bug round's `down(fleet, n - 1).fuel = 1`). It does, for lists and for structs holding lists.
 
 ## The steps, each committed and told on its own
 
 - The words read, and lists and slices given back by functions and methods.
-- Structs and tuples, then numbers.
+- Structs and tuples holding lists (built Dec 23 2026).
+- Numbers, and structs and tuples without lists, by the second copy; with them a bare `-> mut T`, which may be either.
 - Interfaces.
 - Function types, `f: mut List[i64] -> mut slice List[i64]`.
 - The random programs write them; docs, cheat sheets and lessons.

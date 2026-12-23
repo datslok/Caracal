@@ -251,3 +251,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Lists and slices given back by functions and methods: their tests (`written-mut-lists`)
 - [x] The same, built: the words read, a caller going by the first line, each `return` held to it
+- [x] Structs and tuples holding lists, `-> mut Ship`

@@ -3,6 +3,8 @@
 Ship := struct
     fuel: i64
     points: List[i64]
+Ball := struct
+    x: f64
 row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
 middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 2]
 whole(mut u: List[i64]) -> mut slice List[i64] := u
@@ -72,13 +74,13 @@ none(n: i64) -> mut List[i64] := [n]
 # message at 33: misplaced-mut: there is nothing to change: `holds` keeps `u`, so it gives back its own (4)
 # help: write `-> List[i64]`
 holds(keep u: List[i64]) -> mut List[i64] := u
-# message at 33: not-built-yet: `-> mut i64` isn't built yet, only `-> mut` before a list's type (3)
+# message at 33: not-built-yet: `-> mut i64` isn't built yet, only `-> mut` before a type holding a list (3)
 # help: until then, leave the type out: the body tells that it can be changed
 number(mut u: List[i64]) -> mut i64 := u[0]
-# message at 40: not-built-yet: `-> mut Ship` isn't built yet, only `-> mut` before a list's type (4)
+# message at 40: not-built-yet: `-> mut Ball` isn't built yet, only `-> mut` before a type holding a list (4)
 # help: until then, leave the type out: the body tells that it can be changed
-pickShip(mut fleet: List[Ship]) -> mut Ship := fleet[0]
-# message at 33: not-built-yet: `-> mut T` isn't built yet, only `-> mut` before a list's type (1)
+pickBall(mut balls: List[Ball]) -> mut Ball := balls[0]
+# message at 33: not-built-yet: `-> mut T` isn't built yet, only `-> mut` before a type holding a list (1)
 # help: until then, leave the type out: the body tells that it can be changed
 head[T](mut xs: List[T]) -> mut T := xs[0]
 # message at 46: misplaced-slice: only a list has slices, and `i64` is none (3)
@@ -114,7 +116,7 @@ middle(u).append(5)
 # message at 1: slice-cant-resize: `whole(u)` is a slice of `u`, so it can't change size (8)
 whole(u).append(5)
 # message at 6: slice-cant-resize: `grow` adds to `xs`, but `middle(u)` is a slice, which can't change size (9)
-# note at 9:28: `grow` adds to it here (12)
+# note at 11:28: `grow` adds to it here (12)
 # help: for a list of its own, copy it: `middle(u).copy()`
 # fix maybe: 15 (0) ".copy()"
 grow(middle(u))
@@ -125,7 +127,7 @@ kept := [row(grid, 0)]
 only := row(grid, 1)
 # message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (4)
 # help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
-# fix maybe: 57:9 (0) "mut "
+# fix maybe: 59:9 (0) "mut "
 # help: for a list of your own, copy it: `only := row(grid, 1).copy()`
 only.append(1)
 # message at 16: mismatched-types: `row(grid, 1)` is a List[i64], but this is a whole number (1)

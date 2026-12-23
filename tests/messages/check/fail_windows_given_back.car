@@ -20,6 +20,7 @@ down(mut fleet: List[Ship], n: i64) :=
     if n == 0 then return fleet[0]
     # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (18)
     # help: for one of your own, name a copy: `down(fleet, n - 1).copy()`
+    # help: or write what `down` gives, `-> mut Ship`
     down(fleet, n - 1).fuel = 1
     return fleet[0]
 u := [1, 2, 3, 4, 5]

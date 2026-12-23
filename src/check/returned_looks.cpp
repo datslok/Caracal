@@ -440,7 +440,7 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
                                                            .text = std::move(word) + " "}}}});
     };
     say("or say that it is only to look at: `-> look`", "look");
-    if (found.own.empty() && context.program.types.isList(value.type) && changesItsPlace(value)) {
+    if (found.own.empty() && changesItsPlace(value)) {
         const std::string word = windowAmong(value) == nullptr ? "mut" : "mut slice";
         say(std::format("or that it can be changed: `-> {}`", word), word);
     }

@@ -335,7 +335,8 @@ private:
             unknown = unknown || !found;
             holds = holds || found.value_or(false);
         }
-        if (unknown) {
+        // One part surely holding a list decides, whatever the others turn out to be: `Box[T]` with a `List[T]`.
+        if (unknown && !holds) {
             return std::nullopt;
         }
         knownHoldsList.emplace(type, holds);

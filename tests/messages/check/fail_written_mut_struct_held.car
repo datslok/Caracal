@@ -1,0 +1,21 @@
+# What a `-> mut Ship` gives back may be anything its first line allows, whatever the body gives, so all of it keeps its
+# size while the result is used (docs/design/given-back-to-change.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+first(mut a: List[Ship], mut b: List[Ship]) -> mut Ship := a[0]
+beside(mut a: List[Ship], b: List[Ship]) -> mut Ship := a[0]
+a := [Ship(1, [1]), Ship(2, [2])]
+b := [Ship(3, [3])]
+m := mut first(a, b)
+# message at 1: looked-into: `m` still looks into `b`, so `b` can't change size here; `m` is used on line 12 (21)
+# help: do this after the last use of `m`
+b.append(Ship(4, []))
+m.fuel = 2
+
+# One given without `mut` is never it.
+c := [Ship(1, [1]), Ship(2, [2])]
+d := [Ship(3, [3])]
+n := mut beside(c, d)
+d.append(Ship(4, []))
+n.fuel = 2

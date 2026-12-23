@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Slices given back: `middle(u)[0] = 99` > Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-- **Next:** Structs and tuples, then numbers
+- **Next:** Numbers, and structs and tuples without lists, `-> mut i64`; blanks, `-> mut T`
 - **Then:** An interface's line, `row(mut self, i: i64) -> mut List[i64]`
 
 ---
@@ -55,7 +55,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-                - [ ] Structs and tuples, then numbers
+                - [ ] Numbers, and structs and tuples without lists, `-> mut i64`; blanks, `-> mut T`
                 - [ ] An interface's line, `row(mut self, i: i64) -> mut List[i64]`
                 - [ ] Function types, `f: mut List[i64] -> mut slice List[i64]`
                 - [ ] The random programs write them; docs, cheat sheets and lessons
@@ -116,10 +116,11 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
         - [ ] The same for a slice given back, `x := mut middle(u)`
-    - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`
+    - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
     - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
         - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
+    - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
     - [ ] Misleading messages, each found by hand
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`

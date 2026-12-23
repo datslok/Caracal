@@ -101,10 +101,11 @@ std::optional<diagnostics::Reported> wrongTypeToChange(Context& context, const F
         return context.reportError(diagnostics::Kind::notBuiltYet, info.returnTypeSpan,
                                    "`-> mut` in an interface's line isn't built yet");
     }
-    if (!isList) {
-        return context.reportError(diagnostics::Kind::notBuiltYet, info.returnTypeSpan,
-                                   std::format("`-> mut {}` isn't built yet, only `-> mut` before a list's type", type),
-                                   {{.text = "until then, leave the type out: the body tells that it can be changed"}});
+    if (!context.program.types.holdsList(returned)) {
+        return context.reportError(
+            diagnostics::Kind::notBuiltYet, info.returnTypeSpan,
+            std::format("`-> mut {}` isn't built yet, only `-> mut` before a type holding a list", type),
+            {{.text = "until then, leave the type out: the body tells that it can be changed"}});
     }
     return std::nullopt;
 }
@@ -174,6 +175,7 @@ std::optional<ErrorCause> BodyChecker::refuseUnsaid(const Operand& value) {
     const std::string said = std::format("`-> mut {}{}`", info->returnsSlice ? "slice " : "", type);
     const std::string_view name = context.nameOf(*info);
     const std::string_view written = context.textOf(value.span);
+    const bool isList = context.program.types.isList(*info->writtenReturnType);
     const std::optional<ListPlace> place = isWaiting(value) ? std::nullopt : placeOfList(value);
     HandedOver found;
     if (place) {
@@ -182,9 +184,9 @@ std::optional<ErrorCause> BodyChecker::refuseUnsaid(const Operand& value) {
     if (!place || !found.own.empty()) {
         return context.reportError(
             diagnostics::Kind::mismatchedTypes, value.span,
-            std::format("{} says `{}` gives back a part of what it was given, but `{}` {} a new list", said, name,
-                        written, found.looked.empty() ? "is" : "may be"),
-            {{.text = std::format("for a list of the caller's own, write `-> {}`", type)}});
+            std::format("{} says `{}` gives back a part of what it was given, but `{}` {} a new {}", said, name,
+                        written, found.looked.empty() ? "is" : "may be", isList ? "list" : "one"),
+            {{.text = std::format("for {} of the caller's own, write `-> {}`", isList ? "a list" : "one", type)}});
     }
     if (!changesItsPlace(value)) {
         return context.reportError(

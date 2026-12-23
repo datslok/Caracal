@@ -123,7 +123,7 @@
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [research/READING_THROUGH_NAMES.md](research/READING_THROUGH_NAMES.md) | `first := ships[0]`, then `ships[0]` changed: the old value when a `Ship` is small, the new one when it holds a list; what was run and timed |
-| [research/WRITTEN_MUT_PLAN.md](research/WRITTEN_MUT_PLAN.md) | How `-> mut List[i64]` and `-> mut slice List[i64]` are to be built, following `-> look`, in five steps |
+| [research/WRITTEN_MUT_PLAN.md](research/WRITTEN_MUT_PLAN.md) | How `-> mut List[i64]` and `-> mut slice List[i64]` are to be built, following `-> look`, in six steps |
 | [research/PLAIN_NAMES_PLAN.md](research/PLAIN_NAMES_PLAN.md) | How the plain names' error and check are to be built in the checker, in three steps |
 | [research/PROGRESS_WINDOW.md](research/PROGRESS_WINDOW.md) | Every heavy run shown in a window with a bar, as in GameEngine: how it does it, and the plan here |
 | [research/ROADMAP_SHAPE.md](research/ROADMAP_SHAPE.md) | How others keep a plan and its finished work apart: language projects, projects built with AI agents, plain text task lists |
