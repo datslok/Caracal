@@ -45,7 +45,7 @@ Configuring takes about a second; a build grows with the files changed, as Ninja
 
 ## How many compilers at once
 
-**The number in `compilers-at-once.txt`,** at the repo's root (the user's choice, Dec 22 2026): 8 on the laptop, 4 while a big game runs there (the user's choice, Dec 23 2026), changed by hand. Git ignores the file, as each computer has its own; without it, Ninja's own limit. To let more programs run beside a build, lower the number: it counts from the next build on, which compiles nothing again for it. The first time the file is made in a folder already set up, `cmake --preset release` once.
+**The number in `compilers-at-once.txt`,** at the repo's root (the user's choice, Dec 22 2026): 8 on the laptop (the user's choice, Dec 23 2026). Git ignores the file, as each computer has its own; without it, Ninja's own limit. To let more programs run beside a build, lower the number: it counts from the next build on, which compiles nothing again for it. The first time the file is made in a folder already set up, `cmake --preset release` once.
 
 **How** (`tools/compilers_at_once.cmake`): a Ninja pool of that size, so it holds however a build is started, the suite's and the plant tool's too. Compiling, linking and the runtime's clang commands share it; the light Python steps don't. A wrong number stops the build. A smaller `-j` still counts.
 

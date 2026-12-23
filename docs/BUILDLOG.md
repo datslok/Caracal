@@ -149,6 +149,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ### `eight-compilers` (Dec 23 2026)
 
-- The laptop's limit goes from four compilers to eight, four while a big game runs (the user's choice), after a full build with eight: 316 object files in 5 min 36 s, never out of memory (`docs/architecture/build.md`).
+- The laptop's limit goes from four compilers to eight (the user's choice), after a full build with eight: 316 object files in 5 min 36 s, never out of memory (`docs/architecture/build.md`). Four beside a big game was chosen first, then dropped the same day: the user pauses development while playing.
 - The gain is not known exactly: the same files' last times in Ninja's log, from builds with four, add up to 2976 s, so about 12 min 24 s with four. But they were 9.4 s a file against 8.1 s with eight, when more at once should make each slower, so something else slowed the older builds.
 - Task Manager showed 3.20 GHz, the base speed, while Windows' counter "% Processor Performance" gave about 4.05 GHz: the counter is the one to read here.
