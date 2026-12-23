@@ -33,6 +33,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 **One at a time** (the user's rule, Dec 22 2026): never two builds at once, nor two of any program tuned to use the machine alone (the suite, `plant.py`, `random_programs.py`, the speed programs), unless the user agrees to that very case. A second starts only once the first has reported its end or was stopped, background ones too. **Why:** two builds at once filled the laptop's 15 GB of memory and all its cores, so Windows moved memory to the SSD, which wears it, and the PC couldn't be used.
 
 - **The hook** (`second_heavy_run`; the user's go, Dec 22 2026): before a heavy run, the `commands` check lists every process (`all_processes`, through PowerShell) and blocks while a builder, `cc1plus`, a test or speed program, the plant tool, `update_messages.py`, the random programs, `run_checks.py` or the suite's scripts (`visible_tests.ps1`, `suite.py`) goes, naming it and its process id. The user's own builds count too, as they share the memory. A list it can't read blocks as well.
+- **A merge or push waits too** (`merge_beside_run`; the user's choice, Dec 23 2026, at the third merge or commit sent before the result it needed): while any such run goes, or one was let through less than 5 seconds ago, `git merge` and `git push` are blocked, docs-only branches' too. `git merge --abort` and deleting a branch on GitHub pass. It can't see that a suite was stopped halfway: its log then doesn't end on "Passed: …", as the refusal says. Weighed: a line in the `merge-branch` skill alone, which covers that too but has to be remembered.
 - **Two sent in one message** are asked about before the first shows among the processes, so a run let through writes the time in `build/heavy-run.txt` (`claim_heavy_run`), and another asked for within 5 seconds is blocked. The file is locked while it is read and written, so of many at once one gets it.
 - **The user's go** for one case is written in the command as a comment, `# two at once agreed: why` (`TWO_AGREED`).
 - **Not counted:** `caracal` itself, a small program's run, which may go beside a build.
@@ -90,7 +91,7 @@ A check sees each program a line runs, never text that only names one. Heredoc b
 
 ## Cost
 
-One Python start per shell command or file edit, a fraction of a second, growing with the command's length. A build, test or other heavy run adds one list of the running processes. A merge or push adds two git calls listing the changed files, a merge one more reading the branch's roadmap; a commit a few, and one read of every doc, since a fact may have moved to any of them.
+One Python start per shell command or file edit, a fraction of a second, growing with the command's length. A build, test or other heavy run adds one list of the running processes. A merge or push adds two git calls listing the changed files and one list of the running processes, a merge one more git call reading the branch's roadmap; a commit a few, and one read of every doc, since a fact may have moved to any of them.
 
 ## Tests
 

@@ -114,7 +114,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 - [ ] An idea for the phase's lessons, not decided: the ship of Theseus, for `.copy()` and `mut`, after one on lists ([SHIP_OF_THESEUS.md](docs/research/SHIP_OF_THESEUS.md))
-- [ ] A hook: `git merge` and `git push` wait while the suite or a build runs (the user's choice, Dec 23 2026)
 - [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
         - [ ] The same for a slice given back, `x := mut middle(u)`

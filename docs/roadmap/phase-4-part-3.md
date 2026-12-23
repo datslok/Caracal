@@ -252,3 +252,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Lists and slices given back by functions and methods: their tests (`written-mut-lists`)
 - [x] The same, built: the words read, a caller going by the first line, each `return` held to it
 - [x] Structs and tuples holding lists, `-> mut Ship`
+
+**Phase 4**
+
+- [x] A hook: `git merge` and `git push` wait while the suite or a build runs (the user's choice, Dec 23 2026)

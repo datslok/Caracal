@@ -645,6 +645,29 @@ def claim_heavy_run():
             msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+# What says a heavy run goes, or may, or None when none does. Costs a list of the processes.
+def heavy_run_going():
+    processes = all_processes()
+    if not processes:
+        return "the running programs couldn't be read, so whether a build or test run goes isn't known"
+    for pid, name, running in processes:
+        if is_heavy_process(name, running):
+            return f"{name} is running (process {pid})"
+    return None
+
+
+# Whether a heavy run was let through a moment ago, so may not show among the processes yet.
+def heavy_run_just_started():
+    try:
+        started = (project_root() / HEAVY_MARK).read_text(encoding="ascii")
+    except FileNotFoundError:
+        return False
+    except OSError:
+        # Locked: one is being let through now.
+        return True
+    return started != "" and time.time() - float(started) < HEAVY_MARK_SECONDS
+
+
 # Why a command line must not run, or None: a build, the tests or another heavy run while one goes, the user's own
 # too. Two builds at once filled the laptop's memory until it couldn't be used (docs/MISTAKES_FIXED.md). Asked last, as
 # it marks the run as started. Costs a list of the processes, for a heavy run only.
@@ -652,13 +675,10 @@ def second_heavy_run(command_line):
     heavy = next((command for command in commands_run(command_line) if starts_heavy(command)), None)
     if heavy is None or TWO_AGREED in command_line:
         return None
-    processes = all_processes()
-    if not processes:
-        return "The running programs couldn't be read, so whether a build or test run goes isn't known: look first."
-    for pid, name, running in processes:
-        if is_heavy_process(name, running):
-            return (f"One heavy run at a time (the user's rule): {name} is running (process {pid}), so "
-                    f"'{heavy.text}' waits. Wait for its end, or stop it by its task id if it is yours.")
+    going = heavy_run_going()
+    if going is not None:
+        return (f"One heavy run at a time (the user's rule): {going}, so '{heavy.text}' waits. Wait for its end, or "
+                f"stop it by its task id if it is yours.")
     if not claim_heavy_run():
         return (f"One heavy run at a time (the user's rule): another was just started, so '{heavy.text}' waits. "
                 f"Send it once that one has reported its end.")
@@ -730,6 +750,27 @@ def ends_a_merge(words):
     return any(word in ("--abort", "--continue", "--quit") for word in words)
 
 
+# "merge" or "push" if a command brings work into a branch or onto GitHub, or None.
+def brings_in(command):
+    name, words = git_subcommand(command) or (None, [])
+    merges = name == "merge" and not ends_a_merge(words)
+    pushes = name == "push" and not any(word in ("--delete", "-d") for word in words)
+    return name if merges or pushes else None
+
+
+# Why a line must not merge or push, or None: a heavy run goes, which may be the suite the merge needs. One was merged
+# and pushed when the C++ tests had passed, the random programs still running (docs/MISTAKES_FIXED.md).
+def merge_beside_run(command_line):
+    step = next((command for command in commands_run(command_line) if brings_in(command)), None)
+    if step is None:
+        return None
+    going = "a heavy run was just started" if heavy_run_just_started() else heavy_run_going()
+    if going is None:
+        return None
+    return (f"A merge or push waits for the suite's end (the user's choice): {going}, so '{step.text}' waits. The "
+            f"suite has passed when its log ends on 'Passed: Build, Tests, Checks, Random programs'.")
+
+
 # Why a line must not merge or push, or None: files are uncommitted, so a commit before it failed or was forgotten,
 # and its work would be left out; main on GitHub once held tests without their code (docs/MISTAKES_FIXED.md). A commit
 # earlier in the line counts only through a chain of &&, which stops if it fails.
@@ -740,12 +781,10 @@ def uncommitted_problem(command_line, changed):
     for command in commands_run(command_line):
         if not command.after_success:
             committed = False
-        name, words = git_subcommand(command) or (None, [])
+        name, _ = git_subcommand(command) or (None, [])
         if name == "commit":
             committed = True
-        merges = name == "merge" and not ends_a_merge(words)
-        pushes = name == "push" and not any(word in ("--delete", "-d") for word in words)
-        if (merges or pushes) and not committed:
+        if brings_in(command) and not committed:
             return (f"'{command.text}' while files are uncommitted ({', '.join(changed[:MOST_NAMED])}): did a commit "
                     f"fail? Commit them first, see it succeed, then {name}.")
     return None
@@ -976,7 +1015,7 @@ def commit_reminders():
 
 
 # The commands check (PreToolUse, Bash and PowerShell): blocks forbidden flags, breaks of the branch flow and
-# a merge or push over uncommitted files, and a second heavy run while one goes; asks before slow runs, reminds of the
+# a merge or push over uncommitted files or while a heavy run goes, and a second heavy run; asks before slow runs, reminds of the
 # docs before a commit.
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
@@ -1001,7 +1040,7 @@ def check_commands(event):
             problem = (roadmap_problem(changed_paths(), committing_on, merging)
                        or tests_first_problem(changed_paths(), committing_on, merging, branch_changes(), command_line))
     if problem is None and ("merge" in subcommands or "push" in subcommands):
-        problem = uncommitted_problem(command_line, changed_paths())
+        problem = uncommitted_problem(command_line, changed_paths()) or merge_beside_run(command_line)
     if problem is None:
         problem = second_heavy_run(command_line)
     if problem is not None:
