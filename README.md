@@ -2,6 +2,8 @@
 
 Caracal is a programming language that reads like Python and is written like maths, made to run like C++. The motto is *fast and easy*, after the wild cat that leaps straight up and catches birds in mid-air.
 
+Caracal is young: it runs on Windows, and is good for small programs with numbers, not yet for a game. [What works today](#where-things-stand)
+
 Here is a ball thrown at 45 degrees:
 
 ```
@@ -65,7 +67,7 @@ That's the design we're aiming for throughout Caracal. Make the important decisi
 - **Honest numbers:** a whole number that grows too large for its type stops the program with a message. It never quietly becomes a wrong one.
 - **Correctly rounded maths:** `sin`, `cos` and `^` give the decimal nearest to the true answer.
 - **No garbage collector, and nothing to free by hand:** every list has one owner, and its memory is given back right after its last use. So a game never pauses to tidy up.
-- **Small programs:** `print(42)` becomes an 8 KB `.exe` that needs no C library.
+- **Small programs:** `print(42)` becomes an `.exe` of about 10 KB that needs no C library.
 - **Messages that help:** Caracal checks the whole program before it runs, points at each mistake and suggests a fix where it can:
 
 ```
@@ -113,9 +115,29 @@ Short lessons, one page each, with programs to predict and then run. To run them
 - **Apps for ClowderOS,** as its native language.
 - **Quick prototyping, the way physicists use Python:** a script with no ceremony and a plot at the end, except that the prototype is already fast enough to grow into the real simulation.
 
-## Where things stand
+One big idea is decided but not built: **whole-array maths and plots.** This pendulum is the goal, and doesn't run yet:
 
-Caracal is young: good for small programs with numbers, not yet for a game.
+```
+# Damped pendulum: a quick look
+g := 9.81
+length := 1.0
+damping := 0.3
+dt := 0.001
+
+t := linspace(0, 20, 20_000)
+θ := zeros(len(t))
+θ[0] = 1.2
+ω := 0.0
+
+for i in 1 ..< len(t) do
+    α := -(g / length) * sin(θ[i - 1]) - damping * ω
+    ω += α * dt
+    θ[i] = θ[i - 1] + ω * dt
+
+plot(t, θ)
+```
+
+## Where things stand
 
 **Works today,** on Windows:
 
@@ -140,31 +162,9 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** the rest of slices, random numbers and text, with a thousand particles bouncing in a box as the goal.
+**Next:** a lesson on slices, random numbers and text, with a thousand particles bouncing in a box as the goal.
 
 **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
-
-One big idea is decided but not built: **whole-array maths and plots.** This pendulum is the goal, and doesn't run yet:
-
-```
-# Damped pendulum: a quick look
-g := 9.81
-length := 1.0
-damping := 0.3
-dt := 0.001
-
-t := linspace(0, 20, 20_000)
-θ := zeros(len(t))
-θ[0] = 1.2
-ω := 0.0
-
-for i in 1 ..< len(t) do
-    α := -(g / length) * sin(θ[i - 1]) - damping * ω
-    ω += α * dt
-    θ[i] = θ[i - 1] + ω * dt
-
-plot(t, θ)
-```
 
 ## Build and run
 
@@ -184,7 +184,11 @@ ninja -C build/release
 build/release/caracal.exe --version
 ```
 
-The first command configures once, downloading Unicode's data files (5.7 MB) and, through git, the parts of LLVM's C library the maths uses (about 13 MB), once, so it needs the internet; the second builds `caracal.exe` and `tests.exe`. Python turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
+- **The first command** is needed once. It downloads about 19 MB, so it needs the internet: Unicode's data files (5.7 MB), and the parts of LLVM's C library the maths uses (about 13 MB).
+- **The second** builds `caracal.exe` and `tests.exe`.
+- **For the debugger:** `cmake --preset debug`, then `ninja -C build/debug`.
+
+More in [docs/architecture/build.md](docs/architecture/build.md).
 
 To run a program, or build one to keep:
 
@@ -194,7 +198,7 @@ build/release/caracal.exe build examples/fib.car -o fib.exe # writes fib.exe; wi
 build/release/caracal.exe settings                          # every setting, such as --set timeout=10
 ```
 
-Built programs are kept in `%LOCALAPPDATA%\caracal`, and ones unused for 5 days are deleted by themselves. `caracal run`'s exit code is the program's, 101 after a run-time error, 1 when the code has mistakes, and 124 when `--set timeout` stopped it.
+Built programs are kept in `%LOCALAPPDATA%\caracal`, and ones unused for 5 days are deleted by themselves. What the exit codes mean: [docs/architecture/command-line.md](docs/architecture/command-line.md).
 
 - **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check, its progress shown in a window.
 - **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.
