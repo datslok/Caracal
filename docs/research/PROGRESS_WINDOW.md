@@ -29,4 +29,4 @@ Before this, only the whole suite opened a window (`tools/visible_tests.ps1`), w
 
 ## Each computer's limit on compilers
 
-**A number set by hand** (the user's choice, Dec 22 2026): 4 on the laptop, since Dec 23 8, and 4 beside a big game ([build](../architecture/build.md)); they change it at home, or to run more programs beside a build. Left out: working it out from the computer's memory, as most of what is in use has nothing to do with the compilers (the user's point).
+**A number set by hand** (the user's choice, Dec 22 2026): 4 on the laptop, 8 since Dec 23 ([build](../architecture/build.md)); they change it at home, or to run more programs beside a build. Left out: working it out from the computer's memory, as most of what is in use has nothing to do with the compilers (the user's point).
