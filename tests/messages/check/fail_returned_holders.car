@@ -8,6 +8,8 @@ Ship := struct
     # fix maybe: 36 (0) ".copy()"
     # help: or say that it is only to look at: `-> look`
     # fix maybe: 24 (0) "look "
+    # help: or that it can be changed: `-> mut`
+    # fix maybe: 24 (0) "mut "
     whole(mut self) -> Ship := self
 
 same(ship: Ship) := ship

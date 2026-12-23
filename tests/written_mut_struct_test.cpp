@@ -69,6 +69,12 @@ TEST(aWrittenMutStructMeetsTheOldRules) {
     CHECK_EQUAL(outputAtEveryLimit("writtenMutStructMeets", R"(Ship := struct
     fuel: i64
     points: List[i64]
+Box[T] := struct
+    item: T
+    all: List[T]
+    itself(mut self) -> mut Box[T] := self
+box[T](mut bs: List[Box[T]], i: i64) -> mut Box[T] := bs[i]
+boxed[T](mut bs: List[(T, Box[T])]) -> mut (T, Box[T]) := bs[0]
 pick(mut fleet: List[Ship], i: i64) -> mut Ship := fleet[i]
 bare(mut fleet, i) := fleet[i]
 through(mut fleet: List[Ship], i: i64) -> mut Ship := bare(fleet, i)
@@ -108,11 +114,23 @@ halves := [(1, [0.5]), (2, [1.5])]
 second(halves)[1].append(2.5)
 second(halves)[0] = 3
 print(halves)
+boxes := [Box(1, [2]), Box(3, [4])]
+box(boxes, 1).item = 5
+box(boxes, 1).all.append(6)
+boxes[0].itself().all[0] = 7
+box(boxes, 0).itself().item = 8
+print(boxes)
+pairs := [(0.5, Box(1.5, [2.5]))]
+boxed(pairs)[0] = 3.5
+boxed(pairs)[1].all.append(4.5)
+print(pairs)
 )"),
                 R"([Ship(fuel = 22, points = [50, 4]), Ship(fuel = 20, points = [2, 3, 6])]
 Ship(fuel = 3, points = [3]) Ship(fuel = 2, points = [1])
 [Ship(fuel = 0, points = [50, 4]), Ship(fuel = 30, points = [2, 3, 6])]
 [(1, [0.5]), (3, [1.5, 2.5])]
+[Box(item = 8, all = [7]), Box(item = 5, all = [4, 6])]
+[(3.5, Box(item = 1.5, all = [2.5, 4.5]))]
 )");
 }
 

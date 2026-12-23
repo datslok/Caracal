@@ -162,13 +162,15 @@ bool BodyChecker::mayGivePlace(std::uint32_t made) const {
         *gives.returnType == Type::nothing) {
         return false;
     }
+    const bool isList = context.program.types.isList(*gives.returnType);
+    if (!isList && context.mayHoldLists(*gives.returnType)) {
+        // Given by where it lies already.
+        return false;
+    }
     if (definition.returnWritten) {
         return definition.returnsMut && !definition.returnsSlice && givesWayBack(gives);
     }
-    if (context.program.types.isList(*gives.returnType)) {
-        return gives.state == BodyState::done && givesWayBack(gives) && !gives.givesWindows;
-    }
-    return !context.mayHoldLists(*gives.returnType);
+    return !isList || (gives.state == BodyState::done && givesWayBack(gives) && !gives.givesWindows);
 }
 
 // `same(u[0 .. 1])`: a list given back whole is a window where the argument is one, and a window lies nowhere itself.
@@ -204,11 +206,12 @@ diagnostics::Help BodyChecker::ownInstead(std::string_view written, Type type) c
 
 diagnostics::Reported BodyChecker::reportChangedInItself(std::string_view name, base::Span call, Type type) {
     std::vector<diagnostics::Help> help = {ownInstead(context.textOf(call), type)};
-    if (context.program.types.isList(type)) {
-        const std::string list = context.program.types.name(
+    if (context.program.types.holdsList(type)) {
+        const std::string given = context.program.types.name(
             type, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
-        help.push_back({.text = std::format(
-                            "or write what `{0}` gives, `-> mut {1}`, or `-> mut slice {1}` for a slice", name, list)});
+        const std::string orSlice =
+            context.program.types.isList(type) ? std::format(", or `-> mut slice {}` for a slice", given) : "";
+        help.push_back({.text = std::format("or write what `{}` gives, `-> mut {}`{}", name, given, orSlice)});
     }
     return context.reportError(
         diagnostics::Kind::notBuiltYet, call,

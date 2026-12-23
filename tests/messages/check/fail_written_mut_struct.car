@@ -8,58 +8,112 @@ Fleet := struct
     flag: Ship
 pick(mut fleet: List[Ship], i: i64) -> mut Ship := fleet[i]
 pair(mut ps: List[(i64, List[i64])]) -> mut (i64, List[i64]) := ps[0]
-first(mut a: List[Ship], mut b: List[Ship]) -> mut Ship := a[0]
 
 # A new one, or one that may be.
 # message at 44: mismatched-types: `-> mut Ship` says `made` gives back a part of what it was given, but `Ship(1, [1])` is a new one (12)
 # help: for one of the caller's own, write `-> Ship`
 made(mut fleet: List[Ship]) -> mut Ship := Ship(1, [1])
+# message at 69: mismatched-types: `-> mut (i64, List[i64])` says `madePair` gives back a part of what it was given, but `(1, [2])` is a new one (8)
+# help: for one of the caller's own, write `-> (i64, List[i64])`
 madePair(mut ps: List[(i64, List[i64])]) -> mut (i64, List[i64]) := (1, [2])
+# message at 36: mismatched-types: `-> mut Ship` says `copied` gives back a part of what it was given, but `s.copy()` is a new one (8)
+# help: for one of the caller's own, write `-> Ship`
 copied(mut s: Ship) -> mut Ship := s.copy()
 ofMine(mut s: Ship) -> mut Ship :=
     mine := Ship(1, [])
+    # message at 12: mismatched-types: `-> mut Ship` says `ofMine` gives back a part of what it was given, but `mine` is a new one (4)
+    # help: for one of the caller's own, write `-> Ship`
     return mine
+# message at 46: mismatched-types: `-> mut Ship` says `orNew` gives back a part of what it was given, but `if old then s else Ship(0, [])` may be a new one (30)
+# help: for one of the caller's own, write `-> Ship`
 orNew(mut s: Ship, old: bool) -> mut Ship := if old then s else Ship(0, [])
 inMine(mut s: Ship) -> mut Ship :=
     mine := [Ship(1, [])]
+    # message at 12: moved-out-of-list: `pick(mine, 0)` may lie in a list that ends with `inMine`, so it can't be given back (13)
+    # help: copy it: `pick(mine, 0).copy()`
+    # fix maybe: 25 (0) ".copy()"
     return pick(mine, 0)
 
 # One that is only looked at.
+# message at 45: look-cant-change: `-> mut Ship` says what `looked` gives back can be changed, but `b` is only looked at (1)
+# help: write `mut` on the parameter it is a part of, and on a name holding it
+# help: or say that it is only to look at: `-> look Ship`
 looked(mut a: Ship, b: Ship) -> mut Ship := b
 named(mut fleet: List[Ship]) -> mut Ship :=
     s := fleet[0]
+    # message at 12: look-cant-change: `-> mut Ship` says what `named` gives back can be changed, but `s` is only looked at (1)
+    # help: write `mut` on the parameter it is a part of, and on a name holding it
+    # help: or say that it is only to look at: `-> look Ship`
     return s
+# message at 45: mismatched-types: `wrong` returns a Ship, but this is a List[i64] (15)
 wrong(mut fleet: List[Ship]) -> mut Ship := fleet[0].points
 
 # First lines with nothing to change.
+# message at 33: misplaced-mut: `noMut` only looks at `fleet`, so nothing it gives back can be changed (4)
+# help: write `mut` before the parameter it is a part of
+# help: or say that it is only to look at: `-> look Ship`
 noMut(fleet: List[Ship]) -> mut Ship := fleet[0]
+# message at 21: misplaced-mut: there is nothing to change: `none` is given no `Ship`, so it gives a new one (4)
+# help: write `-> Ship`
 none(n: i64) -> mut Ship := Ship(n, [])
+# message at 28: misplaced-mut: there is nothing to change: `holds` keeps `s`, so it gives back its own (4)
+# help: write `-> Ship`
 holds(keep s: Ship) -> mut Ship := s
+# message at 39: misplaced-slice: only a list has slices, and `Ship` is none (4)
+# help: take out the `slice`
 sliceOfShip(mut s: Ship) -> mut slice Ship := s
 
 # The caller's own, said where it is not.
+# message at 29: moved-out-of-list: `s` is already the caller's, but `-> Ship` says `own` gives one of the caller's own to change (1)
+# help: copy it: `s.copy()`
+# fix maybe: 30 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 21 (0) "look "
+# help: or that it can be changed: `-> mut`
+# fix maybe: 21 (0) "mut "
 own(mut s: Ship) -> Ship := s
+# message at 31: moved-out-of-list: `s` is already the caller's, but `-> Ship` says `ownLooked` gives one of the caller's own to change (1)
+# help: copy it: `s.copy()`
+# fix maybe: 32 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 23 (0) "look "
 ownLooked(s: Ship) -> Ship := s
+# message at 36: moved-out-of-list: `f.flag` is already the caller's, but `-> Ship` says `ownInside` gives one of the caller's own to change (6)
+# help: copy it: `f.flag.copy()`
+# fix maybe: 42 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 28 (0) "look "
+# help: or that it can be changed: `-> mut`
+# fix maybe: 28 (0) "mut "
 ownInside(mut f: Fleet) -> Ship := f.flag
 
-# What the first line allows keeps its size while the result is used, whatever the body gives.
+# At a call, as any struct a list holds.
 a := [Ship(1, [1]), Ship(2, [2])]
-b := [Ship(3, [3])]
-m := mut first(a, b)
-b.append(Ship(4, []))
-m.fuel = 2
-
+# message at 10: moved-out-of-list: `pick(a, 0)` may be inside `a`, so it can't be moved (10)
+# help: copy it: `pick(a, 0).copy()`
+# fix maybe: 20 (0) ".copy()"
 kept := [pick(a, 0)]
 only := pick(a, 1)
+# message at 1: look-cant-change: `only` can't change here: it may be inside `a` (9)
+# help: to change `pick(a, 1)` itself, write `only := mut pick(a, 1)`
+# fix maybe: 45:9 (0) "mut "
+# help: for one of your own, copy it: `only := pick(a, 1).copy()`
+# fix maybe: 45:19 (0) ".copy()"
 only.fuel = 1
+# message at 14: mismatched-types: `pick(a, 1)` is a Ship, but this is a whole number (1)
 pick(a, 1) = 0
+# message at 19: mismatched-types: `pick(a, 1).fuel` is an i64, but this is a decimal (3)
 pick(a, 1).fuel = 0.5
 ps := [(1, [1])]
+# message at 12: mismatched-types: `pair(ps)` is a tuple (i64, List[i64]), but this is a tuple (whole number, whole number) (6)
 pair(ps) = (1, 2)
 
 # One changing what a call of itself gives is told what to write.
 down(mut fleet: List[Ship], n: i64) :=
     if n == 0 then return fleet[0]
+    # message at 5: not-built-yet: changing what `down` gives back isn't built yet inside `down` itself (18)
+    # help: for one of your own, name a copy: `down(fleet, n - 1).copy()`
+    # help: or write what `down` gives, `-> mut Ship`
     down(fleet, n - 1).fuel = 1
     return fleet[n]
 down(a, 1)

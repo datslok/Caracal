@@ -268,3 +268,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Decided, not built: a type written on a name that only looks says `look`, `row: look List[i64] = grid[0]`. Found when the user asked which older choices broke the new rule on words before a type.
 - Found by running it: `row: List[i64] = mut grid[0]` is offered by a message's fix, then refused; decided with the step.
+
+### `written-mut-structs` (Dec 23 2026)
+
+- `-> mut Ship` and `-> mut (i64, List[i64])`, structs and tuples holding lists, on functions and methods. They were given back by where they lie already, so only the first line and the messages were new; numbers need the second copy and got a step of their own.
+- **The bug round's `down(fleet, n - 1).fuel = 1`** works where the type is written; its line now says "no type written".
+- Found by trying a struct with a blank: `Box[T]`, a `T` beside a `List[T]`, counted as holding no list until `T` was known, so `-> mut Box[T]` was refused. One part surely a list now decides (`foundHoldsList`).
+- Found and left for the bug round: `ps[0] = (10, [])` is told the empty list's type is unknown.
+- Planted bugs caught: 3 of 3.
