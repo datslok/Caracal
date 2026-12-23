@@ -55,6 +55,11 @@ class Maker:
         self.lines.append(line)
         return line
 
+    # A name for a list that lies elsewhere, its type written or not (docs/design/plain-names.md).
+    def name_live(self, name, place):
+        given = ": List[i64] =" if self.chance(0.5) else " :="
+        self.put(f"{name}{given} mut {place}", in_python(f"{name} = mut {place}"))
+
     # The lines put inside the `with` go in the new line's block.
     @contextlib.contextmanager
     def block(self, caracal, python=None):
@@ -950,7 +955,7 @@ class GridMaker(Maker):
     def change_row(self):
         g, i, n, row = self.grid(), self.digit() % 3, self.digit(), self.new_name("row")
         with self.with_row(g, i):
-            self.put(f"{row} := mut {self.row_to_change(g, i)}")
+            self.name_live(row, self.row_to_change(g, i))
             self.put(f"{row}.append({n})")
             self.put(f"{row}[0] = {n + 1}")
             if self.chance(0.5):
@@ -972,7 +977,7 @@ class GridMaker(Maker):
         g, i, j, n = self.grid(), self.digit() % 3, self.digit() % 3, self.digit()
         one, other = self.new_name("row"), self.new_name("row")
         with self.with_row(g, max(i, j)):
-            self.put(f"{one} := mut {g}[{self.position(i)}]")
+            self.name_live(one, f"{g}[{self.position(i)}]")
             live = "mut " if i == j or self.chance(0.5) else ""
             self.put(f"{other} := {live}{g}[{self.position(j)}]")
             self.put(f"{one}.append(len({other}))")
@@ -1978,7 +1983,7 @@ class HolderMaker(Maker):
 
     def change_by_look(self):
         s, n, points = self.ship(), self.digit(), self.new_name("points")
-        self.put(f"{points} := mut {s}.points")
+        self.name_live(points, f"{s}.points")
         self.put(f"{points}.append({n})")
         if self.chance(0.4):
             self.put(f"{points} = [{n}, {n}]", f"{points}[:] = [{n}, {n}]")

@@ -2280,7 +2280,8 @@ private:
     // changed_since.cpp
     void warnOfChangesSinceMade();
     // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.
-    void defineLook(const Operand& binding, const Operand& value, base::Position mutAt);
+    void defineLook(const Operand& binding, Operand value, base::Position mutAt, const Operand* declared);
+    std::optional<ErrorCause> refuseTypedLook(const Operand& binding, const Operand& value, const Operand& declared);
     std::expected<std::uint32_t, ErrorCause> lookHolder(const Operand& value);
     void defineRow(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     diagnostics::Reported reportLook(std::uint32_t local, base::Span span, std::string_view changer);

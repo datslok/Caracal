@@ -103,13 +103,16 @@ print(grid, xs, u)
                 "[[1, 0], [2, 1]] [3.0, 5.0] [11, 12]\n");
 }
 
-TEST(aTypedLookSettlesAWaitingList) {
-    CHECK_EQUAL(outputAtEveryLimit("typedLookWaits", R"(small: u8 = 200
-grid := [[], []]
-grid[1].append(small)
-row: List[u8] = mut grid[0]
-row.append(3)
-print(grid)
+// The type written is the first to say what an empty struct holds.
+TEST(aTypedLookSettlesAWaitingStruct) {
+    CHECK_EQUAL(outputAtEveryLimit("typedLookWaits", R"(Stack[T] := struct
+    items: List[T] = []
+small: u8 = 200
+s := Stack()
+items: List[u8] = mut s.items
+items.append(small)
+items.append(3)
+print(s)
 )"),
-                "[[3], [200]]\n");
+                "Stack(items = [200, 3])\n");
 }

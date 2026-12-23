@@ -1,9 +1,9 @@
-# `mut` names an element or a field right after `:=` or `in` (docs/design/memory.md).
+# `mut` names an element or a field right after `:=`, or the `=` behind a type, or `in` (docs/design/memory.md).
 xs := [1, 2, 3]
 # message at 5: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
 x = mut xs[0]
-# message at 10: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
-y: i64 = mut xs[0]
+# message at 16: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
+const y: i64 = mut xs[0]
 # message at 12: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
 const z := mut xs[0]
 # message at 9: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
@@ -14,9 +14,11 @@ print(1 + mut xs[0])
 while mut xs[0] do
     print(1)
 fine := mut xs[0]
+typed: i64 = mut xs[0]
+picked: i64 = if many then mut xs[0] else mut xs[1]
 for n in mut xs do
     print(n)
-# message at 23: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
-u: f64 = if many then mut xs[0] else mut xs[1]
+# message at 29: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
+const u: f64 = if many then mut xs[0] else mut xs[1]
 # message at 20: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
 print(if many then mut xs[0] else mut xs[1])

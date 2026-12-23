@@ -1,10 +1,11 @@
 # Looks that change
 
-Covers: `src/check/looks.cpp`, `src/check/plain_names.cpp`, `src/check/branch_looks.cpp`, `src/check/choice_branches.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/plain_name_test.cpp`, `tests/branch_look_test.cpp`, `tests/choice_look_test.cpp`
+Covers: `src/check/looks.cpp`, `src/check/plain_names.cpp`, `src/check/branch_looks.cpp`, `src/check/choice_branches.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/typed_look_test.cpp`, `tests/plain_name_test.cpp`, `tests/branch_look_test.cpp`, `tests/choice_look_test.cpp`
 
-How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the rules](../design/memory.md)). The parser gives the `mut` no node: the checker reads it from the token after the `:=` or the `in`.
+How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the rules](../design/memory.md)). The parser gives the `mut` no node: the checker reads it from the token after the `:=`, the `in`, or the `=` behind a type.
 
 - **A look is a name for a place** (`defineLook`, `BodyChecker::looks`): a local, and the parts' numbers leading from it (`Place`). Nothing is copied, and reading, changing and checking go the way they do when the place is written out in full, so a struct's `check` runs after each line with no code of its own.
+- **With its type written,** `row: List[i64] = mut grid[0]`, the type must be the place's own, as nothing is converted (`refuseTypedLook`); then it is a look as any other. What may be a slice is `not-built-yet` there.
 - **An element** is a local lying in the list (`lookedAt`, `lookAtElement`, `Local::isLook`), its position checked once, when the look is made.
 - **A list inside another value,** `row := grid[1]` or `points := ship.points`, or a struct holding one, is a look without `mut` too (`defineRow`), whose local has the role `look`, refused where it would change (`reportLook`); a plain loop's variable over a list of them likewise. A field's is a local lying there (`lookAt`, `lookAtPart`).
 - **A field** is a place in the variable holding it: `resolve` turns the name into a read of `ball.velocity`, so no address is kept, and a look at a look's field leads to the same variable. `mut ps[3].position` is both: a nameless element, and a part of it.

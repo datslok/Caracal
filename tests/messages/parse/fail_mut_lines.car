@@ -10,15 +10,15 @@ Field := struct
     ys: keep List[f64]  # old form
     z: f64
 
-# message at 1: misplaced-mut: `mut` is for a function's parameters; a variable can always change (3)
+# message at 1: misplaced-mut: a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]` (3)
 # help: take out the `mut`
 # fix sure: 1 (4) ""
 mut speed: f64 = 5.5
-# message at 8: misplaced-mut: `mut` is for a function's parameters; a variable can always change (3)
+# message at 8: misplaced-mut: a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]` (3)
 # help: take out the `mut`
 # fix sure: 8 (4) ""
 other: mut f64 = 5.5  # old form
-# message at 1: misplaced-mut: `mut` is for a function's parameters; a variable can always change (3)
+# message at 1: misplaced-mut: a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]` (3)
 # help: take out the `mut`
 # fix sure: 1 (4) ""
 mut count := 3

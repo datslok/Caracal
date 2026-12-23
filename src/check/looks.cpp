@@ -15,15 +15,24 @@ namespace check {
 using program::Op;
 using program::Type;
 
-// `p := mut ps[3]`: the name stands for the element or the field itself.
-void BodyChecker::defineLook(const Operand& binding, const Operand& value, base::Position mutAt) {
+// `p := mut ps[3]`: the name stands for the element or the field itself. `declared` is the type written for it, if any.
+void BodyChecker::defineLook(const Operand& binding, Operand value, base::Position mutAt, const Operand* declared) {
     statementReturns(false);
     const base::NameId name{.value = binding.id};
-    if (!mayDefine(name, binding.span, nullptr) || nameChangingWindow(binding, value, mutAt) ||
-        nameWayBack(binding, value, mutAt)) {
+    if (!mayDefine(name, binding.span, nullptr)) {
         return;
     }
     const base::Position at = binding.span.start;
+    if (declared != nullptr) {
+        settleMeeting(declared->type, value, value.span);
+        if (const std::optional<ErrorCause> told = refuseTypedLook(binding, value, *declared)) {
+            newBrokenLocal(name, Type::nothing, at, *told);
+            return;
+        }
+    }
+    if (nameChangingWindow(binding, value, mutAt) || nameWayBack(binding, value, mutAt)) {
+        return;
+    }
     const std::expected<std::uint32_t, ErrorCause> holder = lookHolder(value);
     if (!holder) {
         newBrokenLocal(name, Type::nothing, at, holder.error());
@@ -48,6 +57,34 @@ void BodyChecker::defineLook(const Operand& binding, const Operand& value, base:
     }
     lookedParts.emplace(local, CopiedPart{.value = value.span, .holder = *holder, .mutAt = mutAt});
     startLook(local, {.local = root, .path = place.placePath}, binding.span);
+}
+
+// Why `x: f64 = mut xs[0]` can't have the type written, told: the name is the place itself, so nothing is converted.
+// None for what `mut` can't name, which `lookHolder` tells.
+std::optional<ErrorCause> BodyChecker::refuseTypedLook(const Operand& binding, const Operand& value,
+                                                       const Operand& declared) {
+    if (!elementPlace(value) && !value.placeLocal && givenLook(value) == nullptr) {
+        return std::nullopt;
+    }
+    const std::string_view name = context.names.text({.value = binding.id});
+    const std::string_view place = context.textOf(value.span);
+    if (value.type != declared.type) {
+        const std::string type = context.program.types.name(
+            value.type, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+        return context.reportError(
+            diagnostics::Kind::mismatchedTypes, value.span,
+            std::format("`{}` is {}, but `{}` is {}, and `mut` names it where it lies, never converted", name,
+                        describe(declared.type), place, describe(value.type)),
+            {{.text = std::format("write its own type: `{}: {} = mut {}`", name, type, place),
+              .fix = diagnostics::Fix{.edits = {{.span = declared.span, .text = type}}}}});
+    }
+    if (windowAmong(value) != nullptr) {
+        return context.reportError(
+            diagnostics::Kind::notBuiltYet, value.span,
+            std::format("`{}` may be a slice, and a slice's type written on a name isn't built yet", place),
+            {{.text = std::format("leave the type out: `{} := mut {}`", name, place)}});
+    }
+    return std::nullopt;
 }
 
 // `row := grid[1]` or `points := ship.points`: a list inside another value, or a value holding some, is looked at,

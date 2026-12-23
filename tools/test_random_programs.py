@@ -116,7 +116,8 @@ class MakingTest(unittest.TestCase):
     def test_rows_given_back_are_changed(self):
         lines = [text for seed in range(1, 600, 3)
                  for text in texts(random_lists.make_program(seed)).splitlines()]
-        for shape in [r"rowIn\(.*\) = ", r"rowIn\(.*\)\.append\(", r"row\d* := mut rowIn\(", r"stepOne\(rowIn\("]:
+        for shape in [r"rowIn\(.*\) = ", r"rowIn\(.*\)\.append\(", r"row\d* := mut rowIn\(",
+                      r"row\d*: List\[i64\] = mut rowIn\(", r"stepOne\(rowIn\("]:
             self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
             self.assertTrue(any(re.match(" *" + shape.replace(r"rowIn\(.*\)", r"[gh]\[\d\]").replace(
                 r"rowIn\(", r"[gh]\["), line) for line in lines), shape)
