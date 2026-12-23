@@ -2,7 +2,7 @@
 
 Part of [Caracal's design](../DESIGN.md): what a function that changes its input says to take a slice, `double(u[0 .. 2])`. What a slice is: [memory](memory.md), [intervals](intervals.md). Two slices in one call: [intervals](intervals.md). Research: [RANGES.md](../research/RANGES.md).
 
-**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; built for functions and methods (Dec 23 2026):
+**Rule (the user's, Dec 22 2026): a written `mut` input says `slice` to take a slice,** as [what is given back](given-back-to-change.md) does; built for functions, methods and functions' types (Dec 23 2026):
 
 ```
 double(mut xs: slice List[i64]) :=      # takes a list or a slice, and can't grow it
@@ -26,6 +26,23 @@ An `append` in `double` is then an error in `double`, not at its callers. With n
 - **`xs = [7, 8]` writes into it,** and its length is checked while running, a whole list's too; `xs = 0` fills it.
 - **It fits where a whole list to change is asked for,** by `f: mut List[i64] -> nothing` or an interface, as it does less than it may.
 - **`slice` is refused** without `mut`, with `keep`, before the name (`mut slice xs: List[i64]`) and before what is no list, a `T` among them.
+
+**As built in a function's type (Dec 23 2026, told to the user, not reviewed):** `f` may then be given a slice or a whole list, so what fits is settled where the function is given:
+
+```
+part(f: mut slice List[i64] -> nothing, mut u: List[i64]) := f(u[0 .. 1])
+
+part(double, u)               # fine: `double` says `slice`
+part(total, u)                # fine: one that only reads
+part(xs => double(xs), u)     # fine: nothing written, and its body never grows xs
+part(grow, u)                 # error: `grow` takes only a whole list for `xs`
+```
+
+- **A written `mut xs: List[i64]` doesn't fit,** nor does a `mut a: T`, even where the body never grows it: the first line decides. The messages offer `mut xs: slice List[i64]`, or `f: mut List[i64] -> nothing` where whole lists are enough.
+- **With no type written its body tells,** where the function is given, whether or not `f` is ever called: "`grow` adds to `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size". One replacing its list whole is `not-built-yet`, as below.
+- **`f: mut slice List[i64] -> nothing` fits where `mut List[i64]` is asked,** not the other way round.
+- **`slice` is refused** as on a parameter: without `mut`, with `keep`, before `mut`, and before what is no list, a `T` among them.
+- Until the last step, `f: mut List[i64] -> nothing` may still be called with a slice, `f`'s own body telling.
 
 **As built, until then:** the rule of Dec 17, which the one above replaces where a type is written.
 

@@ -180,6 +180,9 @@ struct BuiltType {
     // Which say `mut`, `mut List[f64] -> nothing`: the function given may change it (docs/design/function-values.md).
     // Empty when none does.
     std::vector<bool> muts = {};
+    // Which of those say `mut slice`, `mut slice List[f64] -> nothing`: the function given may be given a slice, so it
+    // keeps the size (docs/design/slices-as-inputs.md). Empty when none does.
+    std::vector<bool> slices = {};
 
     bool keepsInput(std::size_t input) const {
         return input < keeps.size() && keeps[input];
@@ -187,6 +190,10 @@ struct BuiltType {
 
     bool mutsInput(std::size_t input) const {
         return input < muts.size() && muts[input];
+    }
+
+    bool slicesInput(std::size_t input) const {
+        return input < slices.size() && slices[input];
     }
 };
 
@@ -308,9 +315,10 @@ public:
             std::string text = bare ? "" : "(";
             for (std::size_t part = 0; part < built.parts.size(); ++part) {
                 text += part == 0 ? "" : ", ";
-                text += (built.keepsInput(part)  ? "keep "
-                         : built.mutsInput(part) ? "mut "
-                                                 : "") +
+                text += (built.keepsInput(part)    ? "keep "
+                         : built.slicesInput(part) ? "mut slice "
+                         : built.mutsInput(part)   ? "mut "
+                                                   : "") +
                         name(built.parts[part], partNames, tupleDepth);
             }
             text += bare ? " -> " : ") -> ";
@@ -396,6 +404,9 @@ private:
         }
         for (const bool muts : shape.muts) {
             key.push_back(muts ? 1 : 0);
+        }
+        for (const bool slices : shape.slices) {
+            key.push_back(slices ? 1 : 0);
         }
         return key;
     }

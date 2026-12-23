@@ -272,3 +272,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The plan said nothing new while running. Measured: about 1 ns a call, 200 million calls of a function doing nearly nothing taking 0.2 s longer (laptop, each run twice, building included), as each call makes its own slice.
 - Not in the tables of every use: inside, `xs` is the named `mut` slice they already have. The random programs get it in their own step, "The random programs write slices".
 - Planted bugs caught: 3 of 3.
+
+### `slice-function-types` (Dec 23 2026)
+
+- `f: mut slice List[i64] -> nothing`. Named functions are held to their first line, those with no type written to their body, where they are given.
+- Weighed for the second: telling it at the call inside, `f(u[0 .. 1])`, which needed no code, but blames the function that asked rightly, and says nothing where `f` is never called with a slice.
+- Seen while building: the parser would have let `(f64, mut mut List[f64])` through once `slice` could follow `mut`; a test has it now.
+- An older gap, found by a harder program: where a function is checked as it is written, a slice given to `f` counted as resized, so `f(u[n ..])` was refused if `u` was a `mut u: slice` used again. A direct call never did that; `callAsked` now asks the same.
+- Not in the random programs: they write no slices yet, a step of its own.
+- Planted bugs caught: 6 of 6, after one was replaced that undid only half of a fix.

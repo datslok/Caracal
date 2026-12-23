@@ -569,6 +569,7 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
     }
     std::optional<Type> gives;
     bool givesNoValue = false;
+    std::vector<bool> mayBeSlices;
     if (called.element != Type::nothing) {
         const program::BuiltType signature = context.program.types.shape(called.element);
         if (const std::expected<void, ErrorCause> taken = takeInputs(value, signature, firstArgument); !taken) {
@@ -576,6 +577,7 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
         }
         gives = signature.element;
         givesNoValue = signature.givesNoValue;
+        mayBeSlices = signature.slices;
     }
     if (called.definition >= firstMathsDefinition) {
         return {.kind = OperandKind::maths,
@@ -589,7 +591,8 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
                       .span = value.span,
                       .id = called.definition,
                       .gives = gives,
-                      .givesNoValue = givesNoValue};
+                      .givesNoValue = givesNoValue,
+                      .mayBeSlices = std::move(mayBeSlices)};
     const std::size_t count = operands.size() - firstArgument;
     if (function.isUnnamed) {
         callee.kind = OperandKind::method;
@@ -636,6 +639,54 @@ Fit BodyChecker::mathsFit(Type function, const std::vector<Type>& inputs, Given&
     return given.type ? Fit{} : misfit(std::format("`{}` takes a number, not {}", name, describe(inputs.front())));
 }
 
+// What a function of the file's is called with for these inputs: first itself, if unnamed, as it holds what it kept.
+OrderedArguments BodyChecker::argumentsOf(const Operand& value, const std::vector<Type>& inputs) const {
+    const FunctionInfo& called = context.functions[context.program.types.shape(value.type).definition];
+    OrderedArguments arguments = {.values = {}, .given = std::vector<bool>(called.parameterTypes.size(), true)};
+    if (called.isUnnamed) {
+        arguments.values.push_back(value);
+    }
+    for (const Type input : inputs) {
+        arguments.values.push_back({.kind = OperandKind::value, .span = value.span, .type = input});
+    }
+    return arguments;
+}
+
+// Why a function whose first line takes only a whole list doesn't fit where `mut slice` is asked, the first such input
+// (docs/design/slices-as-inputs.md). One with no type written is told by its body (noteTakesSlices).
+std::optional<Misfit> BodyChecker::wholeListMisfit(const FunctionInfo& called, std::size_t unwritten,
+                                                   const program::BuiltType& wanted) const {
+    std::vector<bool> takes = wanted.slices;
+    std::optional<std::size_t> first;
+    for (std::size_t input = 0; input < takes.size(); ++input) {
+        const std::size_t index = input + unwritten;
+        const bool takesWhole = called.parameterMuts[index] && called.typeIsWritten(index) && !called.sliceOf(index);
+        if (takes[input] && takesWhole) {
+            takes[input] = false;
+            first = first.value_or(index);
+        }
+    }
+    if (!first) {
+        return std::nullopt;
+    }
+    const std::string_view parameter = context.names.text(called.parameterNames[*first]);
+    Misfit whole = {.asked = nullptr,
+                    .why = std::format("`{}` takes only a whole list for `{}`", context.nameOf(called), parameter),
+                    .slices = std::move(takes)};
+    const std::optional<Type> own =
+        called.parameterTypes[*first] ? called.parameterTypes[*first] : called.parameterPatterns[*first];
+    if (own && context.program.types.isList(*own)) {
+        // After the name and its colon.
+        const base::Span type = context.spanOf({.value = called.parameterTokens[*first].value + 2});
+        const std::string list = context.program.types.name(
+            *own, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+        whole.saySlice = {.text = std::format("to take a slice too, write `mut {}: slice {}`", parameter, list),
+                          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
+                                                  .edits = {{.span = {.start = type.start}, .text = "slice "}}}};
+    }
+    return whole;
+}
+
 // The same for a function of the file's, whose body may have to be checked first.
 Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wanted, Given& given) {
     const std::vector<Type>& inputs = wanted.parts;
@@ -645,14 +696,8 @@ Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wante
         return {.unknown = called.brokenSignature};
     }
     const std::string_view name = context.nameOf(called);
-    OrderedArguments arguments = {.values = {}, .given = std::vector<bool>(called.parameterTypes.size(), true)};
-    if (called.isUnnamed) {
-        arguments.values.push_back(value);
-    }
-    const std::size_t unwritten = arguments.values.size();
-    for (const Type input : inputs) {
-        arguments.values.push_back({.kind = OperandKind::value, .span = value.span, .type = input});
-    }
+    const OrderedArguments arguments = argumentsOf(value, inputs);
+    const std::size_t unwritten = arguments.values.size() - inputs.size();
     if (arguments.values.size() != arguments.given.size()) {
         return misfit(
             std::format("`{}` takes {}, not {}", name, counted(arguments.given.size() - unwritten), inputs.size()));
@@ -681,6 +726,9 @@ Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wante
             return misfit(std::format("`{}` takes {} for `{}`, not {}", name, describe(*called.parameterTypes[index]),
                                       parameter, describe(arguments.values[index].type)));
         }
+    }
+    if (std::optional<Misfit> whole = wholeListMisfit(called, unwritten, wanted)) {
+        return {.misfits = {std::move(*whole)}};
     }
     if (!solvedBlanks(called, arguments)) {
         return misfit(std::format("`{}` can't take what it would be given", name));
@@ -729,9 +777,11 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         const Given gives = givenAs(had.element, had.givenBack);
         const std::vector<bool> keeps = had.keeps;
         const std::vector<bool> muts = had.muts;
+        const std::vector<bool> slices = had.slices;
         had.givenBack = wanted.givenBack;
         had.keeps = wanted.keeps;
         had.muts = wanted.muts;
+        had.slices = wanted.slices;
         had.givesNoValue = wanted.givesNoValue;
         // Where nothing is asked, any answer is dropped, a look too.
         had.element = wanted.givesNoValue ? wanted.element : had.element;
@@ -763,6 +813,17 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
                 Fit lent = misfit(std::format("`{}` changes what is only lent to it", context.textOf(value.span)));
                 lent.misfits.front().muts = std::move(eitherMut);
                 return lent;
+            }
+            // One that may be given a slice fits where a whole list is given, not the other way round.
+            std::vector<bool> takes = wanted.slices;
+            for (std::size_t input = 0; input < takes.size(); ++input) {
+                const bool changed = input < muts.size() && muts[input];
+                takes[input] = takes[input] && (!changed || (input < slices.size() && slices[input]));
+            }
+            if (takes != wanted.slices) {
+                return {.misfits = {{.asked = nullptr,
+                                     .why = "the function given takes only a whole list",
+                                     .slices = std::move(takes)}}};
             }
             return wanted.givesNoValue ? Fit{} : givenBackFit(value, gives, wanted);
         }
@@ -851,6 +912,54 @@ static std::string withMutsWritten(Context& context, Type signature, const std::
                                       static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
 }
 
+// The type with `slice` before these inputs alone, `f: mut List[f64] -> nothing` where only whole lists are given.
+static std::string withSlicesWritten(Context& context, Type signature, const std::vector<bool>& slices) {
+    program::BuiltType whole = context.program.types.shape(signature);
+    whole.slices = std::ranges::contains(slices, true) ? slices : std::vector<bool>{};
+    return context.program.types.name(context.program.types.intern(std::move(whole)), context.names,
+                                      static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+}
+
+// A function given to `parameter`, whose type `written` says it may be given a slice: with no type of its own for that
+// input its body tells whether it can, once every body is checked, as for a slice given to it.
+void BodyChecker::noteTakesSlices(const Operand& value, Type signature, base::NameId parameter, Type written) {
+    Operand taken = value;
+    taken.type = context.keepingAs(value.type, signature);
+    const program::BuiltType function = context.program.types.shape(taken.type);
+    const program::BuiltType wanted = context.program.types.shape(signature);
+    if (wanted.slices.empty() || function.element != Type::nothing || function.definition >= firstMathsDefinition) {
+        return;
+    }
+    const FunctionInfo& called = context.functions[function.definition];
+    const OrderedArguments arguments = argumentsOf(taken, wanted.parts);
+    const std::size_t unwritten = arguments.values.size() - wanted.parts.size();
+    std::vector<std::size_t> toldByBody;
+    for (std::size_t input = 0; input < wanted.parts.size(); ++input) {
+        const std::size_t index = input + unwritten;
+        if (wanted.slicesInput(input) && called.parameterMuts[index] && !called.typeIsWritten(index)) {
+            toldByBody.push_back(input);
+        }
+    }
+    // An uncalled body makes no copy; each call of the function around it asks again.
+    const std::optional<std::vector<Type>> key =
+        uncalledBody || toldByBody.empty() ? std::nullopt : copyKey(called, arguments);
+    const std::optional<std::uint32_t> made =
+        key ? context.copyFor(function.definition, *key, value.span, copy) : std::nullopt;
+    if (!made) {
+        return;
+    }
+    const std::string_view name = context.names.text(parameter);
+    for (const std::size_t input : toldByBody) {
+        std::vector<bool> others = wanted.slices;
+        others[input] = false;
+        context.windowCalls.given.push_back(
+            {.to = {.copy = *made, .parameter = static_cast<std::uint32_t>(input + unwritten)},
+             .argument = value.span,
+             .asked = std::format("{}: {}", name, withSlicesWritten(context, written, wanted.slices)),
+             .askedWhole = std::format("{}: {}", name, withSlicesWritten(context, written, others))});
+    }
+}
+
 // The same, told if it doesn't fit; `parameter` is the one taking it, its type `written` where it holds a blank.
 std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
                                                               base::NameId parameter, std::optional<Type> written) {
@@ -872,6 +981,14 @@ std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& val
             help.push_back({.text = std::format("to let it change it, write `{}: {}`", name,
                                                 withMutsWritten(context, written.value_or(signature), misfit.muts))});
         }
+        if (misfit.saySlice) {
+            help.push_back(*misfit.saySlice);
+        }
+        if (misfit.slices) {
+            help.push_back(
+                {.text = std::format("to give it only whole lists, write `{}: {}`", name,
+                                     withSlicesWritten(context, written.value_or(signature), *misfit.slices))});
+        }
         return std::unexpected(context.reportError(
             diagnostics::Kind::wrongArgumentType, value.span,
             std::format("`{}` is {}, but {}", name, describe(signature), misfit.why), std::move(help)));
@@ -882,6 +999,7 @@ std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& val
     if (fit.needs) {
         throw std::logic_error("a fit waiting on a body where none may wait");
     }
+    noteTakesSlices(value, signature, parameter, written.value_or(signature));
     return {};
 }
 

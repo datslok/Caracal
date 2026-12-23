@@ -170,6 +170,7 @@ private:
     void takeSliceBeforeType(const ParameterWords& words, lex::TokenIndex name);
     bool isFunctionType(std::uint32_t start) const;
     bool atFunctionInput(std::uint32_t word);
+    bool takeSliceOfFunctionInput();
     void failKeepInExpression();
     void failMutInType();
     void reportAfterColon(lex::TokenIndex word, lex::TokenIndex name);

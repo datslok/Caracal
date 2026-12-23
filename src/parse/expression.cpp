@@ -175,12 +175,6 @@ bool Parser::parseOperand(bool& callJustOpened) {
                     ++current;
                     continue;
                 }
-                if (kindAt(current + 1) == lex::TokenKind::sliceKeyword && isFunctionType(typeStart)) {
-                    ++current;
-                    fail(diagnostics::Kind::notBuiltYet,
-                         "`slice` before an input of a function's type isn't built yet");
-                    return false;
-                }
                 failMutInType();
                 return false;
             }
@@ -207,6 +201,9 @@ bool Parser::parseOperand(bool& callJustOpened) {
                  "`look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]`");
             return false;
         case lex::TokenKind::sliceKeyword:
+            if (readingType && takeSliceOfFunctionInput()) {
+                continue;
+            }
             if (kindAt(current + 1) != lex::TokenKind::name) {
                 break;
             }

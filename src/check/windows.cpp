@@ -44,15 +44,11 @@ Operand BodyChecker::window(const Operand& list, const Operand& ends, base::Posi
     return look;
 }
 
-std::optional<lex::TokenIndex> BodyChecker::sliceOf(std::size_t parameter) const {
-    return parameter < info->parameterSlices.size() ? info->parameterSlices[parameter] : std::nullopt;
-}
-
 // `mut xs: slice List[f64]` (docs/design/slices-as-inputs.md): in the body `xs` is `mut given[0 ..]`, a window over all
 // the function was given, so every rule of a named window holds. Parameters are the first locals, so these come after.
 void BodyChecker::defineSliceInputs() {
     for (std::uint32_t index = 0; index < info->parameterNames.size(); ++index) {
-        if (!sliceOf(index) || roles[index] != LocalRole::variable) {
+        if (!info->sliceOf(index) || roles[index] != LocalRole::variable) {
             continue;
         }
         const base::Span span = info->parameterSpans[index];
@@ -221,8 +217,8 @@ std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target
     }
     const std::string_view name = context.textOf(target.span);
     if (among->input) {
-        const base::Span word = context.spanOf(*sliceOf(*among->input));
-        const base::Span type = context.spanOf({.value = sliceOf(*among->input)->value + 1});
+        const base::Span word = context.spanOf(*info->sliceOf(*among->input));
+        const base::Span type = context.spanOf({.value = info->sliceOf(*among->input)->value + 1});
         const base::Span upToType = {.start = word.start, .length = type.start.value - word.start.value};
         return context.reportError(diagnostics::Kind::sliceCantResize, target.span,
                                    std::format("`{}` may be a slice, as its type says, so it can't change size", name),

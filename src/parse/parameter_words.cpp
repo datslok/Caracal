@@ -77,11 +77,15 @@ bool isFunctionType(const lex::TokenizedFile& tokens, std::uint32_t start) {
 // At a `keep` or `mut` before an input of a function's type: `keep List[f64] -> i64`, `(mut List[f64], f64) -> i64`.
 // A `mut` after a `keep` is told on its own.
 bool Parser::atFunctionInput(std::uint32_t word) {
+    const auto isWord = [&](std::uint32_t token) {
+        return isParameterWord(kindAt(token)) || kindAt(token) == lex::TokenKind::sliceKeyword;
+    };
     std::uint32_t next = word + 1;
-    if (kindAt(word) == lex::TokenKind::keepKeyword && kindAt(next) == lex::TokenKind::mutKeyword) {
+    while (isWord(next)) {
         ++next;
     }
-    if (!readingType || kindAt(next) != lex::TokenKind::name) {
+    // Only the first of an input's words is right before it: `mut mut` has one too many.
+    if (!readingType || kindAt(next) != lex::TokenKind::name || isWord(word - 1)) {
         return false;
     }
     const bool isInput = pending.empty()
@@ -108,6 +112,32 @@ void Parser::failKeepInExpression() {
         return;
     }
     fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number");
+}
+
+// `f: mut slice List[f64] -> nothing`, at the `slice`: the checker reads it from the tokens before the input
+// (docs/design/slices-as-inputs.md). One that goes elsewhere, or nowhere, is told and read as if it were right.
+bool Parser::takeSliceOfFunctionInput() {
+    const lex::TokenKind before = kindAt(current - 1);
+    std::uint32_t first = current;
+    while (isParameterWord(kindAt(first - 1))) {
+        --first;
+    }
+    if (!atFunctionInput(first)) {
+        return false;
+    }
+    if (kindAt(first) == lex::TokenKind::keepKeyword) {
+        skipMisplaced(diagnostics::Kind::misplacedSlice,
+                      "a kept input is the function's own, never a slice, so it needs no `slice`");
+    } else if (before == lex::TokenKind::mutKeyword) {
+        ++current;
+    } else if (kindAt(current + 1) == lex::TokenKind::mutKeyword) {
+        reportSliceBeforeMut();
+        current += 2;
+    } else {
+        skipMisplaced(diagnostics::Kind::misplacedSlice,
+                      "an input without `mut` is only looked at, and may be a slice as it is, so it needs no `slice`");
+    }
+    return true;
 }
 
 void Parser::failMutInType() {
@@ -161,6 +191,10 @@ void Parser::takeSliceBeforeName() {
 // `mut xs: slice List[f64]`, which takes a list or a slice (docs/design/slices-as-inputs.md); the checker reads it from
 // the token before the type.
 void Parser::takeSliceBeforeType(const ParameterWords& words, lex::TokenIndex name) {
+    // `f: slice List[f64] -> nothing`: its input's (takeSliceOfFunctionInput).
+    if (isFunctionType(current)) {
+        return;
+    }
     if (words.keep) {
         const std::string message =
             std::format("a kept list is the function's own, never a slice, so `{}` needs no `slice`", tokenText(name));
@@ -172,10 +206,6 @@ void Parser::takeSliceBeforeType(const ParameterWords& words, lex::TokenIndex na
             "a function without `mut` only looks at its input, and takes a slice as it is, so `{}` needs no `slice`",
             tokenText(name));
         skipMisplaced(diagnostics::Kind::misplacedSlice, message.c_str());
-        return;
-    }
-    if (isFunctionType(current + 1)) {
-        skipMisplaced(diagnostics::Kind::misplacedSlice, "only a list has slices, and a function is none");
         return;
     }
     if (inside(Opened::interfaceBlock)) {

@@ -5,7 +5,7 @@ inside(f: List[keep f64] -> i64) := 1
 brackets(f: keep (List[f64], f64) -> i64) := 1
 # message at 24: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 answer(f: List[f64] -> keep List[f64]) := 1
-# message at 10: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
+# message at 15: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 twice(f: keep keep List[f64] -> i64) := 1
 # message at 11: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 tuple(f: (keep List[f64], f64)) := 1

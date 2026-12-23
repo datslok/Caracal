@@ -293,3 +293,6 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)**
 
 - [x] On functions and methods: inside, `xs` is a slice of what was given
+- [x] In a function's type, `f: mut slice List[i64] -> nothing`
+    - [x] Its tests
+    - [x] Built: the first line decides which functions fit, or the body where it says nothing

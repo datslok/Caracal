@@ -130,7 +130,7 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
         // a window over it, which takes the name.
         const LocalRole role = isMut ? LocalRole::variable : LocalRole::parameter;
         const program::LocalId local =
-            sliceOf(index) ? addLocal(name, type, role) : newLocal(name, type, span.start, role);
+            info->sliceOf(index) ? addLocal(name, type, role) : newLocal(name, type, span.start, role);
         body().locals[local].byAddress = isMut;
     }
     defineSliceInputs();

@@ -340,3 +340,46 @@ print(grid)
 [[1], [2, 6]]
 )");
 }
+
+// A slice given to `f`, then used again: `f` can't resize it, so nothing that looks at it is lost. In a method, a
+// function calling itself, a loop, picked by an `if`, and beside a function that may grow its list.
+TEST(aSliceGivenThroughAFunctionsTypeIsStillThere) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceFunctionTypeAgain", R"(Ship := struct
+    points: List[i64]
+    check points[0] > 0
+    each(mut self, f: mut slice List[i64] -> nothing) := f(self.points[1 ..])
+bump(mut xs) := xs[last] += 1
+sortFrom(f: mut slice List[i64] -> nothing, mut u: slice List[i64], n: i64) -> nothing :=
+    if n == 0 then return
+    f(u[n ..])
+    sortFrom(f, u, n - 1)
+pick(f: mut slice List[i64] -> nothing, mut a: List[i64], mut b: List[i64], c: bool) :=
+    p := if c then mut a[1 ..] else mut b[0 ..]
+    f(p)
+    for i in 0 ..< 2 do f(a[i .. i])
+both(f: mut List[i64] -> nothing, g: mut slice List[i64] -> nothing, mut u: List[i64]) :=
+    f(u)
+    g(u[0 .. 0])
+untouched(mut u) := both(xs => xs.append(9), bump, u)
+ship := Ship([1, 2, 3])
+ship.each(bump)
+print(ship)
+u := [1, 2, 3, 4]
+sortFrom(bump, u, 3)
+print(u)
+v := [5, 6]
+pick(bump, u, v, true)
+pick(bump, u, v, false)
+print(u, v)
+untouched(u)
+print(u)
+sortFrom(xs => bump(xs), u, 2)
+print(u)
+)"),
+                R"(Ship(points = [1, 2, 4])
+[1, 2, 3, 7]
+[3, 4, 3, 8] [5, 7]
+[4, 4, 3, 8, 9]
+[4, 4, 3, 8, 11]
+)");
+}
