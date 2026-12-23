@@ -61,7 +61,7 @@ named(mut u: List[i64]) -> mut slice List[i64] :=
 # message at 45: mismatched-types: `wrong` returns a List[i64], but this is an i64 (4)
 wrong(mut u: List[i64]) -> mut List[i64] := u[0]
 
-# First lines with nothing to change, or not built yet.
+# First lines with nothing to change.
 # message at 28: misplaced-mut: `noMut` only looks at `u`, so nothing it gives back can be changed (4)
 # help: write `mut` before the parameter it is a part of
 # help: or say that it is only to look at: `-> look List[i64]`
@@ -75,9 +75,6 @@ holds(keep u: List[i64]) -> mut List[i64] := u
 # message at 46: misplaced-slice: only a list has slices, and `i64` is none (3)
 # help: take out the `slice`
 sliceOfNumber(mut u: List[i64]) -> mut slice i64 := u[0]
-HasTrack := interface
-    # message at 28: not-built-yet: `-> mut` in an interface's line isn't built yet (4)
-    track(mut self) -> mut List[i64]
 
 # The caller's own, said where it is not.
 # message at 39: moved-out-of-list: `u` is already the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (1)

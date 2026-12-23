@@ -1,0 +1,113 @@
+# What an interface's line asks to have given back to change: `-> mut List[i64]`, `-> mut slice List[i64]` and
+# `-> mut i64` (docs/design/given-back-to-change.md).
+HasRow := interface
+    row(mut self) -> mut List[i64]
+HasMiddle := interface
+    middle(mut self) -> mut slice List[i64]
+HasCell := interface
+    cell(mut self) -> mut i64
+HasOwn := interface
+    row(mut self) -> List[i64]
+HasHalf := interface
+    half(mut self) -> mut f64
+HasTwin := interface
+    twin(mut self) -> mut ThisType
+
+# Methods giving something else: a new one, one only looked at, a slice, one of another type.
+New := struct
+    implements HasRow
+    xs: List[i64]
+    row(mut self) := self.xs.copy()
+NewSaid := struct
+    implements HasRow
+    xs: List[i64]
+    row(mut self) -> List[i64] := [1]
+Sometimes := struct
+    implements HasRow
+    xs: List[i64]
+    row(mut self) := if len(self.xs) > 0 then self.xs else [1]
+Looks := struct
+    implements HasRow
+    xs: List[i64]
+    row(self) := self.xs
+LooksSaid := struct
+    implements HasRow
+    xs: List[i64]
+    row(mut self) -> look List[i64] := self.xs
+Slice := struct
+    implements HasRow
+    xs: List[i64]
+    row(mut self) := self.xs[1 ..]
+SliceSaid := struct
+    implements HasRow
+    xs: List[i64]
+    row(mut self) -> mut slice List[i64] := self.xs
+NewSlice := struct
+    implements HasMiddle
+    xs: List[i64]
+    middle(mut self) -> List[i64] := [1]
+NewCell := struct
+    implements HasCell
+    xs: List[i64]
+    cell(mut self) := self.xs[0] + 1
+OwnCell := struct
+    implements HasCell
+    xs: List[i64]
+    cell(mut self) -> i64 := self.xs[0]
+LooksCell := struct
+    implements HasCell
+    xs: List[i64]
+    cell(self) := self.xs[0]
+Halves := struct
+    implements HasHalf
+    n: i64
+    half(mut self) := self.n
+Twin := struct
+    implements HasTwin
+    n: i64
+    twin(mut self) := Twin(self.n)
+
+# A list of the caller's own asked for, one to change given.
+Kept := struct
+    implements HasOwn
+    xs: List[i64]
+    row(mut self) -> mut List[i64] := self.xs
+KeptSlice := struct
+    implements HasOwn
+    xs: List[i64]
+    row(mut self) := self.xs[1 ..]
+
+# At a call, where no struct says it.
+Silent := struct
+    xs: List[i64]
+    row(mut self) := self.xs[1 ..]
+grow(mut t: HasRow) := t.row().append(1)
+silent := Silent([1])
+grow(silent)
+
+# In a function taking one.
+resized(mut t: HasMiddle) := t.middle().append(1)
+replaced(mut t: HasMiddle) := t.middle() = [1, 2]
+named(mut t: HasRow) :=
+    r := t.row()
+    r.append(1)
+moved(mut t: HasRow) := [t.row()]
+own(mut t: HasRow) -> List[i64] := t.row()
+whole(mut t: HasMiddle) -> mut List[i64] := t.middle()
+fine(mut t: HasMiddle) -> mut slice List[i64] := t.middle()
+wrong(mut t: HasCell) := t.cell() = 1.5
+onlyRead(t: HasRow) := print(t.row())
+handsOn(mut t: HasMiddle) := grow(t)
+
+# Lines with nothing to change.
+NoMut := interface
+    row(self, xs: List[i64]) -> mut List[i64]
+NoMutNumber := interface
+    cell(self) -> mut i64
+Keeps := interface
+    row(keep self) -> mut List[i64]
+Number := interface
+    cell(mut self) -> mut slice i64
+Other := interface
+    row(self, mut xs: List[i64]) -> mut List[i64]
+    none(self, mut n: i64) -> mut List[i64]

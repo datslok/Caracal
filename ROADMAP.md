@@ -56,6 +56,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
                 - [ ] An interface's line, `row(mut self, i: i64) -> mut List[i64]`
+                    - [x] Tests: lists, slices, numbers, structs, `ThisType`, and methods that don't fit
                 - [ ] Function types, `f: mut List[i64] -> mut slice List[i64]`
                 - [ ] The random programs write them; docs, cheat sheets and lessons
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)

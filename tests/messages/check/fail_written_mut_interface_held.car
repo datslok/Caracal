@@ -1,0 +1,44 @@
+# What a list, slice or number an interface's method gave back to change holds: all of each `mut` input it may lie in
+# (docs/design/given-back-to-change.md).
+Rows := interface
+    fuel: i64
+    row(mut self) -> mut List[i64]
+    middle(mut self) -> mut slice List[i64]
+    cell(mut self) -> mut i64
+    either(mut self, mut xs: List[i64], ys: List[i64]) -> mut List[i64]
+    grow(mut self)
+
+row(mut t: Rows) :=
+    r := mut t.row()
+    r.append(1)
+    t.fuel = 2
+    t.grow()
+    r.append(2)
+middle(mut t: Rows) :=
+    m := mut t.middle()
+    t.grow()
+    m[0] = 1
+cell(mut t: Rows) :=
+    c := mut t.cell()
+    t.grow()
+    c = 1
+before(mut t: Rows) :=
+    r := mut t.row()
+    r.append(1)
+    t.grow()
+either(mut t: Rows) :=
+    xs := [1]
+    ys := [2]
+    r := mut t.either(xs, ys)
+    ys.append(3)
+    xs.append(3)
+    r.append(4)
+unsaid(mut t: Rows) := t.row()
+through(mut t: Rows) :=
+    r := mut unsaid(t)
+    t.grow()
+    r.append(1)
+plain(mut t: Rows) :=
+    r := t.row()
+    t.row().append(1)
+    print(r)
