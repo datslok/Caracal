@@ -1,0 +1,74 @@
+# `mut xs: slice List[i64]` in an interface's line may give the method a slice, so one that needs a whole list doesn't fit
+# (docs/design/slices-as-inputs.md).
+Painter := interface
+    paint(self, mut xs: slice List[i64])
+Plain := interface
+    paint(self, mut xs: List[i64])
+grow(mut xs) := xs.append(0)
+part(p: Painter, mut u: List[i64]) :=
+    p.paint(u[0 .. 0])
+    p.paint(u)
+each[T: Painter](ps: List[T], mut u: List[i64]) :=
+    for p in ps do p.paint(u[0 .. 0])
+wholes(p: Plain, mut u: List[i64]) := p.paint(u)
+
+# By its first line, whatever its body does, used or not.
+Whole := struct
+    implements Painter
+    n: i64
+    paint(self, mut xs: List[i64]) := xs[0] = self.n
+Fine := struct
+    implements Painter, Plain
+    n: i64
+    paint(self, mut xs: slice List[i64]) := xs[0] = self.n
+Anything := struct
+    implements Painter
+    n: i64
+    paint[T](self, mut xs: List[T]) := print(xs)
+
+# With nothing written, by its body, told once where the struct says it.
+Grows := struct
+    implements Painter
+    n: i64
+    paint(self, mut xs) := xs.append(self.n)
+Hands := struct
+    implements Painter
+    n: i64
+    paint(self, mut xs) := grow(xs)
+Replaces := struct
+    implements Painter
+    n: i64
+    paint(self, mut xs) := xs = [1, 2]
+Kind[T] := struct
+    implements Painter
+    a: T
+    paint(self, mut xs) := xs.clear()
+
+# Where no struct says it, at each call.
+Silent := struct
+    n: i64
+    paint(self, mut xs) := xs.append(self.n)
+SilentWhole := struct
+    n: i64
+    paint(self, mut xs: List[i64]) := xs[0] = self.n
+
+u := [1, 2, 3]
+part(Whole(1), u)
+part(Fine(1), u)
+part(Grows(1), u)
+wholes(Grows(1), u)
+part(Silent(1), u)
+each([Silent(1)], u)
+wholes(Silent(1), u)
+part(SilentWhole(1), u)
+loose(p, mut u) := part(p, u)
+loose(Silent(1), u)
+
+# One interface's value handed on as another's.
+handOn(p: Plain, mut u: List[i64]) := part(p, u)
+fine(p: Painter, mut u: List[i64]) := wholes(p, u)
+
+# Only a list has slices.
+Wrong := interface
+    number(self, mut n: slice i64)
+    itself(self, mut x: slice ThisType)

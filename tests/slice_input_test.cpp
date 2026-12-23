@@ -383,3 +383,168 @@ print(u)
 [4, 4, 3, 8, 11]
 )");
 }
+
+// `mut xs: slice List[i64]` in an interface's line: methods saying `slice`, with nothing written and only reading
+// fit, a kind's and a lent one too; by an interface, a blank and a function with no types, and calling itself.
+TEST(anInterfacesLineTakesASlice) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInterface", R"(Painter := interface
+    paint(self, mut xs: slice List[i64])
+Said := struct
+    implements Painter
+    n: i64
+    paint(self, mut xs: slice List[i64]) := xs[0] = self.n
+Unsaid := struct
+    implements Painter
+    n: i64
+    paint(self, mut xs) :=
+        for x in mut xs do x += self.n
+Reads := struct
+    n: i64
+    paint(self, xs: List[i64]) := print(xs, self.n)
+Kind[T] := struct
+    implements Painter
+    a: T
+    paint(self, mut xs: slice List[i64]) := xs[last] = 0
+Holder := struct
+    use inner: Said
+    m: i64
+part(p: Painter, mut u: List[i64]) :=
+    p.paint(u[1 .. 2])
+    p.paint(u)
+    named := mut u[3 ..]
+    p.paint(named)
+inner(p: Painter, mut u: slice List[i64]) := p.paint(u)
+handOn(p: Painter, mut u: List[i64]) :=
+    part(p, u)
+    inner(p, u[0 .. 0])
+loose(p, mut u) := part(p, u)
+all[T: Painter](ps: List[T], mut u: List[i64]) :=
+    for p in ps do p.paint(u[2 ..])
+sortFrom(p: Painter, mut u: slice List[i64], n: i64) -> nothing :=
+    if n == 0 then return
+    p.paint(u[n ..])
+    sortFrom(p, u, n - 1)
+pick(p: Painter, mut a: List[i64], mut b: List[i64], c: bool) :=
+    q := if c then mut a[1 ..] else mut b[0 ..]
+    p.paint(q)
+    for i in 0 ..< 2 do p.paint(a[i .. i])
+u := [1, 2, 3, 4]
+part(Said(9), u)
+print(u)
+part(Unsaid(1), u)
+print(u)
+part(Reads(5), u)
+part(Kind(0.5), u)
+print(u)
+part(Holder(Said(6), 1), u)
+print(u)
+handOn(Unsaid(2), u)
+print(u)
+loose(Unsaid(3), u)
+loose(Said(4), u)
+print(u)
+all([Unsaid(1), Unsaid(2)], u)
+print(u)
+sortFrom(Unsaid(1), u, 3)
+print(u)
+v := [5, 6]
+pick(Unsaid(1), u, v, true)
+pick(Said(8), u, v, false)
+print(u, v)
+)"),
+                R"([9, 9, 3, 9]
+[10, 11, 5, 11]
+[11, 5] 5
+[10, 11, 5, 11] 5
+[11] 5
+[10, 11, 0, 0]
+[6, 6, 0, 6]
+[10, 10, 4, 10]
+[4, 4, 10, 4]
+[4, 4, 13, 7]
+[4, 5, 15, 10]
+[8, 8, 16, 11] [8, 6]
+)");
+}
+
+// Beside other inputs, a kept one too; what is given back changed; a list of `ThisType`; and a type held to two
+// interfaces, the second alone asking for `slice`.
+TEST(anInterfacesLineTakesASliceBesideOthers) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceInterfaceBeside", R"(Tools := interface
+    fill(mut self, mut xs: slice List[i64], n: i64)
+    trade(self, mut a: slice List[i64], mut b: slice List[i64])
+    load(self, mut xs: slice List[i64], keep ys: List[i64])
+    move(self, mut a: List[i64], mut b: slice List[i64])
+    tail(self, mut xs: slice List[i64]) -> mut slice List[i64]
+    cell(self, mut xs: slice List[i64], i: i64) -> mut i64
+    row(self, mut grid: slice List[List[i64]]) -> mut List[i64]
+Kit := struct
+    implements Tools
+    used: i64
+    log: List[i64]
+    check used >= 0
+    fill(mut self, mut xs: slice List[i64], n: i64) :=
+        xs = n
+        self.used += 1
+        self.log.append(n)
+    trade(self, mut a: slice List[i64], mut b: slice List[i64]) := a, b = b, a
+    load(self, mut xs: slice List[i64], keep ys: List[i64]) := xs = ys
+    move(self, mut a: List[i64], mut b: slice List[i64]) := a.append(b[0])
+    tail(self, mut xs: slice List[i64]) -> mut slice List[i64] := xs[1 ..]
+    cell(self, mut xs, i) := xs[i]
+    row(self, mut grid) := grid[0]
+useAll(mut t: Tools, mut u: List[i64], mut v: List[i64], mut g: List[List[i64]]) :=
+    t.fill(u[0 .. 1], 5)
+    print(u)
+    t.trade(u[0 .. 0], u[2 .. 2])
+    print(u)
+    t.load(u[1 .. 2], [7, 8])
+    t.move(u, v[0 .. 0])
+    print(u)
+    t.tail(u[1 ..])[0] = 90
+    t.cell(u[2 ..], 1) += 1
+    print(u)
+    t.row(g[1 ..]).append(6)
+    print(g)
+Joins := interface
+    join(self, mut xs: slice List[ThisType])
+P := struct
+    x: i64
+    ys: List[i64]
+    join(self, mut xs: slice List[P]) := xs[0].x = self.x
+joinAll[T: Joins](a: T, mut xs: List[T]) := a.join(xs[1 ..])
+First := interface
+    paint(self, mut xs: List[i64])
+Second := interface
+    paint(self, mut xs: slice List[i64])
+Both := struct
+    implements First, Second
+    n: i64
+    paint(self, mut xs: slice List[i64]) := xs[0] = self.n
+wantsSecond(p: Second, mut u: List[i64]) := p.paint(u[1 ..])
+wantsFirst(p: First, mut u: List[i64]) := p.paint(u)
+firstThenSecond[T: First](p: T, mut u: List[i64]) where T: Second :=
+    wantsFirst(p, u)
+    wantsSecond(p, u)
+kit := Kit(0, [])
+u := [1, 2, 3, 4]
+v := [30]
+g := [[1], [2]]
+useAll(kit, u, v, g)
+print(kit)
+ps := [P(1, [1]), P(2, [2])]
+joinAll(P(9, []), ps)
+print(ps)
+firstThenSecond(Both(3), u)
+print(u)
+)"),
+                R"([5, 5, 3, 4]
+[3, 5, 5, 4]
+[3, 7, 8, 4, 30]
+[3, 7, 90, 5, 30]
+[[1], [2, 6]]
+Kit(used = 1, log = [5])
+[P(x = 1, ys = [1]), P(x = 9, ys = [2])]
+[3, 3, 90, 5, 30]
+)");
+}
