@@ -12,14 +12,20 @@ row(mut t: Rows) :=
     r := mut t.row()
     r.append(1)
     t.fuel = 2
+    # message at 5: looked-into: `r` still looks into `t`, and `grow` may change the lists in it here; `r` is used on line 16 (1)
+    # help: do this after the last use of `r`
     t.grow()
     r.append(2)
 middle(mut t: Rows) :=
     m := mut t.middle()
+    # message at 5: looked-into: `m` still looks into `t`, and `grow` may change the lists in it here; `m` is used on line 20 (1)
+    # help: do this after the last use of `m`
     t.grow()
     m[0] = 1
 cell(mut t: Rows) :=
     c := mut t.cell()
+    # message at 5: looked-into: `c` still looks into `t`, and `grow` may change the lists in it here; `c` is used on line 24 (1)
+    # help: do this after the last use of `c`
     t.grow()
     c = 1
 before(mut t: Rows) :=
@@ -36,9 +42,15 @@ either(mut t: Rows) :=
 unsaid(mut t: Rows) := t.row()
 through(mut t: Rows) :=
     r := mut unsaid(t)
+    # message at 5: looked-into: `r` still looks into `t`, and `grow` may change the lists in it here; `r` is used on line 40 (1)
+    # help: do this after the last use of `r`
     t.grow()
     r.append(1)
 plain(mut t: Rows) :=
     r := t.row()
+    # message at 5: looked-into: `r` still looks into `t`, and `row` may change the lists in it here; `r` is used on line 44 (1)
+    # help: do this after the last use of `r`
+    # message at 5: looked-into: `r` still looks into `t.row()`, so `t.row()` can't change size here; `r` is used on line 44 (17)
+    # help: do this after the last use of `r`
     t.row().append(1)
     print(r)

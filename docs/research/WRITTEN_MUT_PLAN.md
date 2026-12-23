@@ -31,7 +31,7 @@ All four work with no type written; before the first step, writing it was a pars
 - The words read, and lists and slices given back by functions and methods.
 - Structs and tuples holding lists (built Dec 23 2026).
 - Numbers, and structs and tuples without lists, by the second copy; with them a bare `-> mut T`, which may be either (built Dec 23 2026).
-- Interfaces.
+- Interfaces (built Dec 23 2026).
 - Function types, `f: mut List[i64] -> mut slice List[i64]`.
 - The random programs write them; docs, cheat sheets and lessons.
 

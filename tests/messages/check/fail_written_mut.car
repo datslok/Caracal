@@ -113,7 +113,7 @@ kept := [row(grid, 0)]
 only := row(grid, 1)
 # message at 1: look-cant-change: `only` can't change here: it only looks at `row(grid, 1)` (4)
 # help: to change `row(grid, 1)` itself, write `only := mut row(grid, 1)`
-# fix maybe: 54:9 (0) "mut "
+# fix maybe: 52:9 (0) "mut "
 # help: for a list of your own, copy it: `only := row(grid, 1).copy()`
 only.append(1)
 # message at 16: mismatched-types: `row(grid, 1)` is a List[i64], but this is a whole number (1)

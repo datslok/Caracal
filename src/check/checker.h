@@ -1516,7 +1516,10 @@ private:
     std::vector<ListPlace> looksGivenBy(std::uint32_t called) const;
     std::vector<ListPlace> looksGivenBy(std::uint32_t called, const std::vector<program::Type>& given,
                                         program::Type returns);
-    Operand callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span);
+    CopyInfo changesAsked(const FunctionInfo& called, const std::vector<program::Type>& types,
+                          const std::vector<Operand>& passed, std::optional<std::uint32_t> writtenAt);
+    Operand callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span,
+                      std::optional<std::uint32_t> writtenAt);
     Operand lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
                         program::Type type, const std::vector<Operand>& passed, base::Span span, bool isPlace = false);
     program::InstructionId readFromKept(program::InstructionId read);
@@ -1721,6 +1724,8 @@ private:
     bool isOnlyRead(const Operand& target);
     const GivenLook* windowAmong(const Operand& value);
     static bool givesWayBack(const CopyInfo& gives);
+    Operand givenToChange(const Operand& value, const std::vector<ListPlace>& given, const std::vector<Operand>& passed,
+                          program::InstructionId call, const CopyInfo& gives);
     void noteWaysBack(const Operand& result, const std::vector<ListPlace>& given, const std::vector<Operand>& passed,
                       program::InstructionId call);
     bool nameWayBack(const Operand& binding, const Operand& value, base::Position mutAt);
@@ -1747,7 +1752,7 @@ private:
     bool changesCall(std::uint32_t node, program::Type gives) const;
     bool changesWhole(std::uint32_t node) const;
     bool mayGivePlace(std::uint32_t made) const;
-    bool givesWindowBack(std::uint32_t made, const std::vector<Operand>& passed);
+    bool givesWindowBack(const std::vector<ListPlace>& given, const std::vector<Operand>& passed);
     std::uint32_t placeCopyOf(std::uint32_t made, base::Span callSpan);
     bool givesPlaces() const;
     bool returnsPlaces() const;
@@ -2032,8 +2037,15 @@ private:
         // Whether it may be an input, or a part of one, so only to look at; and whether its first line says so.
         bool isLook = false;
         bool saysLook = false;
+        // Whether the caller may change it where it lies, and it may then be a slice; if not, whether that is because
+        // the function only looks at it, not as it may be a new one.
+        bool changes = false;
+        bool isSlice = false;
+        bool onlyLooks = false;
     };
-    Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at);
+    Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at,
+                  bool toChange = false);
+    void checkGivenToChange(const Given& given, const FunctionInfo& asked, const std::string& what, Fit& fit);
     bool comparesEqual(program::Type left, program::Type right);
     std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides);
     void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,

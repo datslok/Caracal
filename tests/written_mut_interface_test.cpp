@@ -35,7 +35,8 @@ change(mut t: HasRow, i: i64) :=
     r := mut t.row(i)
     r.append(7)
     r[1] = 20
-    print(t.row(i), len(r))
+    n := len(r)
+    print(t.row(i), n)
 replace(mut t: HasRow, i: i64) :=
     t.row(i) = [1, 2, 3]
     t.row(i)[1 ..] = [4, 5]
@@ -91,6 +92,82 @@ only(track)
 )");
 }
 
+// Asked of an element of a list, through a function with no types, in a swap and a loop, by a function calling itself,
+// and of a struct with a check.
+TEST(whatAnInterfaceGivesToChangeMeetsOtherRules) {
+    CHECK_EQUAL(outputAtEveryLimit("interfaceMutBeside", R"(Grid := interface
+    row(mut self, i: i64) -> mut List[i64]
+    part(mut self, i: i64) -> mut slice List[i64]
+    cell(mut self, i: i64) -> mut i64
+Rows := struct
+    implements Grid
+    rows: List[List[i64]]
+    row(mut self, i: i64) -> mut List[i64] := self.rows[i]
+    part(mut self, i: i64) := self.rows[i][0 .. 1]
+    cell(mut self, i: i64) := self.rows[i][0]
+Counted := struct
+    implements Grid
+    xs: List[i64]
+    check len(xs) > 0
+    row(mut self, i: i64) := self.xs
+    part(mut self, i: i64) := self.xs[0 .. 1]
+    cell(mut self, i: i64) := self.xs[i]
+rec(mut g: Grid, n: i64) -> mut i64 :=
+    if n == 0 then return g.cell(0)
+    rec(g, n - 1) += 1
+    return g.cell(1)
+swaps(mut g: Grid) :=
+    a := g.cell(0)
+    b := g.cell(1)
+    g.cell(0) = b
+    g.cell(1) = a
+twoGrids(mut a: Grid, mut b: Grid) :=
+    n := b.cell(0)
+    a.row(0).append(n)
+    b.cell(0) = a.cell(0) + 1
+    a.part(0)[0 ..] = b.part(0)
+    for x in mut a.row(0) do x += 1
+inList[T: Grid](mut gs: List[T], i: i64) :=
+    gs[i].row(0).append(60)
+    gs[i].cell(0) += 5
+    gs[i].part(0)[1] = 61
+    r := mut gs[i].row(0)
+    r.append(62)
+picks[T: Grid](mut gs: List[T], i: i64) -> mut List[i64] := gs[i].row(0)
+through(mut g, i) := g.row(i)
+outer(mut g: Grid) :=
+    through(g, 0).append(70)
+    m := mut through(g, 0)
+    m[0] = 71
+
+g := Rows([[1, 2], [3, 4]])
+h := Rows([[5, 6], [7, 8]])
+swaps(g)
+print(g.rows)
+twoGrids(g, h)
+print(g.rows, h.rows)
+rec(g, 2) = 40
+print(g.rows)
+gs := [Rows([[1, 2]]), Rows([[9, 9]])]
+inList(gs, 1)
+picks(gs, 0).append(10)
+print(gs[0].rows, gs[1].rows)
+outer(h)
+print(h.rows)
+c := Counted([1, 2])
+swaps(c)
+outer(c)
+print(c.xs)
+)"),
+                R"([[3, 2], [1, 4]]
+[[5, 7, 6], [1, 4]] [[4, 6], [7, 8]]
+[[6, 7, 6], [40, 4]]
+[[1, 2, 10]] [[14, 61, 60, 62]]
+[[71, 6, 70], [7, 8]]
+[71, 1, 70]
+)");
+}
+
 // A slice asked for: methods giving one, a whole list, or either.
 TEST(anInterfaceAsksForASliceToChange) {
     CHECK_EQUAL(outputAtEveryLimit("interfaceMutSlice", R"(HasMiddle := interface
@@ -119,9 +196,10 @@ change(mut t: HasMiddle) :=
     double(t.middle())
     m := mut t.middle()
     m[last] += 1
+    n := len(m)
     t.middle()[0 .. 0] = 5
     t.middle()[1 ..] = [30]
-    print(t.middle(), len(m))
+    print(t.middle(), n)
 written(mut t: HasMiddle) -> mut slice List[i64] := t.middle()
 
 a := Said([1, 2, 3, 4])

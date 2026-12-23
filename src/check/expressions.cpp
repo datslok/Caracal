@@ -2004,7 +2004,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(unknown());
     }
     if (called.isAsked) {
-        return callAsked(called, arguments.values, callSpan);
+        return callAsked(called, arguments.values, callSpan, writtenAt);
     }
     if (called.builds && !leavesDefaultOut) {
         return buildStruct(called, arguments.values, callee.span);
@@ -2035,7 +2035,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(reportUnknownStruct(*given, callSpan));
     }
     const bool isChanged = writtenAt ? changesCall(*writtenAt, *given) : filledCalled && givesPlaces();
-    const bool givesPlace = made && isChanged && mayGivePlace(*made) && !givesWindowBack(*made, arguments.values);
+    const bool givesPlace =
+        made && isChanged && mayGivePlace(*made) && !givesWindowBack(looksGivenBy(*made), arguments.values);
     if (givesPlace) {
         if (uncalledBody) {
             return Operand::broken(unknown());

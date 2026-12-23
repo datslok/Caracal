@@ -174,8 +174,8 @@ bool BodyChecker::mayGivePlace(std::uint32_t made) const {
 }
 
 // `same(u[0 .. 1])`: a list given back whole is a window where the argument is one, and a window lies nowhere itself.
-bool BodyChecker::givesWindowBack(std::uint32_t made, const std::vector<Operand>& passed) {
-    return std::ranges::any_of(looksGivenBy(made), [&](const ListPlace& place) {
+bool BodyChecker::givesWindowBack(const std::vector<ListPlace>& given, const std::vector<Operand>& passed) {
+    return std::ranges::any_of(given, [&](const ListPlace& place) {
         const Operand& argument = passed[place.variable];
         return place.path.empty() && windowAmong(argument) != nullptr;
     });
