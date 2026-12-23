@@ -239,3 +239,147 @@ print(e)
 []
 )");
 }
+
+// `f: mut slice List[i64] -> nothing`: `f` may be given a slice; functions saying `slice`, with nothing written, and
+// only reading fit, by name, unnamed and handed on.
+TEST(aFunctionsTypeTakesASlice) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceFunctionType", R"(double(mut xs: slice List[i64]) :=
+    for x in mut xs do x *= 2
+bump(mut xs) := xs[0] += 1
+total(xs: List[i64]) -> i64 :=
+    sum := 0
+    for x in xs do sum += x
+    return sum
+part(f: mut slice List[i64] -> nothing, mut u: List[i64]) :=
+    f(u[1 .. 2])
+    f(u)
+    named := mut u[3 ..]
+    f(named)
+inner(f: mut slice List[i64] -> nothing, mut u: slice List[i64]) := f(u)
+handOn(f: mut slice List[i64] -> nothing, mut u: List[i64]) :=
+    part(f, u)
+    inner(f, u[0 .. 0])
+    whole(f, u)
+whole(f: mut List[i64] -> nothing, mut u: List[i64]) := f(u)
+loose(f, mut u) := part(f, u)
+u := [1, 2, 3, 4]
+part(double, u)
+print(u)
+part(bump, u)
+print(u)
+part(total, u)
+part(xs => double(xs), u)
+print(u)
+part(xs => bump(xs), u)
+print(u)
+handOn(double, u)
+print(u)
+handOn(bump, u)
+print(u)
+loose(double, u)
+loose(bump, u)
+print(u)
+)"),
+                R"([2, 8, 12, 16]
+[3, 9, 12, 17]
+[6, 36, 48, 68]
+[7, 37, 48, 69]
+[56, 296, 384, 552]
+[59, 297, 384, 553]
+[119, 1189, 1536, 2213]
+)");
+}
+
+// Beside other inputs, a kept one too; with a blank; and with what the function gives back changed.
+TEST(aFunctionsTypeTakesASliceBesideOthers) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceFunctionTypeBeside", R"(fill(mut xs: slice List[i64], n: i64) := xs = n
+trade(mut a: slice List[i64], mut b: slice List[i64]) := a, b = b, a
+load(mut xs: slice List[i64], keep ys: List[i64]) := xs = ys
+swapEnds[T](mut xs: slice List[T]) := xs[0], xs[last] = xs[last], xs[0]
+tail(mut xs: slice List[i64]) -> mut slice List[i64] := xs[1 ..]
+cell(mut xs: slice List[i64], i: i64) -> mut i64 := xs[i]
+row(mut grid: slice List[List[i64]]) -> mut List[i64] := grid[0]
+one(f: (mut slice List[i64], i64) -> nothing, mut u: List[i64]) := f(u[0 .. 1], 5)
+two(f: (mut slice List[i64], mut slice List[i64]) -> nothing, mut u: List[i64]) := f(u[0 .. 0], u[2 .. 2])
+kept(f: (mut slice List[i64], keep List[i64]) -> nothing, mut u: List[i64]) := f(u[1 .. 2], [7, 8])
+mixed(f: (mut List[i64], mut slice List[i64]) -> nothing, mut u: List[i64], mut v: List[i64]) := f(u, v[0 .. 0])
+moveOver(mut a: List[i64], mut b: slice List[i64]) := a.append(b[0])
+each[T](f: mut slice List[T] -> nothing, mut xs: slice List[T]) := f(xs[1 ..])
+give(f: mut slice List[i64] -> mut slice List[i64], mut u: List[i64]) := f(u[1 ..])[0] = 90
+number(f: (mut slice List[i64], i64) -> mut i64, mut u: List[i64]) := f(u[2 ..], 1) += 1
+grown(f: mut slice List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) := f(g[1 ..]).append(6)
+u := [1, 2, 3, 4]
+one(fill, u)
+print(u)
+two(trade, u)
+print(u)
+kept(load, u)
+print(u)
+v := [30]
+mixed(moveOver, u, v)
+print(u)
+each(swapEnds, u)
+print(u)
+words := [0.5, 1.5, 2.5]
+each(swapEnds, words)
+print(words)
+give(tail, u)
+number(cell, u)
+print(u)
+grid := [[1], [2]]
+grown(row, grid)
+print(grid)
+)"),
+                R"([5, 5, 3, 4]
+[3, 5, 5, 4]
+[3, 7, 8, 4]
+[3, 7, 8, 4, 30]
+[3, 30, 8, 4, 7]
+[0.5, 2.5, 1.5]
+[3, 30, 90, 5, 7]
+[[1], [2, 6]]
+)");
+}
+
+// A slice given to `f`, then used again: `f` can't resize it, so nothing that looks at it is lost. In a method, a
+// function calling itself, a loop, picked by an `if`, and beside a function that may grow its list.
+TEST(aSliceGivenThroughAFunctionsTypeIsStillThere) {
+    CHECK_EQUAL(outputAtEveryLimit("sliceFunctionTypeAgain", R"(Ship := struct
+    points: List[i64]
+    check points[0] > 0
+    each(mut self, f: mut slice List[i64] -> nothing) := f(self.points[1 ..])
+bump(mut xs) := xs[last] += 1
+sortFrom(f: mut slice List[i64] -> nothing, mut u: slice List[i64], n: i64) -> nothing :=
+    if n == 0 then return
+    f(u[n ..])
+    sortFrom(f, u, n - 1)
+pick(f: mut slice List[i64] -> nothing, mut a: List[i64], mut b: List[i64], c: bool) :=
+    p := if c then mut a[1 ..] else mut b[0 ..]
+    f(p)
+    for i in 0 ..< 2 do f(a[i .. i])
+both(f: mut List[i64] -> nothing, g: mut slice List[i64] -> nothing, mut u: List[i64]) :=
+    f(u)
+    g(u[0 .. 0])
+untouched(mut u) := both(xs => xs.append(9), bump, u)
+ship := Ship([1, 2, 3])
+ship.each(bump)
+print(ship)
+u := [1, 2, 3, 4]
+sortFrom(bump, u, 3)
+print(u)
+v := [5, 6]
+pick(bump, u, v, true)
+pick(bump, u, v, false)
+print(u, v)
+untouched(u)
+print(u)
+sortFrom(xs => bump(xs), u, 2)
+print(u)
+)"),
+                R"(Ship(points = [1, 2, 4])
+[1, 2, 3, 7]
+[3, 4, 3, 8] [5, 7]
+[4, 4, 3, 8, 9]
+[4, 4, 3, 8, 11]
+)");
+}

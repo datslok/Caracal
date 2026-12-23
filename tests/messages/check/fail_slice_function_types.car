@@ -1,0 +1,90 @@
+# `f: mut slice List[i64] -> nothing` may give `f` a slice, so a function that needs a whole list doesn't fit
+# (docs/design/slices-as-inputs.md).
+double(mut xs: slice List[i64]) := xs[0] *= 2
+whole(mut xs: List[i64]) := xs[0] *= 2
+grow(mut xs) := xs.append(0)
+outer(mut xs) := grow(xs)
+replace(mut xs) := xs = [1, 2]
+anything[T](mut a: T) := print(a)
+part(f: mut slice List[i64] -> nothing, mut u: List[i64]) :=
+    f(u[0 .. 0])
+    f(u)
+never(f: mut slice List[i64] -> nothing) := print(1)
+each[T](f: mut slice List[T] -> nothing, mut u: List[T]) := f(u[0 .. 0])
+beside(f: (mut slice List[i64], mut slice List[i64]) -> nothing, mut u: List[i64]) := f(u[0 .. 0], u[1 .. 1])
+load(mut a: List[i64], mut b: slice List[i64]) := a.append(b[0])
+lent(f: List[i64] -> nothing, u: List[i64]) := f(u)
+
+u := [1, 2, 3]
+part(double, u)
+# By its first line, whatever its body does.
+# message at 6: wrong-argument-type: `f` is a function mut slice List[i64] -> nothing, but `whole` takes only a whole list for `xs` (5)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 4:15 (0) "slice "
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part(whole, u)
+# message at 6: wrong-argument-type: `f` is a function mut slice List[i64] -> nothing, but `anything` takes only a whole list for `a` (8)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part(anything, u)
+# message at 6: wrong-argument-type: `f` is a function mut slice List[i64] -> nothing, but `whole` takes only a whole list for `xs` (5)
+# help: to take a slice too, write `mut xs: slice List[i64]`
+# fix maybe: 4:15 (0) "slice "
+# help: to give it only whole lists, write `f: mut List[T] -> nothing`
+each(whole, u)
+# message at 8: wrong-argument-type: `f` is a function (mut slice List[i64], mut slice List[i64]) -> nothing, but `load` takes only a whole list for `a` (4)
+# help: to take a slice too, write `mut a: slice List[i64]`
+# fix maybe: 15:13 (0) "slice "
+# help: to give it only whole lists, write `f: (mut List[i64], mut slice List[i64]) -> nothing`
+beside(load, u)
+# With nothing written, by its body, told where it is given, once.
+# message at 6: slice-cant-resize: `grow` adds to `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size (4)
+# note at 5:17: `grow` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part(grow, u)
+# message at 6: slice-cant-resize: `outer` changes the size of `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size (5)
+# note at 6:18: `outer` gives it to `grow` here (8)
+# note at 5:17: `grow` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part(outer, u)
+# message at 6: not-built-yet: giving a slice to a function that replaces its list whole, as `replace` does, isn't built yet (7)
+part(replace, u)
+# message at 6: slice-cant-resize: `xs => xs.append(1)` adds to `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size (18)
+# note at 12: `xs => xs.append(1)` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part(xs => xs.append(1), u)
+# message at 6: slice-cant-resize: `xs => outer(xs)` changes the size of `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size (15)
+# note at 12: `xs => outer(xs)` gives it to `outer` here (9)
+# note at 6:18: `outer` gives it to `grow` here (8)
+# note at 5:17: `grow` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+part(xs => outer(xs), u)
+# message at 7: slice-cant-resize: `grow` adds to `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size (4)
+# note at 5:17: `grow` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+never(grow)
+# message at 6: slice-cant-resize: `grow` adds to `xs`, but `f: mut slice List[T] -> nothing` may give it a slice, which can't change size (4)
+# note at 5:17: `grow` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[T] -> nothing`
+each(grow, u)
+# Only lent.
+# message at 6: wrong-argument-type: `f` is a function List[i64] -> nothing, but `double` changes `xs`, which is only lent to it (6)
+# help: to let it change it, write `f: mut List[i64] -> nothing`
+lent(double, u)
+
+# A function handed on, by its own type.
+# message at 63: wrong-argument-type: `f` is a function mut slice List[i64] -> nothing, but the function given takes only a whole list (1)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+handOn(f: mut List[i64] -> nothing, mut u: List[i64]) := part(f, u)
+# message at 25: slice-cant-resize: `grow` adds to `xs`, but `f: mut slice List[i64] -> nothing` may give it a slice, which can't change size (1)
+# note at 5:17: `grow` adds to it here (12)
+# help: to give it only whole lists, write `f: mut List[i64] -> nothing`
+loose(f, mut u) := part(f, u)
+loose(grow, u)
+
+# Only a list has slices.
+# message at 21: misplaced-slice: only a list has slices, and `i64` is none (3)
+# help: take out the `slice`
+number(f: mut slice i64 -> nothing) := print(1)
+# message at 24: misplaced-slice: only a list has slices, and `T` is none (1)
+# help: take out the `slice`
+blank[T](f: (mut slice T, T) -> nothing, x: T) := print(x)

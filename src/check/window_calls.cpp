@@ -111,6 +111,14 @@ diagnostics::Diagnostic cantResize(const Context& context, const WindowGiven& gi
     notes.push_back(
         {.text = std::format("`{}` {} here", functionOf(context, resized.parameter.copy), saidOf(resized.change, "it")),
          .span = resized.at});
+    if (!given.asked.empty()) {
+        return {.kind = diagnostics::Kind::sliceCantResize,
+                .span = given.argument,
+                .message = std::format("`{}` {}, but `{}` may give it a slice, which can't change size",
+                                       functionOf(context, given.to.copy), does, given.asked),
+                .notes = std::move(notes),
+                .help = {{.text = std::format("to give it only whole lists, write `{}`", given.askedWhole)}}};
+    }
     return {.kind = diagnostics::Kind::sliceCantResize,
             .span = given.argument,
             .message = std::format("`{}` {}, but `{}` {} a slice, which can't change size",
@@ -145,9 +153,10 @@ std::vector<std::uint32_t> BodyChecker::parametersThatAre(const Operand& list) {
 }
 
 // Each window this call gives to a parameter that may change, and each of this body's own list parameters it hands
-// on whole; numbered among the arguments given, as the called copy numbers its parameters.
-void BodyChecker::noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
-                                  base::Span callSpan) {
+// on whole; numbered among the arguments given, as the called copy numbers its parameters. One that `callee`'s written
+// type says may be a slice was settled where the function was given (noteTakesSlices).
+void BodyChecker::noteWindowCalls(const FunctionInfo& called, const Operand& callee, const OrderedArguments& arguments,
+                                  std::uint32_t made, base::Span callSpan) {
     std::uint32_t at = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (!arguments.given[index]) {
@@ -156,6 +165,10 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const OrderedArgum
         const Operand& argument = arguments.values[at];
         const ListParameter to = {.copy = made, .parameter = at++};
         if (!called.parameterMuts[index] || !context.program.types.isList(argument.type)) {
+            continue;
+        }
+        const std::size_t input = index - callee.writtenParts.size();
+        if (input < callee.mayBeSlices.size() && callee.mayBeSlices[input]) {
             continue;
         }
         const bool isPicked = pickedWindow(argument) != nullptr;

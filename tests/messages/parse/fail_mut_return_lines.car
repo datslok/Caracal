@@ -49,12 +49,46 @@ Painter := struct
     paint(self, u: slice List[f64]) := u[0]
     fine(self, mut u: slice List[f64]) := u[0] = 1.0
 
-# In an interface and a function's type: decided, not built yet.
+# In an interface: decided, not built yet.
 Paints := interface
     # message at 24: not-built-yet: `slice` before an input's type in an interface isn't built yet (5)
     paint(self, mut u: slice List[f64])
-# message at 11: not-built-yet: `slice` before an input of a function's type isn't built yet (5)
+# In a function's type: before an input saying `mut`.
 je(f: mut slice List[f64] -> nothing) := 1
+jf(f: (mut slice List[f64], f64) -> nothing) := 1
+# message at 7: misplaced-slice: an input without `mut` is only looked at, and may be a slice as it is, so it needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 7 (6) ""
+jg(f: slice List[f64] -> nothing) := 1
+# message at 13: misplaced-slice: an input without `mut` is only looked at, and may be a slice as it is, so it needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 13 (6) ""
+jh(f: (f64, slice List[f64]) -> nothing) := 1
+# message at 7: misplaced-slice: `slice` goes after `mut` (5)
+# help: write `mut slice`
+# fix sure: 7 (9) "mut slice"
+ji(f: slice mut List[f64] -> nothing) := 1
+# message at 13: misplaced-slice: `slice` goes after `mut` (5)
+# help: write `mut slice`
+# fix sure: 13 (9) "mut slice"
+jj(f: (f64, slice mut List[f64]) -> nothing) := 1
+# message at 12: misplaced-slice: a kept input is the function's own, never a slice, so it needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 12 (6) ""
+jk(f: keep slice List[f64] -> nothing) := 1
+# message at 17: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
+jl(f: (f64, mut mut List[f64]) -> nothing) := 1
+# message at 23: misplaced-slice: `slice` goes before the type of a `mut` input, as in `mut xs: slice List[f64]`, or after `-> mut` (5)
+jm(f: (f64, mut slice slice List[f64]) -> nothing) := 1
+# message at 7: misplaced-mut: in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing` (3)
+jn(f: mut slice (List[f64], f64) -> nothing) := 1
+# message at 12: misplaced-mut: a kept input is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 12 (4) ""
+# message at 16: misplaced-slice: a kept input is the function's own, never a slice, so it needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 16 (6) ""
+jo(f: keep mut slice List[f64] -> nothing) := 1
 
 # In a function's type too.
 k(f: mut List[f64] -> mut List[f64]) := 1

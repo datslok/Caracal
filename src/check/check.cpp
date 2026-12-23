@@ -379,6 +379,43 @@ program::GivenBack givenBackAfter(const Context& context, lex::TokenIndex arrow)
     }
 }
 
+// The words before an input of a function's type; those in the wrong place were told by the parser.
+struct InputWords {
+    bool keep = false;
+    bool mut = false;
+    bool slice = false;
+};
+
+InputWords wordsBefore(const Context& context, lex::TokenIndex input) {
+    InputWords words;
+    for (std::uint32_t index = input.value - 1;; --index) {
+        switch (context.tokens.tokens[{.value = index}].kind()) {
+        case lex::TokenKind::keepKeyword:
+            words.keep = true;
+            break;
+        case lex::TokenKind::mutKeyword:
+            words.mut = true;
+            break;
+        case lex::TokenKind::sliceKeyword:
+            words.slice = true;
+            break;
+        default:
+            return words;
+        }
+    }
+}
+
+// Only a list has slices: `slice` before another type is told, `written` being where that stands.
+bool mayBeSlice(Context& context, Type type, base::Span written) {
+    if (context.program.types.isList(type)) {
+        return true;
+    }
+    context.report(diagnostics::Kind::misplacedSlice, written,
+                   std::format("only a list has slices, and `{}` is none", context.textOf(written)),
+                   {{.text = "take out the `slice`"}});
+    return false;
+}
+
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
 TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
@@ -411,14 +448,13 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
             broken = broken.value_or(type.error());
         } else {
             // `keep mut`, told by the parser, is read as `keep`.
-            const lex::TokenIndex before = {.value = context.node(shape.subtreeBegin(root)).token.value - 1};
-            const lex::TokenKind said = context.tokens.tokens[before].kind();
-            const bool afterKeep =
-                context.tokens.tokens[{.value = before.value - 1}].kind() == lex::TokenKind::keepKeyword;
-            const bool saysMut = said == lex::TokenKind::mutKeyword;
+            const InputWords words = wordsBefore(context, context.node(shape.subtreeBegin(root)).token);
+            const bool changes = words.mut && !words.keep;
+            const bool isInput = root != typeRoot - 1;
             built.parts.push_back(*type);
-            built.keeps.push_back(said == lex::TokenKind::keepKeyword || (saysMut && afterKeep));
-            built.muts.push_back(saysMut && !afterKeep);
+            built.keeps.push_back(words.keep);
+            built.muts.push_back(changes);
+            built.slices.push_back(isInput && changes && words.slice && mayBeSlice(context, *type, span));
         }
     }
     if (broken) {
@@ -428,11 +464,15 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     built.parts.pop_back();
     built.keeps.pop_back();
     built.muts.pop_back();
+    built.slices.pop_back();
     if (!std::ranges::contains(built.keeps, true)) {
         built.keeps.clear();
     }
     if (!std::ranges::contains(built.muts, true)) {
         built.muts.clear();
+    }
+    if (!std::ranges::contains(built.slices, true)) {
+        built.slices.clear();
     }
     return context.program.types.intern(std::move(built));
 }
@@ -658,14 +698,8 @@ std::optional<lex::TokenIndex> sliceSaid(Context& context, const FunctionInfo& i
     if (!said || info.isAsked || (type && isBroken(*type))) {
         return std::nullopt;
     }
-    if (type && context.program.types.isList(*type)) {
-        return said;
-    }
-    const base::Span span = context.nodeSpan(written);
-    context.report(diagnostics::Kind::misplacedSlice, span,
-                   std::format("only a list has slices, and `{}` is none", context.textOf(span)),
-                   {{.text = "take out the `slice`"}});
-    return std::nullopt;
+    const bool isList = mayBeSlice(context, type.value_or(Type::nothing), context.nodeSpan(written));
+    return isList ? said : std::nullopt;
 }
 
 // Reads the node if it is a parameter, or a struct's field; whether it was one.

@@ -183,6 +183,16 @@ struct FunctionInfo {
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
 
+    // The `slice` the parameter says, if it does.
+    std::optional<lex::TokenIndex> sliceOf(std::size_t parameter) const {
+        return parameter < parameterSlices.size() ? parameterSlices[parameter] : std::nullopt;
+    }
+
+    // Whether a type is written for it, so its first line says what it takes, never its body.
+    bool typeIsWritten(std::size_t parameter) const {
+        return parameterTypes[parameter] || parameterPatterns[parameter] || parameterInterfaces[parameter];
+    }
+
     // Whether its first line says it gives back a part of what it was given.
     bool returnsPart() const {
         return returnsLook || returnsMut;
@@ -243,6 +253,10 @@ struct Misfit {
     std::vector<bool> keeps = {};
     // One changing an input only lent to it: the inputs its type would have to say `mut` for.
     std::vector<bool> muts = {};
+    // One taking only whole lists where its type may give a slice: the inputs its type could still say `slice` for;
+    // and where its own first line would say it, if it is the file's and its type a list.
+    std::optional<std::vector<bool>> slices = std::nullopt;
+    std::optional<diagnostics::Help> saySlice = std::nullopt;
     // Only this kind lacks it, `Pair[List[i64]]` where a `Pair[f64]` fits, so it isn't told at an `implements` line.
     bool isOfKind = false;
 };
@@ -667,6 +681,8 @@ struct Operand {
     std::optional<program::Type> gives = std::nullopt;
     // That type says `-> nothing`, so the call gives no value.
     bool givesNoValue = false;
+    // Which inputs that type says may be slices: the function given was held to it where it was given.
+    std::vector<bool> mayBeSlices = {};
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
     // (docs/research/ERROR_RECEIPTS.md).
     std::optional<ErrorCause> cause = std::nullopt;
@@ -867,6 +883,11 @@ struct WindowGiven {
     base::Span argument;
     // It may be a whole list: an `if` picked it, or a function gave it back, a window on one path at least.
     bool isPicked = false;
+    // For a function given to a parameter whose type says it may be given a slice, `f: mut slice List[f64] -> nothing`:
+    // that parameter and its type, as a message writes them, and the type without the `slice`. `argument` is then the
+    // function.
+    std::string asked = {};
+    std::string askedWhole = {};
 };
 // Settled once every body is checked, so a call may come before the body, or be inside it, calling itself.
 struct WindowCalls {
@@ -1703,8 +1724,6 @@ private:
     // windows.cpp: windows into a list, `u[1 .. 3]`.
     Operand window(const Operand& list, const Operand& ends, base::Position at, base::Span span);
     void defineSliceInputs();
-    // The `slice` the parameter says, if it does.
-    std::optional<lex::TokenIndex> sliceOf(std::size_t parameter) const;
     bool isWindowEnds(const std::vector<Operand>& inside) const;
     GivenLook* windowLook(const Operand& value);
     bool isWindowOfNumbers(const Operand& value);
@@ -1781,8 +1800,8 @@ private:
     diagnostics::Help ownInstead(std::string_view written, program::Type type) const;
     diagnostics::Reported reportChangedInItself(std::string_view name, base::Span call, program::Type type);
     // window_calls.cpp: windows given to functions that change them.
-    void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
-                         base::Span callSpan);
+    void noteWindowCalls(const FunctionInfo& called, const Operand& callee, const OrderedArguments& arguments,
+                         std::uint32_t made, base::Span callSpan);
     void noteSizeChange(const Operand& list, SizeChange change, base::Span at);
     std::vector<std::uint32_t> parametersThatAre(const Operand& list);
     program::InstructionId listLength(const Operand& list);
@@ -2204,6 +2223,10 @@ private:
     Operand calledThrough(const Operand& value, std::size_t firstArgument);
     Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
     Fit calledFit(const Operand& value, const program::BuiltType& wanted, Given& given);
+    OrderedArguments argumentsOf(const Operand& value, const std::vector<program::Type>& inputs) const;
+    std::optional<Misfit> wholeListMisfit(const FunctionInfo& called, std::size_t unwritten,
+                                          const program::BuiltType& wanted) const;
+    void noteTakesSlices(const Operand& value, program::Type signature, base::NameId parameter, program::Type written);
     Fit calledWith(const Operand& value, program::Type signature, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
     bool onlyWorksOut(const Operand& value) const;

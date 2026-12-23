@@ -326,10 +326,13 @@ Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> 
     const program::InstructionId result = emit({.op = Op::call, .type = returns});
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const Operand& argument = passed[index];
-        const std::optional<ListPlace> changed = muts[index] ? placeOfList(argument) : std::nullopt;
-        if (changed && context.mayHoldLists(argument.type)) {
+        // As at any call, a window can't grow, so only looks into the lists among its elements are lost.
+        const bool isWindow = !windowsOf(argument).empty();
+        const Type changedType = isWindow ? context.program.types.shape(argument.type).element : argument.type;
+        const std::optional<ListPlace> changed = muts[index] ? placeOfContents(argument) : std::nullopt;
+        if (changed && context.mayHoldLists(changedType)) {
             cutLooksInto(*changed, FlowEvent::By::given, argument.span, name,
-                         context.program.types.isList(argument.type));
+                         context.program.types.isList(changedType));
         }
     }
     if (returns == Type::nothing) {

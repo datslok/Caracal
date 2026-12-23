@@ -2050,7 +2050,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         made = placeCopyOf(*made, callSpan);
     }
     if (made && !broken) {
-        noteWindowCalls(called, arguments, *made, callSpan);
+        noteWindowCalls(called, callee, arguments, *made, callSpan);
     }
     std::vector<bool> muts;
     std::vector<bool> keeps;
