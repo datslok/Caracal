@@ -87,6 +87,7 @@ error: `front` is a slice of `train`, so it can't change size
   |
 3 | front.append(16)
   | ^^^^^
+  |
 lesson: caracal learn slices
 
 found 1 error
