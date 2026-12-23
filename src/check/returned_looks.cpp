@@ -413,7 +413,7 @@ diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
         isThere          ? std::format("`{}` is {}, so it can't be moved", name, describePlaceGiven(given, value.type))
-        : given.input    ? std::format("`{}` may be a slice, as its type says, so it can't be moved", name)
+        : given.word     ? std::format("`{}` may be a slice, as its type says, so it can't be moved", name)
         : given.isWhole  ? std::format("`{}` is {}, so it can't be moved", name, describeWindowed(given))
         : given.isWindow ? std::format("`{}` is a slice of {}, so it can't be moved", name, describeWindowed(given))
                          : std::format("`{}` may be {}, so it can't be moved", name, describeGiven(given)),

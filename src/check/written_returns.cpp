@@ -234,7 +234,7 @@ std::optional<ErrorCause> BodyChecker::refuseUnsaid(const Operand& value) {
         return std::nullopt;
     }
     const GivenLook* window = windowLook(value);
-    const bool isSurely = window != nullptr && !window->input && !mayBeWhole(value);
+    const bool isSurely = window != nullptr && !window->word && !mayBeWhole(value);
     return context.reportError(
         diagnostics::Kind::mismatchedTypes, value.span,
         std::format("{} says `{}` gives back a whole list, which can grow, but `{}` {} a slice", said, name, written,

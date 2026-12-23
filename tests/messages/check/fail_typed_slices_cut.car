@@ -1,0 +1,16 @@
+# A whole list named with `slice` keeps its size while the name is used, as `mut grid[0][0 ..]` would.
+grid := [[1], [2]]
+row: slice List[i64] = mut grid[0]
+# message at 1: looked-into: `row` still looks into a list inside `grid`, so no list there can change size here; `row` is used on line 6 (17)
+# help: do this after the last use of `row`
+grid[0].append(3)
+# message at 1: looked-into: `row` still looks into a list inside `grid`, so no list there can be replaced here; `row` is used on line 6 (7)
+# help: do this after the last use of `row`
+grid[0] = [4]
+print(row)
+other: slice List[i64] = if len(grid) == 2 then mut grid[0] else mut grid[1]
+# message at 1: looked-into: `other` still looks into `grid`, so `grid` can't change size here; `other` is used on line 9 (16)
+# help: do this after the last use of `other`
+grid.append([3])
+other[0] = 5
+grid.append([3])

@@ -10,50 +10,58 @@ xs := [1, 2]
 grid := [[1], [2]]
 
 # A plain type is a whole list's.
+# message at 23: mismatched-types: `part: List[i64]` says a whole list, which can grow, but `xs[0 .. 1]` is a slice (10)
+# help: say so in its type: `part: slice List[i64] = mut xs[0 .. 1]`
+# fix maybe: 7 (0) "slice "
 part: List[i64] = mut xs[0 .. 1]
 part[0] = 3
+# message at 24: mismatched-types: `given: List[i64]` says a whole list, which can grow, but `middle(xs)` is a slice (10)
+# help: say so in its type: `given: slice List[i64] = mut middle(xs)`
+# fix maybe: 8 (0) "slice "
 given: List[i64] = mut middle(xs)
 given[0] = 3
+# message at 24: mismatched-types: `maybe: List[i64]` says a whole list, which can grow, but `either(xs, true)` may be a slice (16)
+# help: say so in its type: `maybe: slice List[i64] = mut either(xs, true)`
+# fix maybe: 8 (0) "slice "
 maybe: List[i64] = mut either(xs, true)
 maybe[0] = 3
+# message at 46: mismatched-types: `picked: List[i64]` says a whole list, which can grow, but `xs[0 .. 1]` is a slice (10)
+# help: say so in its type: `picked: slice List[i64] = mut xs[0 .. 1]`
+# fix maybe: 9 (0) "slice "
 picked: List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else mut grid[0]
 picked[0] = 3
 
 # The word keeps its size, whatever is named.
 row: slice List[i64] = mut grid[0]
+# message at 1: slice-cant-resize: `row` may be a slice, as its type says, so it can't change size (3)
+# help: for a whole list only, which can grow, take out the `slice`
+# fix maybe: 23:6 (6) ""
 row.append(2)
+# message at 6: slice-cant-resize: `grow` adds to `xs`, but `row` may be a slice, which can't change size (3)
+# note at 8:17: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `row.copy()`
+# fix maybe: 9 (0) ".copy()"
 grow(row)
-grid[0].append(3)
-print(row)
 real: slice List[i64] = mut xs[0 .. 1]
+# message at 1: slice-cant-resize: `real` is a slice of `xs`, so it can't change size (4)
 real.append(2)
 back: slice List[i64] = mut whole(grid)
+# message at 1: slice-cant-resize: `back` may be a slice, as its type says, so it can't change size (4)
+# help: for a whole list only, which can grow, take out the `slice`
+# fix maybe: 28:7 (6) ""
 back.clear()
 some: slice List[i64] = if len(xs) == 2 then mut grid[0] else mut grid[1]
+# message at 1: slice-cant-resize: `some` may be a slice, as its type says, so it can't change size (4)
+# help: for a whole list only, which can grow, take out the `slice`
+# fix maybe: 30:7 (6) ""
 some.append(3)
 mixed: slice List[i64] = if len(xs) == 2 then mut grid[0] else mut xs[0 .. 0]
+# message at 1: slice-cant-resize: `mixed` may be a slice, as its type says, so it can't change size (5)
 mixed.append(3)
+# message at 10: moved-out-of-list: `row` may be a slice, as its type says, so it can't be moved (3)
+# help: copy it: `row.copy()`
+# fix maybe: 13 (0) ".copy()"
 moved := row
 short: slice List[i64] = mut xs[0 .. 1]
+# message at 9: slice-length-mismatch: the slice holds 2 elements, but the list written in has 3 (9)
 short = [1, 2, 3]
-
-# Only a list that `mut` names needs it.
-looked: slice List[i64] = xs[0 .. 1]
-print(looked)
-own: slice List[i64] = [1, 2]
-own.append(3)
-copied: slice List[i64] = xs.copy()
-copied.append(3)
-side: slice List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else grid[0]
-number: slice i64 = mut xs[0]
-number = 3
-all: slice List[i64] = mut xs
-decimals: slice List[f64] = mut grid[0]
-inside[T](mut ts: List[T]) :=
-    t: slice T = mut ts[0]
-    t = ts[1]
-inside(xs)
-fixed(ys: List[List[i64]]) :=
-    y: slice List[i64] = mut ys[0]
-    y[0] = 3
-fixed(grid)

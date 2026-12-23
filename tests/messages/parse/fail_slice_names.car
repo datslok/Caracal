@@ -1,7 +1,17 @@
 # `slice` before a name's type (docs/design/plain-names.md): never a const's, and right before the type.
 fine: slice List[i64] = mut xs[0 .. 1]
 picked: slice List[i64] = if many then mut xs[0 .. 1] else mut ys
+# message at 10: misplaced-slice: a const is never a slice, so its type needs no `slice` (5)
+# help: take out the `slice`
+# fix sure: 10 (6) ""
 const c: slice List[i64] = [1]
+# message at 14: misplaced-mut: a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]` (3)
+# help: take out the `mut`
+# fix sure: 14 (4) ""
 after: slice mut List[i64] = xs[0 .. 1]
+# message at 9: misplaced-mut: a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]` (3)
+# help: take out the `mut`
+# fix sure: 9 (4) ""
 before: mut slice List[i64] = xs[0 .. 1]  # old form
+# message at 8: expected-expression: expected an expression, such as a name or a number (5)
 twice: slice slice List[i64] = mut xs[0 .. 1]

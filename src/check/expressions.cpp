@@ -389,6 +389,25 @@ Operand BodyChecker::undefined(base::NameId name, base::Span span) {
     return Operand::broken(context.reportUnknown(name, span, std::move(meant)), span);
 }
 
+// The type written after a name's colon, and the `slice` before it, if any: only a list has slices.
+Operand BodyChecker::annotationAt(std::uint32_t node) {
+    Operand declared = annotation(pop());
+    lex::TokenIndex word = {.value = context.node(node).token.value + 1};
+    // One `mut` before it was told by the parser.
+    if (context.tokens.tokens[word].kind() == lex::TokenKind::mutKeyword) {
+        ++word.value;
+    }
+    if (declared.kind != OperandKind::annotation ||
+        context.tokens.tokens[word].kind() != lex::TokenKind::sliceKeyword) {
+        return declared;
+    }
+    if (const std::optional<ErrorCause> told = refuseSliceOf(context, declared.type, declared.span)) {
+        return Operand::broken(*told, declared.span);
+    }
+    declared.slice = word;
+    return declared;
+}
+
 Operand BodyChecker::annotation(const Operand& type) {
     switch (type.kind) {
     case OperandKind::type:

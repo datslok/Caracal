@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
-- **Next:** A slice's written type says `slice`: `part: slice List[i64] = mut u[1 .. 3]`
-- **Then:** `look` before the type of a name that only looks; a plain type there an error with a fix
+- **Next:** `look` before the type of a name that only looks; a plain type there an error with a fix
+- **Then:** The random programs write slices
 
 ---
 
@@ -54,9 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
-            - [ ] A slice's written type says `slice`: `part: slice List[i64] = mut u[1 .. 3]` (`typed-slice-names`)
-                - [x] Its tests
-                - [ ] Built: a whole list named so is a slice over all of it; a plain type on a slice is an error
             - [ ] `look` before the type of a name that only looks; a plain type there an error with a fix
         - [ ] The random programs write slices
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
@@ -124,6 +121,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
         - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
         - [ ] `t.row().append(1)` under `r := t.row()` is told twice, once for `t` and once for `t.row()`
+        - [ ] A slice of one element is told as "holds 1 elements" at run time
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless

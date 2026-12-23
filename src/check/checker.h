@@ -700,6 +700,8 @@ struct Operand {
     bool givesNoValue = false;
     // That type itself, which says which inputs may be slices: the function given was held to it where it was given.
     std::optional<program::Type> signature = std::nullopt;
+    // The `slice` before a name's written type, `part: slice List[f64] = ...` (docs/design/plain-names.md).
+    std::optional<lex::TokenIndex> slice = std::nullopt;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
     // (docs/research/ERROR_RECEIPTS.md).
     std::optional<ErrorCause> cause = std::nullopt;
@@ -714,6 +716,9 @@ struct Operand {
 
 // The help that writes `.copy()` after the list at `list` (moves.cpp).
 diagnostics::Help copyInstead(std::string text, base::Span list);
+// windows.cpp: why `slice` before this type is wrong, told; `written` is where the type stands.
+struct Context;
+std::optional<ErrorCause> refuseSliceOf(Context& context, program::Type type, base::Span written);
 // window_calls.cpp: each window given to a function that changes its size, told once every body is checked.
 struct Context;
 void settleWindowCalls(Context& context);
@@ -1461,8 +1466,9 @@ private:
         // A window's interval, its ends.
         program::InstructionId ends = {};
         bool changes = false;
-        // The parameter saying `slice` whose name the window is: over all it was given, a list or a slice.
-        std::optional<std::uint32_t> input = std::nullopt;
+        // The `slice` a parameter's or a name's written type says, which made it a window over all of what it names,
+        // a list or a slice.
+        std::optional<lex::TokenIndex> word = std::nullopt;
         // The copy whose call gave it; none for a window, or what an interface asks for.
         std::optional<std::uint32_t> calledCopy = std::nullopt;
         // The arguments a change to it changes, for a struct or tuple given back, or what a window given back is one
@@ -1647,6 +1653,7 @@ private:
     diagnostics::Reported reportAmbiguousField(base::NameId name, base::Span span);
     Operand undefined(base::NameId name, base::Span span);
     Operand annotation(const Operand& type);
+    Operand annotationAt(std::uint32_t node);
     // Nothing for a value; otherwise the cause: what it is instead told, or an error's own.
     std::expected<void, ErrorCause> isValue(const Operand& operand);
     std::expected<void, ErrorCause> areValues(std::initializer_list<const Operand*> operands);
@@ -1770,6 +1777,9 @@ private:
     std::vector<const GivenLook*> windowsOf(const Operand& value);
     const GivenLook* pickedWindow(const Operand& value);
     bool refuseMixedPick(const Operand& target, const Operand& value);
+    Operand windowOverAll(const Operand& given, base::Span span, lex::TokenIndex word);
+    Operand asSlice(const Operand& value, lex::TokenIndex word);
+    void refuseSliceUnneeded(const Operand& binding, const Operand& value, const Operand& declared);
     std::optional<Operand> windowChanging(std::uint32_t local, base::Span span);
     bool nameChangingWindow(const Operand& binding, const Operand& value, base::Position mutAt);
     std::optional<ErrorCause> refuseWindowResized(const Operand& target);
@@ -2280,6 +2290,8 @@ private:
     // changed_since.cpp
     void warnOfChangesSinceMade();
     // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.
+    void defineNamed(const Operand& binding, const Operand& value, std::optional<base::Position> mutAt,
+                     const Operand* declared);
     void defineLook(const Operand& binding, Operand value, base::Position mutAt, const Operand* declared);
     std::optional<ErrorCause> refuseTypedLook(const Operand& binding, const Operand& value, const Operand& declared);
     std::expected<std::uint32_t, ErrorCause> lookHolder(const Operand& value);

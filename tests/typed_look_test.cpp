@@ -226,9 +226,9 @@ Stack(items = [200])
 
 // `=` never replaces the whole list named so, on either side of an `if`: another length stops the program.
 TEST(aTypedSliceKeepsItsLength) {
-    const std::string told = std::string("error at run time: the slice holds 1 element, but the list written in ") +
+    const std::string told = std::string("error at run time: the slice holds 3 elements, but the list written in ") +
                              "has 2\n --> program.car:3:5\n";
-    const std::string grid = "grid := [[1, 2], [3]]\n";
+    const std::string grid = "grid := [[1, 2], [3, 4, 5]]\n";
     CHECK_EQUAL(buildAndRun("typedSliceLength", grid + R"(row: slice List[i64] = mut grid[len(grid) - 1]
 row = [7, 8]
 )")
@@ -240,4 +240,58 @@ row = [7, 8]
 )")
                     .errors,
                 told);
+}
+
+// A struct with a check around it, a method, a function calling itself, and what a function's type asks for.
+TEST(aTypedSliceMeetsTheOldRules) {
+    CHECK_EQUAL(outputAtEveryLimit("typedSliceOld", R"(Path := struct
+    points: List[i64]
+    check points[0] >= 0
+    fill(mut self, n: i64) :=
+        all: slice List[i64] = mut self.points
+        all = n
+        all[last] += 1
+halve(mut xs: slice List[i64], n: i64) :=
+    if len(xs) < 2 then
+        return
+    rest: slice List[i64] = mut xs[1 ..]
+    rest[0] += n
+    halve(rest, n * 2)
+eachRow(f: mut slice List[i64] -> nothing, mut grid: List[List[i64]]) :=
+    for i in 0 ..< len(grid) do
+        row: slice List[i64] = mut grid[i]
+        f(row)
+set(mut xs: slice List[i64]) := xs[0] = 7
+back(mut grid: List[List[i64]]) -> mut slice List[i64] :=
+    row: slice List[i64] = mut grid[1]
+    return row
+path := Path([1, 2, 3])
+path.fill(4)
+points: slice List[i64] = mut path.points
+points[1] = 9
+print(path)
+halve(points, 1)
+print(path)
+grid := [[1, 2], [3, 4]]
+eachRow(set, grid)
+back(grid)[1] = 5
+print(grid)
+own := points.copy()
+own.append(1)
+print(own, points)
+)"),
+                R"(Path(points = [4, 9, 5])
+Path(points = [4, 10, 7])
+[[7, 2], [7, 5]]
+[4, 10, 7, 1] [4, 10, 7]
+)");
+    CHECK_EQUAL(buildAndRun("typedSliceCheck", R"(Path := struct
+    points: List[i64]
+    check points[0] >= 0
+path := Path([1, 2])
+points: slice List[i64] = mut path.points
+points[0] = -1
+)")
+                    .errors.starts_with("error at run time"),
+                true);
 }

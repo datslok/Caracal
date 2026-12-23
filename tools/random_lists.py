@@ -55,9 +55,10 @@ class Maker:
         self.lines.append(line)
         return line
 
-    # A name for a list that lies elsewhere, its type written or not (docs/design/plain-names.md).
-    def name_live(self, name, place):
-        given = ": List[i64] =" if self.chance(0.5) else " :="
+    # A name for a list that lies elsewhere, its type written or not (docs/design/plain-names.md); `slice` where it is
+    # one, or keeps its size.
+    def name_live(self, name, place, word=""):
+        given = f": {word}List[i64] =" if self.chance(0.5) else " :="
         self.put(f"{name}{given} mut {place}", in_python(f"{name} = mut {place}"))
 
     # The lines put inside the `with` go in the new line's block.
@@ -288,7 +289,7 @@ class Maker:
                 self.put(f"partIn({x}, 3) = [{n}, {m}]", f"partIn({x}, 3)[:] = [{n}, {m}]")
         elif kind == 2:
             part = self.new_name("part")
-            self.put(f"{part} := mut {self.random.choice(['partOrAll', 'partIn'])}({x}, {n})")
+            self.name_live(part, f"{self.random.choice(['partOrAll', 'partIn'])}({x}, {n})", "slice ")
             self.put(f"if len({x}) > 0 then {x}[0] = {m}")
             self.put(f"if len({part}) > 0 then {part}[0] += {n}")
             self.put(f"{y}.append(len({part}))")
@@ -955,6 +956,9 @@ class GridMaker(Maker):
     def change_row(self):
         g, i, n, row = self.grid(), self.digit() % 3, self.digit(), self.new_name("row")
         with self.with_row(g, i):
+            if self.chance(0.3):
+                self.fill_row(row, self.row_to_change(g, i), n)
+                return
             self.name_live(row, self.row_to_change(g, i))
             self.put(f"{row}.append({n})")
             self.put(f"{row}[0] = {n + 1}")
@@ -963,6 +967,15 @@ class GridMaker(Maker):
                 self.put(f"{row} = [{n}, {n}]", f"{row}[:] = [{n}, {n}]")
                 self.put(f"{row}.append({n})")
             self.put(f"print({row}[last])", f"print({row}[-1])")
+
+    # A whole row named with `slice` or not: its size stays, so `=` does the same either way.
+    def fill_row(self, row, place, n):
+        self.name_live(row, place, "slice ")
+        with self.block(f"if len({row}) > 0"):
+            self.put(f"{row}[0] += {n}")
+        with self.block(f"if len({row}) == 2"):
+            self.put(f"{row} = [{n}, {n + 1}]", f"{row}[:] = [{n}, {n + 1}]")
+        self.put(f"print({row})")
 
     # After the `if` the row is read only, as a branch may have one of its own.
     # A call changing two numbers of one grid; Python only runs it where they are two.

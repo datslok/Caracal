@@ -312,3 +312,6 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)**
 
 - [x] A type beside `mut`: `row: List[i64] = mut grid[0]`, `n: i64 = mut xs[0]` (`typed-mut-names`)
+- [x] A slice's written type says `slice`: `part: slice List[i64] = mut u[1 .. 3]` (`typed-slice-names`)
+    - [x] Its tests
+    - [x] Built: a whole list named so is a slice over all of it; a plain type on a slice is an error

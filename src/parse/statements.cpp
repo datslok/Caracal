@@ -203,6 +203,7 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     const lex::TokenIndex colon = here();
     ++current;
     skipMisplacedMut(mutOnVariable);
+    takeSliceOfName(nodeKind == NodeKind::typedConstDefinition);
     if (!parseType()) {
         return false;
     }
@@ -212,6 +213,24 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
         return false;
     }
     return parseDefined(nodeKind, nodeKind == NodeKind::typedDefinition);
+}
+
+// `part: slice List[f64] = mut xs[1 ..]`: the checker reads it from the token after the colon. Before a function's type
+// it goes nowhere, as `parseType` tells.
+void Parser::takeSliceOfName(bool isConst) {
+    if (kind() != lex::TokenKind::sliceKeyword || isFunctionType(current + 1)) {
+        return;
+    }
+    const lex::TokenKind next = kindAt(current + 1);
+    if (next != lex::TokenKind::name && next != lex::TokenKind::mutKeyword) {
+        return;
+    }
+    if (isConst) {
+        skipMisplaced(diagnostics::Kind::misplacedSlice, "a const is never a slice, so its type needs no `slice`");
+        return;
+    }
+    ++current;
+    skipMisplacedMut(mutOnVariable);
 }
 
 // From the `:=` or `=` on: the value, with a `mut` before it or before each side of an `if`, where the name may be a

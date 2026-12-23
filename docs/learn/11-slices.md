@@ -44,6 +44,7 @@ print(train)
 ```
 
 - **`mut`** lets `front` change the train. Without it, `front` only looks.
+- With its type written, the line is `front: slice List[i64] = mut train[0 .. 2]`.
 - **`train[3 ..] = 0`** puts 0 in every carriage of the slice. The last two are empty now.
 
 ## Giving one to a function
