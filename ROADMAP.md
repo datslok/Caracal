@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
-- **Next:** `look` before the type of a name that only looks; a plain type there an error with a fix
+- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md) > `look` before the type of a name that only looks; a plain type there an error with a fix (`typed-looks`)
+- **Next:** Built: also where a fix writes `mut` or `.copy()` on a line whose type says `look`
 - **Then:** The random programs write slices
 
 ---
@@ -54,7 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
-            - [ ] `look` before the type of a name that only looks; a plain type there an error with a fix
+            - [ ] `look` before the type of a name that only looks; a plain type there an error with a fix (`typed-looks`)
+                - [ ] Built: also where a fix writes `mut` or `.copy()` on a line whose type says `look`
         - [ ] The random programs write slices
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)

@@ -102,7 +102,7 @@ settled.append([1])
 # message at 16: mismatched-types: `settled` became a List[List[i64]] on line 37, but this is a whole number (1)
 settled.append(2)
 # message at 20: mismatched-types: `typed` is a List[f64], but this is a List[i64] (7)
-typed: List[f64] = grid[0]
+typed: look List[f64] = grid[0]
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (8)
 [[1]][0].append(2)
 # message at 7: mismatched-types: `width` lines up single values, but this is a List[List[i64]] (4)

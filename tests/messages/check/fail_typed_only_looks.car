@@ -1,0 +1,62 @@
+# `look` before a name's type (docs/design/plain-names.md): said where the name only looks, and nowhere else.
+Ship := struct
+    fuel: f64
+    crew: List[i64]
+xs := [1, 2]
+grid := [[1], [2]]
+fleet := [Ship(1, [2])]
+longest(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+row: List[i64] = grid[0]
+row.append(1)
+ship: Ship = fleet[0]
+crew: List[i64] = fleet[0].crew
+part: List[i64] = xs[0 .. 1]
+best: List[i64] = longest(xs, grid[0])
+picked: List[i64] = if len(xs) == 2 then grid[0] else grid[1]
+picked.append(1)
+mixed: List[i64] = if len(xs) == 2 then [1] else grid[1]
+half: List[i64] = if len(xs) == 2 then mut grid[0] else grid[1]
+owned: List[i64] = if len(xs) == 2 then mut grid[0] else [1]
+nested: List[i64] = if len(xs) == 2 then [1] else if len(xs) == 1 then [2] else grid[0]
+
+# Nothing to look at: a small value, or one of its own.
+number: look i64 = xs[0]
+number += 1
+flags: look (i64, bool) = (1, true)
+own: look List[i64] = [1, 2]
+own.append(1)
+copied: look List[i64] = grid[0].copy()
+sides: look List[i64] = if len(xs) == 2 then [1] else grid[0].copy()
+chosen: look i64 = if len(xs) == 2 then 1 else 2
+
+# A whole variable has a name already.
+whole: look List[i64] = xs
+row2 := grid[0]
+again: look List[i64] = row2
+
+# `mut` may change it, `look` never does.
+live: look List[i64] = mut grid[0]
+lives: look List[i64] = if len(xs) == 2 then mut grid[0] else mut grid[1]
+piece: look List[i64] = mut xs[0 .. 1]
+count: look i64 = mut xs[0]
+
+# What was wrong before still is.
+decimals: look List[f64] = grid[0]
+unknown: look Shp = grid[0]
+xs: look List[i64] = grid[0]
+seen: look List[i64] = grid[0]
+seen.append(3)
+grid[0].append(4)
+print(seen)
+
+# In a function for any type, only a call tells whether a `T` is big.
+first[T](ts: List[T]) :=
+    t: T = ts[0]
+    print(t)
+first(xs)
+first(grid)
+made[T](ts: List[T]) :=
+    t: look T = ts[0].copy()
+    print(t)
+made(xs)
+made(grid)

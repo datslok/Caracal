@@ -1,0 +1,12 @@
+# `look` before a name's type (docs/design/plain-names.md): never a const's, and right before the type.
+fine: look List[i64] = xs[0]
+pair: look (i64, List[i64]) = ps[0]
+const c: look List[i64] = [1]
+sliced: look slice List[i64] = xs[0 .. 1]
+before: slice look List[i64] = xs[0 .. 1]
+changing: look mut List[i64] = xs[0]
+changed: mut look List[i64] = xs[0]  # old form
+twice: look look List[i64] = xs[0]
+call: look List[i64] -> i64 = f
+Ship := struct
+    crew: look List[i64]
