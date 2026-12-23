@@ -83,7 +83,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
-- *A name's written type:* how a type and `mut` are written together, as `row: List[i64] = mut grid[0]` is refused ([plain names](design/plain-names.md))
 - *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))

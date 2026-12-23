@@ -29,6 +29,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `typed-mut-names` (Dec 23 2026)
+
+- `row: List[i64] = mut grid[0]`, the user's choice of three places for the `mut`. The name is the same look as with no type written, so only the parser and a check of the type are new, and nothing while running.
+- The type is held to exactly: a tuple with other part names is refused too, as the name would show parts its type doesn't have.
+- `row: mut List[i64] = grid[0]` was told that `mut` is only for a function's parameters, no longer true; the message now shows where it goes.
+- A plant went uncaught: the test's list had its type before the typed line. An empty struct, `s := Stack()`, really waits for it, and is the test now.
+- Planted bugs caught: 5 of 5.
+
 ### `written-mut-structs` (Dec 23 2026)
 
 - `-> mut Ship` and `-> mut (i64, List[i64])`, structs and tuples holding lists, on functions and methods. They were given back by where they lie already, so only the first line and the messages were new; numbers need the second copy and got a step of their own.

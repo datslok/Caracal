@@ -132,7 +132,7 @@ void BodyChecker::nameSide(const Operand& value, std::optional<base::Position> m
         const Operand binding = choiceBinding();
         const Operand* declared = choiceType();
         if (mutAt) {
-            defineLook(binding, value, *mutAt);
+            defineLook(binding, value, *mutAt, declared);
         } else {
             define(binding, value, declared ? std::optional(declared->type) : std::nullopt);
         }

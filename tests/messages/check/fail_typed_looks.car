@@ -1,0 +1,79 @@
+# A type written beside `mut` (docs/design/plain-names.md): the name is the place itself, so nothing is converted.
+Ship := struct
+    fuel: f64
+    crew: List[i64]
+xs := [1, 2]
+grid := [[1], [2]]
+ship := Ship(1, [2])
+ps := [(low := 1, high := 2)]
+# message at 14: mismatched-types: `x` is an f64, but `xs[0]` is an i64, and `mut` names it where it lies, never converted (5)
+# help: write its own type: `x: i64 = mut xs[0]`
+# fix maybe: 4 (3) "i64"
+x: f64 = mut xs[0]
+x += 1
+# message at 22: mismatched-types: `row` is a List[f64], but `grid[0]` is a List[i64], and `mut` names it where it lies, never converted (7)
+# help: write its own type: `row: List[i64] = mut grid[0]`
+# fix maybe: 6 (9) "List[i64]"
+row: List[f64] = mut grid[0]
+row.append(2)
+# message at 17: mismatched-types: `crew` is an i64, but `ship.crew` is a List[i64], and `mut` names it where it lies, never converted (9)
+# help: write its own type: `crew: List[i64] = mut ship.crew`
+# fix maybe: 7 (3) "List[i64]"
+crew: i64 = mut ship.crew
+crew += 1
+# message at 24: mismatched-types: `pair` is a tuple (i64, i64), but `ps[0]` is a tuple (low: i64, high: i64), and `mut` names it where it lies, never converted (5)
+# help: write its own type: `pair: (low: i64, high: i64) = mut ps[0]`
+# fix maybe: 7 (10) "(low: i64, high: i64)"
+pair: (i64, i64) = mut ps[0]
+pair.low = 3
+# message at 40: mismatched-types: `picked` is an f64, but `xs[0]` is an i64, and `mut` names it where it lies, never converted (5)
+# help: write its own type: `picked: i64 = mut xs[0]`
+# fix maybe: 9 (3) "i64"
+# message at 55: mismatched-types: `picked` is an f64, but `xs[1]` is an i64, and `mut` names it where it lies, never converted (5)
+# help: write its own type: `picked: i64 = mut xs[1]`
+# fix maybe: 9 (3) "i64"
+picked: f64 = if len(xs) == 2 then mut xs[0] else mut xs[1]
+picked += 1
+
+# What may be named is as with no type written.
+# message at 24: misplaced-mut: `mut` names an element or a field, but `xs` is a whole variable, which has a name already (2)
+whole: List[i64] = mut xs
+# message at 19: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (1)
+number: i64 = mut 3
+fixed(ys: List[i64]) :=
+    # message at 18: parameter-cant-change: `ys` is a parameter, which can't change (5)
+    # help: copy it into a variable first, such as `remaining := ys.copy()`
+    # help: to change the caller's own, write `mut ys: List[i64]`
+    # fix maybe: 23:7 (0) "mut "
+    y: i64 = mut ys[0]
+    y = 3
+fixed(xs)
+# message at 10: unknown-name: `Shp` isn't defined (3)
+# help: did you mean `Ship`? It's defined on line 2
+# fix maybe: 10 (3) "Ship"
+unknown: Shp = mut grid[0]
+# message at 1: already-defined: `xs` is already defined on line 5 (2)
+xs: i64 = mut grid[0][0]
+
+# Without `mut` it only looks, or is a copy, and the fix keeps the type.
+seen: List[i64] = grid[0]
+# message at 1: look-cant-change: `seen` can't change here: it only looks at `grid[0]` (4)
+# help: to change `grid[0]` itself, write `seen := mut grid[0]`
+# fix maybe: 31:19 (0) "mut "
+# help: for a list of your own, copy it: `seen := grid[0].copy()`
+seen.append(3)
+
+# A slice says so in its type, which isn't built yet.
+middle(mut u: List[i64]) := u[0 .. 0]
+# message at 23: not-built-yet: `xs[0 .. 1]` may be a slice, and a slice's type written on a name isn't built yet (10)
+# help: leave the type out: `part := mut xs[0 .. 1]`
+part: List[i64] = mut xs[0 .. 1]
+part[0] = 3
+# message at 24: not-built-yet: `middle(xs)` may be a slice, and a slice's type written on a name isn't built yet (10)
+# help: leave the type out: `given := mut middle(xs)`
+given: List[i64] = mut middle(xs)
+given[0] = 3
+# message at 46: not-built-yet: `xs[0 .. 1]` may be a slice, and a slice's type written on a name isn't built yet (10)
+# help: leave the type out: `either := mut xs[0 .. 1]`
+either: List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else mut grid[0]
+either[0] = 3

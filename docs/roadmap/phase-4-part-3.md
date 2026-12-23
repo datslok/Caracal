@@ -308,3 +308,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
         - [x] Built: told by the first line, or by where a function with nothing written hands its list
 - [x] A lesson on slices, `u[1 .. 3]`: `slices-lesson`
     - [x] A test that two messages name it
+
+**Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)**
+
+- [x] A type beside `mut`: `row: List[i64] = mut grid[0]`, `n: i64 = mut xs[0]` (`typed-mut-names`)

@@ -6,6 +6,14 @@
 
 namespace parse {
 
+namespace {
+
+// `mut x := 3` or `x: mut i64 = 3`.
+constexpr const char* mutOnVariable =
+    "a variable can always change; `mut` goes before the element or field a name stands for, as in `p := mut ps[3]`";
+
+} // namespace
+
 // The line's first token picks its kind: a keyword, a name followed by `:=`, `:`, `,` or a function's brackets, or
 // what starts an unpacking.
 bool Parser::parseStatement() {
@@ -13,7 +21,7 @@ bool Parser::parseStatement() {
     if (kindAt(current + 1) == lex::TokenKind::name &&
         (afterNext == lex::TokenKind::colon || afterNext == lex::TokenKind::colonEqual)) {
         // Rust's and Mojo's habit, `mut x := 3`.
-        skipMisplacedMut("`mut` is for a function's parameters; a variable can always change");
+        skipMisplacedMut(mutOnVariable);
     }
     statementStart = here();
     if (const std::optional<lex::TokenIndex> symbol = operatorDefined()) {
@@ -165,20 +173,7 @@ bool Parser::parseBare(NodeKind nodeKind) {
 bool Parser::parseDefinition(NodeKind nodeKind) {
     definedNames = {here()};
     take(NodeKind::bindingName);
-    const lex::TokenIndex define = here();
-    ++current;
-    const bool isLook = nodeKind == NodeKind::definition && kind() == lex::TokenKind::mutKeyword;
-    if (isLook) {
-        ++current;
-    }
-    sidesTakeMut = nodeKind == NodeKind::definition && !isLook;
-    const bool isRead = isLook ? parseExpression() : parseValue();
-    sidesTakeMut = false;
-    if (!isRead) {
-        return false;
-    }
-    add(nodeKind, define);
-    return endLine();
+    return parseDefined(nodeKind, nodeKind == NodeKind::definition);
 }
 
 // `const g := value` or `const h: Type = value`; the keyword makes no node, the definition's kind says it.
@@ -201,13 +196,13 @@ bool Parser::parseConst() {
     return false;
 }
 
-// `x: Type = value`
+// `x: Type = value`, or `p: Type = mut ps[3]` (docs/design/plain-names.md).
 bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     definedNames = {here()};
     take(NodeKind::bindingName);
     const lex::TokenIndex colon = here();
     ++current;
-    skipMisplacedMut("`mut` is for a function's parameters; a variable can always change");
+    skipMisplacedMut(mutOnVariable);
     if (!parseType()) {
         return false;
     }
@@ -216,12 +211,25 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
         fail(diagnostics::Kind::expectedEqual, "expected `=` and a value after the type, as in `speed: f32 = 5.5`");
         return false;
     }
-    const lex::TokenIndex equal = here();
+    return parseDefined(nodeKind, nodeKind == NodeKind::typedDefinition);
+}
+
+// From the `:=` or `=` on: the value, with a `mut` before it or before each side of an `if`, where the name may be a
+// look that changes. The checker reads the `mut` from its token.
+bool Parser::parseDefined(NodeKind nodeKind, bool mayLook) {
+    const lex::TokenIndex define = here();
     ++current;
-    if (!parseValue()) {
+    const bool isLook = mayLook && kind() == lex::TokenKind::mutKeyword;
+    if (isLook) {
+        ++current;
+    }
+    sidesTakeMut = mayLook && !isLook;
+    const bool isRead = isLook ? parseExpression() : parseValue();
+    sidesTakeMut = false;
+    if (!isRead) {
         return false;
     }
-    add(nodeKind, equal);
+    add(nodeKind, define);
     return endLine();
 }
 

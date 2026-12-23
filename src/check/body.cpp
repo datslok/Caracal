@@ -272,10 +272,11 @@ void BodyChecker::startRange(parse::NodeRange range) {
             noteReturnedPlace(node - 1);
         }
         const parse::NodeKind kind = context.node(node).kind;
-        if (kind == parse::NodeKind::definition || kind == parse::NodeKind::typedDefinition) {
+        const bool isDefinition = kind == parse::NodeKind::definition || kind == parse::NodeKind::typedDefinition;
+        if (isDefinition) {
             noteNamedChoice(node);
         }
-        if (kind == parse::NodeKind::definition && context.tokenAfter(node) == lex::TokenKind::mutKeyword) {
+        if (isDefinition && context.tokenAfter(node) == lex::TokenKind::mutKeyword) {
             noteChangedCall(node - 1);
         }
     }
@@ -558,7 +559,7 @@ void BodyChecker::visit(std::uint32_t node) {
         }
         const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
         if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
-            defineLook(binding, value, context.spanOf(next).start);
+            defineLook(binding, value, context.spanOf(next).start, nullptr);
             return;
         }
         define(binding, value, std::nullopt);
@@ -574,6 +575,11 @@ void BodyChecker::visit(std::uint32_t node) {
         }
         if (declared.kind != OperandKind::annotation) {
             define(binding, Operand::broken(causeOf(declared), value.span), std::nullopt);
+            return;
+        }
+        const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
+        if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
+            defineLook(binding, asValue(value), context.spanOf(next).start, &declared);
             return;
         }
         define(binding, value, declared.type);
