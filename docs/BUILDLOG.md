@@ -146,3 +146,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - It looked at least 2.6 times slower than Dec 22's "full build" of 3 min 4 s, and that was the mistake: its own output says 76 compilers, 9.7 s a file. Found with the user and two other AIs asking on, after the old code (`f3046cc`, two files, as slow as today's), Defender (a tenth of a thread), the clock (about 4.2 GHz with four compilers) and the file system were each ruled out.
 - Where a compile's time goes, `check.cpp` alone: 18.7 s, of it 17.2 s the compiler's own work and 1.0 s Windows'. Reading its headers takes 0.4 s; the text they make, 3.7 MB, compiles in 16.5 s without them.
 - The page's one line not run before it was shown, `lesson:`, was wrong by a bare `|` above it; the lessons test caught it.
+
+### `eight-compilers` (Dec 23 2026)
+
+- The laptop's limit goes from four compilers to eight, four while a big game runs (the user's choice), after a full build with eight: 316 object files in 5 min 36 s, never out of memory (`docs/architecture/build.md`).
+- The gain is not known exactly: the same files' last times in Ninja's log, from builds with four, add up to 2976 s, so about 12 min 24 s with four. But they were 9.4 s a file against 8.1 s with eight, when more at once should make each slower, so something else slowed the older builds.
+- Task Manager showed 3.20 GHz, the base speed, while Windows' counter "% Processor Performance" gave about 4.05 GHz: the counter is the one to read here.
