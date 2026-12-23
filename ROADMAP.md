@@ -55,6 +55,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Written `mut xs: slice List[i64]`, on functions and methods, then function types and interfaces (slices-as-inputs.md)
             - [ ] In a function's type, `f: mut slice List[i64] -> nothing`
+                - [x] Its tests
+                - [ ] Built: the first line decides which functions fit, or the body where it says nothing
             - [ ] In an interface's line
             - [ ] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
         - [ ] A lesson on slices, `u[1 .. 3]`

@@ -1,0 +1,43 @@
+# `f: mut slice List[i64] -> nothing` may give `f` a slice, so a function that needs a whole list doesn't fit
+# (docs/design/slices-as-inputs.md).
+double(mut xs: slice List[i64]) := xs[0] *= 2
+whole(mut xs: List[i64]) := xs[0] *= 2
+grow(mut xs) := xs.append(0)
+outer(mut xs) := grow(xs)
+replace(mut xs) := xs = [1, 2]
+anything[T](mut a: T) := print(a)
+part(f: mut slice List[i64] -> nothing, mut u: List[i64]) :=
+    f(u[0 .. 0])
+    f(u)
+never(f: mut slice List[i64] -> nothing) := print(1)
+each[T](f: mut slice List[T] -> nothing, mut u: List[T]) := f(u[0 .. 0])
+beside(f: (mut slice List[i64], mut slice List[i64]) -> nothing, mut u: List[i64]) := f(u[0 .. 0], u[1 .. 1])
+load(mut a: List[i64], mut b: slice List[i64]) := a.append(b[0])
+lent(f: List[i64] -> nothing, u: List[i64]) := f(u)
+
+u := [1, 2, 3]
+part(double, u)
+# By its first line, whatever its body does.
+part(whole, u)
+part(anything, u)
+each(whole, u)
+beside(load, u)
+# With nothing written, by its body, told where it is given, once.
+part(grow, u)
+part(outer, u)
+part(replace, u)
+part(xs => xs.append(1), u)
+part(xs => outer(xs), u)
+never(grow)
+each(grow, u)
+# Only lent.
+lent(double, u)
+
+# A function handed on, by its own type.
+handOn(f: mut List[i64] -> nothing, mut u: List[i64]) := part(f, u)
+loose(f, mut u) := part(f, u)
+loose(grow, u)
+
+# Only a list has slices.
+number(f: mut slice i64 -> nothing) := print(1)
+blank[T](f: (mut slice T, T) -> nothing, x: T) := print(x)

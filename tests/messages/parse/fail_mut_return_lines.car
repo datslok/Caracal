@@ -49,12 +49,18 @@ Painter := struct
     paint(self, u: slice List[f64]) := u[0]
     fine(self, mut u: slice List[f64]) := u[0] = 1.0
 
-# In an interface and a function's type: decided, not built yet.
+# In an interface: decided, not built yet.
 Paints := interface
     # message at 24: not-built-yet: `slice` before an input's type in an interface isn't built yet (5)
     paint(self, mut u: slice List[f64])
-# message at 11: not-built-yet: `slice` before an input of a function's type isn't built yet (5)
+# In a function's type: before an input saying `mut`.
 je(f: mut slice List[f64] -> nothing) := 1
+jf(f: (mut slice List[f64], f64) -> nothing) := 1
+jg(f: slice List[f64] -> nothing) := 1
+jh(f: (f64, slice List[f64]) -> nothing) := 1
+ji(f: slice mut List[f64] -> nothing) := 1
+jj(f: (f64, slice mut List[f64]) -> nothing) := 1
+jk(f: keep slice List[f64] -> nothing) := 1
 
 # In a function's type too.
 k(f: mut List[f64] -> mut List[f64]) := 1
