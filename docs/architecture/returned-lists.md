@@ -1,6 +1,6 @@
 # Lists given back, in the checker
 
-Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `src/check/written_returns.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`, `tests/returned_part_test.cpp`, `tests/row_given_back_test.cpp`, `tests/struct_given_back_test.cpp`, `tests/written_look_test.cpp`, `tests/written_mut_test.cpp`
+Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `src/check/written_returns.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`, `tests/returned_part_test.cpp`, `tests/row_given_back_test.cpp`, `tests/struct_given_back_test.cpp`, `tests/written_look_test.cpp`, `tests/written_mut_test.cpp`, `tests/written_mut_struct_test.cpp`
 
 How a function hands a new list, or one it was given, to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
 

@@ -55,7 +55,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] Slices given back: `middle(u)[0] = 99`
             - [ ] Written `-> mut List[i64]` and `-> mut slice List[i64]` ([WRITTEN_MUT_PLAN.md](docs/research/WRITTEN_MUT_PLAN.md))
-                - [ ] Structs and tuples, then numbers
+                - [ ] Structs and tuples holding lists, `-> mut Ship`
+                - [ ] Numbers, and structs and tuples without lists, `-> mut i64`; blanks, `-> mut T`
                 - [ ] An interface's line, `row(mut self, i: i64) -> mut List[i64]`
                 - [ ] Function types, `f: mut List[i64] -> mut slice List[i64]`
                 - [ ] The random programs write them; docs, cheat sheets and lessons
@@ -120,6 +121,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
         - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
+    - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
     - [ ] Misleading messages, each found by hand
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`

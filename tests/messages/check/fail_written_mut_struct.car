@@ -1,0 +1,65 @@
+# `-> mut Ship`, a struct or tuple holding lists: a caller goes by the first line, and each `return` keeps what it says
+# (docs/design/given-back-to-change.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+Fleet := struct
+    ships: List[Ship]
+    flag: Ship
+pick(mut fleet: List[Ship], i: i64) -> mut Ship := fleet[i]
+pair(mut ps: List[(i64, List[i64])]) -> mut (i64, List[i64]) := ps[0]
+first(mut a: List[Ship], mut b: List[Ship]) -> mut Ship := a[0]
+
+# A new one, or one that may be.
+# message at 44: mismatched-types: `-> mut Ship` says `made` gives back a part of what it was given, but `Ship(1, [1])` is a new one (12)
+# help: for one of the caller's own, write `-> Ship`
+made(mut fleet: List[Ship]) -> mut Ship := Ship(1, [1])
+madePair(mut ps: List[(i64, List[i64])]) -> mut (i64, List[i64]) := (1, [2])
+copied(mut s: Ship) -> mut Ship := s.copy()
+ofMine(mut s: Ship) -> mut Ship :=
+    mine := Ship(1, [])
+    return mine
+orNew(mut s: Ship, old: bool) -> mut Ship := if old then s else Ship(0, [])
+inMine(mut s: Ship) -> mut Ship :=
+    mine := [Ship(1, [])]
+    return pick(mine, 0)
+
+# One that is only looked at.
+looked(mut a: Ship, b: Ship) -> mut Ship := b
+named(mut fleet: List[Ship]) -> mut Ship :=
+    s := fleet[0]
+    return s
+wrong(mut fleet: List[Ship]) -> mut Ship := fleet[0].points
+
+# First lines with nothing to change.
+noMut(fleet: List[Ship]) -> mut Ship := fleet[0]
+none(n: i64) -> mut Ship := Ship(n, [])
+holds(keep s: Ship) -> mut Ship := s
+sliceOfShip(mut s: Ship) -> mut slice Ship := s
+
+# The caller's own, said where it is not.
+own(mut s: Ship) -> Ship := s
+ownLooked(s: Ship) -> Ship := s
+ownInside(mut f: Fleet) -> Ship := f.flag
+
+# What the first line allows keeps its size while the result is used, whatever the body gives.
+a := [Ship(1, [1]), Ship(2, [2])]
+b := [Ship(3, [3])]
+m := mut first(a, b)
+b.append(Ship(4, []))
+m.fuel = 2
+
+kept := [pick(a, 0)]
+only := pick(a, 1)
+only.fuel = 1
+pick(a, 1) = 0
+pick(a, 1).fuel = 0.5
+ps := [(1, [1])]
+pair(ps) = (1, 2)
+
+# One changing what a call of itself gives is told what to write.
+down(mut fleet: List[Ship], n: i64) :=
+    if n == 0 then return fleet[0]
+    down(fleet, n - 1).fuel = 1
+    return fleet[n]
+down(a, 1)
