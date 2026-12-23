@@ -254,3 +254,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Lesson 9, `caracal learn lists`: the page was shown to the user first and is built as shown. Functions as values to blanks are now 10 to 14; `caracal learn structs` and the messages go by name, so nothing else changed.
 - `list-type-unknown` and `resized-in-loop` name it. The entry above has this wrong: the kinds naming `structs` are mostly about `mut`, and list mistakes named no lesson.
+
+### `check-claims-rule` (Dec 23 2026)
+
+- A rule in the docs rules, the user's yes at a mistake's fourth time: a claim about what Caracal does is checked before it is written down. Weighed: no new rule, one line less to read, but a wrong claim then stays until someone trips over it. No hook, as no script can tell whether a sentence is true.

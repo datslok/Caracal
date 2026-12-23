@@ -28,6 +28,7 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 
 - **Written for a reader,** in the user's voice (MathBook's style guide, "Voice"; path in `CLAUDE.local.md`): short paragraphs of one idea, headings, bullets with a bold lead-in, tables where data is tabular. In files Claude reads as rules, no paragraph past four sentences.
 - **Decisions carry who and when:** "the user's choice, Dec 1 2026"; standing rules in bold ("**Rule (the user's): …**"). Facts from memory are marked *(from memory)* until the research checks them.
+- **Rule (the user's, Dec 23 2026): a claim about what Caracal does is checked first,** the program run or the code deciding it read; "every" and "all" need every case looked at, not one.
 - Dense: no history outside `BUILDLOG.md`, `docs/roadmap/` and the dates on decisions. When something changes, rewrite its section; do not append.
 - **Budgets** (checked by `tools/docs_check.py`): root `CLAUDE.md` 8 KB; each rule, skill and cheat sheet 4 KB; `README.md` 20 KB; `DESIGN.md`, each design topic, research and architecture file 20 KB; a `ROADMAP.md` step 120 characters of prose. Long logs split into 30 KB parts listed by their index.
 - **Compact, never lose meaning:** every fact, number, reason and source survives, moved to its home when over budget; if trimming would lose meaning, split the file instead (`compact-docs` skill). Tell the user what was dropped and why.
