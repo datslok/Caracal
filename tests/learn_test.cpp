@@ -60,6 +60,11 @@ TEST(mistakesACopyMendsNameTheLessonOnCopies) {
     CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::usedAfterMove), "copies");
 }
 
+TEST(mistakesOnlySlicesHaveNameTheirLesson) {
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::sliceCantResize), "slices");
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::sliceLengthMismatch), "slices");
+}
+
 TEST(learnAloneListsTheLessons) {
     const driver::RunResult result = learn({});
     CHECK_EQUAL(result.exitCode, 0);

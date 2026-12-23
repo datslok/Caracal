@@ -100,11 +100,12 @@ Short lessons, one page each, with programs to predict and then run. To run them
 8. [Tables](docs/learn/08-tables.md): numbers in neat columns
 9. [Lists](docs/learn/09-lists.md): many values under one name, and loops over them
 10. [The same ship](docs/learn/10-copies.md): `mut` follows a change, `.copy()` keeps the old value
-11. [Functions as values](docs/learn/11-functions-as-values.md): `x => x^2`, and giving one function to another
-12. [Structs](docs/learn/12-structs.md): your own types, with fields and methods
-13. [Operators](docs/learn/13-operators.md): `+` and `<` for your own types
-14. [Interfaces](docs/learn/14-interfaces.md): one function for every type that can do something
-15. [Blanks](docs/learn/15-blanks.md): `[T]`, one function or struct for many types
+11. [Slices](docs/learn/11-slices.md): a part of a list, read or changed where it lies
+12. [Functions as values](docs/learn/12-functions-as-values.md): `x => x^2`, and giving one function to another
+13. [Structs](docs/learn/13-structs.md): your own types, with fields and methods
+14. [Operators](docs/learn/14-operators.md): `+` and `<` for your own types
+15. [Interfaces](docs/learn/15-interfaces.md): one function for every type that can do something
+16. [Blanks](docs/learn/16-blanks.md): `[T]`, one function or struct for many types
 
 - **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car) and a [quantum wave through two slits](examples/interference.car)
 - **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
@@ -162,7 +163,7 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** a lesson on slices, random numbers and text, with a thousand particles bouncing in a box as the goal.
+**Next:** random numbers and text, with a thousand particles bouncing in a box as the goal.
 
 **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 

@@ -306,3 +306,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] A written `mut xs: List[i64]` refuses a slice; tests, examples and cheat sheets say `slice` where they give one
         - [x] Its tests, and the word in the older ones
         - [x] Built: told by the first line, or by where a function with nothing written hands its list
+- [x] A lesson on slices, `u[1 .. 3]`: `slices-lesson`
+    - [x] A test that two messages name it

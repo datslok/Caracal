@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-- **Next:** A lesson on slices, `u[1 .. 3]`
-- **Then:** Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
+- **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
+- **Next:** Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
+- **Then:** The random programs write slices
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-        - [ ] A lesson on slices, `u[1 .. 3]`
         - [ ] A name's written type says `look`: `row: look List[i64] = grid[0]`, structs too; researched first (plain-names.md)
             - [ ] Decide first: a type and `mut` together; `row: List[i64] = mut grid[0]` is refused, yet a message offers it
         - [ ] The random programs write slices
@@ -126,6 +125,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
+        - [ ] Find why compiling took at least 2.6 times longer on Dec 23 than on Dec 22 (laptop; BUILDLOG.md)
+        - [ ] The messages' lessons in a table of their own: naming one rebuilds 203 of 292 files, 8 min 22 s (laptop)
     - [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
     - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
         - [ ] Under a name an `if` picked it is checked while running instead

@@ -47,11 +47,12 @@
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
 | [learn/09-lists.md](learn/09-lists.md) | Lesson 9: a list's values, `append`, `last`, a loop over it, an index out of range |
 | [learn/10-copies.md](learn/10-copies.md) | Lesson 10: the ship of Theseus: a plain name, `mut`, `.copy()`, and a list handed over |
-| [learn/11-functions-as-values.md](learn/11-functions-as-values.md) | Lesson 11: giving a function to a function, `x => x^2`, the variables it keeps |
-| [learn/12-structs.md](learn/12-structs.md) | Lesson 12: your own types, fields, printing, `==`, methods and `mut` |
-| [learn/13-operators.md](learn/13-operators.md) | Lesson 13: `+`, `*` and `<` on your own types, each order its own line |
-| [learn/14-interfaces.md](learn/14-interfaces.md) | Lesson 14: interfaces, `implements`, a field asked for, `ThisType` |
-| [learn/15-blanks.md](learn/15-blanks.md) | Lesson 15: `[T: Ordered]`, `Pair[T]`, a method's `where` |
+| [learn/11-slices.md](learn/11-slices.md) | Lesson 11: a part of a list, `train[1 .. 3]`, changing it, `mut xs: slice List[i64]`, why it can't grow |
+| [learn/12-functions-as-values.md](learn/12-functions-as-values.md) | Lesson 12: giving a function to a function, `x => x^2`, the variables it keeps |
+| [learn/13-structs.md](learn/13-structs.md) | Lesson 13: your own types, fields, printing, `==`, methods and `mut` |
+| [learn/14-operators.md](learn/14-operators.md) | Lesson 14: `+`, `*` and `<` on your own types, each order its own line |
+| [learn/15-interfaces.md](learn/15-interfaces.md) | Lesson 15: interfaces, `implements`, a field asked for, `ThisType` |
+| [learn/16-blanks.md](learn/16-blanks.md) | Lesson 16: `[T: Ordered]`, `Pair[T]`, a method's `where` |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check, test or compiler now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
@@ -191,6 +192,7 @@
 | [buildlog/phase-4-part-11.md](buildlog/phase-4-part-11.md) | The build log's eleventh part for phase 4: `windows-to-functions` to `function-value-overlap` |
 | [buildlog/phase-4-part-12.md](buildlog/phase-4-part-12.md) | The build log's twelfth part for phase 4: `build-speed` to `readme-lld` |
 | [buildlog/phase-4-part-13.md](buildlog/phase-4-part-13.md) | The build log's thirteenth part for phase 4: `numbers-given-back` to `names-keep-their-value` |
+| [buildlog/phase-4-part-14.md](buildlog/phase-4-part-14.md) | The build log's fourteenth part for phase 4: `measure-same-element` to `typed-looks` |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |
