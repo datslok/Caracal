@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-- **Next:** Operators by hand in the every-use tables, `a == change(b)`; `every-use-operators` (every-use.md)
-- **Then:** Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
+- **Next:** Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
+- **Then:** Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
 
 ---
 
@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-            - [ ] Operators by hand in the every-use tables, `a == change(b)`; `every-use-operators` (every-use.md)
             - [ ] Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
         - [ ] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
         - [ ] `b.values()` built on tuples (tuples.md)
@@ -111,6 +110,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
         - [ ] The same for a slice given back, `x := mut middle(u)`
     - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
+    - [ ] Fix: `s += eat(s)`, `eat` keeping `s`: `+` gets an emptied `s`, where `s = s + eat(s)` is refused
+        - [ ] `+=` by hand joins the every-use tables
     - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
         - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)

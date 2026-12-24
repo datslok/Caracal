@@ -278,3 +278,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An `==` by hand comparing lists of ever bigger pairs would have kept the compiler making copies without end, as the hidden function between two copies hid who asked. It carries that on, and stops at 128.
 - Planted bugs: 6 of 6.
 - The user's choice at the mistake's 13th time: operators by hand join the every-use tables, which had calls, methods and function values but no operator. Weighed: only this bug's own tests, so the next gap waits to be stumbled on.
+
+### `every-use-operators` (Dec 24 2026)
+
+- Operators by hand in the every-use tables, 8 tests: the compiler was right in every case. The six comparisons in one test took 9.3 s alone and passed 10 s beside others, so they are three tests, by operator. Planted bugs: 3 of 3, the bug of Dec 24 itself caught by all three.
+- Trying what the tables leave out, `+=` and chains, once by hand found an older bug: `s += eat(s)` adds to an emptied `s`, as a `+=` never notes that it reads its left side. On the roadmap, not fixed here.
