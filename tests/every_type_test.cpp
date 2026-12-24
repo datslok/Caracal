@@ -191,13 +191,15 @@ Answer shownStruct(const Value& value) {
     return value.type == "Spot" ? "Spot(x = 1, y = 2.5)" : "Couple(first = 1.0, second = 2.5)";
 }
 
-// Numbers of any two types compare by their true values (comparisons.md); bools, tuples and structs only as equal or
-// not. Every bool here is true, and every tuple, and every struct of one type, the same.
+// Numbers of any two types compare by their true values (comparisons.md); bools and structs only as equal or not,
+// tuples part by part. Every bool here is true, and every tuple, and every struct of one type, the same.
 Answer comparison(const std::string& op, const Value& left, const Value& right) {
     const bool equality = op == "==" || op == "!=";
+    if (left.sort == Sort::tuple && right.sort == Sort::tuple) {
+        return shownBool(op == "==" || op == "<=" || op == ">=");
+    }
     if (equality && left.sort == right.sort &&
-        (left.sort == Sort::boolean || left.sort == Sort::tuple ||
-         (left.sort == Sort::structure && left.type == right.type))) {
+        (left.sort == Sort::boolean || (left.sort == Sort::structure && left.type == right.type))) {
         return shownBool(op == "==");
     }
     if (!isNumber(left) || !isNumber(right)) {
@@ -352,8 +354,10 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     addFit("takesWhole", isNumber(value));
     addFit("takesDecimal", isNumber(value) && isDecimal(ownType));
     addFit("compares", comparison("==", own, own).has_value());
-    addFit("ordered", comparison("<", own, own).has_value());
-    addFit("atMost", comparison("<=", own, own).has_value());
+    // Two tuples may have no order, so no interface asking for one takes them.
+    const bool hasOrder = value.sort != Sort::tuple && comparison("<", own, own).has_value();
+    addFit("ordered", hasOrder);
+    addFit("atMost", hasOrder);
 
     const bool loops = value.sort == Sort::range || (value.sort == Sort::interval && value.type != "Interval[f64]");
     const std::size_t id = cases.size();

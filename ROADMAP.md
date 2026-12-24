@@ -57,7 +57,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
             - [ ] Lists and slices of numbers; `list-order` (COMPARING_LISTS.md)
             - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
             - [ ] Long lists of numbers timed, and compared many at a time where it helps
-            - [ ] The random programs, the lesson, cheat sheet and README
+            - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
         - [ ] Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths

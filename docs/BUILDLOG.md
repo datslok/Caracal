@@ -187,3 +187,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `<`, `<=`, `>` and `>=` on tuples built, by the code `==` had; new is only finding a part with no order before anything is compared, so that the message names it and the help isn't offered where it can't work.
 - "Their order waits for sorting" is gone with its kind of message.
 - Planted bugs caught: 5 of 5.
+- The table of every operation on every type still wanted `<` on tuples refused, found by the whole suite: it now checks their answers, and that `Ordered` refuses them.
