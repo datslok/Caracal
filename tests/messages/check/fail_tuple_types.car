@@ -30,6 +30,7 @@ swiftStyle := (low: 2.0, high: 9.5)
 # Comparing: names clash as in assigning; `<` waits for sorting.
 b := (low := 1.0, high := 2.0)
 # message at 7: part-names-differ: `point` has parts `x` and `y`; `b` has `low` and `high` (2)
+# help: to compare the values alone, write `point == b.values()`
 point == b
 # message at 7: part-names-differ: `x` and `y` are swapped (2)
 point != moved2
