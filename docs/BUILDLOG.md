@@ -176,3 +176,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `no-always-done` (Dec 24 2026)
 
 - The user's rule, after Grace Hopper: "we have always done it this way" is never a good reason. In DESIGN.md, and one line in CLAUDE.md, whose Status line lost its pointers to the design and the roadmap, said again under "Docs".
+
+### `empty-lists-stop` (Dec 24 2026)
+
+- Decided, not built: `<` and the other three between two empty lists stop the program, the user's choice over true, which I had recommended: without values there is nothing to be smaller. The same reason as for different lengths, which I had missed.
