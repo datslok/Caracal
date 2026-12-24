@@ -547,6 +547,8 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
         return callRoomMethod(callee, arguments, span);
     case ListMethod::copy:
         return callCopy(callee, arguments, span);
+    case ListMethod::values:
+        return callValues(callee, arguments, span);
     }
     throw std::logic_error("a list method with no checker");
 }

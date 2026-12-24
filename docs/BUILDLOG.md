@@ -311,3 +311,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `values-into-lists` (Dec 24 2026)
 
 - Decided, not built: `b.values()` drops the names of tuples in a list inside the tuple too, for the reason it goes into tuples inside tuples.
+
+### `tuple-values` (Dec 24 2026)
+
+- `b.values()` built as a look a call gave back, with no new instruction. A written `-> look` goes by types, so names had to stop counting there, or a caller could free what it still looked at.
+- Planted bugs: 6 of 6, one missed first: no test had a call of itself before the `return` that gives back its tuple.

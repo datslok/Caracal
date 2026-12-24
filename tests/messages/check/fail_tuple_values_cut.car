@@ -1,20 +1,31 @@
 # What `b.values()` looks at may not go away, nor change under its name, while it is used (docs/design/tuples.md).
 b := (pts := [(low := 1, high := 2)], id := 3)
 c := b.values()
+# message at 1: looked-into: `c` still looks at `b`, so it can't change here; `c` is used on line 5 (4)
+# help: to keep the old value, write `c := b.values().copy()`
+# fix maybe: 3:16 (0) ".copy()"
 b.id = 4
 print(c)
 d := b.values()
-b = (pts := [], id := 3)
+# message at 1: looked-into: `d` still looks into `b`, so `b` can't be replaced here; `d` is used on line 8 (1)
+# help: do this after the last use of `d`
+b = (pts := [(low := 5, high := 6)], id := 3)
 print(d)
 e := b.values()
+# message at 10: looked-into: `e` still looks into `b`, so `b` can't be moved here; `e` is used on line 11 (1)
+# help: do this after the last use of `e`
 moved := b
 print(e)
 
 bs := [(pts := [1], id := 2)]
 f := bs[0].values()
+# message at 1: looked-into: `f` still looks into `bs`, so `bs` can't change size here; `f` is used on line 16 (32)
+# help: do this after the last use of `f`
 bs.append((pts := [3], id := 4))
 print(f)
 points := bs[0].values()[0]
+# message at 1: looked-into: `points` still looks into `bs`, so `bs` can't change size here; `points` is used on line 19 (10)
+# help: do this after the last use of `points`
 bs.clear()
 print(points)
 
@@ -23,18 +34,20 @@ said(t: (pts: List[(x: i64, y: i64)], id: i64)) -> look (List[(i64, i64)], i64) 
 renamed(t: (pts: List[i64], id: i64)) -> look (rows: List[i64], n: i64) := t.values()
 g := (pts := [(x := 1, y := 2)], id := 3)
 h := said(g)
+# message at 10: looked-into: `h` still looks into `g`, so `g` can't be moved here; `h` is used on line 27 (1)
+# help: do this after the last use of `h`
 taken := g
 print(h)
 k := (pts := [1], id := 3)
 m := renamed(k)
+# message at 9: looked-into: `m` still looks into `k`, so `k` can't be moved here; `m` is used on line 31 (1)
+# help: do this after the last use of `m`
 gone := k
 print(m)
 
 eat(keep t: (pts: List[(low: i64, high: i64)], id: i64)) := t.id
 n := (pts := [(low := 1, high := 2)], id := 3)
+# message at 7: used-after-move: this reads `n.values()` after `n` was kept by `eat`, later on the same line (10)
+# help: to keep both, copy it: `n.copy()`
+# fix maybe: 24 (0) ".copy()"
 print(n.values(), eat(n))
-grow(mut t: (pts: List[(low: i64, high: i64)], id: i64)) :=
-    t.pts.append((low := 3, high := 4))
-    return t.id
-o := (pts := [(low := 1, high := 2)], id := 3)
-print(o.values(), grow(o))

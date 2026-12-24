@@ -524,6 +524,10 @@ program::ApartCheck BodyChecker::sayGaveBack(const FlowEvent& change, std::strin
     const std::uint32_t looking = change.side.value_or(change.item);
     const GivenInput& input = givenLooks.at(looking).inputs[*change.input];
     const std::span<const std::uint32_t> path = input.path;
+    if (givenLooks.at(looking).isValues) {
+        return {.before = std::format("`{}` still looks at {}{}", nameOfLocal(change.item),
+                                      sayGiven(input.argument, path), cantChange(change, used).substr(1))};
+    }
     const std::string start = std::format("`{}` gave back ", context.textOf(lookedParts.at(looking).value));
     const std::string end = std::format(", and `{}` still looks at it{}", nameOfLocal(change.item),
                                         std::string_view(cantChange(change, used)).substr(1));

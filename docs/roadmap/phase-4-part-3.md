@@ -369,3 +369,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `b.values()` built on tuples (`tuple-values`, tuples.md)**
 
 - [x] Its tests
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
+
+- [x] `b.values()` built on tuples (`tuple-values`, tuples.md)
+    - [x] The method, and its docs

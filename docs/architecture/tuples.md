@@ -1,6 +1,6 @@
 # Tuples in the checker
 
-Covers: `src/check/tuples.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/swap_test.cpp`
+Covers: `src/check/tuples.cpp`, `src/check/tuple_values.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/tuple_values_test.cpp`, `tests/swap_test.cpp`
 
 A window among several changed on one line: [windows.md](windows.md).
 
@@ -16,4 +16,10 @@ How the checker ([checker.md](checker.md)) makes and reads tuples, decided in do
   - **Windows** trade as their own `tradeWindows`: [windows.md](windows.md).
   - Compile time grows with the square of the line's places, and the search for circles with the cube of the line's places at most.
 - **Tuple types and `==`** (`tuples.cpp`): brackets whose first part is a type make a type (`tupleType`), a `typedPart` (`low: f64`) naming its part; `typeAt` reads the same from a function's first line, both through `partNamesBroken`. A tuple holding a written number or interval is a `writtenTuple`, made only by `materialize` with the type it meets, so `(1, 2)` fits `(f64, f64)`; its variables are read where written. `fits` lets names be missing on either side (`fitsExceptNames`); `namesClash` finds swapped or other names, nested too, reported as `part-names-differ` by `reportMisfit` and `tupleComparison`. `==` works both sides out first (`besideParts`), so nothing in a part is skipped, then compares part by part through `comparison`, chained with `andStart` (`orStart` for `!=`). A written tuple is never made whole there: its written numbers stay written, so each meets the other side's part as alone, a struct or an `if`'s numbers take that part's type (`metBy`, outside tuples too; the `if`'s only if it holds each of them, `holdsChoice`), and a chain goes on with those parts (`Operand::chainParts`). A list moved into one goes to a nameless variable (`held`), which frees it; parts that are lists: [list-equality.md](list-equality.md).
+- **`b.values()`** (`tuple_values.cpp`): the type without names (`withoutNames`, through tuples and lists), found after a part of that name and called as a list's method is (`ListMethod::values`). No instruction of its own, as LLVM's struct has no names:
+  - **A place holding a list** is a nameless local lying there (`Op::lookAtPart`), noted as a look a call gave back (`givenAt`, `GivenLook::isValues`), so every rule of [returned lists](returned-lists.md) holds; only the messages differ (`sayLooked`).
+  - **A new value** is handed on, the instruction that made it taking the type, as printing goes by that.
+  - **One without lists** is a `copyList`, as `.copy()` of a small value is ([lists.md](lists.md)).
+  - **A written one** drops its names and stays written (`dropNames`).
+  - Costs one step a level of the type while compiling, nothing while running.
 - **Their messages:** `no-such-part`, `part-needs-number`, `mixed-part-names`, `wrong-part-count`, `part-names-differ`, `part-name-sign`, `tuples-unordered`, `changed-twice`.

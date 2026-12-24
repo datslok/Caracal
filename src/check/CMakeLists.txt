@@ -54,6 +54,7 @@ add_library(check STATIC
     structs.cpp
     embedding.cpp
     tuples.cpp
+    tuple_values.cpp
     several_changed.cpp
     swaps.cpp
     unpacking.cpp

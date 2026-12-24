@@ -86,8 +86,8 @@ diagnostics::Reported BodyChecker::reportMovedOut(const Operand& list) {
     const std::string why =
         !place || place->inList() ? std::format("`{}` belongs to the list it is in, so it can't be moved out", name)
         : given != givenLooks.end()
-            ? std::format("`{}` is part of `{}`, which may be {}, so it can't be moved", name,
-                          nameOfLocal(place->variable), describeGiven(given->second))
+            ? std::format("`{}` is part of `{}`, which {}, so it can't be moved", name, nameOfLocal(place->variable),
+                          sayLooked(given->second))
             : std::format("`{}` only looks at `{}`, so it can't be moved", name, nameOfPlace(*place));
     return context.reportError(diagnostics::Kind::movedOutOfList, list.span, why,
                                {copyInstead(std::format("copy it: `{}.copy()`", name), list.span)});

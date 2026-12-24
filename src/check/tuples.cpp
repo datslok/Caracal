@@ -458,6 +458,9 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
         if (const std::optional<Operand> copying = copyNamed(node, tuple)) {
             return *copying;
         }
+        if (const std::optional<Operand> values = valuesNamed(node, tuple)) {
+            return *values;
+        }
     }
     if (names.empty()) {
         return Operand::broken(

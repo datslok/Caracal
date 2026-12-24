@@ -52,6 +52,23 @@ false true
 )");
 }
 
+// A written tuple's numbers stay written, each taking the type beside it as with its names on.
+TEST(valuesOfAWrittenTupleKeepsItsNumbersWritten) {
+    CHECK_EQUAL(outputAtEveryLimit("valuesWritten", R"(small: f32 = 0.1
+at := (x := 1, y := 2)
+print((small, 1) == (low := 0.1, high := 1).values())
+print(((small, 1), 2) == (at := (low := 0.1, high := 1), id := 2).values())
+print((at := at, id := 3) == (at := (low := 1, high := 2), id := 3).values(), (at := at, id := 0.5).values())
+wide: (f64, f64) = (low := 1, high := 2).values()
+print(wide)
+)"),
+                R"(true
+true
+true ((1, 2), 0.5)
+(1.0, 2.0)
+)");
+}
+
 // A struct is a type of its own, its fields' names with it.
 TEST(valuesKeepsAStructsFieldNames) {
     CHECK_EQUAL(outputAtEveryLimit("valuesStruct", R"(Spot := struct
@@ -187,6 +204,38 @@ print(bs[0], box)
 ([(1, 2)], 3)
 ([(2, 2)], 1)
 (pts := [(x := 1, y := 2), (x := 9, y := 9)], id := 2) Box(held = (pts := [(x := 2, y := 2), (x := 9, y := 9)], id := 2))
+)");
+}
+
+// A tuple of the function's own, given to a call of itself that may give it back, goes on to the caller.
+TEST(aCallOfItselfMayGiveBackTheValuesOfATupleMadeHere) {
+    CHECK_EQUAL(
+        outputAtEveryLimit("valuesHandedOver",
+                           R"(passOn(a: (x: List[(p: i64, q: i64)], y: i64), n: i64) -> look (List[(i64, i64)], i64) :=
+    t := (x := [(p := n, q := n)], y := n)
+    if n > 0 then return passOn(t, n - 1)
+    return a.values()
+worked(a: (x: List[(p: i64, q: i64)], y: i64), n: i64) :=
+    if n == 0 then return a.values()
+    t := (x := [(p := n, q := n)], y := n)
+    return worked(t, n - 1)
+# That `b` may be given back is known only after the call of itself.
+second(a: (x: List[(p: i64, q: i64)], y: i64), b: (x: List[(p: i64, q: i64)], y: i64), n: i64) :=
+    if n == 0 then return a.values()
+    if n > 1 then
+        t := (x := [(p := n, q := n)], y := n)
+        return second(a, t, n - 2)
+    return b.values()
+nines := (x := [(p := 9, q := 9)], y := 9)
+print(passOn(nines, 3), passOn(nines, 0))
+print(worked(nines, 3), worked(nines, 0))
+print(second(nines, nines, 5), second(nines, nines, 4))
+print(nines)
+)"),
+        R"(([(1, 1)], 1) ([(9, 9)], 9)
+([(1, 1)], 1) ([(9, 9)], 9)
+([(3, 3)], 3) ([(9, 9)], 9)
+(x := [(p := 9, q := 9)], y := 9)
 )");
 }
 

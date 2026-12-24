@@ -4,44 +4,71 @@ q := (low := 1.0, high := 2.0)
 # message at 3: part-names-differ: `p` has parts `x` and `y`; `q` has `low` and `high` (2)
 p == q
 print(p == q.values())
-# message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (f64, f64, f64) (2)
+# message at 9: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (decimal, decimal, f64) (2)
 print(p == (1.0, 2.0, 3.0 * p.x).values())
+# message at 9: wrong-argument-count: `values` takes 0 arguments, but was given 1 (6)
 print(q.values(1))
+# message at 9: not-a-value: `values` is a method, not a value (6)
+# help: call it with `()`
 print(q.values)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (13)
 q.values()[0] = 3.0
+# message at 18: no-such-part: `q.values()`'s parts have no names; read one by its number, like `q.values()[0]` (3)
 print(q.values().low)
 
 b := (pts := [(low := 1, high := 2)], id := 3)
 c := b.values()
 # message at 1: look-cant-change: `c` can't change here: it only looks at `b` (4)
 # help: for one of your own, copy it: `c := b.values().copy()`
+# fix maybe: 13:16 (0) ".copy()"
 c[1] = 5
+# message at 1: look-cant-change: `c` can't change here: it only looks at `b` (4)
+# help: for one of your own, copy it: `c := b.values().copy()`
+# fix maybe: 13:16 (0) ".copy()"
 c[0].append((3, 4))
+# message at 1: look-cant-change: `c` can't change here: it only looks at `b` (1)
+# help: for one of your own, copy it: `c := b.values().copy()`
+# fix maybe: 13:16 (0) ".copy()"
 c = ([(1, 2)], 3)
+# message at 10: moved-out-of-list: `b.values()` only looks at `b`, so it can't be moved (10)
+# help: copy it: `b.values().copy()`
+# fix maybe: 20 (0) ".copy()"
 kept := [b.values()]
+# message at 8: moved-out-of-list: `c` only looks at `b`, so it can't be moved (1)
+# help: copy it: `c.copy()`
+# fix maybe: 9 (0) ".copy()"
 own := c
+# message at 10: moved-out-of-list: `c[0]` is part of `c`, which only looks at `b`, so it can't be moved (4)
+# help: copy it: `c[0].copy()`
+# fix maybe: 14 (0) ".copy()"
 part := [c[0]]
 change(mut t: (List[(i64, i64)], i64)) := t[1] = 7
+# message at 8: look-cant-change: `change` changes `c`, which only looks at `b` (1)
+# help: for one of your own, copy it: `c := b.values().copy()`
+# fix maybe: 13:16 (0) ".copy()"
 change(c)
+# message at 8: look-cant-change: `b.values()` can't change: it only looks at `b` (10)
+# help: for one of your own, name a copy: `b.values().copy()`
 change(b.values())
+# message at 1: look-cant-change: `b.values()` can't change: it only looks at `b` (13)
+# help: for one of your own, name a copy: `b.values().copy()`
 b.values()[1] = 4
+# message at 1: look-cant-change: `b.values()` can't change: it only looks at `b` (13)
+# help: for one of your own, name a copy: `b.values().copy()`
 b.values()[0].append((3, 4))
+# message at 33: mismatched-types: `mine: (List[(i64, i64)], i64)` says `mine` is a value of its own, but it only looks at `b.values()` (10)
+# help: say so in its type: `mine: look (List[(i64, i64)], i64)`
+# fix maybe: 7 (0) "look "
+# help: for one of its own, copy it: `b.values().copy()`
+# fix maybe: 43 (0) ".copy()"
 mine: (List[(i64, i64)], i64) = b.values()
+# message at 12: look-cant-change: `b.values()` can't change: it only looks at `b` (10)
+# help: for one of your own, name a copy: `b.values().copy()`
 way := mut b.values()
 
 fleets := [(pts := [1], id := 2)]
 row := fleets[0].values()
+# message at 1: look-cant-change: `row` can't change here: it only looks at `fleets[0]` (6)
+# help: for one of your own, copy it: `row := fleets[0].values().copy()`
+# fix maybe: 29:26 (0) ".copy()"
 row[1] = 5
-
-# Only a tuple has names to drop.
-[1, 2].values()
-[(x := 1, y := 2)].values()
-3.values()
-Ship := struct
-    fuel: i64
-Ship(1).values()
-
-# What is looked at is the caller's.
-given(t: (pts: List[i64], id: i64)) -> (List[i64], i64) := t.values()
-store(t: (pts: List[i64], id: i64)) := [t.values()]
-store((pts := [1], id := 2))

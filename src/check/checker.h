@@ -631,8 +631,8 @@ enum class OperandKind : std::uint8_t {
     listMethod,
 };
 
-// A list's methods (docs/design/lists.md), in the order listMethodNames spells them.
-enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit, copy };
+// A list's methods (docs/design/lists.md), in the order listMethodNames spells them; then `values`, a tuple's alone.
+enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit, copy, values };
 
 struct Operand {
     OperandKind kind;
@@ -1267,6 +1267,8 @@ struct Context {
     std::vector<ListPlace> placesInGiven(const ListPlace& place, program::Type from, program::Type given,
                                          program::Type wanted);
     bool isSameButNames(program::Type left, program::Type right);
+    // tuple_values.cpp (docs/design/tuples.md).
+    program::Type withoutNames(program::Type type);
     std::vector<ListPlace> placesAllowed(const std::vector<program::Type>& given, program::Type returned);
     std::vector<ListPlace> looksAllowed(const std::vector<program::Type>& given, program::Type returned);
     std::vector<ListPlace> changesAllowed(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
@@ -1463,6 +1465,8 @@ private:
         std::vector<GivenInput> inputs = {};
         // Whether it may be none of them.
         bool mayBeNew = true;
+        // Its one place without its names, `b.values()`, made by no call.
+        bool isValues = false;
         // A window into its one place, `u[1 .. 3]`, made by no call.
         bool isWindow = false;
         // A window over all of a list, which a call gave back whole, or may have; and whether it may be a window too.
@@ -1615,6 +1619,8 @@ private:
                       std::optional<std::uint32_t> writtenAt);
     Operand lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
                         program::Type type, const std::vector<Operand>& passed, base::Span span, bool isPlace = false);
+    Operand givenAt(std::uint32_t local, const std::vector<ListPlace>& given, bool mayBeNew,
+                    const std::vector<Operand>& passed, base::Span span);
     program::InstructionId readFromKept(program::InstructionId read);
     void keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<program::Type>& types,
                        std::vector<Operand>& passed, bool givesPlaces = false);
@@ -1622,6 +1628,7 @@ private:
                      program::Type type, const std::vector<Operand>& passed, base::Span span);
     void nameGivenLook(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     std::string describeGiven(const GivenLook& look) const;
+    std::string sayLooked(const GivenLook& look) const;
     diagnostics::Reported reportGivenLook(std::uint32_t local, base::Span span, std::string_view changer);
     diagnostics::Reported reportGivenMoved(const Operand& value);
     bool gatherHanded(const ListPlace& place, HandedOver& found);
@@ -2016,6 +2023,11 @@ private:
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPlaceAt(Place place, program::Type type, base::Span span);
+    // tuple_values.cpp.
+    std::optional<Operand> valuesNamed(std::uint32_t node, const Operand& tuple);
+    void dropNames(Operand& written);
+    Operand callValues(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    Operand lookAtValues(const Operand& tuple, program::Type type, base::Span span);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
     std::uint32_t addPath(const std::vector<std::uint32_t>& path);
     // structs.cpp (docs/design/structs.md).
