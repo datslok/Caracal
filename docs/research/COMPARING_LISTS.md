@@ -27,3 +27,44 @@ Run on Dec 24 2026: `[1, 2, 3] == [1, 5, 3]`, two structs holding lists and two 
 - **Each element is tested with `each xs > 0`** (the user, Dec 24 2026), over the dot, `xs .> 0`. It covers one test, more needs brackets ([comparisons](../design/comparisons.md)).
 - **Left out:** methods, `xs.greater(0)`, harder to read than either with nothing gained.
 - **There whichever is chosen:** a function taking one number, `positive(x: i64) := x > 0`, runs per element on a list by the rule in [arrays](../design/arrays.md); not built yet (run).
+- **`<` on lists and tuples asks every part,** and different lengths stop the program (the user, Dec 24 2026; [comparisons](../design/comparisons.md)).
+
+## Plan for building `==` and `!=` on lists (Dec 24 2026, shown to the user, waiting for the go)
+
+**What it gives:** `xs == ys`, `xs != ys`, for lists, slices, lists of lists, and lists inside structs and tuples; one true or false, as decided.
+
+**A bug found while planning, fixed first, on its own branch:** a written tuple beside an `f32` answers wrong without a word (run Dec 24 2026):
+
+```
+x: f32 = 0.1
+x == 0.1                # true
+t := (x, 1)
+t == (0.1, 1)           # false: the 0.1 became an f64
+```
+
+`tupleComparison` calls `partsComparison`, which gives a written tuple the type it has alone. A written list would fail the same way, `xs == [0.1, 0.2]` with a `List[f32]`. The fix serves both: written numbers take the other side's type where all of them fit it, else keep their own, so `(3, 1) == (2.5, 1)` stays false.
+
+**How it is built:**
+
+- **One hidden function per pair of element types compared,** `List[i64]` with `List[f64]` one of them, made by the checker as a default's filler or a struct's checks are (`CopyInfo`). Its body: lengths differ, false; else each pair by `comparison`, stopping at the first that differs. `!=` is its opposite, right for `nan` too.
+    - **Why the checker and not lowering,** where printing makes its functions: an element may have an `==` written by hand, which only the checker finds.
+    - **Why a function and not a loop in place:** a tree, a `Node` holding a `List[Node]`, is a later step, and needs a function that calls itself. LLVM may still put it in place.
+- **`comparesEqual`** (interfaces.cpp) learns lists too, so an interface asking for `==`, and a generic function's `T`, agree with `comparison`.
+- **Only looks:** nothing is copied or moved; a list with no name, `xs == [1, 2]`, is freed after.
+- **`xs == []`** gives the `[]` the other side's type; two empty lists with no type stay the error they are.
+- **Errors:** `xs == 0`, "a list is not a number"; elements that can't compare, `[1] == [true]`; clashing names in tuples inside lists.
+
+**What the cost grows with:** running, the elements up to the first difference, none if the lengths differ; compiling, the pairs of types compared.
+
+**Speed:** timed beside C++'s `==` on vectors, for `i64`, `f64` and `u8`, short and long. If slower: whole numbers and bools compared as bytes, as Rust's slices do (`BytewiseEq`, [bytewise.rs](https://www.kernel.org/doc/rustdoc/next/src/core/cmp/bytewise.rs.html), read through a search's summary); never decimals, as `0.0 == -0.0` and `nan` isn't itself. LLVM turns some loops that stop early into vector ones, with conditions ([patch](https://llvm.googlesource.com/llvm-project/+/ede1a9626b898b1fcddb1aa5f82755a50f16841e)); whether this one is, the timing shows.
+
+**Substeps, each a stop:**
+
+- The tuple bug, `t == (0.1, 1)`.
+- Lists and slices of numbers and bools, written ones and `[]` among them, with the errors.
+- Lists of lists, tuples and structs, an `==` by hand among them; lists inside structs and tuples; interfaces and `[T]`.
+- The timing, and the faster way if it is needed; the random programs given `==` on lists; lesson, cheat sheet and README.
+
+**Left out:** `each xs == ys` (phase 6), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.
+
+**Touches:** `src/check/` (expressions, tuples, structs, own_operators, interfaces, context, body), the three message files saying "comparing lists isn't built yet" (`fail_lists`, `fail_lists_in_structs`, `fail_lists_of_lists`), a new `tests/list_equality_test.cpp`, comparisons.md, structs.md, the operators sheet, `docs/architecture/lists.md`.
