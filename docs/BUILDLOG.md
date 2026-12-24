@@ -296,3 +296,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The plan was bytes, as Rust does. A trial showed blocks nearly as good or better, and right for decimals too, so the user was asked again.
 - The first version made short lists up to twice as slow, and lists differing at once 5 ns slower, where the user had been told about 1. Found by timing just those; now the first pair is compared alone, and fewer than 16 elements go one by one.
 - A guess that didn't hold: index checks stopping LLVM's vector code. The C++ trial with them added was as fast.
+
+### `random-list-equality` (Dec 24 2026)
+
+- The random programs compare lists, slices, and ships, tuples and stacks holding lists: 1000 programs, no compiler bug found. Planted bugs: 3 of 3, one of them a comparison that frees what it only looks at (40 of 150 programs).
+- A fourth plant, the parameters' role changed, was missed: the role decides messages only, and `Function::keeps` who frees.
+- Two gaps found, refused rather than wrong, both in the bug round: `alike(xs, [])` and `k == Stack()` say the empty one's type is unknown.
+- A plant that didn't compile was reported as caught, as the random programs' own failed build is an exit code of 1; in the bug round.

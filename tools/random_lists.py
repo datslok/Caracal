@@ -1011,6 +1011,91 @@ class Maker:
         for change in self.random.sample(changes, self.random.randint(0, len(changes))):
             self.put(change)
 
+    # An interface asking for `==`, and a function for any type having it.
+    def put_comparing_functions(self):
+        with self.block("Alike := interface", "if True:"):
+            self.put("(a: ThisType) == (b: ThisType) -> bool", "pass")
+        self.put("alike[T: Alike](one: T, other: T) -> bool := one == other", "def alike(one, other): return one == other")
+
+    # Two values of one type compared with `==` and `!=`: `places` have that type, `others` may take it from beside them.
+    # Often one with itself or its copy, as two made apart are seldom equal. `measured` is a list an early exit asks
+    # about; `loops` says that both sides are there however a loop's body changes them.
+    def compare_values(self, measured, places, others, loops=True):
+        def sides(others=others):
+            place = in_both(self.random.choice(places))
+            if self.chance(0.4):
+                return place, self.random.choice([place, tuple(f"{one}.copy()" for one in place)])
+            return place, in_both(self.random.choice(others))
+
+        def compared(sign):
+            (one, one_python), (other, other_python) = sides()
+            return f"{one} {sign} {other}", f"{one_python} {sign} {other_python}"
+
+        ways = ["print", "print", "name", "leave", "alike", "alike", "chain", "pick"]
+        if self.depth < DEEPEST_BLOCK:
+            ways += ["branch"] + ["loop"] * loops
+        way = self.random.choice(ways)
+        same, python = compared(self.random.choice(["==", "==", "!="]))
+        if way == "print":
+            differs, differs_python = compared("!=")
+            self.put(f"print({same}, {differs})", f"print({python}, {differs_python})")
+        elif way == "name":
+            name = self.new_name("same")
+            self.put(f"{name} := {same}", f"{name} = {python}")
+            self.put(f"print({name})")
+        elif way == "leave":
+            with self.block(f"if {same}", f"if {python}"):
+                self.put(self.random.choice(["break", "continue", self.give()]) if self.loops else self.give())
+        elif way == "alike":
+            # `[]` beside a list doesn't take its type in a call yet (ROADMAP.md, "Bug round").
+            typed = [other for other in others if "[]" not in other]
+            (one, one_python), (other, other_python) = sides(typed)
+            self.put(f"print(alike({one}, {other}))", f"print(alike({one_python}, {other_python}))")
+        elif way == "chain":
+            # `!=` doesn't chain.
+            (first, first_python), (same, python) = in_both(self.random.choice(others)), compared("==")
+            self.put(f"print({first} == {same})", f"print({first_python} == {python})")
+        elif way == "pick":
+            n = self.digit()
+            self.put(f"print(if {same} then {measured} else [{n}, n])", f"print({measured} if {python} else [{n}, n])")
+        elif way == "branch":
+            with self.block(f"if {same}", f"if {python}"):
+                self.some_statements(2)
+        else:
+            k = self.new_name("k")
+            differs, differs_python = compared("!=")
+            self.put(f"{k} := 0")
+            with self.loop(f"while {differs} and {k} < 3", f"while {differs_python} and {k} < 3"):
+                self.put(f"{k} += 1", kept=True)
+                self.some_statements(3)
+
+    # Lists of numbers: `x` and `y`, slices of `x`, written ones and ones a function made.
+    def compare_numbers(self, x, y, loops=True):
+        n = self.digit()
+        places = [x, x, y, f"made({n})"]
+        others = [x, y, f"[{n}, {n + 1}]", f"[{n}]", "[]", f"made({n})", f"longer({x}, [{n}, 1])", f"orMade({y}, {n})",
+                  f"madeRows({n})[0]"]
+        if self.chance(0.3):
+            loops, part = False, self.any_slice(x)
+            self.have(part)
+            places += [(part.caracal, part.python)] * 3
+            others += [(part.caracal, part.python)] * 2
+        self.compare_values(x, places, others, loops)
+
+    # Lists of rows, two that may take more rows.
+    def compare_rows(self, g, h):
+        n, loops = self.digit(), True
+        places = [g, g, h, f"madeRows({n})"]
+        others = [g, h, f"[[{n}, {n + 1}], [{n}]]", f"[[{n}], a.copy()]", "[]", "[[]]", f"madeRows({n})",
+                  f"longer({g}, {h})"]
+        if self.chance(0.3):
+            loops, count = False, self.random.choice([0, 1, 2])
+            self.fill_up(g, count, self.new_row)
+            part = self.slice_of(g, 0, count)
+            places += [part] * 3
+            others += [part] * 2
+        self.compare_values("a", places, others, loops)
+
     def new_name(self, start):
         self.names += 1
         return f"{start}{self.names}"
@@ -1151,9 +1236,10 @@ class ListMaker(Maker):
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
              "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step",
              "change_given", "change_given", "use_slice", "use_slice", "use_slice", "use_slice", "name_slice",
-             "name_slice", "name_slice", "name_slice"]
+             "name_slice", "name_slice", "name_slice", "compare", "compare", "compare"]
 
     def make(self):
+        self.put_comparing_functions()
         self.put_looking_functions()
         self.put_changing_functions()
         self.put_giving_functions()
@@ -1164,7 +1250,7 @@ class ListMaker(Maker):
             self.put("a := [n, 2]")
             self.put("b := [3]")
             self.put("c := [4, 5, 6]")
-            self.statements(10)
+            self.statements(11)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -1194,6 +1280,9 @@ class ListMaker(Maker):
 
     def name_slice(self):
         self.use_named_slice(*self.two_lists())
+
+    def compare(self):
+        self.compare_numbers(*self.two_lists())
 
     def new(self):
         n = self.digit()
@@ -1311,9 +1400,11 @@ class GridMaker(Maker):
              "count_up", "repeat", "leave", "step", "step", "change_given", "change_given", "change_given",
              "change_given", "change_rows_slice", "change_rows_slice", "change_rows_slice", "change_rows_slice",
              "use_slice", "use_slice", "use_slice", "use_slice", "name_slice", "name_slice", "name_slice",
-             "name_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice"]
+             "name_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice", "compare",
+             "compare", "compare", "compare", "compare", "compare"]
 
     def make(self):
+        self.put_comparing_functions()
         self.put_looking_functions()
         self.put_changing_functions()
         self.put_giving_functions()
@@ -1326,7 +1417,7 @@ class GridMaker(Maker):
             self.put("h: List[List[i64]] = []", "h = []")
             self.put("a := [4, 5, 6]")
             self.put("b := [7]")
-            self.statements(12)
+            self.statements(13)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -1402,6 +1493,17 @@ class GridMaker(Maker):
             return
         with self.with_row(g, i):
             use(f"{g}[{i}]", self.row())
+
+    # Grids, or a row and a list beside them.
+    def compare(self):
+        g, i = self.grid(), self.digit() % 3
+        if self.chance(0.5):
+            self.compare_rows(*self.random.sample("gh", 2))
+        elif self.chance(0.3):
+            self.compare_numbers(*self.random.sample("ab", 2))
+        else:
+            with self.with_row(g, i):
+                self.compare_numbers(f"{g}[{i}]", self.row(), loops=False)
 
     def name_rows_slice(self):
         g, h = self.random.sample("gh", 2)
@@ -1896,9 +1998,10 @@ class HolderMaker(Maker):
              "change_fleet_slice", "change_fleet_slice", "change_fleet_slice", "change_rows_slice", "change_rows_slice",
              "use_slice", "use_slice", "use_slice", "use_slice", "name_slice", "name_slice", "name_slice",
              "name_slice", "name_fleet_slice", "name_fleet_slice", "name_fleet_slice", "name_rows_slice",
-             "name_rows_slice", "name_rows_slice"]
+             "name_rows_slice", "name_rows_slice", "compare", "compare", "compare", "compare", "compare", "compare"]
 
     def make(self):
+        self.put_comparing_functions()
         with self.block("Stack[T] := struct", "if True:"):
             self.put("items: List[T] = []", "pass")
             self.put("push(mut self, x: T) := self.items.append(x)", "pass")
@@ -1962,7 +2065,7 @@ class HolderMaker(Maker):
             self.put("p := ([7], n)", "p = Pair([[7], n])")
             self.put("k: Stack[i64] = Stack()", "k = Stack()")
             self.put("stacks := [Stack([n]), Stack([1, 2])]")
-            self.statements(13)
+            self.statements(14)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -2184,6 +2287,44 @@ class HolderMaker(Maker):
 
     def name_slice(self):
         self.use_named_slice(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+
+    # Ships' lists, and ships, tuples and stacks holding lists, alone or in lists of their own.
+    def compare(self):
+        (s, u), n, a, i = self.random.sample("su", 2), self.digit(), self.row(), self.digit() % 3
+        kind = self.random.randrange(8)
+        ships = [u, f"madeShip({n})", f"Ship({n}, [{n}])", f"Ship({n}, {a}.copy(), [[{n}]])"]
+        if kind == 0:
+            self.compare_numbers(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+        elif kind == 1:
+            self.compare_rows(f"{s}.rows", f"{u}.rows")
+        elif kind == 2:
+            self.compare_values(a, [s, s, f"madeShip({n})"], ships)
+        elif kind == 3:
+            with self.in_fleet(i):
+                self.compare_values(a, [f"fleet[{i}]"], ships, loops=False)
+        elif kind == 4:
+            self.compare_fleet(a, s, n)
+        elif kind == 5:
+            self.compare_values(a, ["p", "p", f"madePair({n})"],
+                                [f"madePair({n})", (f"([{n}], n)", f"Pair([[{n}], n])"),
+                                 (f"([7], {n})", f"Pair([[7], {n}])"), (f"({a}.copy(), 2)", f"Pair([{a}.copy(), 2])")])
+        elif kind == 6:
+            self.compare_values(a, ["k", "k", f"madeStack({n})"],
+                                [f"madeStack({n})", f"Stack([{n}])", f"Stack({a}.copy())",
+                                 ("Stack[i64]()", "Stack()")])
+        else:
+            self.compare_values(a, ["stacks"], ["[k.copy()]", f"[Stack([{n}]), Stack([1, 2])]", "[]",
+                                                f"[madeStack({n}), k.copy()]"])
+
+    # The fleet is often empty, so half the times it takes ships first.
+    def compare_fleet(self, a, s, n):
+        loops, others = True, [f"madeFleet({n})", f"[{s}.copy()]", f"[Ship({n}, [{n}])]", "[]"]
+        places = ["fleet", "fleet", f"madeFleet({n})"]
+        if self.chance(0.5):
+            loops, count = False, self.random.choice([1, 2])
+            self.fill_up("fleet", count, self.new_ship)
+            places += [self.slice_of("fleet", 0, count)] * 2
+        self.compare_values(a, places, others, loops)
 
     # A ship's lists, or the ship itself, changed through a function given.
     def step(self):
