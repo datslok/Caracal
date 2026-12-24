@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-- **Then:** Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
+- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+- **Next:** Lists and slices of numbers and bools, written ones and `[]` too, with the errors (COMPARING_LISTS.md)
+- **Then:** Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`
 
 ---
 
@@ -54,8 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-            - [x] A bug first: `(x, 1) == (0.1, 1)` false with `x: f32 = 0.1`; a written part is compared as alone
-                - [x] Its tests
             - [ ] Lists and slices of numbers and bools, written ones and `[]` too, with the errors (COMPARING_LISTS.md)
             - [ ] Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`
             - [ ] Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README

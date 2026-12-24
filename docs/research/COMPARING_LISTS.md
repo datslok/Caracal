@@ -29,11 +29,11 @@ Run on Dec 24 2026: `[1, 2, 3] == [1, 5, 3]`, two structs holding lists and two 
 - **There whichever is chosen:** a function taking one number, `positive(x: i64) := x > 0`, runs per element on a list by the rule in [arrays](../design/arrays.md); not built yet (run).
 - **`<` on lists and tuples asks every part,** and different lengths stop the program (the user, Dec 24 2026; [comparisons](../design/comparisons.md)).
 
-## Plan for building `==` and `!=` on lists (Dec 24 2026, shown to the user, waiting for the go)
+## Plan for building `==` and `!=` on lists (Dec 24 2026, the user's go the same day)
 
 **What it gives:** `xs == ys`, `xs != ys`, for lists, slices, lists of lists, and lists inside structs and tuples; one true or false, as decided.
 
-**A bug found while planning, fixed first, on its own branch:** a written tuple beside an `f32` answers wrong without a word (run Dec 24 2026):
+**A bug found while planning, fixed Dec 24 2026 (`written-tuples-meet`):** a written tuple beside an `f32` answered wrong without a word (run Dec 24 2026):
 
 ```
 x: f32 = 0.1
@@ -42,7 +42,7 @@ t := (x, 1)
 t == (0.1, 1)           # false: the 0.1 became an f64
 ```
 
-`tupleComparison` calls `partsComparison`, which gives a written tuple the type it has alone. A written list would fail the same way, `xs == [0.1, 0.2]` with a `List[f32]`. The fix serves both: written numbers take the other side's type where all of them fit it, else keep their own, so `(3, 1) == (2.5, 1)` stays false.
+A written tuple was given the type it has alone. Now it is never made whole: each written part is compared as alone (`besideParts`), so `(u, 1) == (300, 1)` warns as `u == 300` does. A written list has one element type and is made whole, so `xs == [0.1, 0.2]` with a `List[f32]` still needs its own: the other side's type where that holds all its numbers, as an `if`'s have (`holdsChoice`), else the type it has alone.
 
 **How it is built:**
 
@@ -60,7 +60,7 @@ t == (0.1, 1)           # false: the 0.1 became an f64
 
 **Substeps, each a stop:**
 
-- The tuple bug, `t == (0.1, 1)`.
+- The tuple bug, `t == (0.1, 1)`: done.
 - Lists and slices of numbers and bools, written ones and `[]` among them, with the errors.
 - Lists of lists, tuples and structs, an `==` by hand among them; lists inside structs and tuples; interfaces and `[T]`.
 - The timing, and the faster way if it is needed; the random programs given `==` on lists; lesson, cheat sheet and README.
