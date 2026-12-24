@@ -277,3 +277,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An older bug found while planning, fixed here as the step builds on it: with an `==` or `<` by hand on a struct holding a list, `p == grow(p)` compared the list's old memory, and printed `true` for lists of 52 and 1. It is refused now, as it was for lists alone.
 - An `==` by hand comparing lists of ever bigger pairs would have kept the compiler making copies without end, as the hidden function between two copies hid who asked. It carries that on, and stops at 128.
 - Planted bugs: 6 of 6.
+- The user's choice at the mistake's 13th time: operators by hand join the every-use tables, which had calls, methods and function values but no operator. Weighed: only this bug's own tests, so the next gap waits to be stumbled on.
