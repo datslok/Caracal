@@ -80,6 +80,32 @@ print(average(marks))
 - **`List[f64]`** is the type: a list of decimals.
 - **`for x in xs`** only looks at each value. **`for mark in mut marks`** may change them, and here every mark goes up by one, a popular teacher's method.
 
+## Comparing two
+
+A quiz has an answer key. Predict the three lines:
+
+```car
+key := [3, 1, 4, 1]
+answers := [3, 1, 4, 2]
+print(answers == key)
+
+answers[last] = 1
+print(answers == key)
+
+answers.append(5)
+print(answers == key, answers != key)
+```
+
+```output
+false
+true
+false true
+```
+
+- **`answers == key`** asks one question about the whole lists: do they have the same length, and the same value at every position? One wrong answer makes it `false`.
+- **The length counts too.** After `append` the first four answers are still right, but there are five of them. No extra credit for answering a question nobody asked.
+- **`answers != key`** is always the opposite.
+
 ## One step too far
 
 ```car exit=101
@@ -107,5 +133,7 @@ Three marks sit at positions 0, 1 and 2, so there is no position 3. Write `0 ..<
 - Let the ball keep nine tenths of its height instead. How many bounces now? Predict first.
 - Write `biggest(xs: List[f64])`, which gives back the largest value. What does it do with an empty list?
 - Put `marks.append(mark)` inside `for mark in marks do`. What does the message say, and why?
+- Is `[1, 2] == [2, 1]` true? Predict first.
+- Write `right(answers: List[i64], key: List[i64])`, which counts how many answers are right. What happens if someone skipped the last question?
 
 **Next:** [The same ship](10-copies.md)

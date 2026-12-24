@@ -303,3 +303,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A fourth plant, the parameters' role changed, was missed: the role decides messages only, and `Function::keeps` who frees.
 - Two gaps found, refused rather than wrong, both in the bug round: `alike(xs, [])` and `k == Stack()` say the empty one's type is unknown.
 - A plant that didn't compile was reported as caught, as the random programs' own failed build is an exit code of 1; in the bug round.
+
+### `lesson-comparing-lists` (Dec 24 2026)
+
+- The Lists page has a section on `==` and `!=`, a quiz beside its answer key, its text approved by the user. The README and the cheat sheet already said that lists compare whole.
