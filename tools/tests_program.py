@@ -26,9 +26,11 @@ def environment():
     return dict(os.environ, PATH=MSYS_BIN + os.pathsep + os.environ.get("PATH", ""))
 
 
-def build_command(root, preset, program="tests.exe"):
+# Builds the programs named, or tests.exe.
+def build_command(root, preset, *programs):
     ninja = shutil.which("ninja", path=environment()["PATH"]) or "ninja"
-    return [os.path.abspath(ninja), "-C", os.path.abspath(root / "build" / preset), program]
+    return [os.path.abspath(ninja), "-C", os.path.abspath(root / "build" / preset),
+            *(programs or ["tests.exe"])]
 
 
 def tests_command(root, preset, arguments):

@@ -45,7 +45,7 @@ expect: clamp(15, 0, 10) gives 0, not 10
 - **Only a failing test is a catch,** a timeout too. `MISSED`, `BUILD FAILED` and `CRASHED` (an exit with no failed test, mostly a plant that changed a type) fail the run; `tests.exe` says `CRASHED`, not `FAILED`, of a test that crashed. With `tests: tools/random_programs.py`, failed random programs are a catch, and what each shown one failed with is printed: read it, as a compiler that crashes fails them too.
 - **The tests must pass unplanted first,** each set of words by itself: a word matching no test fails its run, which would look like a catch.
 - **Every test the branch added must run:** before anything is built, the tool reads `git diff --merge-base main -- tests` for new `TEST(…)` lines, and the message files' test if one changed; one whose name holds none of the plants' words, capitals aside, stops the run, named (the user's choice, Dec 12 2026, after ten plants looked missed).
-- **Nothing is lost:** the originals are in `build/plant-backup/` during a run. After a killed one the next refuses to start until `python -I tools/plant.py --restore`. The end rebuilds without plants.
+- **Nothing is lost:** the originals are in `build/plant-backup/` during a run. After a killed one the next refuses to start until `python -I tools/plant.py --restore`. The end rebuilds without plants `tests.exe`, if it was used, and `caracal.exe`, if a compiler file was planted in, also when only the random programs ran (the user's go, Dec 24 2026).
 - **Any Python will do:** `tools/tests_program.py`, shared with `update_messages.py`, starts ninja and `tests.exe` by absolute path, so MSYS2's Python works too.
 - **Cost:** a build and its tests per plant, and one of each before and a build after.
 
