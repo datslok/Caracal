@@ -307,3 +307,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `lesson-comparing-lists` (Dec 24 2026)
 
 - The Lists page has a section on `==` and `!=`, a quiz beside its answer key, its text approved by the user. The README and the cheat sheet already said that lists compare whole.
+
+### `values-into-lists` (Dec 24 2026)
+
+- Decided, not built: `b.values()` drops the names of tuples in a list inside the tuple too, for the reason it goes into tuples inside tuples.
