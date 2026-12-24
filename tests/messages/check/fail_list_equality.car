@@ -1,0 +1,26 @@
+# `==` on lists (docs/design/comparisons.md): what it can't compare.
+xs := [1, 2]
+grow(mut list: List[i64]) -> List[i64] :=
+    list.append(1)
+    return [1]
+a := xs == 0
+b := 2.5 != xs
+c := [1] == [true]
+d := [] == []
+e := xs == (1, 2)
+f := xs == true
+g := xs == grow(xs)
+h := [1] == xs == grow(xs)
+# Nothing says what it holds yet.
+later := []
+i := later == xs
+j := xs == missing
+k := xs == [[]]
+grid := [[1]]
+l := grid == [[1]]
+pair := ([1], 1)
+m := pair == ([1], 1)
+xs == [1]
+# These are fine.
+n := xs == []
+o := xs != [1.5]
