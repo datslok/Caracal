@@ -186,3 +186,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Two slips of the tool's own: slice lines behind an `if` almost never ran for the fleet, and one line drew its random number once per language, so 53 programs "failed".
 - The tool's tests make each program once and share it, 19 s to 13 s; a pattern of one ran on across lines and is held to one.
 - Planted bugs caught: 3 of 3.
+- **Numbers:** slices of lists, of a grid's rows and of a ship's points, read, looped over, filled, overwritten, shifted onto themselves, traded and copied to grow. Their ends are left out or not, `..` or with `<`, counted from the back, or from `n`; the slices of rows got the same ends, but for those from the back. No compiler bug found in 1200 programs.
+- Each statement uses three slices in a row: with one, some uses came 0 times in 500 programs.
+- A trade that did nothing looked like a compiler bug: `caracal.exe` still held a planted one, as `plant.py` rebuilds only `tests.exe` after its plants.
+- Planted bugs caught: 3 of 3, after one that changed only an error message's text was moved to the code it was meant for.

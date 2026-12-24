@@ -201,7 +201,7 @@ class MakingTest(unittest.TestCase):
     def test_slices_of_numbers_are_used_in_every_way(self):
         lists = [["a", "b", "c"], ["a", "b", r"[gh]\[\d\]"], ["a", "b", r"s\.points", r"u\.points"]]
         for maker, places in enumerate(lists):
-            made = "".join(made_text(seed) for seed in range(maker, 1500, 3))
+            made = "".join(made_text(seed) for seed in range(maker, 3000 if maker else 1500, 3))
             other = f"(?:{'|'.join(places)})"
             for place in places:
                 ends = r"(?:\[[^\[\]\n]*\.\.[^\[\]\n]*\])+"
