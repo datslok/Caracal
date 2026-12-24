@@ -103,6 +103,9 @@ Operand BodyChecker::orderComparison(lex::TokenKind op, base::Span opSpan, const
     answer.chains = true;
     answer.chainRight = rightValue.id;
     answer.chainType = rightValue.type;
+    if (holdsList(right)) {
+        answer.chainParts = {right};
+    }
     return answer;
 }
 

@@ -269,3 +269,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Not in the plan: a chain, `xs == ys == grow(ys)`. A number's value is kept for the next comparison, but a list's is where its elements lie, which `grow` may move; the chain now goes on from `ys` itself, and the line is refused as `xs == grow(xs)` is.
 - Found beside it and left (bug round): numbers an `if` picks inside a list, `xs == (if c then [0.1] else [0.2])`, are `f64`s beside a `List[f32]`, so never equal.
 - Caught by the whole suite, not by the tests picked by name: refusing every tuple with a list anywhere in it also refused `(ship, 1) == (ship, 1)`, whose struct has its own `==`.
+
+### `list-equality-inside` (Dec 24 2026)
+
+- `==` and `!=` on lists of anything `==` compares, and lists inside structs and tuples. The hidden function already compared its elements as any two values are, so what was new is written lists and what is told.
+- A written list's numbers take their type place by place. Taking or leaving the other side's type whole would have made `[(0.1, 1), (0.2, 300)]` beside a `List[(f32, u8)]` all `f64` and `i64`: one 300, and every 0.1 silently unequal.
+- An older bug found while planning, fixed here as the step builds on it: with an `==` or `<` by hand on a struct holding a list, `p == grow(p)` compared the list's old memory, and printed `true` for lists of 52 and 1. It is refused now, as it was for lists alone.
+- An `==` by hand comparing lists of ever bigger pairs would have kept the compiler making copies without end, as the hidden function between two copies hid who asked. It carries that on, and stops at 128.
+- Planted bugs: 6 of 6.

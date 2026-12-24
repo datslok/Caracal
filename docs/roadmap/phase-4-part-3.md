@@ -353,3 +353,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] A bug first: `(x, 1) == (0.1, 1)` false with `x: f32 = 0.1`; a written part is compared as alone
     - [x] Its tests
 - [x] Lists and slices of numbers and bools, written ones and `[]` too, with the errors; `list-equality` (COMPARING_LISTS.md)
+- [x] Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`; `list-equality-inside`

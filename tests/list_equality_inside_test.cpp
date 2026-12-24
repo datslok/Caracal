@@ -125,6 +125,8 @@ print(t == ([0.1], 0.2), ([0.1], 0.2) == t, t == ([tenth], 0.2))
 wide := ([0.1], 0.2)
 print(t == ([0.1], 0.2) == wide, t == wide)
 print(rows == [[0.1], [0.2, 0.3]] == [[0.1], [0.2, 0.3]])
+u: (List[(f32, i64)], i64) = ([(0.1, 1)], 2)
+print(u == ([(0.1, 1)], 2), ([(0.1, 1)], 2) != u, u == ([(0.1, 2)], 2))
 )");
     CHECK_EQUAL(run.output, R"(true true false
 false
@@ -134,6 +136,7 @@ true true
 true true false
 true false
 true
+true false false
 )");
     CHECK_EQUAL(run.errors, "");
 }
@@ -201,18 +204,23 @@ print(same([1, 2], [1, 2]), same([[1]], [[2]]), same(([1], 2), ([1], 2)))
 print(same(Path([1], 2), Path([1], 2)), same([Path([1], 2)], [Path([1], 3)]))
 print(inLists(Path([1], 2), Path([1], 2)), inLists([1], [2]))
 print([Pair(1, 2)] == [Pair(1, 3)], Pair([1], [2]) == Pair([1], [3]), [Pair([1], [2])] == [Pair([2], [2])])
+tenths: List[Pair[f32]] = [Pair(0.1, 0.2)]
+print(tenths == [Pair(0.1, 0.2)], tenths == [Pair(0.2, 0.2)])
 )");
     CHECK_EQUAL(run.output, R"(true false true
 true false
 true false
 true true false
+true false
 )");
     CHECK_EQUAL(run.errors, "");
 }
 
 // `<` by hand on a struct holding a list: `<=` is "`<` or `==`", the `==` its own, list and all.
 TEST(orEqualComparesTheListsOfAStruct) {
-    const ProgramRun run = buildAndRun("listEqualityOrder", path + R"((a: Path) < (b: Path) := a.id < b.id
+    const ProgramRun run =
+        buildAndRun("listEqualityOrder",
+                    path + R"((a: Path) < (b: Path) := a.id < b.id or (a.id == b.id and len(a.points) < len(b.points))
 print(Path([1], 2) <= Path([1], 2), Path([1], 2) <= Path([9], 2), Path([1], 2) <= Path([9], 3))
 )");
     CHECK_EQUAL(run.output, "true false true\n");

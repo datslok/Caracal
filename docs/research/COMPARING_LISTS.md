@@ -62,7 +62,7 @@ A written tuple was given the type it has alone. Now it is never made whole: eac
 
 - The tuple bug, `t == (0.1, 1)`: done.
 - Lists and slices of numbers and bools, written ones and `[]` among them, with the errors: done ([how](../architecture/list-equality.md)).
-- Lists of lists, tuples and structs, an `==` by hand among them; lists inside structs and tuples; interfaces and `[T]`.
+- Lists of lists, tuples and structs, an `==` by hand among them; lists inside structs and tuples; interfaces and `[T]`: done.
 - The timing, and the faster way if it is needed; the random programs given `==` on lists; lesson, cheat sheet and README.
 
 **Left out:** `each xs == ys` (phase 6), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.

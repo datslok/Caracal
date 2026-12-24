@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-- **Next:** Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`; `list-equality-inside`
-- **Then:** Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
+- **Next:** Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
+- **Then:** Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
 
 ---
 
@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-            - [ ] Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`; `list-equality-inside`
             - [ ] Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
         - [ ] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
         - [ ] `b.values()` built on tuples (tuples.md)
@@ -121,6 +120,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
         - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
+        - [ ] `s == r`, both `Stack()` given nothing yet: "can't mix a Stack[T] and a Stack[T]"
         - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
         - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
         - [ ] `t.row().append(1)` under `r := t.row()` is told twice, once for `t` and once for `t.row()`

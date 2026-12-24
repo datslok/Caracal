@@ -5,6 +5,9 @@ Path := struct
 Named := struct
     points: List[f64]
 (a: Named) == (b: Named) := a.points == b.points
+Span := struct
+    ends: Interval[i64]
+    points: List[f64]
 grow(mut p: Path) -> Path :=
     p.points.append(1)
     return Path([1])
@@ -18,24 +21,73 @@ p := Path([1])
 n := Named([1])
 t := ([1.0], 1)
 grid := [[1]]
+# message at 11: mismatched-types: `==` can't mix a List[List[i64]] and a List[List[bool]] (2)
 a := grid == [[true]]
+# message at 11: mismatched-types: `==` can't mix a List[List[i64]] and a list of whole numbers (2)
 b := grid == [1]
+# message at 11: mismatched-types: `==` can't mix a List[List[i64]] and a whole number (2)
+# help: a list is not a number; compare one element, as in `xs[0] == 1`
 c := grid == 1
+# message at 15: mismatched-types: `==` can't mix a List[(i64, i64)] and a List[(i64, i64, i64)] (2)
 d := [(1, 2)] == [(1, 2, 3)]
+# message at 25: part-names-differ: `x` and `y` are swapped (2)
 e := [(x := 1, y := 2)] == [(y := 1, x := 2)]
+# message at 17: mismatched-types: `==` can't mix a List[Path] and a List[Named] (2)
 f := [p.copy()] == [n.copy()]
+# message at 8: mismatched-types: `==` can't mix a List[f64] and a List[bool] (2)
 g := t == ([true], 1)
-h := [0 .. 1] == [0 .. 1]
+# message at 6: not-built-yet: comparing intervals isn't built yet (42)
+h := [Span(0 .. 1, [1])] == [Span(0 .. 1, [1])]
+# message at 16: mut-overlap: this changes `p` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `p.copy()`
+# fix maybe: 7 (0) ".copy()"
 i := p == grow(p)
+# message at 21: mut-overlap: this changes `p` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `p.copy()`
+# fix maybe: 12 (0) ".copy()"
 j := p == p == grow(p)
+# message at 21: mut-overlap: this changes `n` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `n.copy()`
+# fix maybe: 7 (0) ".copy()"
 k := n == growNamed(n)
+# message at 26: mut-overlap: this changes `n` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `n.copy()`
+# fix maybe: 12 (0) ".copy()"
 l := n == n == growNamed(n)
+# message at 20: mut-overlap: this changes `t` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `t.copy()`
+# fix maybe: 7 (0) ".copy()"
 m := t == growPair(t)
+# message at 15: mut-overlap: this changes `p` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `p.copy()`
+# fix maybe: 7 (0) ".copy()"
 o := p < grow(p)
+# message at 19: mut-overlap: this changes `p` after it was read, earlier on the same line (1)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `p.copy()`
+# fix maybe: 11 (0) ".copy()"
 q := p < p < grow(p)
+# message at 16: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 r := grid == [[[]]]
+# message at 31: not-asked-for: `T` can be any type, so it may have no `==` (2)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) == (b: ThisType) -> bool`
 anyList[T](a: T, b: T) := [a] == [b]
+# message at 16: unknown-name: `missing` isn't defined (7)
 s := grid == [[missing]]
 # These are fine.
 u := grid == [[]]
 v := t != ([1], 2)
+# A `keep` on a side is told where it stands, and not again where `==` is used.
+Kept := struct
+    points: List[f64]
+# message at 15: misplaced-keep: an operator only looks at its sides, so neither is `keep` (4)
+# help: take out the `keep`
+# fix sure: 15 (5) ""
+(a: Kept) == (keep b: Kept) := len(a.points) == len(b.points)
+w := [Kept([1])] == [Kept([2])]

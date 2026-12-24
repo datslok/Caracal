@@ -37,10 +37,8 @@ j := xs == missing
 # message at 13: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 k := xs == [[]]
 grid := [[1]]
-# message at 6: not-built-yet: comparing lists of anything but numbers and bools isn't built yet (13)
 l := grid == [[1]]
 pair := ([1], 1)
-# message at 6: not-built-yet: comparing lists inside structs and tuples isn't built yet (16)
 m := pair == ([1], 1)
 # message at 1: unused-value: this line works out a value and does nothing with it (2)
 # help: to change a variable, write `=`

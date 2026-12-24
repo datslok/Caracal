@@ -300,6 +300,12 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
     return partsComparison(op, opSpan, left, right);
 }
 
+// A written number, or a written list of nothing else, however deep.
+bool BodyChecker::isAllNumbers(const Operand& operand) {
+    return isConstant(operand) ||
+           (operand.kind == OperandKind::writtenList && std::ranges::all_of(operand.writtenParts, isAllNumbers));
+}
+
 // A list moved out of a variable for a tuple that is never made whole: kept in a nameless variable, which frees it.
 Operand BodyChecker::held(const Operand& part) {
     const Op made = body().instructions[program::InstructionId{.value = part.id}].op;
@@ -312,13 +318,14 @@ Operand BodyChecker::held(const Operand& part) {
 }
 
 /*
- * One side of `==`, its parts worked out once, before any pair is compared. A written tuple's numbers stay written, so
- * each meets the other side's part as it would alone (docs/design/tuples.md): beside an f32's 0.1, `(0.1, 1)` holds
- * that 0.1, not an f64's.
+ * One side of `==`, its parts worked out once, before any pair is compared. A written tuple's numbers stay written, and
+ * a list of only those, so each meets the other side's part as it would alone (docs/design/tuples.md): beside an f32's
+ * 0.1, `(0.1, 1)` holds that 0.1, not an f64's.
  */
 Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
     if (side.kind != OperandKind::writtenTuple || !context.program.types.isTuple(side.type)) {
-        return valueOperand(materialize(side, side.type), side.type, side.span);
+        const Type type = comparedListType(side, other.type);
+        return valueOperand(materialize(side, type), type, side.span);
     }
     // A pair of another shape is told when it is compared.
     const program::BuiltType otherShape =
@@ -329,7 +336,7 @@ Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
     Operand worked = side;
     for (std::size_t part = 0; part < worked.writtenParts.size(); ++part) {
         Operand& own = worked.writtenParts[part];
-        if (isConstant(own)) {
+        if (isAllNumbers(own)) {
             continue;
         }
         const bool otherWritten = other.kind == OperandKind::writtenTuple;
@@ -343,14 +350,6 @@ Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
 // Two tuples, or two values of one struct, with as many parts each, by `==` or `!=`.
 Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
-    // A struct inside may compare its lists by an `==` of its own.
-    const auto isList = [&](Type part) { return context.program.types.isList(part); };
-    if (std::ranges::any_of(context.program.types.shape(left.type).parts, isList) ||
-        std::ranges::any_of(context.program.types.shape(right.type).parts, isList)) {
-        return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                                   "comparing lists inside structs and tuples isn't built yet"),
-                               span);
-    }
     const std::size_t count = context.program.types.shape(left.type).parts.size();
     const Operand leftSide = besideParts(left, right);
     const Operand rightSide = besideParts(right, leftSide);
@@ -395,7 +394,10 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     result.chainType = right.type;
     result.chainKind = rightSide.kind;
     result.chainSpan = right.span;
-    result.chainParts = rightSide.writtenParts;
+    // A list may move before the chain reads it again, so it goes on from the side itself.
+    const bool goesOnWhole = rightSide.kind != OperandKind::writtenTuple && holdsList(right);
+    result.chainParts =
+        goesOnWhole ? std::vector{right.kind == OperandKind::writtenTuple ? rightSide : right} : rightSide.writtenParts;
     return result;
 }
 

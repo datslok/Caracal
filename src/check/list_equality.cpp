@@ -3,20 +3,14 @@
 
 #include "check/checker.h"
 
+#include <algorithm>
 #include <format>
+#include <utility>
 
 namespace check {
 
 using program::Op;
 using program::Type;
-
-namespace {
-
-bool isNumberOrBool(Type type) {
-    return program::isNumber(type) || type == Type::boolean;
-}
-
-} // namespace
 
 // Whether `type` holds the written number's true value, so that comparing it as one changes no answer; a decimal as an
 // f32's own reading of it (docs/design/comparisons.md).
@@ -28,25 +22,115 @@ bool BodyChecker::holdsNumber(Type type, const Operand& number) {
            !decimalAgainstWritten(Op::equal, type, number).answer;
 }
 
-// The list type a side is compared as: its own, but a written list's is the other side's where that holds each of its
-// numbers, as one written number beside a value takes its type; `[]` always takes it.
-Type BodyChecker::comparedListType(const Operand& side, Type other) {
-    const program::TypeTable& types = context.program.types;
-    if (side.kind != OperandKind::writtenList || !types.isList(other)) {
-        return side.type;
+/*
+ * The type the written values in one place are compared as, beside `other` there: of `[(0.1, 1), (0.2, 300)]`, the 0.1
+ * and the 0.2, then the 1 and the 300. Theirs is `other` where that holds each number's value, as one written number
+ * beside a value takes its type, else `own`, what they share alone; a value keeps its own. `[]` always takes `other`.
+ */
+Type BodyChecker::meetingType(const std::vector<const Operand*>& written, Type own, Type other) {
+    program::TypeTable& types = context.program.types;
+    const auto all = [&](auto&& is) {
+        return std::ranges::all_of(written, [&](const Operand* value) { return is(*value); });
+    };
+    if (all([&](const Operand& value) { return isConstant(value) && holdsNumber(other, value); })) {
+        return other;
     }
-    const Type element = types.shape(other).element;
-    const bool holdsAll = std::ranges::all_of(
-        side.writtenParts, [&](const Operand& part) { return isConstant(part) && holdsNumber(element, part); });
-    return holdsAll ? other : side.type;
+    if (all([](const Operand& value) { return value.kind == OperandKind::writtenList; })) {
+        if (!types.isList(other)) {
+            return own;
+        }
+        std::vector<const Operand*> elements;
+        for (const Operand* list : written) {
+            for (const Operand& element : list->writtenParts) {
+                elements.push_back(&element);
+            }
+        }
+        const Type ownElement = types.isList(own) ? types.shape(own).element : Type::nothing;
+        const Type element = meetingType(elements, ownElement, types.shape(other).element);
+        // Only empty lists, one deeper than the other side goes.
+        return element == Type::nothing ? own : types.intern({.kind = program::BuiltKind::list, .element = element});
+    }
+    if (!all([](const Operand& value) { return value.kind == OperandKind::writtenTuple; })) {
+        return own;
+    }
+    if (types.isStruct(own)) {
+        return all([&](const Operand& value) { return meets(value, other); }) ? other : own;
+    }
+    if (!types.isTuple(own) || !types.isTuple(other) ||
+        types.shape(own).parts.size() != types.shape(other).parts.size()) {
+        return own;
+    }
+    // Copies: interning may move the shapes. The names stay its own, to be checked against the other side's.
+    program::BuiltType shape = types.shape(own);
+    const std::vector<Type> otherParts = types.shape(other).parts;
+    for (std::size_t part = 0; part < otherParts.size(); ++part) {
+        std::vector<const Operand*> inPlace;
+        for (const Operand* tuple : written) {
+            inPlace.push_back(&tuple->writtenParts[part]);
+        }
+        shape.parts[part] = meetingType(inPlace, shape.parts[part], otherParts[part]);
+    }
+    return types.intern(std::move(shape));
+}
+
+// The list type a side is compared as: its own, or a written list's beside the other side's.
+Type BodyChecker::comparedListType(const Operand& side, Type other) {
+    return side.kind == OperandKind::writtenList ? meetingType({&side}, side.type, other) : side.type;
+}
+
+// The innermost two types that keep `==` from comparing these; none when it can.
+std::optional<std::pair<Type, Type>> BodyChecker::uncomparable(Type left, Type right) {
+    if (comparesEqual(left, right)) {
+        return std::nullopt;
+    }
+    const program::TypeTable& types = context.program.types;
+    if (types.isList(left) && types.isList(right)) {
+        return uncomparable(types.shape(left).element, types.shape(right).element);
+    }
+    const bool sameStruct = types.isStruct(left) && left == right && !context.isPlaceholder(left);
+    const bool tuples = types.isTuple(left) && types.isTuple(right) && !context.namesClash(left, right) &&
+                        types.shape(left).parts.size() == types.shape(right).parts.size();
+    if (tuples || (sameStruct && !structInfo(left).brokenSignature)) {
+        const std::vector<Type> leftParts = types.shape(left).parts;
+        const std::vector<Type> rightParts = types.shape(right).parts;
+        for (std::size_t part = 0; part < leftParts.size(); ++part) {
+            if (const auto inside = uncomparable(leftParts[part], rightParts[part])) {
+                return inside;
+            }
+        }
+    }
+    return std::pair(left, right);
+}
+
+// Elements `==` can't compare: told as alone where they would be, as for two intervals or a `T` not asked for its
+// `==`; else none, and the lists can't be mixed.
+std::optional<ErrorCause> BodyChecker::elementsTold(std::pair<Type, Type> elements, base::Span opSpan,
+                                                    const Operand& left, const Operand& right) {
+    const auto [leftElement, rightElement] = elements;
+    if (const std::optional<NamesClash> clash = context.namesClash(leftElement, rightElement)) {
+        return context.reportError(diagnostics::Kind::partNamesDiffer, opSpan,
+                                   context.clashMessage(*clash, left.span, right.span));
+    }
+    const program::TypeTable& types = context.program.types;
+    const auto waits = [&](Type type) {
+        return program::isBuilt(type) && !types.isList(type) && !types.isTuple(type) && !types.isStruct(type);
+    };
+    const bool sameStruct = types.isStruct(leftElement) && leftElement == rightElement;
+    if (!sameStruct && !waits(leftElement) && !waits(rightElement)) {
+        return std::nullopt;
+    }
+    const Operand compared = comparison(lex::TokenKind::equalEqual, opSpan,
+                                        {.kind = OperandKind::value, .span = left.span, .type = leftElement},
+                                        {.kind = OperandKind::value, .span = right.span, .type = rightElement});
+    return compared.kind == OperandKind::error ? std::optional(causeOf(compared)) : std::nullopt;
 }
 
 Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right) {
     const base::Span span = joined(left.span, right.span);
     for (Operand* side : {&left, &right}) {
-        // `[]` has no type alone; the other side is a list, whose type it takes.
-        const bool isEmpty = isEmptyList(*side) && side->writtenParts.empty();
-        if (const std::expected<void, ErrorCause> value = isEmpty ? std::expected<void, ErrorCause>{} : isValue(*side);
+        // `[]`, or `[[]]`, has no type alone; the other side is a list, whose type it takes.
+        if (const std::expected<void, ErrorCause> value =
+                isEmptyList(*side) ? std::expected<void, ErrorCause>{} : isValue(*side);
             !value) {
             return Operand::broken(value.error(), span);
         }
@@ -57,6 +141,11 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     const program::TypeTable& types = context.program.types;
     const Type leftType = comparedListType(left, right.type);
     const Type rightType = comparedListType(right, leftType);
+    for (const auto& [side, type] : {std::pair(&left, leftType), std::pair(&right, rightType)}) {
+        if (isEmptyList(*side) && type == Type::nothing && !side->writtenParts.empty()) {
+            return Operand::broken(isValue(*side).error(), span);
+        }
+    }
     const auto cantMix = [&](std::vector<diagnostics::Help> help) {
         return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
                                                    std::format("`{}` can't mix {} and {}", context.textOf(opSpan),
@@ -67,26 +156,26 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     if (!types.isList(leftType) || !types.isList(rightType)) {
         const bool besideNumber =
             isConstant(left) || isConstant(right) || program::isNumber(leftType) || program::isNumber(rightType);
-        return besideNumber ? cantMix({{.text = "a list is not a number; compare one element, as in `xs[0] == 1`"}})
-                            : cantMix({});
+        std::vector<diagnostics::Help> help;
+        if (besideNumber) {
+            help.push_back({.text = "a list is not a number; compare one element, as in `xs[0] == 1`"});
+        }
+        return cantMix(std::move(help));
     }
-    const Type leftElement = types.shape(leftType).element;
-    const Type rightElement = types.shape(rightType).element;
-    if (!isNumberOrBool(leftElement) || !isNumberOrBool(rightElement)) {
-        return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                                   "comparing lists of anything but numbers and bools isn't built yet"),
-                               span);
-    }
-    if (program::isNumber(leftElement) != program::isNumber(rightElement)) {
-        return cantMix({});
+    if (const auto elements = uncomparable(leftType, rightType)) {
+        const std::optional<ErrorCause> told = elementsTold(*elements, opSpan, left, right);
+        return told ? Operand::broken(*told, span) : cantMix({});
     }
     const program::InstructionId leftValue = materialize(left, leftType);
     const program::InstructionId rightValue = materialize(right, rightType);
-    const program::FunctionId compares = listEquality(leftType, rightType, opSpan);
+    const std::expected<program::FunctionId, ErrorCause> compares = listEquality(leftType, rightType, opSpan);
+    if (!compares) {
+        return Operand::broken(compares.error(), span);
+    }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), {leftValue, rightValue});
     program::InstructionId answer = emit(
-        {.op = Op::call, .type = Type::boolean, .first = compares.value, .second = firstArgument, .at = opSpan.start});
+        {.op = Op::call, .type = Type::boolean, .first = compares->value, .second = firstArgument, .at = opSpan.start});
     if (op == lex::TokenKind::notEqual) {
         answer = emit({.op = Op::logicalNot, .type = Type::boolean, .first = answer.value});
     }
@@ -101,31 +190,39 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     return compared;
 }
 
-// The side a chain of lists goes on from; none for a chain of anything else.
-Operand* BodyChecker::chainedList(Operand& chain) {
-    const bool isList = chain.chainKind == OperandKind::writtenList || context.program.types.isList(chain.chainType);
-    return isList && !chain.chainParts.empty() ? &chain.chainParts.front() : nullptr;
+// The side itself a chain goes on from, where that is or holds a list; none for any other chain, which goes on from its
+// value.
+Operand* BodyChecker::chainedSide(Operand& chain) {
+    const bool isSide =
+        chain.chainKind == OperandKind::writtenList ||
+        (chain.chainKind != OperandKind::writtenTuple && context.program.types.holdsList(chain.chainType));
+    return isSide && !chain.chainParts.empty() ? &chain.chainParts.front() : nullptr;
 }
 
-// The function comparing two such lists, made where they are first compared. A body emitting nothing for the program
-// calls none.
-program::FunctionId BodyChecker::listEquality(Type left, Type right, base::Span at) {
+// The function comparing two such lists, made where they are first compared, or why it can't be made. A body emitting
+// nothing for the program calls none.
+std::expected<program::FunctionId, ErrorCause> BodyChecker::listEquality(Type left, Type right, base::Span at) {
     if (scratch || uncalledBody) {
-        return {};
+        return program::FunctionId{};
     }
     const auto [found, isNew] = context.listEqualities.try_emplace({left, right});
     if (!isNew) {
         return found->second;
     }
     const program::FunctionId made = context.program.functions.push(
-        {.written = "==", .at = at.start, .returnType = Type::boolean, .parameterCount = 2});
+        {.name = {}, .written = "==", .at = at.start, .returnType = Type::boolean, .parameterCount = 2});
     found->second = made;
-    BodyChecker(context, made, std::nullopt).compareElements(left, right, at);
-    return made;
+    BodyChecker comparer(context, made, std::nullopt);
+    comparer.comparesFor = copy ? copy : comparesFor;
+    if (const std::optional<ErrorCause> broken = comparer.compareElements(left, right, at)) {
+        found->second = std::unexpected(*broken);
+    }
+    return found->second;
 }
 
-// The whole body: false for another length or at the first pair that differs, else true.
-void BodyChecker::compareElements(Type left, Type right, base::Span at) {
+// The whole body: false for another length or at the first pair that differs, else true. Gives why a pair can't be
+// compared, told already.
+std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, base::Span at) {
     const auto parameter = [&](Type type) {
         const program::LocalId local = addLocal({}, type, LocalRole::parameter);
         return Operand{.kind = OperandKind::local, .span = at, .type = type, .id = local.value};
@@ -167,7 +264,9 @@ void BodyChecker::compareElements(Type left, Type right, base::Span at) {
     const Operand leftElement = elementOf(leftList);
     const Operand rightElement = elementOf(rightList);
     const Operand same = comparison(lex::TokenKind::equalEqual, at, leftElement, rightElement);
-    falseIf(emit({.op = Op::logicalNot, .type = Type::boolean, .first = same.id}));
+    const bool isBroken = same.kind != OperandKind::value;
+    falseIf(isBroken ? program::InstructionId{.value = boolOperand(true, at).id}
+                     : emit({.op = Op::logicalNot, .type = Type::boolean, .first = same.id}));
     const program::InstructionId from = readPosition();
     // Never past the length, so it needs no check that it fits.
     ++wrapDepth;
@@ -178,6 +277,7 @@ void BodyChecker::compareElements(Type left, Type right, base::Span at) {
     emit({.op = Op::loopEnd});
     giveBack(true);
     finish();
+    return isBroken ? std::optional(causeOf(same)) : std::nullopt;
 }
 
 } // namespace check
