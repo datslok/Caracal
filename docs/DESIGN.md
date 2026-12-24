@@ -52,7 +52,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |
 | [Maths functions](design/maths.md) | `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, the fast power: ties, what doesn't fit, negatives |
-| [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings; whole lists |
+| [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings; whole lists; `<` on tuples and lists |
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Choices](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
@@ -84,7 +84,8 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
 - *Comparing and sorting:* what `each xs in ys` means, with `x in xs`: anywhere in `ys`, or pair by pair ([comparisons](design/comparisons.md))
-- *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
+- *Comparing and sorting:* `<` on lists of different lengths, false or an error ([comparisons](design/comparisons.md))
+- *Comparing and sorting:* how a sort of tuples is told what to go by, as `<` gives them no order ([comparisons](design/comparisons.md))
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)

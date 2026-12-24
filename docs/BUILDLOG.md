@@ -229,3 +229,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Two more go from phase 4 to phase 6, the user's choice: building decimal ranges, `0.0 .. 1.0 by 0.1`, beside the range by its number of points, and `min` and `max` of a list, beside `sum`. `min(a, b)` and its `nan` stay in phase 4.
 - Comparing, searching, sorting and joining lists stay in phase 4: everyday use of a list, no maths on one.
+
+### `every-part-smaller` (Dec 24 2026)
+
+- `<` on tuples and lists asks every part, the user's choice against dictionary order, which was recommended: `==` already asks every part, and sorting needn't shape what `<` means.
+- "Every part smaller" had been called maths' product order in tuples.md; that one lets parts tie if one is smaller. Both were weighed apart.
+- The message "their order waits for sorting" stays until `<` is built.
