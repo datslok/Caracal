@@ -55,6 +55,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] The random programs write slices
             - [ ] Named, picked by an `if`, and given to functions, two of one list in a call
+                - [x] Their tests, not built yet
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
