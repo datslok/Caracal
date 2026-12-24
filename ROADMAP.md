@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide: whether `b.values()`, a tuple without its names, reaches tuples inside tuples (tuples.md)
-- **Then:** `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+- **Next:** `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+- **Then:** Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
 
 ---
 
@@ -53,8 +53,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] Decide: whether `b.values()`, a tuple without its names, reaches tuples inside tuples (tuples.md)
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+        - [ ] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
         - [ ] `b.values()` built on tuples (tuples.md)
         - [ ] Decide first: `[] < []`, true by "every part" (comparisons.md)
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths stop (comparisons.md)

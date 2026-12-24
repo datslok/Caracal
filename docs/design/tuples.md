@@ -23,7 +23,18 @@ Part of [Caracal's design](../DESIGN.md). Several values in one, `(low := 2.0, h
 
   **Why:** one method covers `==`, `<` and the other four signs, and serves elsewhere, as in printing the values alone; Julia has it, `values(nt)`. Against it: the reader must know that a tuple without names compares with any. Weighed: a function comparing two, `sameValues(p, b)`, the user's first idea, which reads as a sentence but does `==` only, so `<` and `<=` would each need their own ([research](../research/TUPLES.md)).
   - **A method, as `.copy()` is:** a built-in function's name is taken everywhere, so `values := []` would be an error. The price: a tuple with a part called `values` can't use it, as one with a part called `copy` can't use `.copy()`. Weighed: `withoutNames(b)`, plainest about what goes, but longer, and `unnamed(b)`, the docs' own word, but it doesn't say anything is done.
-  - **Still open:** whether it reaches tuples inside tuples.
+  - **All the way in (the user's choice, Dec 24 2026):** tuples inside the tuple lose their names too:
+
+    ```
+    n := (at := (x := 1, y := 2), id := 3)
+    m := (at := (low := 1, high := 2), id := 3)
+    m.values()              # ((1, 2), 3)
+    n == m.values()         # true
+    n[0] == m[0]            # an error still: the inner names are checked
+    ```
+
+    **Why:** the name promises values, and comparing by values alone always works. Against it: `(x, y)` inside one and `(y, x)` inside the other is no longer caught. Weighed: the outer names only, as Julia's, which keeps that check, but where inner names differ the tuple is rebuilt by hand.
+  - **Still open:** tuples in a list inside the tuple.
 - **Rule (the user's, Dec 5 2026): `=` may change several variables at once, the whole right side worked out first:** `a, b = b, a` swaps; `x, v = x + v * dt, v - k * x * dt` takes both from the old `x` and `v`. `a, b += 1, 2` is an error, as in Rust; allowing it later breaks no program. **Why:** swaps and simultaneous updates read like maths, and two lines in a row would silently use the new `x`, a classic simulation bug; Python, Go, Rust, Swift and Julia allow it ([research](../research/TUPLES.md)).
 - **Rule (the user's, Dec 14 2026): the left side uses the values from before the line too,** so a position is the old one:
 
