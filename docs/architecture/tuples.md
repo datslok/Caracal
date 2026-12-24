@@ -1,6 +1,6 @@
 # Tuples in the checker
 
-Covers: `src/check/tuples.cpp`, `src/check/tuple_values.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/tuple_values_test.cpp`, `tests/swap_test.cpp`
+Covers: `src/check/tuples.cpp`, `src/check/tuple_values.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/tuple_order_test.cpp`, `tests/tuple_values_test.cpp`, `tests/swap_test.cpp`
 
 A window among several changed on one line: [windows.md](windows.md).
 
@@ -23,4 +23,5 @@ How the checker ([checker.md](checker.md)) makes and reads tuples, decided in do
   - **A written one** drops its names and stays written (`dropNames`).
   - Costs one step a level of the type while compiling, nothing while running.
   - **The help naming it** in the `==` error is `compareValuesHelp` (`tuples.cpp`), given only where the two types without names compare (`comparesEqual`); one look over the names and what is written, when the error is made.
-- **Their messages:** `no-such-part`, `part-needs-number`, `mixed-part-names`, `wrong-part-count`, `part-names-differ`, `part-name-sign`, `tuples-unordered`, `changed-twice`.
+- **`<`, `<=`, `>` and `>=`** go part by part as `==` does (`partsComparison`), each pair by the same sign, stopping at the first that fails. `unorderedPart` (`own_order.cpp`) finds beforehand the first two parts with no order: true or a list is told by its place (`refuseUnordered`), two that only don't go together as they are alone. `comparesInOrder` still refuses tuples, so they aren't `Ordered`.
+- **Their messages:** `no-such-part`, `part-needs-number`, `mixed-part-names`, `wrong-part-count`, `part-names-differ`, `part-name-sign`, `changed-twice`.

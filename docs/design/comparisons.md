@@ -64,7 +64,7 @@ xs == 0                         # an error: a list is not a number
 
 ## Every part: `<` on tuples and lists
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Not built yet:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Built for tuples Dec 24 2026, not yet for lists:
 
 ```
 (1, 5) < (2, 7)                 # true: 1 < 2 and 5 < 7
@@ -86,6 +86,8 @@ What follows, not decided apart:
 - **Tuples and lists aren't `Ordered`,** as two of them may have no order: `biggest[T: Ordered]` refuses them, where `if a > b then a else b` would quietly give `b`.
 - **Sorting tuples needs its own way to say the order,** decided with sorting.
 - **On tuples, names and the number of parts are checked as for `==`** ([tuples](tuples.md)).
+
+**As built on tuples** (Dec 24 2026, told to the user, not reviewed): the error for clashing names offers `p < b.values()`, as `==`'s does; a part with no order is named, "`<` takes numbers, but `t[1]` is a bool"; `biggest(p, q)` is told "two tuples may have no order, like (1, 5) and (2, 0)".
 
 **Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Not built yet:
 

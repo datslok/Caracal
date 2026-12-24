@@ -180,3 +180,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `empty-lists-stop` (Dec 24 2026)
 
 - Decided, not built: `<` and the other three between two empty lists stop the program, the user's choice over true, which I had recommended: without values there is nothing to be smaller. The same reason as for different lengths, which I had missed.
+
+### `tuple-order` (Dec 24 2026)
+
+- Decided first: a row that can't be compared stops the program whatever the rows before it say, the user's choice: a right answer for the wrong reason invites quirks. They gave the go for the plan, a substep at a time.
+- `<`, `<=`, `>` and `>=` on tuples built, by the code `==` had; new is only finding a part with no order before anything is compared, so that the message names it and the help isn't offered where it can't work.
+- "Their order waits for sorting" is gone with its kind of message.
+- Planted bugs caught: 5 of 5.

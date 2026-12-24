@@ -1,0 +1,7 @@
+# Phase 4: finished steps, part 4
+
+Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belongs to.
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)**
+
+- [x] Tuples, chains among them; `tuple-order` (COMPARING_LISTS.md)

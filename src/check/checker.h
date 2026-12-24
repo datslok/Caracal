@@ -548,6 +548,13 @@ struct NamesClash {
 };
 std::vector<BuiltIn> builtIns();
 
+// Two parts at the same place in two tuples, `path` leading there, that `<` can't compare.
+struct UnorderedPart {
+    std::vector<std::uint32_t> path;
+    program::Type left = program::Type::nothing;
+    program::Type right = program::Type::nothing;
+};
+
 // The runtime's functions for a decimal to a whole power, by the exponent's signedness and the decimal type.
 struct WholeExponentPowers {
     double (*whole)(double, long long);
@@ -2013,6 +2020,7 @@ private:
     Operand tupleType(const std::vector<Operand>& parts, base::Span span);
     static std::vector<PartName> partNames(const std::vector<Operand>& parts);
     Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    std::optional<ErrorCause> refuseUnordered(lex::TokenKind op, const Operand& left, const Operand& right);
     // A value that doesn't fit `type`: clashing tuple names said as such, else `otherwise`; `target` is what takes it.
     diagnostics::Reported reportMisfit(const Operand& value, program::Type type, base::Span target,
                                        std::string otherwise);
@@ -2145,6 +2153,7 @@ private:
     std::optional<Operand> ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     // own_order.cpp: `<`, `<=`, `>` and `>=` on structs.
     bool comparesInOrder(lex::TokenKind symbol, program::Type left, program::Type right);
+    std::optional<UnorderedPart> unorderedPart(lex::TokenKind op, program::Type left, program::Type right);
     Operand orderComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     ErrorCause reportNoOrder(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     void warnOfMissedTies(lex::TokenKind op, base::Span opSpan, program::Type structure, std::uint32_t less);

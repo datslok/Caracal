@@ -372,6 +372,11 @@ void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, bas
         checkGiven({.type = type}, asked, actual, text, fit);
         return;
     }
+    const bool isOrder = symbol == lex::TokenKind::less || symbol == lex::TokenKind::lessEqual;
+    if (isOrder && context.program.types.isTuple(actual)) {
+        fit.misfits.push_back({.asked = &asked, .why = "two tuples may have no order, like (1, 5) and (2, 0)"});
+        return;
+    }
     const std::string between = sides.size() == 1 ? "" : " and " + describe(sides.back().type);
     fit.misfits.push_back(
         {.asked = &asked,
