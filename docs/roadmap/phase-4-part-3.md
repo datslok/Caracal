@@ -334,3 +334,10 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Tests: each use is made, and each way to write the ends
 - [x] `plant.py` rebuilds `caracal.exe` after its plants, so none stays in it
     - [x] Tests: the build after the plants names each program that may hold one
+
+**Lists, slices and `last`**
+
+- [x] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
+    - [x] The random programs write slices
+        - [x] Named, picked by an `if`, and given to functions, two of one list in a call
+            - [x] Their tests, not built yet
