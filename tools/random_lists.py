@@ -362,6 +362,87 @@ class Maker:
         self.put(f"{rows} := [{x}.copy(), [{self.digit()}]]")
         self.change_row_given(rows, self.digit() % 2)
 
+    # `count` elements of `x` from `first` on, which are there: its slice in Caracal, its ends written in several ways, and
+    # in Python, where it holds the same rows or ships but is a list of its own.
+    def slice_of(self, x, first, count):
+        ends = [f"{first} .. {first + count - 1}", f"{first} ..< {first + count}"]
+        if first == 0:
+            ends.append(f".. {count - 1}")
+        return f"{x}[{self.random.choice(ends)}]", f"{x}[{first}:{first + count}]"
+
+    # A slice of `x`, a list of rows or of ships, changed: its old elements are freed or moved on, once each. `new` writes
+    # a new element, `grow` a line changing one, and `other`, if any, is a list like `x`.
+    def change_slice(self, x, new, grow, other=None):
+        first, count = self.digit() % 2, self.random.choice([1, 2, 2])
+        part, python = self.slice_of(x, first, count)
+        kind = self.random.choice(["written", "moved", "copied", "traded", "each", "element", "grown"])
+        needed = first + count + (kind in ("copied", "traded"))
+        self.fill_up(x, needed, new)
+        if kind == "written":
+            values = f"[{', '.join(new() for _ in range(count))}]"
+            self.put(f"{part} = {values}", f"{python} = {values}")
+        elif kind == "moved":
+            self.move_into_slice(x, first, count, new, other)
+        elif kind == "copied":
+            source, copied = self.slice_of(x, first + 1, count)
+            self.put(f"{part} = {source}.copy()", f"{python} = [each.copy() for each in {copied}]")
+        elif kind == "traded":
+            self.trade_slices(x, first, count, new, other)
+        elif kind == "each":
+            each = self.new_name("each")
+            with self.block(f"for {each} in mut {part}", f"for {each} in {python}"):
+                self.put(grow(each))
+        elif kind == "element":
+            at = self.random.randrange(count)
+            line = grow(f"{part}[{at}]")
+            self.put(line, line.replace(part, python))
+        else:
+            own = self.new_name("own")
+            self.put(f"{own} := {part}.copy()", f"{own} = [each.copy() for each in {python}]")
+            self.put(f"{own}.append({new()})")
+            self.put(grow(f"{own}[0]"))
+            self.put(f"print({own})")
+        # Changed once more, so an element two lists hold shows in both.
+        self.put(grow(f"{x}[{first}]"))
+        self.put(f"print({x}{f', {other}' if other else ''})")
+
+    # New ones added until `x` holds `needed`, a number or how many another list holds.
+    def fill_up(self, x, needed, new):
+        with self.block(f"while len({x}) < {needed}"):
+            self.put(f"{x}.append({new()})", kept=True)
+
+    # A whole list moved in, one made for it or the other one, which then starts anew.
+    def move_into_slice(self, x, first, count, new, other):
+        if other is None or self.chance(0.5):
+            more = self.new_name("more")
+            part, python = self.slice_of(x, first, count)
+            self.put(f"{more} := [{', '.join(new() for _ in range(count))}]")
+            self.put(f"{part} = {more}", f"{python} = {more}")
+            return
+        self.fill_up(x, f"{first} + len({other})", new)
+        self.put(f"{x}[{first} ..< {first} + len({other})] = {other}", f"{x}[{first}:{first} + len({other})] = {other}")
+        self.put(f"{other} = [{new()}]")
+
+    # With a slice of the other list, or with the element after it in its own, of which there is one.
+    def trade_slices(self, x, first, count, new, other):
+        if other is None or self.chance(0.5):
+            (one, one_python), (two, two_python) = self.slice_of(x, first, 1), self.slice_of(x, first + count, 1)
+            self.put(f"{one}, {two} = {two}, {one}", f"{one_python}, {two_python} = {two_python}, {one_python}")
+            return
+        start = self.digit() % 2
+        (one, one_python), (two, two_python) = self.slice_of(x, first, count), self.slice_of(other, start, count)
+        self.fill_up(other, start + count, new)
+        self.put(f"{one}, {two} = {two}, {one}", f"{one_python}, {two_python} = {two_python}, {one_python}")
+
+    # A row to write into a list of rows.
+    def new_row(self):
+        n = self.digit()
+        return self.random.choice([f"[{n}, {n + 1}]", f"[{n}]", "a.copy()", "b.copy()"])
+
+    # A line growing a row.
+    def grow_row(self, row):
+        return f"{row}.append({self.digit()})"
+
     # `-> nothing` written, or left out: an answer is then given, and dropped by what calls it.
     def may_say_nothing(self, start):
         return self.first_line(start, f"{start} -> nothing")
@@ -833,7 +914,7 @@ class GridMaker(Maker):
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
              "returned_row", "returned_row", "returned_grid", "returned_grid", "drop", "drop", "drop", "branch",
              "count_up", "repeat", "leave", "step", "step", "change_given", "change_given", "change_given",
-             "change_given"]
+             "change_given", "change_rows_slice", "change_rows_slice", "change_rows_slice", "change_rows_slice"]
 
     def make(self):
         self.put_looking_functions()
@@ -909,6 +990,10 @@ class GridMaker(Maker):
     # The block runs only if row i is there.
     def with_row(self, grid, i):
         return self.block(f"if len({grid}) > {i}")
+
+    def change_rows_slice(self):
+        g, h = self.random.sample("gh", 2)
+        self.change_slice(g, self.new_row, self.grow_row, h)
 
     def move_row_in(self):
         g, a = self.grid(), self.row()
@@ -1390,7 +1475,8 @@ class HolderMaker(Maker):
              "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
              "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
              "returned_stack", "drop", "drop", "drop_ships", "drop_ships", "drop_ships",
-             "step", "step", "change_given", "change_given", "change_ship_given", "change_ship_given"]
+             "step", "step", "change_given", "change_given", "change_ship_given", "change_ship_given",
+             "change_fleet_slice", "change_fleet_slice", "change_fleet_slice", "change_rows_slice", "change_rows_slice"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -2127,6 +2213,18 @@ class HolderMaker(Maker):
                 self.put(f"fleet[{i}].rows[1].append({n})")
             if self.chance(0.4):
                 self.put(f"fleet[{i}].id = {n}")
+
+    def change_fleet_slice(self):
+        self.change_slice("fleet", self.new_ship, lambda ship: f"{ship}.points.append({self.digit()})")
+
+    def new_ship(self):
+        n, s = self.digit(), self.ship()
+        return self.random.choice([f"Ship({n}, [{n}])", f"Ship({n}, {self.row()}.copy(), [[{n}]])", f"{s}.copy()"])
+
+    # A ship's own rows, and the other's.
+    def change_rows_slice(self):
+        s, u = self.random.sample("su", 2)
+        self.change_slice(f"{s}.rows", self.new_row, self.grow_row, f"{u}.rows")
 
     def replace_in_fleet(self):
         s, i, n, a = self.ship(), self.digit() % 3, self.digit(), self.row()

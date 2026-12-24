@@ -179,3 +179,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The message file crashed the compiler at first: the search for a `T` in the type read the function around it, and a script's own line has none.
 - A whole variable stays refused inside an `if` too, `if c then mine else theirs`, as with no type written; its message still says "can't be moved".
 - Planted bugs caught: 6 of 6.
+
+### `random-slices`, the random programs write slices (from Dec 24 2026)
+
+- **Rows and ships:** until then no program wrote `x[1 .. 3]` itself, only slices of numbers that four functions gave back. Now slices of `g`, `h`, `fleet` and a ship's `rows` are written into, traded, looped over with `mut`, and copied and grown. No compiler bug found in 1000 programs.
+- Two slips of the tool's own: slice lines behind an `if` almost never ran for the fleet, and one line drew its random number once per language, so 53 programs "failed".
+- The tool's tests make each program once and share it, 19 s to 13 s; a pattern of one ran on across lines and is held to one.
+- Planted bugs caught: 3 of 3.

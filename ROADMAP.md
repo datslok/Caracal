@@ -54,8 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] The random programs write slices
-            - [ ] Of rows and ships: written into, traded, looped over with `mut`, copied and grown
-                - [ ] Tests: each way is made
+            - [x] Of rows and ships: written into, traded, looped over with `mut`, copied and grown
+                - [x] Tests: each way is made
             - [ ] Of numbers: read, filled, overwritten, overlapping, every way to write the ends
             - [ ] Named, picked by an `if`, and given to functions, two of one list in a call
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

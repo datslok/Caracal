@@ -110,7 +110,7 @@ How `tests/every_use_test.cpp` tries every two uses of places on one line: [ever
 - **A first line that may be written two ways is written both** (`first_line`): each program tosses a coin per function, so `-> look`, `-> mut` and `-> mut slice` written and worked out each meet every statement; a test checks both are made. Python copies a slice, so there one given back is a `Part` (`PRELUDE`), which writes into its list.
 - **A test checks what a function's type is given:** named and unnamed functions where it asks for nothing; changing and looking ones where it says `mut`. A case the programs make rarely needs more seeds in the test, not luck.
 - **A plant must refuse a correct program or change what one prints:** one that only lets more through is missed here.
-- **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for.
+- **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for. A slice of rows or ships fills its list up first (`fill_up`), as the fleet starts empty: behind an `if`, 9 of 128 of its slice lines ran.
 - **Correct programs only,** so a missing error is never found here; the message tests are for those.
 - **Its programs never reach the user's cache:** they get one of their own, deleted with them.
 - **Cost:** grows with the programs a run, not with the compiler.
