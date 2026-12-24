@@ -60,7 +60,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
         - [ ] A function walking down a tree gives back a part at any depth: what its calls hold must not grow without end
-    - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
+    - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
         - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
@@ -68,7 +68,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
 - [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
     - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
-    - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`, and of a list, `min(xs)`
+    - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`
 - [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
     - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
@@ -167,11 +167,13 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
 - [ ] The order `sum` adds in: strict, fixed lanes or free; researched, then decided (the user's choice, Dec 12 2026)
+- [ ] `min(xs)` and `max(xs)` of a list, a `nan` as in `min(a, b)` (the user's choice, Dec 24 2026)
 - [ ] Maths on whole lists, `xs + ys`, broadcasting, fusion and its three rules, `@`
     - [ ] `each xs > 0` built, with its bracket errors (comparisons.md)
     - [ ] Decide first: the grid `d[i, j]`, its type's name and how it prints (lists.md, list-printing.md)
     - [ ] Decide first: a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` (arrays.md)
     - [ ] Decide first: large arrays of a fixed size, whether there are any, and if so moved or copied (memory.md)
+    - [ ] Decimal ranges built, `0.0 .. 1.0 by 0.1` (the user's choice, Dec 24 2026; intervals.md)
     - [ ] Decide: a decimal range by its number of points, numpy's `linspace` (arrays.md)
     - [ ] Decide: a pipe, `data |> clip(0, 1) |> smooth(3)`, once real chains show the need
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan` and their like (maths.md)
