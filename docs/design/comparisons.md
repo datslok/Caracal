@@ -1,6 +1,6 @@
 # Comparisons
 
-Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). How numbers of different types, and written numbers, compare, and what `<` gives on your own types.
+Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). How numbers of different types, and written numbers, compare, what `<` gives on your own types, and whole lists.
 
 **Rule (the user's, Dec 3 2026): whole numbers of any two types compare by their true values,** with no `->`: with `lives: u8 = 3` and `change: i64 = -1`, `change < lives` is true. **Why:** a sum needs one type for its answer, a comparison's answer is just true or false, so it has one right answer and can never fail; it is how Python compares, its one `int` having no size, and Swift does it for sized types. Same-sign types widen for free; mixed signs cost at most one check, whether the signed side is negative. Rust's error would add a `->` that can itself stop the program (a `u64` too big for `i64`); C's turning `-1` into a huge unsigned number, so `-1 < 3u` is false, is the bug to avoid ([research](../research/NUMBER_RULES.md)). A whole number against a decimal follows the same rule (the user's choice, Dec 3 2026): with `steps: i64 = 1000` and `t: f64 = 999.5`, `t < steps` is exact, as Python compares them ([research](../research/COMPARISONS.md)). One check, whether the whole number is below 2⁵³ and so converts exactly, then a plain compare; only giant values take a path of about ten instructions, too rare and too cheap for a warning, which couldn't know a value's size while compiling anyway. Converting first, as C and JavaScript do, makes `2⁵³ + 1 == 2⁵³ -> f64` true; demanding a `->` can round the same way.
 
@@ -41,3 +41,20 @@ help: write `(a: Player) <= (b: Player) := a.score <= b.score`
 - **`<` and `<=` are defined between two of one struct,** as `==` is, giving a bool; `>` and `>=` can't be, as they are always the other two turned round.
 - **The warning goes by whole fields:** a `<` looking at `position.x` counts as comparing `position`. It comes at each `<=` and `>=`, also inside a `[T: Ordered]` function, with a note at the call that brings the type.
 - **It stays quiet when a whole side is used,** as in `a.area()` or `f(a)`, and goes by the fields of an `==` written by hand.
+
+## Whole lists
+
+**Rule (the user's, Dec 24 2026): `==` and `!=` on lists are about the whole list, one true or false.** Testing each element gets a notation of its own, still to be decided. Not built yet:
+
+```
+xs := [1, 2, 3]
+ys := [1, 5, 3]
+xs == ys                        # false
+xs != ys                        # true
+[1, 2] == [1, 2, 3]             # false: another length
+[1, 2] == [1.0, 2.0]            # true: numbers compare by true value
+xs[0 .. 1] == ys[0 .. 1]        # slices too, nothing copied
+xs == 0                         # an error: a list is not a number
+```
+
+**Why:** `==` is a test, not an operation (the user's reason): `+` makes a new list from two, `==` says something about them that is true or false. Structs and tuples already give one answer, so one holding a list needs no special rule. A list holding `nan` isn't equal to itself, as they aren't. The cost grows with the elements up to the first difference. Weighed: numpy's one answer per element, where `==` works as `+` does, but `if xs == ys` is an error, and a list inside a struct would need the other meaning ([research](../research/COMPARING_LISTS.md)).
