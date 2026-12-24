@@ -4,7 +4,7 @@ A programming language that reads like Python, is written like maths notation an
 
 Same workflow as the user's GameEngine, and now the freshest version of it (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
-**Status:** phases 0 to 3 done; phase 4, ownership and structs, is current. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
+**Status:** phases 0 to 3 done; phase 4, ownership and structs, is current. Research: `docs/research/LANGUAGE_PLAN.md`.
 
 ## Decided big picture (details and dates: `docs/DESIGN.md`)
 
@@ -15,6 +15,7 @@ Same workflow as the user's GameEngine, and now the freshest version of it (loca
 ## Hard rules
 
 1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease. An option worse in every case isn't an option: say in a line why it's left out (the user's rule, Dec 2 2026).
+   - **"We have always done it this way" is never a good reason** (the user's, Dec 24 2026).
    - Record each decision in its topic file in `docs/design/` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
 2. **IMPORTANT: research before building anything new:** how other languages and compilers do it (Mojo, Julia, Nim, Swift, Odin, Jai, Zig, Rust, LLVM's docs), with sources, saved in `docs/research/`. Facts from memory are marked *(from memory)* until checked. Explain the plan; build after the user's go. New work goes on `ROADMAP.md` before any code.
    - **Every new feature and every change to the plan goes through the `plan-change` skill** (the user's rule, Dec 12 2026).
