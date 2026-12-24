@@ -55,6 +55,7 @@ constexpr std::array keywordList{
     Keyword{.text = "ThisType", .kind = TokenKind::thisTypeKeyword},
     Keyword{.text = "check", .kind = TokenKind::checkKeyword},
     Keyword{.text = "nothing", .kind = TokenKind::nothingKeyword},
+    Keyword{.text = "each", .kind = TokenKind::eachKeyword},
 };
 
 } // namespace

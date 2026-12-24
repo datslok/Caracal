@@ -104,6 +104,7 @@ enum class TokenKind : std::uint8_t {
     thisTypeKeyword,
     checkKeyword,
     nothingKeyword,
+    eachKeyword,
 };
 
 constexpr bool isKeyword(TokenKind kind) {
