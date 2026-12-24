@@ -99,6 +99,19 @@ len(xs) == len(ys) and xs < ys      # false: where different lengths are normal
 
 **Why:** for `==` another length is a real answer, the lists aren't the same; for `<` the 5 has nothing to be compared with, so the question makes no sense, as 2 elements written into a slice of 3 already stop. Against it: a test that can stop the program, where `==` never does. Weighed: false, as `==` gives, all signs alike, but a `limits` one element short would quietly read as a speed too high. Left out: comparing only the elements with partners, which would quietly ignore the rest.
 
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between two empty lists stop the program too,** also where the empty lists are inside other lists or tuples. Not built yet:
+
+```
+xs: List[i64] = []
+ys: List[i64] = []
+xs == ys                            # true: both hold the same, nothing
+xs < ys                             # stops: both are empty, so there is nothing to compare
+len(xs) > 0 and xs < ys             # false: where empty is normal
+[[1], []] < [[2], []]               # stops at the empty rows
+```
+
+**Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; other functions can compare those (the user's idea, not decided yet). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
+
 ## Each element: `each`
 
 **Rule (the user's, Dec 24 2026): a test of each element has the word `each` in front,** and gives a list of true and false. Not built yet:

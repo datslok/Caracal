@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide first: `[] < []`, true by "every part" (comparisons.md)
-- **Then:** `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths stop (comparisons.md)
+- **Next:** `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
+- **Then:** Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
 
 ---
 
@@ -53,8 +53,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] Decide first: `[] < []`, true by "every part" (comparisons.md)
-        - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths stop (comparisons.md)
+        - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
+        - [ ] Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
         - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)

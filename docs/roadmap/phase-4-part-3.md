@@ -382,3 +382,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
 
 - [x] The error for `p == b` with other part names tells of `b.values()`; `values-help` (tuples.md)
+- [x] Decided: `<` between two empty lists stops the program (comparisons.md)
