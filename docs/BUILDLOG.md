@@ -224,3 +224,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `session-end-each` (Dec 24 2026)
 
 - Session's end: calling `each` free to use before searching for it as a name joins MISTAKES.md; Rust's `==` on its vectors is listed to be checked.
+
+### `phase-6-moves` (Dec 24 2026)
+
+- Two more go from phase 4 to phase 6, the user's choice: building decimal ranges, `0.0 .. 1.0 by 0.1`, beside the range by its number of points, and `min` and `max` of a list, beside `sum`. `min(a, b)` and its `nan` stay in phase 4.
+- Comparing, searching, sorting and joining lists stay in phase 4: everyday use of a list, no maths on one.
