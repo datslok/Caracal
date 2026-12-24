@@ -355,3 +355,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Lists and slices of numbers and bools, written ones and `[]` too, with the errors; `list-equality` (COMPARING_LISTS.md)
 - [x] Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`; `list-equality-inside`
 - [x] Operators by hand in the every-use tables, `a == change(b)`; `every-use-operators` (every-use.md)
+- [x] Fix: `s += t` after `r := s`, and `s += eat(s)`, add to an emptied `s`; `plus-equal-kept`
+    - [x] `-=` by hand in the every-use tables, as `+=` (every-use.md)

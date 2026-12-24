@@ -283,3 +283,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Operators by hand in the every-use tables, 8 tests: the compiler was right in every case. The six comparisons in one test took 9.3 s alone and passed 10 s beside others, so they are three tests, by operator. Planted bugs: 3 of 3, the bug of Dec 24 itself caught by all three.
 - Trying what the tables leave out, `+=` and chains, once by hand found an older bug: `s += eat(s)` adds to an emptied `s`, as a `+=` never notes that it reads its left side. On the roadmap, not fixed here.
+
+### `plus-equal-kept` (Dec 24 2026)
+
+- A `+=` on a value holding a list never counted as reading it: `assign` dropped that use for every assignment, right for `=` alone. So `s += eat(s)`, and wider than first seen, `r := s` then `s += t`, added to an emptied `s`. Both are told now.
+- The tables were slower than expected (the user's question). Measured: no fault of the checker's, 97% is LLVM at `-O2`, about 10 ms a case of any kind. The comparison test had about 470 programs in one test; the guess that `<=` runs two operators was wrong.
+- Planted bugs: 2 of 2.
