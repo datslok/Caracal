@@ -85,7 +85,7 @@ if p then ys else each xs > 0   # error: write `else (each xs > 0)`
 ```
 
 - **The message offers only what can work.** `(each xs > 0) and ys > 0` is the other reading of the first error, but `and` takes one true or false on each side, never a list, so it is an error too and isn't offered.
-- **`each` is a keyword,** so `each (…)` is never a call ([names](names.md)). The function `each` in lesson 12 becomes `forEach`.
+- **`each` is a keyword,** so `each (…)` is never a call ([names](names.md)).
 - **`each xs in ys` is an error** until `x in xs` is decided: it could ask whether each one is anywhere in `ys`, or go pair by pair.
 
 **Why:** an expression that can be read two ways is an error asking for brackets, as `and` with `or`, `not` before a test and an operator after `else` already are ([syntax](syntax.md), [choices](choices.md)). Weighed: `each` covering all up to the closing bracket or the line's end, fewer brackets, but `each xs > 0 and ys > 0` would quietly pick one of two readings.

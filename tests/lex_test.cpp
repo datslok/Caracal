@@ -175,7 +175,7 @@ TEST(everyKeywordIsItsOwnKind) {
     const std::string firstHalf =
         "if then elif else for in while do break continue return and or not true false const mut struct ";
     const std::string secondHalf = "interface private use import from attempt try except raises test shared weak ";
-    const std::string lastPart = "where last by keep look slice implements ThisType check nothing\n";
+    const std::string lastPart = "where last by keep look slice implements ThisType check nothing each\n";
     auto front = lexOnly(firstHalf + secondHalf + lastPart);
     CHECK(kindsOf(front->tokens) ==
           (std::vector{TokenKind::ifKeyword,       TokenKind::thenKeyword,       TokenKind::elifKeyword,
@@ -191,12 +191,12 @@ TEST(everyKeywordIsItsOwnKind) {
                        TokenKind::weakKeyword,     TokenKind::whereKeyword,      TokenKind::lastKeyword,
                        TokenKind::byKeyword,       TokenKind::keepKeyword,       TokenKind::lookKeyword,
                        TokenKind::sliceKeyword,    TokenKind::implementsKeyword, TokenKind::thisTypeKeyword,
-                       TokenKind::checkKeyword,    TokenKind::nothingKeyword,    TokenKind::endOfLine,
-                       TokenKind::endOfFile}));
+                       TokenKind::checkKeyword,    TokenKind::nothingKeyword,    TokenKind::eachKeyword,
+                       TokenKind::endOfLine,       TokenKind::endOfFile}));
 }
 
 TEST(wordsNearAKeywordAreNames) {
-    auto front = lexOnly("iff If lastTime end\n");
+    auto front = lexOnly("iff If lastTime reach\n");
     CHECK(kindsOf(front->tokens) == (std::vector{TokenKind::name, TokenKind::name, TokenKind::name, TokenKind::name,
                                                  TokenKind::endOfLine, TokenKind::endOfFile}));
 }

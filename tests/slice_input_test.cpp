@@ -304,7 +304,7 @@ two(f: (mut slice List[i64], mut slice List[i64]) -> nothing, mut u: List[i64]) 
 kept(f: (mut slice List[i64], keep List[i64]) -> nothing, mut u: List[i64]) := f(u[1 .. 2], [7, 8])
 mixed(f: (mut List[i64], mut slice List[i64]) -> nothing, mut u: List[i64], mut v: List[i64]) := f(u, v[0 .. 0])
 moveOver(mut a: List[i64], mut b: slice List[i64]) := a.append(b[0])
-each[T](f: mut slice List[T] -> nothing, mut xs: slice List[T]) := f(xs[1 ..])
+call[T](f: mut slice List[T] -> nothing, mut xs: slice List[T]) := f(xs[1 ..])
 give(f: mut slice List[i64] -> mut slice List[i64], mut u: List[i64]) := f(u[1 ..])[0] = 90
 number(f: (mut slice List[i64], i64) -> mut i64, mut u: List[i64]) := f(u[2 ..], 1) += 1
 grown(f: mut slice List[List[i64]] -> mut List[i64], mut g: List[List[i64]]) := f(g[1 ..]).append(6)
@@ -318,10 +318,10 @@ print(u)
 v := [30]
 mixed(moveOver, u, v)
 print(u)
-each(swapEnds, u)
+call(swapEnds, u)
 print(u)
 words := [0.5, 1.5, 2.5]
-each(swapEnds, words)
+call(swapEnds, words)
 print(words)
 give(tail, u)
 number(cell, u)
@@ -347,7 +347,7 @@ TEST(aSliceGivenThroughAFunctionsTypeIsStillThere) {
     CHECK_EQUAL(outputAtEveryLimit("sliceFunctionTypeAgain", R"(Ship := struct
     points: List[i64]
     check points[0] > 0
-    each(mut self, f: mut slice List[i64] -> nothing) := f(self.points[1 ..])
+    call(mut self, f: mut slice List[i64] -> nothing) := f(self.points[1 ..])
 bump(mut xs) := xs[last] += 1
 sortFrom(f: mut slice List[i64] -> nothing, mut u: slice List[i64], n: i64) -> nothing :=
     if n == 0 then return
@@ -362,7 +362,7 @@ both(f: mut List[i64] -> nothing, g: mut slice List[i64] -> nothing, mut u: List
     g(u[0 .. 0])
 untouched(mut u) := both(xs => xs.append(9), bump, u)
 ship := Ship([1, 2, 3])
-ship.each(bump)
+ship.call(bump)
 print(ship)
 u := [1, 2, 3, 4]
 sortFrom(bump, u, 3)
@@ -584,7 +584,7 @@ Lends := struct
 Counter := struct
     points: List[i64]
     check points[0] > 0
-    each(mut self, p: Painter) := p.paint(self.points[1 ..])
+    call(mut self, p: Painter) := p.paint(self.points[1 ..])
 through(p: Painter, mut xs: slice List[i64]) := p.paint(xs)
 runs(r: Runner, mut xs: List[i64]) := r.run(Said(100), xs[1 ..])
 twice[T: Painter](p: T, mut a: slice List[i64], mut b: slice List[i64]) :=
@@ -608,8 +608,8 @@ print(grid)
 twice(Said(1), grid[0][0 .. 0], grid[0][1 .. 2])
 print(grid)
 c := Counter([1, 2, 3])
-c.each(Said(5))
-c.each(Pair(mixed, mixed))
+c.call(Said(5))
+c.call(Pair(mixed, mixed))
 print(c)
 )"),
                 R"([[1, 2, 3], [5, 6, 7]]
@@ -651,7 +651,7 @@ double(named)
 picked := if grid[0][0] == 8 then mut grid[0] else mut grid[1]
 double(picked)
 print(grid)
-for each in mut grid do double(each)
+for item in mut grid do double(item)
 print(grid)
 ship := Ship([5, 6])
 double(ship.points)

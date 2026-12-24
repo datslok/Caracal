@@ -62,7 +62,7 @@ grow(mut ps: List[f64]) -> nothing := ps.append(9.5)
 both(f: (mut List[f64], keep List[f64]) -> nothing, mut xs: List[f64]) -> nothing := f(xs, [7.5])
 passOn(f: mut List[f64] -> nothing, mut xs: List[f64]) -> nothing := again(f, xs)
 again(f: mut List[f64] -> nothing, mut xs: List[f64]) -> nothing := f(xs)
-each[T](f: mut T -> nothing, mut x: T) -> nothing := f(x)
+call[T](f: mut T -> nothing, mut x: T) -> nothing := f(x)
 
 xs := [1.5]
 both(load, xs)
@@ -75,7 +75,7 @@ print(grid)
 ship := Ship(3.5, [])
 again(grow, ship.cargo)
 print(ship)
-each(grow, xs)
+call(grow, xs)
 print(xs)
 )"),
                 R"([1.5, 7.5]

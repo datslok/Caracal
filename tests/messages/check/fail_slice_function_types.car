@@ -10,7 +10,7 @@ part(f: mut slice List[i64] -> nothing, mut u: List[i64]) :=
     f(u[0 .. 0])
     f(u)
 never(f: mut slice List[i64] -> nothing) := print(1)
-each[T](f: mut slice List[T] -> nothing, mut u: List[T]) := f(u[0 .. 0])
+call[T](f: mut slice List[T] -> nothing, mut u: List[T]) := f(u[0 .. 0])
 beside(f: (mut slice List[i64], mut slice List[i64]) -> nothing, mut u: List[i64]) := f(u[0 .. 0], u[1 .. 1])
 load(mut a: List[i64], mut b: slice List[i64]) := a.append(b[0])
 lent(f: List[i64] -> nothing, u: List[i64]) := f(u)
@@ -30,7 +30,7 @@ part(anything, u)
 # help: to take a slice too, write `mut xs: slice List[i64]`
 # fix maybe: 4:15 (0) "slice "
 # help: to give it only whole lists, write `f: mut List[T] -> nothing`
-each(whole, u)
+call(whole, u)
 # message at 8: wrong-argument-type: `f` is a function (mut slice List[i64], mut slice List[i64]) -> nothing, but `load` takes only a whole list for `a` (4)
 # help: to take a slice too, write `mut a: slice List[i64]`
 # fix maybe: 15:13 (0) "slice "
@@ -65,7 +65,7 @@ never(grow)
 # message at 6: slice-cant-resize: `grow` adds to `xs`, but `f: mut slice List[T] -> nothing` may give it a slice, which can't change size (4)
 # note at 5:17: `grow` adds to it here (12)
 # help: to give it only whole lists, write `f: mut List[T] -> nothing`
-each(grow, u)
+call(grow, u)
 # Only lent.
 # message at 6: wrong-argument-type: `f` is a function List[i64] -> nothing, but `double` changes `xs`, which is only lent to it (6)
 # help: to let it change it, write `f: mut List[i64] -> nothing`

@@ -39,7 +39,7 @@ print(size(s), name(s), s.total(), s.total(5), s)
 print(size(Ship(3, [1, 2, 3])), Ship(3, [4]).total(), both(s, s))
 fleet := [Ship(4, [5]), Ship(6)]
 print(size(fleet[0]), fleet[last].total(), both(fleet[0], fleet[0]))
-for each in fleet do print(name(each), each.total())
+for item in fleet do print(name(item), item.total())
 first := fleet[0]
 print(size(first), first.total())
 print(size(if len(fleet) > 5 then fleet[0] else fleet[1]), (if s.id == 1 then s else Ship(8)).total())
@@ -65,7 +65,7 @@ fleet := [Ship(4, [5]), Ship(6)]
 grow(fleet[1], 2)
 fleet[1].join(fleet[0])
 fleet[0].join(s.copy())
-for each in mut fleet do each.add(9)
+for item in mut fleet do item.add(9)
 last2 := mut fleet[last]
 last2.add(7)
 grow(last2, 1)

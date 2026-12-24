@@ -77,7 +77,7 @@ whole(f: mut List[i64] -> nothing, mut xs) := f(xs)
 whole(halve, u[0 .. 1])
 # message at 57: wrong-argument-type: `f: mut List[T] -> nothing` takes only a whole list, but `v[0 .. 1]` is a slice (9)
 # help: to give it a slice too, write `f: mut slice List[T] -> nothing`
-each[T](f: mut List[T] -> nothing, mut v: List[T]) := f(v[0 .. 1])
+call[T](f: mut List[T] -> nothing, mut v: List[T]) := f(v[0 .. 1])
 Plain := interface
     paint(self, mut xs: List[i64])
 # message at 48: wrong-argument-type: `paint` takes only a whole list for `xs`, but `v[0 .. 1]` is a slice (9)

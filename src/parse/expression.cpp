@@ -210,6 +210,12 @@ bool Parser::parseOperand(bool& callJustOpened) {
             fail(diagnostics::Kind::misplacedSlice,
                  "`slice` goes before a `mut` input's or a name's type, `mut xs: slice List[f64]`, or after `-> mut`");
             return false;
+        case lex::TokenKind::eachKeyword:
+            if (usedAsName(diagnostics::Kind::expectedExpression)) {
+                break;
+            }
+            fail(diagnostics::Kind::notBuiltYet, "testing each element, as in `each xs > 0`, isn't built yet");
+            return false;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
             return false;

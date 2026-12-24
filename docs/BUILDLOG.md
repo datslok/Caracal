@@ -208,3 +208,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - `each xs > 0` tests each element, the user's choice over the dot, `.>`; it covers one test, and more needs brackets, by the rules already there ([comparisons](design/comparisons.md)). Nothing built yet.
 - `each` was called free to use before a search found it as a function's name in lesson 12 and in tests; it becomes a keyword and they are renamed, a step of its own.
+
+### `each-keyword` (Dec 24 2026)
+
+- `each` is a keyword before its tests are built, as every decided word is ([names](design/names.md)): used as a name it is told so, and `each xs > 0` says it isn't built yet.
+- Lesson 12's function `each` is `callOnAll`, the user's yes: `forEach` would stand beside `for` and `each` as a third thing.
+- In the tests it is `call` or `item`, four letters too, so no column in an expected message moved.
+- Planted bugs caught: 2 of 2.

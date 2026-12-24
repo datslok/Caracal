@@ -398,8 +398,8 @@ ships[0].crew.reserve(9)
 ships[0].crew.shrinkToFit()
 print(kept.crew)
 for turn in 0 ..< 2 do
-    each := ships[0]
-    print(each.fuel)
+    item := ships[0]
+    print(item.fuel)
     ships[0].fuel += 1
 )";
     const ProgramRun run = buildAndRun("plainNameKeeps", source);
@@ -470,8 +470,8 @@ fleets[i].ships[j + 1].fuel = 0
 fleets[i + 1].ships[j].fuel = 0
 print(c.fuel)
 for turn in 0 ..< 2 do
-    each := ships[turn]
-    print(each.fuel)
+    item := ships[turn]
+    print(item.fuel)
     ships[j].fuel += 1
 )";
     const ProgramRun run = buildAndRun("plainNameBeside", source);
@@ -735,11 +735,11 @@ ships[1].speed = 5
 print(best.fuel, ships[2].fuel)
 ships[1].fuel = 6
 for turn in 0 ..< 4 do
-    each := if turn % 2 == 0 then ships[turn % 3] else Ship(turn, 0, [turn])
+    item := if turn % 2 == 0 then ships[turn % 3] else Ship(turn, 0, [turn])
     if turn % 2 == 1 then
         ships[0].fuel = 0
         ships[2].fuel = 0
-    print(each.fuel)
+    print(item.fuel)
 for at in 0 ..< 3 do
     if at == 0 then
         one := ships[at]

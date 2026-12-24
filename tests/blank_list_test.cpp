@@ -245,7 +245,7 @@ print(waits)
 TEST(blankListTradedPickedAndLoopedOver) {
     CHECK_EQUAL(outputAtEveryLimit("blankListTraded", R"(trade[T](mut a: List[T], mut b: List[T]) :=
     a, b = b, a
-each[T](mut xs: List[T], f: T -> T) :=
+call[T](mut xs: List[T], f: T -> T) :=
     for x in mut xs do
         x = f(x)
 show[T](xs: List[T], x: T) := print(xs, x)
@@ -261,7 +261,7 @@ trade(grid[0], grid[at])
 show(grid, [5])
 show(if n > 2 then grid[0] else [7], 4)
 waits := [1, 2]
-each(waits, x => x * 2)
+call(waits, x => x * 2)
 print(waits)
 show([(n, 0.5), (0.5, 1)], (1, 2))
 )"),

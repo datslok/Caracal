@@ -74,12 +74,12 @@ fleet.lead.points.append(1)
 kept := [fleet.lead.points]
 print(lead)
 for i in 1 .. 2 do
-    each := track(moved.lead)
-    print(each)
-    # message at 5: looked-into: `each` still looks into `moved.lead.points`, so `moved.lead.points` can't change size here; `each` is used on line 54 (27)
-    # help: do this after the last use of `each`
+    item := track(moved.lead)
+    print(item)
+    # message at 5: looked-into: `item` still looks into `moved.lead.points`, so `moved.lead.points` can't change size here; `item` is used on line 54 (27)
+    # help: do this after the last use of `item`
     moved.lead.points.append(i)
-    print(each)
+    print(item)
 
 # In a function too, up to its `return`.
 front(mut fleet: List[Ship]) :=

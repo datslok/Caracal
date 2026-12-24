@@ -151,11 +151,11 @@ for point in ships[0].points do grow(ships[1])
 # message at 35: resized-in-loop: `growPair` may change the lists in `pair`, but the loop on line 77 runs over `pair[0]` (4)
 # help: call `growPair` after the loop
 for number in pair[0] do growPair(pair)
-# message at 22: loop-variable-cant-change: `grow` changes `each`, which can't change here: the loop only looks at `ships` (4)
-# help: to change the list, write `for each in mut ships`
+# message at 22: loop-variable-cant-change: `grow` changes `item`, which can't change here: the loop only looks at `ships` (4)
+# help: to change the list, write `for item in mut ships`
 # fix maybe: 13 (0) "mut "
-for each in ships do each.grow()
-for each in mut ships do each.grow()
+for item in ships do item.grow()
+for item in mut ships do item.grow()
 
 # What can't be changed, and what isn't one.
 # message at 1: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (7)

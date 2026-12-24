@@ -52,9 +52,9 @@ s := pick(fleet, 1)
 print(s, track(pick(fleet, 1)))
 for x in track(pick(fleet, 1)) do print(x)
 for i in 0 .. 1 do
-    each := pick(fleet, i)
+    item := pick(fleet, i)
     if i == 0 then continue
-    print(each.points)
+    print(item.points)
 )"),
                 R"([9.0, 3.5] 2 [2.0, 3.0]
 [1.5] [0.0] [] [1.0, 2.0] [1.5]

@@ -206,13 +206,13 @@ print(r)
 r = [6, 6]
 r.append(7)
 print(grid)
-for each in mut grid do
-    each.append(0)
-    for x in mut each do
+for item in mut grid do
+    item.append(0)
+    for x in mut item do
         x += 1
 print(grid)
-for each in mut grid do
-    each = [len(each)]
+for item in mut grid do
+    item = [len(item)]
 print(grid)
 second := [[8], [9, 10]][1]
 print(second)
