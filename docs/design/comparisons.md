@@ -72,10 +72,10 @@ low < p < high                  # inside the box, edges not included
 low <= p <= high                # inside the box, edges included
 ```
 
-**Why:** `==` means every part is the same, so `<` means every part is smaller (the user's reason). Other languages gave `<` a meaning on tuples that suits sorting, a quirk to avoid (the user's); a sort can be told what to go by. Against it: `<=` is not "`<` or `==`" here, as it is for [your own types](#your-own-types); "a <= b and b <= a" still means a = b. And it silently differs from Python; numpy writes it `all(p < q)`. Weighed:
+**Why:** `==` means every part is the same, so `<` means every part is smaller, with no ranking of the parts that isn't mentioned anywhere (the user's reasons). Other languages gave `<` a meaning on tuples that suits sorting, a quirk to avoid (the user's); a sort can be told what to go by. Against it: `<=` is not "`<` or `==`" here, as it is for [your own types](#your-own-types); "a <= b and b <= a" still means a = b. And it silently differs from Python; numpy writes it `all(p < q)`. Weighed:
 
-- **Dictionary order,** the first part that differs decides, as in Python, Rust, Swift, Julia, Nim and C++: it ranks any two, so it sorts, but on points `(1, 5) < (2, 0)` would be true.
-- **Maths' product order,** every part smaller or equal and at least one smaller: `<=` stays "`<` or `==`", but `low < p < high` lets in points on the edge.
+- **Dictionary order,** the first part that differs decides, as in Python, Rust, Swift, Julia, Nim and C++: it ranks any two, so it sorts, but it hides a ranking: the first part beats all the others, and nothing says so. `(1, 5) < (2, 0)` would be true, and with the parts swapped, `(5, 1) < (0, 2)`, false, though the points are the same. Someone wanting "by score, then by level" writes it.
+- **Maths' product order,** every part smaller or equal and at least one smaller: no hidden ranking either, and `<=` stays "`<` or `==`", but `(1, 5) < (1, 7)` would say "smaller" of a 1 and a 1, and `low < p < high` lets in points on the edge.
 - **An error,** the order written out each time: never misread, but long, and lists need a loop.
 
 What follows, not decided apart:
