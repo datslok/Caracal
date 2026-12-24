@@ -92,3 +92,4 @@ Background only: no decision rests on these.
 | PARALLEL_TESTS.md's claim marked *(from memory)*: CTest starts one process per test (Dec 15 2026) | PARALLEL_TESTS.md, what others do |
 | LANGUAGE_VERSIONS.md's claims marked *(from memory)*: `go fix` rewrites old Go; Zig compiles its newest version only (Dec 15 2026) | LANGUAGE_VERSIONS.md, what others do |
 | BLANKS_IN_FUNCTION_TYPES.md's claims marked *(from memory)*, sections 3 to 5: how Rust, Swift, F#, Haskell, Go, Nim, Odin and Zig write a function type giving nothing, and whether the result may be left out; Kotlin drops a lambda's value, Rust and Swift refuse a named function giving one, where nothing is asked; Swift and Rust refuse such a method in a protocol or trait, TypeScript takes it, Kotlin's rule inferred (Dec 15 2026) | BLANKS_IN_FUNCTION_TYPES.md; function-values.md; interfaces.md |
+| Swift's `==` on arrays gives one bool; numpy's `array_equal` too (Dec 24 2026) | COMPARING_LISTS.md, the table |

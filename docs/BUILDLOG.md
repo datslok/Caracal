@@ -195,3 +195,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - New kinds of statement made the older ones rarer, and a test saw two gone: each program got one or two statements more.
 - Not written yet: a slice given through a function's type or an interface that says `mut slice`.
 - Planted bugs caught: 3 of 3.
+
+### `comparing-lists-research` (Dec 24 2026)
+
+- How other languages compare whole lists and each element, saved before the decision, which the user put off to a new session ([research](research/COMPARING_LISTS.md)).
