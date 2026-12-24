@@ -12,6 +12,8 @@ Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). H
 
 **An `f32` and an `f64` compare by true value too** (the user's choice, Dec 4 2026): with `speed: f32 = 2.5` and `limit: f64 = 3.0`, `speed < limit` is true, no `->` needed. Every `f32` is exactly an `f64`, so it costs one exact widening. **Why:** one rule, numbers compare by true value, with no exception; for `<` and the others a `->` changes nothing. The cost: with `a: f32 = 0.1` and `b: f64 = 0.1`, `a == b` is false, as they are two different numbers near 0.1; Julia and numpy answer the same ([research](../research/COMPARISONS.md)). That is the pitfall of `==` on decimals in general (`0.1 + 0.2 == 0.3` is false), not of mixing sizes.
 
+**Numbers picked by an `if` meet the other side as one written number does:** with `x: f32 = 0.1`, `x == (if c then 0.1 else 0.2)` is true when `c` is, where the `f32` can hold what each may pick (as built, Dec 24 2026).
+
 **A written decimal's true value is the nearest `f64`, even against a whole number** (the user's choice, Dec 4 2026): with `steps: i64 = 2`, `steps == 2.00000000000000000001` is true, as the number is read as `2.0`. **Why:** a number means the same wherever it is written: through a variable, `t: f64 = 2.00000000000000000001` is `2.0` too, so `steps == t` and the inline form agree, as decimals of written numbers already do in sums ([numbers.md](numbers.md)). Using every digit would need an exact reader of long decimals for numbers no one writes, and would make the two forms disagree.
 
 ## Your own types

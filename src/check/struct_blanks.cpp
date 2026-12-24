@@ -391,8 +391,13 @@ std::optional<Operand> BodyChecker::joinedStructs(const Operand& left, const Ope
     return both;
 }
 
-// One side of `==` or `<`: a struct written in place is made the other side's kind, if it can be.
+// One side of `==` or `<`: a struct written in place is made the other side's kind, if it can be, and a choice of
+// written numbers its type, if that holds them.
 Operand BodyChecker::metBy(const Operand& side, const Operand& other) {
+    if (side.kind == OperandKind::writtenChoice) {
+        const std::optional<Type> met = typeOf(other);
+        return met && holdsChoice(*met, side) ? valueOperand(materialize(side, *met), *met, side.span) : side;
+    }
     const bool isWrittenStruct = side.kind == OperandKind::writtenTuple && context.program.types.isStruct(side.type);
     if (!isWrittenStruct || !typeOf(other) || side.type == other.type || !meets(side, other.type)) {
         return side;

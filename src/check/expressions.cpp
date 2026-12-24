@@ -1108,11 +1108,14 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             return tupleComparison(op, opSpan, left, right);
         }
     }
+    const Operand first = metBy(left, right);
+    const Operand second = metBy(right, first);
     if (structAmong({left, right})) {
-        const Operand first = metBy(left, right);
-        const Operand second = metBy(right, first);
         return isEquality(op) ? structComparison(op, opSpan, first, second)
                               : orderComparison(op, opSpan, first, second);
+    }
+    if (first.kind != left.kind || second.kind != right.kind) {
+        return comparison(op, opSpan, first, second);
     }
     for (const Operand* side : {&left, &right}) {
         if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
@@ -1358,10 +1361,12 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
     if (left.chainKind != OperandKind::value) {
         middle = {.kind = left.chainKind,
                   .span = left.chainSpan,
+                  .type = left.chainType,
                   .whole = left.whole,
                   .decimal = left.decimal,
                   .decimalF32 = left.decimalF32,
-                  .tooLargeForF32 = left.tooLargeForF32};
+                  .tooLargeForF32 = left.tooLargeForF32,
+                  .writtenParts = left.chainParts};
     }
     Operand compared = comparison(op, opSpan, middle, right);
     Operand result = endShortCircuit(left, compared);
@@ -1371,6 +1376,7 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
         result.chainType = compared.chainType;
         result.chainKind = compared.chainKind;
         result.chainSpan = compared.chainSpan;
+        result.chainParts = compared.chainParts;
         result.whole = compared.whole;
         result.decimal = compared.decimal;
         result.decimalF32 = compared.decimalF32;

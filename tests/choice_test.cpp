@@ -152,3 +152,24 @@ print(x * 100 + (if x < 0 then x else bump(x)))
 )");
     CHECK_EQUAL(run.output, "5\n3\n4 4\n405\n");
 }
+
+// Written numbers picked by an `if` meet an f32 as one written number does, on either side and in a chain; one that an
+// f32 can't hold is compared by its true value, and a u64's largest is a number like any other.
+TEST(writtenChoicesMeetWhatTheyAreComparedWith) {
+    const ProgramRun run = buildAndRun("writtenChoicesMeet", R"(x: f32 = 0.1
+yes := x > 0
+print(x == (if yes then 0.1 else 0.2), (if yes then 0.1 else 0.2) == x, x != (if yes then 0.1 else 0.2))
+print(x < (if yes then 0.1 else 0.2), x <= (if yes then 0.1 else 0.2), x == (if yes then 0.2 else 0.1))
+print(x == (if yes then 0.1 else 0.2) == x)
+whole: f32 = 16777216
+print(whole == (if yes then 16777217 else 0.5), whole == (if yes then 16777216 else 0.5))
+print(whole < (if yes then 1e39 else 0.5))
+big: u64 = 18446744073709551615
+print(big == (if yes then 18446744073709551615 else 0))
+small: u8 = 5
+print(small == (if yes then 300 else 5), small < (if yes then 300 else 5), small == (if yes then 5.0 else 0.5))
+)");
+    const std::string first = "true true false\nfalse true false\ntrue\nfalse true\ntrue\ntrue\n";
+    CHECK_EQUAL(run.output, first + "false true true\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

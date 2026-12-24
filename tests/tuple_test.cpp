@@ -232,6 +232,64 @@ if (b[0], b[1]) == (a[0], a[1]) then
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n");
 }
 
+// A part written in place meets the other side's part as it would alone (docs/design/tuples.md): an f32's 0.1, a u64's
+// largest, in a tuple inside one, on either side, in a chain, read from a struct, and picked by an `if`.
+TEST(writtenPartsAreComparedAsTheyWouldBeAlone) {
+    const ProgramRun run = buildAndRun("writtenPartsMeet", R"(x: f32 = 0.1
+print((x, 1) == (0.1, 1), (0.1, 1) == (x, 1), (x, 1) != (0.1, 1))
+print(((x, 2), 1) == ((0.1, 2), 1), (1, (2, x)) != (1, (2, 0.1)))
+print((x, 1) == (0.1, 1) == (x, 1), ((x, 1), 2) == ((0.1, 1), 2) == ((x, 1), 2))
+print((x, 1) == (0.2, 1), (x, 1) == (0.1, 2), (x, 1) == (0.1, 1) == (x, 2))
+t := (x, 1)
+print(t == (0.1, 1), t == (low := 0.1, high := 1))
+big: u64 = 18446744073709551615
+print((big, 1) == (18446744073709551615, 1), (big, 1) == (18446744073709551614, 1))
+Spot := struct
+    at: (f32, i64)
+spot := Spot((0.1, 2))
+print(spot.at == (0.1, 2), spot.at != (0.1, 2))
+yes := x > 0
+print((x, 1) == ((if yes then 0.1 else 0.2), 1), (x, 1) == ((if yes then 0.2 else 0.1), 1))
+Pair[T] := struct
+    a: T
+    b: T
+pair := Pair(1.0, 2.0)
+print((pair, 1) == (Pair(1, 2), 1), (Pair(1, 3), 1) == (pair, 1))
+)");
+    const std::string first = "true true false\ntrue false\ntrue true\nfalse false false\ntrue true\n";
+    CHECK_EQUAL(run.output, first + "true false\ntrue false\ntrue false\ntrue false\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Each part is worked out once, before the first pair is compared, whichever pair settles the answer; a list held in
+// one is freed once.
+TEST(writtenPartsAreWorkedOutOnceAndAlways) {
+    const ProgramRun run = buildAndRun("writtenPartsOnce", R"(told(n: i64) -> i64 :=
+    print(n)
+    return n
+print((1, told(2)) == (3, told(4)))
+print((told(5), 0.5) == (5, 0.5) == (told(6), 0.5))
+Bag := struct
+    xs: List[i64]
+    size: i64
+(a: Bag) == (b: Bag) := a.size == b.size
+bag := Bag([1, 2], 3)
+print((Bag([4], 3), 1) == (Bag([5], 3), 1) == (Bag([6], 3), 1))
+print((bag, 1) == (Bag([5], 4), 1))
+for i in 0 ..< 3 do
+    mine := Bag([i, i], i)
+    print((mine, 1) == (Bag([1], 1), 1), i > 0 and (Bag([i], i), 2) == (Bag([2], 2), 2))
+a := Bag([1], 1)
+b := Bag([2], 2)
+print((if told(7) == 7 then a else b, 1) == (Bag([1], 1), 1))
+c := Bag([7], 7)
+print(((c, 1), 2) == ((Bag([], 7), 1), 2) == ((Bag([7], 7), 1), 2))
+)");
+    const std::string first = "2\n4\nfalse\n5\n6\nfalse\ntrue\nfalse\n";
+    CHECK_EQUAL(run.output, first + "false false\ntrue false\nfalse true\n7\ntrue\ntrue\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // A tuple is passed as any value is (docs/design/tuples.md): a written one takes the parameter's types, a named one
 // fits a type without names and an unnamed one a named type; a parameter without a type takes the tuple as it is.
 TEST(tuplesArePassedToFunctions) {
