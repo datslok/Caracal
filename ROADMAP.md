@@ -56,7 +56,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
         - [ ] Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-        - [ ] `each xs > 0` built, with its bracket errors (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
         - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
@@ -163,12 +162,13 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
 
-## Phase 6: Arrays
+## Phase 6: Maths on whole lists, and grids
 
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
 - [ ] The order `sum` adds in: strict, fixed lanes or free; researched, then decided (the user's choice, Dec 12 2026)
-- [ ] Whole-array maths, broadcasting, fusion and its three rules, `@`
+- [ ] Maths on whole lists, `xs + ys`, broadcasting, fusion and its three rules, `@`
+    - [ ] `each xs > 0` built, with its bracket errors (comparisons.md)
     - [ ] Decide first: the grid `d[i, j]`, its type's name and how it prints (lists.md, list-printing.md)
     - [ ] Decide first: a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` (arrays.md)
     - [ ] Decide first: large arrays of a fixed size, whether there are any, and if so moved or copied (memory.md)
