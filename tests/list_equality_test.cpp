@@ -221,3 +221,86 @@ print(xs)
 )");
     CHECK_EQUAL(run.output, "true\n[0, 1, 2]\n");
 }
+
+// Lists of one number type are compared a block at a time, so every length and every place a difference can stand is
+// tried past two of the longest block, 64 elements, in slices starting off a block's edge, with what lies after the
+// end different.
+TEST(aDifferenceIsFoundAtEveryPlaceInABlock) {
+    const ProgramRun run = buildAndRun("listEqualityBlocks", R"(wrongAnswers(values) :=
+    one, other := values[0], values[1]
+    xs := [one]
+    ys := [one]
+    for i in 1 .. 135 do
+        xs.append(one)
+        ys.append(one)
+    wrong := 0
+    for n in 0 .. 130 do
+        ys[n + 1] = other
+        if xs[1 ..< n + 1] != ys[1 ..< n + 1] then
+            wrong += 1
+        ys[n + 1] = one
+        for i in 1 .. n do
+            ys[i] = other
+            if xs[1 ..< n + 1] == ys[1 ..< n + 1] then
+                wrong += 1
+            ys[i] = one
+    return wrong
+i8s: List[i8] = [-128, 0]
+u8s: List[u8] = [128, 0]
+i16s: List[i16] = [-32768, 0]
+u16s: List[u16] = [256, 0]
+i32s: List[i32] = [65536, 0]
+u32s: List[u32] = [2147483648, 0]
+i64s := [4294967296, 0]
+u64s: List[u64] = [9223372036854775808, 0]
+f32s: List[f32] = [1e-40, 0]
+f64s := [5e-324, 0.0]
+print(wrongAnswers([true, false]), wrongAnswers(i8s), wrongAnswers(u8s))
+print(wrongAnswers(i16s), wrongAnswers(u16s), wrongAnswers(i32s), wrongAnswers(u32s))
+print(wrongAnswers(i64s), wrongAnswers(u64s), wrongAnswers(f32s), wrongAnswers(f64s))
+)");
+    CHECK_EQUAL(run.output, "0 0 0\n0 0 0 0\n0 0 0 0\n");
+    CHECK_EQUAL(run.errors, "");
+}
+
+// Never as bytes: in a block too, nan is not itself and 0.0 is -0.0.
+TEST(decimalsInABlockCompareByValue) {
+    const ProgramRun run = buildAndRun("listEqualityBlockDecimals", R"(filled[T](value: T) -> List[T] :=
+    made: List[T] = []
+    for i in 0 ..< 40 do
+        made.append(value)
+    return made
+zeros := filled(0.0)
+print(zeros == filled(-0.0), zeros != filled(-0.0))
+zeros[35] = nan
+print(zeros == zeros, zeros != zeros)
+single: f32 = 0
+singles := filled(single)
+print(singles == filled(-single))
+singles[3] = nan
+print(singles == singles)
+)");
+    CHECK_EQUAL(run.output, "true false\nfalse true\ntrue\nfalse\n");
+}
+
+// Only pairs of two number types, and structs, tuples and lists, are compared one element at a time.
+TEST(listsOfOneNumberTypeAreComparedWithoutALoopOfTheirOwn) {
+    const auto comparesOneByOne = [](const std::string& lists) {
+        const std::unique_ptr<FrontEnd> front = runFrontEnd(lists + "print(xs == ys)\n");
+        CHECK_EQUAL(front->collector.errorCount(), 0U);
+        bool loops = false;
+        for (std::uint32_t index = 0; index < front->program.functions.size(); ++index) {
+            const program::Function& function = front->program.functions[program::FunctionId{.value = index}];
+            for (std::uint32_t at = 0; function.written == "==" && at < function.instructions.size(); ++at) {
+                const program::InstructionId id{.value = at};
+                loops = loops || function.instructions[id].op == program::Op::loopStart;
+            }
+        }
+        return loops;
+    };
+    CHECK(!comparesOneByOne("xs := [1, 2]\nys := [1, 3]\n"));
+    CHECK(!comparesOneByOne("xs := [1.5]\nys := [2.5]\n"));
+    CHECK(!comparesOneByOne("xs := [true]\nys := [false]\n"));
+    CHECK(comparesOneByOne("xs := [1, 2]\nys := [1.5]\n"));
+    CHECK(comparesOneByOne("xs := [(1, 2)]\nys := [(1, 3)]\n"));
+}
