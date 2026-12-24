@@ -1,6 +1,7 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "compile_helpers.h"
 
 // `==` and `!=` on whole lists of numbers and bools, one true or false (docs/design/comparisons.md, "Whole lists").
 // Messages: tests/messages/check/fail_list_equality.car.
@@ -157,6 +158,58 @@ false true false
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Inside a struct's own `==` and its check, a loop over rows, an unnamed function, a default, and a list a function
+// may change.
+TEST(listsAreComparedInsideOtherCode) {
+    const ProgramRun run = buildAndRun("listEqualityInside", R"(Path := struct
+    points: List[f64]
+    check points != [9.0]
+(a: Path) == (b: Path) := a.points == b.points
+p := Path([1, 2])
+print(p == Path([1, 2]), p != Path([1, 3]), p == Path([1, 2.5]))
+grid := [[1, 2], [3], [1, 2]]
+found := 0
+for row in grid do
+    if row == [1, 2] then
+        found += 1
+print(found)
+starts := xs => xs == [1, 2]
+print(starts(grid[0]), starts(grid[1]))
+grew(mut xs: List[i64]) -> bool :=
+    before := xs.copy()
+    xs.append(7)
+    return xs != before
+mine := [1]
+print(grew(mine), mine == [1, 7])
+isThree(xs: List[i64], isSame: bool = [1] == [1]) := isSame and xs == [3]
+print(isThree([3]), isThree([3], false))
+Path([9])
+)");
+    CHECK_EQUAL(run.output, R"(true true false
+2
+true false
+true true
+true false
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(
+        "error at run time: check failed: points != [9.0]\n --> program.car:3:11 in Path.check"));
+}
+
+// The compiled code grows with the pairs of types compared, not with the comparisons written.
+TEST(onePairOfListTypesIsComparedByOneFunction) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(R"(xs := [1, 2]
+ys := [1.5]
+print(xs == xs, xs != [3], xs[0 .. 0] == xs, xs == ys, xs != ys)
+)");
+    REQUIRE_EQUAL(front->collector.errorCount(), 0U);
+    int comparing = 0;
+    for (std::uint32_t index = 0; index < front->program.functions.size(); ++index) {
+        comparing += front->program.functions[program::FunctionId{.value = index}].written == "==" ? 1 : 0;
+    }
+    CHECK_EQUAL(comparing, 2);
 }
 
 // Written whole numbers waiting for a type are read, so they are i64s from there on.

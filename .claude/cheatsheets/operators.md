@@ -8,4 +8,4 @@
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0 do` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `(1, 5) < (2, 0)` is true, the first difference deciding | false: `<` and `<=` ask every part, on tuples and lists; not built yet | comparisons.md |
-| `np.array_equal(xs, ys)`; numpy's `xs == ys` per element | `xs == ys` is one answer for the whole list; per element is `each xs == ys`, more than one test in brackets, `each (xs > 0 and ys > 0)`; neither built yet | comparisons.md |
+| `np.array_equal(xs, ys)`; numpy's `xs == ys` per element | `xs == ys` is one answer for the whole list; per element is `each xs == ys`, more than one test in brackets, `each (xs > 0 and ys > 0)`; built: `==` and `!=` on lists of numbers and bools | comparisons.md |

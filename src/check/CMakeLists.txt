@@ -20,6 +20,7 @@ add_library(check STATIC
     interfaces.cpp
     clamp.cpp
     lists.cpp
+    list_equality.cpp
     looks.cpp
     typed_looks.cpp
     branch_looks.cpp

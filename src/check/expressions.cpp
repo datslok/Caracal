@@ -1100,6 +1100,10 @@ void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> 
 
 Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
+    const auto isList = [&](const Operand& side) { return typeOf(side) && context.program.types.isList(side.type); };
+    if (isEquality(op) && (isList(left) || isList(right))) {
+        return listComparison(op, opSpan, left, right);
+    }
     if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
         return Operand::broken(values.error(), span);
     }
@@ -1123,7 +1127,6 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             const program::BuiltKind kind = context.program.types.shape(side->type).kind;
             const std::string_view compared = kind == program::BuiltKind::interval ? "intervals"
                                               : kind == program::BuiltKind::range  ? "ranges"
-                                              : kind == program::BuiltKind::list   ? "lists"
                                                                                    : "functions";
             return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
                                                        std::format("comparing {} isn't built yet", compared)),
@@ -1358,7 +1361,10 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
         return Operand::broken(causeOf(left), joined(left.span, right.span));
     }
     Operand middle = valueOperand({.value = left.chainRight}, left.chainType, left.span);
-    if (left.chainKind != OperandKind::value) {
+    Operand chain = left;
+    if (const Operand* list = chainedList(chain)) {
+        middle = *list;
+    } else if (left.chainKind != OperandKind::value) {
         middle = {.kind = left.chainKind,
                   .span = left.chainSpan,
                   .type = left.chainType,

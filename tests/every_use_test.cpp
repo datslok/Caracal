@@ -988,6 +988,31 @@ void checkPicked(Part part) {
     checkTable("every_use_picked", part, setup(Calls::one), cases);
 }
 
+// The first number of a list as `cell` makes it, `.5` left out: each list counts up from it.
+int firstNumber(const Place& place) {
+    if (place.window) {
+        return place.window->first + 1;
+    }
+    return place.path.front() == "grid" && place.path.back() == "1" ? 6 : 1;
+}
+
+// `a == b`: both only looked at, so any two lists may meet, a list and itself too (comparisons.md).
+void checkCompared(Part part) {
+    std::vector<Case> cases;
+    forEachPair(
+        [&](const Place& a, const Place& b) {
+            if (a.sort != Sort::list || b.sort != Sort::list) {
+                return;
+            }
+            const Sizes sizes;
+            const bool same = sizes.of(a) == sizes.of(b) && firstNumber(a) == firstNumber(b);
+            cases.push_back(cell(cases.size(), a, b, std::format("r := if {} == {} then 1 else 0", a.code, b.code), "r",
+                                 same ? 1 : 0, sizes, {}));
+        },
+        part, [](const Place&, const Place&) { return false; });
+    checkTable("every_use_compared", part, setup(Calls::nothing), cases);
+}
+
 } // namespace
 
 // One test a part of a table (`tableParts`), so the runner checks the parts beside each other.
@@ -1043,6 +1068,10 @@ TEST(everyTwoPlacesNamedOnOneLine) {
 
 TEST(everyTwoPlacesPickedByAnIf) {
     checkPicked(whole);
+}
+
+TEST(everyTwoListsCompared) {
+    checkCompared(whole);
 }
 
 // Each kind of line again, a list's elements large structs of numbers (`withStructs`).
