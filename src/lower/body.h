@@ -191,6 +191,7 @@ private:
     llvm::Value* windowOf(llvm::Value* list, program::Type listType, const PositionSpan& span);
     void writeWindow(const program::Instruction& instruction);
     void fillWindow(const program::Instruction& instruction);
+    llvm::Value* sameNumbers(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);
     llvm::Constant* listNote(const program::Instruction& instruction);
     llvm::Constant* listNote(program::Type listType, base::Position at);

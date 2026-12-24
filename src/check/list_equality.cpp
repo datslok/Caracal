@@ -244,6 +244,18 @@ std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, ba
     const program::InstructionId otherCount = listLength(rightList);
     falseIf(emit({.op = Op::notEqual, .type = Type::boolean, .first = count.value, .second = otherCount.value}));
 
+    // Many at a time, where nothing but `==` on two numbers of one type is asked.
+    const Type element = context.program.types.shape(left).element;
+    if (left == right && (program::isNumber(element) || element == Type::boolean)) {
+        const program::InstructionId leftValue = materialize(leftList, left);
+        const program::InstructionId rightValue = materialize(rightList, right);
+        const program::InstructionId same =
+            emit({.op = Op::sameNumbers, .type = Type::boolean, .first = leftValue.value, .second = rightValue.value});
+        emit({.op = Op::returnValue, .type = Type::boolean, .first = same.value});
+        finish();
+        return std::nullopt;
+    }
+
     const program::LocalId position = addLocal({}, Type::i64, LocalRole::variable);
     const auto readPosition = [&] { return emit({.op = Op::readLocal, .type = Type::i64, .first = position.value}); };
     const auto elementOf = [&](const Operand& list) {

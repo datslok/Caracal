@@ -87,6 +87,15 @@ float caracalRemainderF32(float dividend, float divisor);
 int caracalCompareWholeDecimal(long long whole, double decimal);
 int caracalCompareUnsignedDecimal(unsigned long long whole, double decimal);
 
+// Whether `count` numbers in two lists are equal, a block at a time (docs/research/COMPARING_LISTS.md). Whole numbers
+// and bools by their size in bits, decimals by `==`: nan is never equal, 0.0 is -0.0.
+bool caracalSameWhole8(const unsigned char* left, const unsigned char* right, long long count);
+bool caracalSameWhole16(const unsigned short* left, const unsigned short* right, long long count);
+bool caracalSameWhole32(const unsigned int* left, const unsigned int* right, long long count);
+bool caracalSameWhole64(const unsigned long long* left, const unsigned long long* right, long long count);
+bool caracalSameF32(const float* left, const float* right, long long count);
+bool caracalSameF64(const double* left, const double* right, long long count);
+
 // base^exponent for a whole type from smallest to largest (docs/design/powers.md): 1 and the power written to *power
 // if it fits, 0 if not. The exponent is never negative: lowering stops the program first.
 int caracalWholePower(long long base, unsigned long long exponent, long long smallest, long long largest,

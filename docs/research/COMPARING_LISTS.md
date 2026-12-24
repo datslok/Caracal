@@ -56,14 +56,31 @@ A written tuple was given the type it has alone. Now it is never made whole: eac
 
 **What the cost grows with:** running, the elements up to the first difference, none if the lengths differ; compiling, the pairs of types compared.
 
-**Speed:** timed beside C++'s `==` on vectors, for `i64`, `f64` and `u8`, short and long. If slower: whole numbers and bools compared as bytes, as Rust's slices do (`BytewiseEq`, [bytewise.rs](https://www.kernel.org/doc/rustdoc/next/src/core/cmp/bytewise.rs.html), read through a search's summary); never decimals, as `0.0 == -0.0` and `nan` isn't itself. LLVM turns some loops that stop early into vector ones, with conditions ([patch](https://llvm.googlesource.com/llvm-project/+/ede1a9626b898b1fcddb1aa5f82755a50f16841e)); whether this one is, the timing shows.
+**Speed** (the user's go, Dec 24 2026): two lists of one number type, or of bools, are compared a block of 64 bytes at a time: every pair in the block, then one question whether any differed. Everything else goes one element at a time.
+
+Timed on the laptop, ns a comparison of two equal lists, `clang++ -O2` and `std::vector` beside Caracal before and after (Dec 24 2026):
+
+| Elements | `i64` before | after | C++ | `f64` before | after | C++ | `u8` before | after | C++ |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | 2.4 | 2.4 | 3.4 | 2.6 | 3.4 | 2.6 | 2.7 | 3.3 | 3.2 |
+| 16 | 8.4 | 7.6 | 5.4 | 8.5 | 7.6 | 8.2 | 5.4 | 8.1 | 6.9 |
+| 64 | 31 | 12 | 15 | 32 | 12 | 31 | 20 | 11 | 8.4 |
+| 1000 | 453 | 138 | 195 | 458 | 134 | 467 | 229 | 24 | 30 |
+
+- **Blocks over bytes, the plan before,** as Rust's slices do (`BytewiseEq`, [bytewise.rs](https://www.kernel.org/doc/rustdoc/next/src/core/cmp/bytewise.rs.html), read through a search's summary): in a C++ trial, 1000 elements took 368 ns one by one, 175 by `memcmp`, 118 in blocks (`i64`); 581 and 124 for `f64`, whose bytes can't be compared, as `0.0 == -0.0` and `nan` isn't itself; `u8` 370, 24 and 32. That `memcmp` is Windows' C library's, which Caracal doesn't use.
+- **LLVM didn't do it by itself:** it turns some loops that stop early into vector ones, with conditions ([patch](https://llvm.googlesource.com/llvm-project/+/ede1a9626b898b1fcddb1aa5f82755a50f16841e)); a loop asking once a block it does.
+- **In the runtime, not as a loop made by the checker:** the block loop written in Caracal took 294 ns for the `i64`s, and `u8` got slower, 399. Why wasn't found; checked positions alone cost the C++ trial little.
+- **The first pair alone:** lists differing at once took 7 ns with a whole block first, 1.7 before; now 1.1 to 1.8, as before.
+- **Under 16 elements, one by one:** with blocks there too, 4 `i32`s written just before took 6.5 ns, not 2.2; the likely cause, not checked, is a read of several elements waiting for the write of one. Beside the old loop written in Caracal, 2 to 7 elements now take up to 1.1 ns longer, 12 up to 2.2.
+- **From 16 elements,** lists nobody just wrote to are 1.5 to 3.9 times faster than that loop. Written just before, 16 `i32`s or `u8`s lose about 3 ns, 40 are level or faster.
 
 **Substeps, each a stop:**
 
 - The tuple bug, `t == (0.1, 1)`: done.
 - Lists and slices of numbers and bools, written ones and `[]` among them, with the errors: done ([how](../architecture/list-equality.md)).
 - Lists of lists, tuples and structs, an `==` by hand among them; lists inside structs and tuples; interfaces and `[T]`: done.
-- The timing, and the faster way if it is needed; the random programs given `==` on lists; lesson, cheat sheet and README.
+- The timing, and lists of one number type compared in blocks: done.
+- The random programs given `==` on lists; lesson, cheat sheet and README.
 
 **Left out:** `each xs == ys` (phase 6), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.
 

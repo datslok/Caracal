@@ -111,6 +111,10 @@ public:
     llvm::Value* compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
                                      bool isUnsigned);
 
+    // Whether two lists' `count` elements at `left` and `right`, numbers or bools as they lie in memory, are equal.
+    llvm::Value* sameNumbers(llvm::IRBuilder<>& builder, llvm::Type* element, llvm::Value* left, llvm::Value* right,
+                             llvm::Value* count);
+
     // Merges in the runtime's C++ functions the program calls, once every body is lowered. Only those and what they
     // use come in, so a program pays for what it calls.
     void mergeLibrary();

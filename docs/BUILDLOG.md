@@ -289,3 +289,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A `+=` on a value holding a list never counted as reading it: `assign` dropped that use for every assignment, right for `=` alone. So `s += eat(s)`, and wider than first seen, `r := s` then `s += t`, added to an emptied `s`. Both are told now.
 - The tables were slower than expected (the user's question). Measured: no fault of the checker's, 97% is LLVM at `-O2`, about 10 ms a case of any kind. The comparison test had about 470 programs in one test; the guess that `<=` runs two operators was wrong.
 - Planted bugs: 2 of 2.
+
+### `list-equality-blocks` (Dec 24 2026)
+
+- `==` on lists timed beside C++: level for decimals, up to 2.3 times slower for `i64`, 7 for `u8`. Lists of one number type now go a block at a time ([numbers](research/COMPARING_LISTS.md)): 1000 elements 1.25 to 3.5 times faster than C++.
+- The plan was bytes, as Rust does. A trial showed blocks nearly as good or better, and right for decimals too, so the user was asked again.
+- The first version made short lists up to twice as slow, and lists differing at once 5 ns slower, where the user had been told about 1. Found by timing just those; now the first pair is compared alone, and fewer than 16 elements go one by one.
+- A guess that didn't hold: index checks stopping LLVM's vector code. The C++ trial with them added was as fast.

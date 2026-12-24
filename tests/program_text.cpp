@@ -17,6 +17,8 @@ const char* opName(Op op) {
         return "copyList";
     case Op::listLength:
         return "listLength";
+    case Op::sameNumbers:
+        return "sameNumbers";
     case Op::listElement:
         return "listElement";
     case Op::listWindow:
