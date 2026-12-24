@@ -40,7 +40,7 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 - **The user's choice, Dec 15 2026: a function's type says `-> nothing` for one that gives nothing back, and `()` for no inputs:**
 
   ```
-  each(xs: List[f64], f: f64 -> nothing) :=
+  callOnAll(xs: List[f64], f: f64 -> nothing) :=
       for x in xs do f(x)
 
   onClick(f: () -> nothing) := f()
@@ -56,12 +56,12 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
       return fuel - 1
 
   launch(10.0)                  # the answer, 9.0, is dropped
-  each([10.0, 20.0], launch)    # the same
-  each(xs, x => launch(x))      # fine: a call
-  each(xs, x => x * 2)          # error: works out a value and does nothing with it
+  callOnAll([10.0, 20.0], launch)    # the same
+  callOnAll(xs, x => launch(x))      # fine: a call
+  callOnAll(xs, x => x * 2)          # error: works out a value and does nothing with it
   ```
 
-  **Why:** what may be written as a line may be given too, one rule, and `2 * 3` on a line is an error already; TypeScript, Kotlin, C++ and Scala allow it. The con: `each(xs, square)`, where a list of squares was meant, runs and does nothing. Weighed: refusing it, as Go does, which catches that and is loosenable later, but `launch` then needs a function of its own around it ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+  **Why:** what may be written as a line may be given too, one rule, and `2 * 3` on a line is an error already; TypeScript, Kotlin, C++ and Scala allow it. The con: `callOnAll(xs, square)`, where a list of squares was meant, runs and does nothing. Weighed: refusing it, as Go does, which catches that and is loosenable later, but `launch` then needs a function of its own around it ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
 
 - **The user's choice, Dec 11 2026: a blank in a function's type may stand for "nothing".** With
 

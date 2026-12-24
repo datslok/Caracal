@@ -282,7 +282,7 @@ TEST(whatAFunctionGivesToChangeMeetsOtherRules) {
     CHECK_EQUAL(outputAtEveryLimit("functionTypeMutBeside", R"(Grid := struct
     rows: List[List[i64]]
     apply(mut self, f: mut List[List[i64]] -> mut List[i64]) := f(self.rows).append(1)
-    each(mut self, f: mut Grid -> mut List[i64]) -> mut List[i64] := f(self)
+    call(mut self, f: mut Grid -> mut List[i64]) -> mut List[i64] := f(self)
     all(mut self, f: mut List[i64] -> mut i64) :=
         for r in mut self.rows do f(r) += 1
 Ship := struct
@@ -338,10 +338,10 @@ total(xs => xs[0], w)
 print(w)
 grid := Grid([[1], [2]])
 grid.apply(r => r[1])
-grid.each(x => x.rows[0]).append(5)
+grid.call(x => x.rows[0]).append(5)
 grid.all(r => r[last])
 k := 0
-grid.each(x => x.rows[k])[0] = 50
+grid.call(x => x.rows[k])[0] = 50
 print(grid.rows)
 )"),
                 R"(Ship(fuel = 0, points = []) Pair(a = 7, b = 3) Pair(a = [3, 3], b = [2]) (1, [9, 3])

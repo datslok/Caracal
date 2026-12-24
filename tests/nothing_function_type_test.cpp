@@ -13,16 +13,16 @@ counted(x: f64) :=
     for i in 0 ..< 2 do print(i, x)
 greet() := print(42)
 sum(x: f64, n: i64) := print(x + n)
-each(xs: List[f64], f: f64 -> nothing) :=
+call(xs: List[f64], f: f64 -> nothing) :=
     for x in xs do f(x)
 onClick(f: () -> nothing) := f()
 both(f: (f64, i64) -> nothing) := f(1, 2)
 
-each([1.5, 2.5], show)
-each([1.5], double)
-each([3.5], counted)
+call([1.5, 2.5], show)
+call([1.5], double)
+call([3.5], counted)
 k := 10.0
-each([1.5, 2.5], x => print(k * x))
+call([1.5, 2.5], x => print(k * x))
 onClick(greet)
 onClick(() => print(k))
 both(sum)
@@ -138,18 +138,18 @@ TEST(anAnswerNotAskedForIsDropped) {
 untyped(x) :=
     print(x)
     return (x, 2 * x)
-each(xs: List[f64], f: f64 -> nothing) :=
+call(xs: List[f64], f: f64 -> nothing) :=
     for x in xs do f(x)
 typed(f: f64 -> f64) :=
-    each([f(5.5)], f)
+    call([f(5.5)], f)
 run[T](x: T, f: T -> nothing) := f(x)
 either(loud: bool, f: f64 -> nothing) := if loud then f(7.5) else print(0)
-each([1.5, 2.5], launch)
-each([3.5], untyped)
-each([4.5], sin)
-each([4.5], x => launch(x + 1))
+call([1.5, 2.5], launch)
+call([3.5], untyped)
+call([4.5], sin)
+call([4.5], x => launch(x + 1))
 double := x => x * 2
-each([4.5], double)
+call([4.5], double)
 typed(launch)
 k := 10.0
 typed(x => launch(k * x))
@@ -225,7 +225,7 @@ both[T](a: T, b: T) -> nothing :=
 untyped(x) -> nothing := print(2 * x)
 pick(loud: bool) -> nothing := if loud then greet() else show(1.5)
 add(mut xs: List[f64], x: f64) -> nothing := xs.append(x)
-each(xs: List[f64], f: f64 -> nothing) -> nothing :=
+call(xs: List[f64], f: f64 -> nothing) -> nothing :=
     for x in xs do f(x)
 Drawable := interface
     draw(self) -> nothing
@@ -245,7 +245,7 @@ pick(true)
 pick(false)
 xs := [0.5]
 add(xs, 2.5)
-each(xs, show)
+call(xs, show)
 drawn(Circle(3.5))
 drawn(Square(4.5))
 )"),
@@ -349,7 +349,7 @@ Deck := struct
         return self.cards[last]
     draw(self) -> nothing := self.take()
 drawn(thing: Drawable) -> nothing := thing.draw()
-each(xs: List[f64], f: f64 -> nothing) :=
+call(xs: List[f64], f: f64 -> nothing) :=
     for x in xs do f(x)
 start(10.0)
 below(20.0)
@@ -360,7 +360,7 @@ made(greet)
 again(1)
 build()
 drawn(Deck([7, 12]))
-each([0.5], start)
+call([0.5], start)
 )"),
                 R"(10.0
 20.0

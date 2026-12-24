@@ -8,7 +8,7 @@ grow(mut xs) := xs.append(0)
 part(p: Painter, mut u: List[i64]) :=
     p.paint(u[0 .. 0])
     p.paint(u)
-each[T: Painter](ps: List[T], mut u: List[i64]) :=
+call[T: Painter](ps: List[T], mut u: List[i64]) :=
     for p in ps do p.paint(u[0 .. 0])
 wholes(p: Plain, mut u: List[i64]) := p.paint(u)
 
@@ -85,7 +85,7 @@ part(Silent(1), u)
 # message at 6: slice-cant-resize: `paint` adds to `xs`, but `Painter` may give it a slice, which can't change size (11)
 # note at 50:28: `paint` adds to it here (17)
 # help: to give it only whole lists, ask for `mut xs: List[i64]`
-each([Silent(1)], u)
+call([Silent(1)], u)
 wholes(Silent(1), u)
 # message at 6: doesnt-implement: a SilentWhole doesn't implement `Painter`: its `paint` takes only a whole list for `xs` (14)
 # help: to take a slice too, write `mut xs: slice List[i64]`

@@ -16,7 +16,7 @@ Adds := interface
 Sum[T: Adds] := struct
     items: List[T] = []
 
-each[T](s: Stack[T], f: T -> f64) := print(s.size())
+call[T](s: Stack[T], f: T -> f64) := print(s.size())
 sized[T: Adds](s: Stack[T]) -> i64 := s.size()
 merge[T](mut a: Stack[T], b: Stack[T]) := a.push(b.top())
 show(x) := print(x)
@@ -104,7 +104,7 @@ itself.push(itself)
 called := Stack()
 # message at 1: list-type-unknown: `called` is given nothing before this, so its type is unknown here (22)
 # help: write its type, as in `called: Stack[f64] = Stack()`
-each(called, x => 2.0)
+call(called, x => 2.0)
 added := Stack()
 # message at 7: list-type-unknown: `added` is given nothing before this, so its type is unknown here (5)
 # help: write its type, as in `added: Stack[f64] = Stack()`

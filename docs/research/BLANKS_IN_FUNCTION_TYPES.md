@@ -52,7 +52,7 @@ Checked Dec 15 2026 through a fetching agent. For a callback such as `addMesh(wo
 
 ## 4. A function giving a value where nothing is asked
 
-`each(xs, square)` with `f: f64 -> nothing`: may `square` be given, its answer dropped? Checked Dec 15 2026 through a fetching agent; some pages were read only as its summary.
+`callOnAll(xs, square)` with `f: f64 -> nothing`: may `square` be given, its answer dropped? Checked Dec 15 2026 through a fetching agent; some pages were read only as its summary.
 
 | Language | A named function | An unnamed one whose body is a value |
 |---|---|---|

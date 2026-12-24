@@ -36,14 +36,14 @@ Some functions do something instead of giving an answer. `show` prints a number 
 ```car
 show(x: f64) := print(x, 2 * x)
 
-each(xs: List[f64], f: f64 -> nothing) :=
+callOnAll(xs: List[f64], f: f64 -> nothing) :=
     for x in xs do f(x)
 
 twice(f: () -> nothing) :=
     f()
     f()
 
-each([1.0, 2.5], show)
+callOnAll([1.0, 2.5], show)
 twice(() => print(42))
 ```
 
@@ -57,7 +57,7 @@ twice(() => print(42))
 - **The arrow reads "gives back",** so `f64 -> nothing` takes a decimal and gives nothing back.
 - **`()`** means no inputs, as in the call `f()`. So `() -> nothing` takes nothing and gives nothing back; it can still print.
 - **`show` may say it itself,** `show(x: f64) -> nothing := print(x, 2 * x)`, or leave it out as here.
-- **A function that does give an answer** may be given too: `each` then drops the answer.
+- **A function that does give an answer** may be given too: `callOnAll` then drops the answer.
 
 ## It keeps what it was made with
 

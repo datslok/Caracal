@@ -327,8 +327,8 @@ fresh: List[i64] = [longest(u, own)[0], 7]
 fresh.append(8)
 print(own, fresh, grid)
 for i in 0 ..< 2 do
-    each: look List[i64] = grid[i]
-    print(each)
+    item: look List[i64] = grid[i]
+    print(item)
 )"),
                 R"([1, 2] 2 2
 1.0 [4, 5]

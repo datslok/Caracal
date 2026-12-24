@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** `each` a keyword; functions so named become `forEach` in lesson 12, the docs and tests (names.md)
+- **Next:** `each` a keyword; the function so named is `callOnAll` in lesson 12 and the docs (names.md)
 - **Then:** Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
 
 ---
@@ -53,7 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] `each` a keyword; functions so named become `forEach` in lesson 12, the docs and tests (names.md)
+        - [ ] `each` a keyword; the function so named is `callOnAll` in lesson 12 and the docs (names.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
         - [ ] Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
