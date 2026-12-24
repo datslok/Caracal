@@ -36,6 +36,32 @@ class Line:
     kept: bool = False
 
 
+# A slice of the list `x` in Caracal, and where it starts and stops in Python, worked out there as `x` may have any length
+# from `needed` up.
+@dataclass
+class Slice:
+    caracal: str
+    x: str
+    start: str
+    stop: str
+    needed: int
+
+    # The same numbers, but a list of its own unless written into.
+    @property
+    def python(self):
+        return f"{self.x}[{self.start}:{self.stop}]"
+
+    # The list's own elements, for a name or a function (random_programs.py).
+    @property
+    def live(self):
+        return f"Part({self.x}, {self.start}, {self.stop})"
+
+
+# Something written in Caracal, or in both languages already, in both.
+def in_both(written):
+    return written if isinstance(written, tuple) else (written, in_python(written))
+
+
 class Maker:
     KINDS = []
 
@@ -146,6 +172,29 @@ class Maker:
             self.put("rows[0], rows[last] = rows[last], rows[0]", "rows[0], rows[-1] = rows[-1], rows[0]")
             with self.block("for row in mut rows"):
                 self.put("row.append(len(rows))")
+        self.put_slice_functions()
+
+    # Functions changing a slice they are given, saying `slice` or worked out: one calling itself with the rest of it, one
+    # reading another, one overwriting it, and two for a slice of anything, whose elements trade places.
+    def put_slice_functions(self):
+        with self.block(self.first_line("climb(mut xs, n: i64)", "climb(mut xs: slice List[i64], n: i64)"),
+                        "def climb(xs, n):"):
+            with self.block("if len(xs) > 0"):
+                self.put("xs[0] += n")
+                self.put("climb(xs[1 ..], n + 1)", "climb(Part(xs, 1), n + 1)")
+        with self.block(self.first_line("addTo(mut xs, ys)", "addTo(mut xs: slice List[i64], ys: List[i64])"),
+                        "def addTo(xs, ys):"):
+            with self.block("for y in ys"):
+                self.put("if len(xs) > 0 then xs[last] += y", "if len(xs) > 0: xs[-1] += y")
+        self.put("setAll(mut xs: slice List[i64], n: i64) := xs = n", "def setAll(xs, n): fill(xs, n)")
+        with self.block(self.first_line("turnEnds(mut xs)", "turnEnds[T](mut xs: slice List[T])"), "def turnEnds(xs):"):
+            with self.block("if len(xs) > 0"):
+                self.put("xs[0], xs[last] = xs[last], xs[0]", "xs[0], xs[-1] = xs[-1], xs[0]")
+        with self.block(self.first_line("swapFirsts(mut xs, mut ys)",
+                                        "swapFirsts[T](mut xs: slice List[T], mut ys: slice List[T])"),
+                        "def swapFirsts(xs, ys):"):
+            with self.block("if len(xs) > 0 and len(ys) > 0"):
+                self.put("xs[0], ys[0] = ys[0], xs[0]")
 
     # Functions that give back a new list, left early from a loop over it, calling itself, and a list of such.
     def put_giving_functions(self):
@@ -361,6 +410,425 @@ class Maker:
         rows = self.new_name("rows")
         self.put(f"{rows} := [{x}.copy(), [{self.digit()}]]")
         self.change_row_given(rows, self.digit() % 2)
+
+    # `count` elements of `x` from `first` on, which are there: its slice in Caracal, its ends written in several ways, and
+    # in Python, where it holds the same rows or ships but is a list of its own.
+    def slice_of(self, x, first, count):
+        return f"{x}[{self.front_ends(first, count)}]", f"{x}[{first}:{first + count}]"
+
+    # The ends of `count` elements from `first` on, each a number or worked out from `n`, which is 1. An empty slice's are
+    # all from `n`, as written numbers would warn.
+    def front_ends(self, first, count):
+        def at(position):
+            if count > 0 and self.chance(0.7):
+                return f"{position}"
+            return "n" if position == 1 else f"n + {position - 1}" if position > 1 else f"n - {1 - position}"
+
+        end = first + count - 1
+        ends = [f"{at(first)} .. {at(end)}", f"{at(first)} ..< {at(end + 1)}"]
+        if first == 0:
+            ends += [f".. {at(end)}", f"..< {at(end + 1)}"]
+        else:
+            ends += [f"{at(first - 1)} <.. {at(end)}", f"{at(first - 1)} <..< {at(end + 1)}"]
+        return self.random.choice(ends)
+
+    # The position `back` before the last of `x`.
+    def from_last(self, x, back):
+        if self.chance(0.3):
+            return f"len({x}) - {back + 1}"
+        return f"last - {back}" if back else "last"
+
+    # `count` numbers of `x`, counted from its front, in a slice of a slice too, or from its back.
+    def counted_slice(self, x, count):
+        if count > 0 and self.chance(0.3):
+            return self.slice_from_last(x, count)
+        first = self.digit() % 3
+        return self.slice_from(x, first, count)
+
+    def slice_from(self, x, first, count):
+        outer = self.random.randrange(first + 1) if self.chance(0.2) else None
+        inside = f"[{self.front_ends(first - (outer or 0), count)}]"
+        written = x + inside if outer is None else f"{x}[{outer} ..]{inside}"
+        return Slice(written, x, f"{first}", f"{first + count}", first + count)
+
+    def slice_from_last(self, x, count):
+        after = self.digit() % 2
+        first = after + count - 1
+        ends = [f"{self.from_last(x, first)} .. {self.from_last(x, after)}",
+                f"{self.from_last(x, first + 1)} <.. {self.from_last(x, after)}"]
+        if after == 0:
+            ends.append(f"{self.from_last(x, first)} ..")
+        else:
+            ends += [f"{self.from_last(x, first)} ..< {self.from_last(x, after - 1)}",
+                     f"{self.from_last(x, first + 1)} <..< {self.from_last(x, after - 1)}"]
+        return Slice(f"{x}[{self.random.choice(ends)}]", x, f"len({x}) - {first + 1}", f"len({x}) - {after}", first + 2)
+
+    # As many numbers as `x` holds from `first` on, but for up to two at its end.
+    def open_slice(self, x):
+        first, after = self.digit() % 3, self.random.choice([0, 0, 1, 2])
+        starts = [f"{first} .."] + ([f"{first - 1} <.."] if first else [".."])
+        end = f" {self.from_last(x, after)}" if after or self.chance(0.4) else ""
+        return Slice(f"{x}[{self.random.choice(starts)}{end}]", x, f"{first}", f"len({x}) - {after}", first + after)
+
+    def any_slice(self, x):
+        return self.open_slice(x) if self.chance(0.4) else self.counted_slice(x, self.random.choice([0, 1, 2, 3]))
+
+    # Numbers of `x` used through slices of it, three in a row so that each way comes often; `y` is another list.
+    def use_numbers_slice(self, x, y):
+        ways = [self.slice_read, self.slice_looped, self.slice_filled, self.slice_written, self.slice_written,
+                self.slice_from_other, self.slice_shifted, self.slice_element, self.slice_traded,
+                self.slice_traded_within, self.slice_grown]
+        for way in self.random.sample(ways, 3):
+            way(x, y)
+            self.put(f"print({x}, {y})")
+
+    # The slices' lists filled up first, so each slice is there.
+    def have(self, *slices):
+        for one in slices:
+            self.fill_up(one.x, one.needed, self.new_number)
+
+    def new_number(self):
+        return f"{self.digit()}"
+
+    def slice_read(self, x, y):
+        part = self.any_slice(x)
+        self.have(part)
+        self.put(f"print({part.caracal}, len({part.caracal}), total({part.caracal}))",
+                 f"print({part.python}, len({part.python}), total({part.python}))")
+
+    def slice_looped(self, x, y):
+        part, each, n = self.any_slice(x), self.new_name("each"), self.digit()
+        self.have(part)
+        if self.chance(0.5):
+            with self.block(f"for {each} in {part.caracal}", f"for {each} in {part.python}"):
+                self.put(f"print({each} + {n})")
+            return
+        with self.block(f"for {each} in mut {part.caracal}", f"for {each} in range({part.start}, {part.stop})"):
+            self.put(f"{each} += {n}", f"{x}[{each}] += {n}")
+
+    def slice_filled(self, x, y):
+        part, n = self.any_slice(x), self.digit()
+        self.have(part)
+        self.put(f"{part.caracal} = {n}", f"{part.python} = [{n}] * len({part.python})")
+
+    # New numbers, or a whole list moved in, one made for it or the other one, which then starts anew.
+    def slice_written(self, x, y):
+        if self.chance(0.4):
+            self.move_other_into_slice(x, self.digit() % 3, self.new_number, y)
+            return
+        count = self.random.choice([0, 1, 2, 3])
+        part, values = self.counted_slice(x, count), f"[{', '.join(self.new_number() for _ in range(count))}]"
+        self.have(part)
+        if self.chance(0.5):
+            more = self.new_name("more")
+            self.put(f"{more} := {values if count else f'made({count})'}")
+            values = more
+        self.put(f"{part.caracal} = {values}", f"{part.python} = {values}")
+
+    # The other list's numbers copied over, with `.copy()` or without.
+    def slice_from_other(self, x, y):
+        count, copy = self.random.choice([0, 1, 2, 3]), self.random.choice(["", ".copy()"])
+        part, source = self.counted_slice(x, count), self.counted_slice(y, count)
+        self.have(part, source)
+        self.put(f"{part.caracal} = {source.caracal}{copy}", f"{part.python} = {source.python}")
+
+    # Numbers of the same list, the two slices mostly overlapping: a few, or all of them moved along, either way.
+    def slice_shifted(self, x, y):
+        if self.chance(0.6):
+            count = self.random.choice([1, 2, 3])
+            part, source = self.counted_slice(x, count), self.counted_slice(x, count)
+        else:
+            by = 1 + self.digit() % 2
+            part = Slice(f"{x}[{by} ..]", x, f"{by}", f"len({x})", by)
+            source = Slice(f"{x}[.. last - {by}]", x, "0", f"len({x}) - {by}", by)
+            if self.chance(0.5):
+                part, source = source, part
+        self.have(part, source)
+        self.put(f"{part.caracal} = {source.caracal}", f"{part.python} = {source.python}")
+
+    def slice_element(self, x, y):
+        count, sign, n = self.random.choice([1, 2, 3]), self.random.choice(["=", "+="]), self.digit()
+        part, at = self.counted_slice(x, count), self.random.randrange(count)
+        self.have(part)
+        if self.chance(0.4):
+            self.put(f"{part.caracal}[last] {sign} {n}", f"{x}[{part.stop} - 1] {sign} {n}")
+        else:
+            self.put(f"{part.caracal}[{at}] {sign} {n}", f"{x}[{part.start} + {at}] {sign} {n}")
+
+    def slice_traded(self, x, y):
+        count = self.random.choice([0, 1, 2, 3])
+        self.trade_numbers(self.counted_slice(x, count), self.counted_slice(y, count))
+
+    def slice_traded_within(self, x, y):
+        self.trade_numbers(*self.two_apart(x))
+
+    # Two slices of one list sharing nothing, in any order.
+    def two_apart(self, x):
+        first, count, between = self.digit() % 2, self.random.choice([1, 2, 3]), self.digit() % 2
+        slices = [self.slice_from(x, first, count), self.slice_from(x, first + count + between, count)]
+        return self.random.sample(slices, 2)
+
+    def trade_numbers(self, one, two):
+        self.have(one, two)
+        self.put(f"{one.caracal}, {two.caracal} = {two.caracal}, {one.caracal}",
+                 f"{one.python}, {two.python} = {two.python}, {one.python}")
+
+    # A copy, a list of its own.
+    def slice_grown(self, x, y):
+        part, own = self.any_slice(x), self.new_name("own")
+        self.have(part)
+        self.put(f"{own} := {part.caracal}.copy()", f"{own} = {part.python}")
+        self.put(f"{own}.append({self.digit()})")
+        self.put(f"{own}[0] += {self.digit()}")
+        self.put(f"print({own})")
+
+    # Slices of `x` named, picked by an `if` and given to functions, three in a row; `y` is another list. Both are filled
+    # up first, to more than any slice needs, as a list can't grow while a slice of it is named.
+    def use_named_slice(self, x, y):
+        ways = [self.name_to_change, self.name_to_change, self.name_to_look, self.pick_to_change, self.pick_to_change,
+                self.pick_to_look, self.give_slice, self.give_slice, self.give_two_slices, self.give_two_slices]
+        for way in self.random.sample(ways, 3):
+            for one in (x, y):
+                self.fill_up(one, 5, self.new_number)
+            way(x, y)
+            self.put(f"print({x}, {y})")
+
+    # What stands after a name for a slice: its type or none, `word` being `slice` or `look`.
+    def slice_type(self, word, kind="List[i64]"):
+        return self.random.choice([" :=", f": {word} {kind} ="])
+
+    def name_to_change(self, x, y):
+        count, name = self.random.choice([1, 2, 3, None]), self.new_name("part")
+        part = self.open_slice(x) if count is None else self.counted_slice(x, count)
+        self.put(f"{name}{self.slice_type('slice')} mut {part.caracal}", f"{name} = {part.live}")
+        for _ in range(2):
+            self.change_named(name, count, x, y)
+        if count and self.chance(0.5):
+            inner, first = self.new_name("inner"), self.random.randrange(count)
+            self.put(f"{inner} := mut {name}[{self.front_ends(first, count - first)}]",
+                     f"{inner} = Part({name}, {first}, {count})")
+            self.change_named(inner, count - first, x, y)
+            self.put(f"print({inner})")
+        self.put(f"{y}.append(len({name}))")
+        self.put(f"print({name}, {x})")
+
+    # `count` numbers of a list with a name, changed through it; None where only the run tells how many. `copy` is
+    # `.copy()` where the name may be a part of `y`, which one call can't be given beside it.
+    def change_named(self, name, count, x, y, copy=""):
+        n, each = self.digit(), self.new_name("each")
+        ways = ["filled", "each", "given", "given"] + ["list", "list", "moved", "slice", "last"] * (count is not None)
+        way = self.random.choice(ways)
+        if way == "filled":
+            self.put(f"{name} = {n}", f"fill({name}, {n})")
+        elif way == "each":
+            with self.block(f"for {each} in mut {name}", f"for {each} in range(len({name}))"):
+                self.put(f"{each} += {n}", f"{name}[{each}] += {n}")
+        elif way == "given":
+            source = self.any_slice(y)
+            self.put(*self.random.choice([(f"climb({name}, {n})",), (f"turnEnds({name})",),
+                                          (f"addTo({name}, {source.caracal}{copy})", f"addTo({name}, {source.python})")]))
+        elif way == "last":
+            self.put(f"{name}[last] += {n}", f"{name}[-1] += {n}")
+        elif way == "slice":
+            source = self.counted_slice(self.random.choice([x, y]), count)
+            self.put(f"{name} = {source.caracal}", f"{name}[:] = {source.python}")
+        else:
+            self.write_named(name, count, self.new_number, way == "moved")
+
+    # New elements written into a named slice, or a list of them moved in.
+    def write_named(self, name, count, new, moved):
+        values = f"[{', '.join(new() for _ in range(count))}]"
+        if moved:
+            more = self.new_name("more")
+            self.put(f"{more} := {values}")
+            values = more
+        self.put(f"{name} = {values}", f"{name}[:] = {values}")
+
+    # What is beside the slice, or another list, may change while the name is used; the slice itself after that.
+    def name_to_look(self, x, y):
+        part, name, n = self.any_slice(x), self.new_name("part"), self.digit()
+        self.put(f"{name}{self.slice_type('look')} {part.caracal}", f"{name} = {part.live}")
+        self.put(f"{y}.append({n})" if part.start == "0" or not part.start.isdigit() else f"{x}[0] = {n}")
+        self.put(f"print({name}, len({name}), total({name}))")
+        self.put(f"{x}.append({n})")
+
+    # Slices of either list, all as long, or whole lists too, which only a name saying `slice` may overwrite. A whole
+    # variable can't be named, only an element or a field.
+    def pick_to_change(self, x, y):
+        count, name, n = self.random.choice([1, 2, 3]), self.new_name("pick"), self.digit()
+        given = self.slice_type("slice")
+        wholes = [one for one in (x, y) if not one.isalpha()] if given != " :=" and self.chance(0.5) else []
+
+        def side():
+            if wholes and self.chance(0.5):
+                return f"mut {self.random.choice(wholes)}"
+            part = self.counted_slice(self.random.choice([x, y]), count)
+            return f"mut {part.caracal}", part.live
+
+        self.name_picked(x, name, side, given)
+        self.put(f"{name}[0] += {n}")
+        self.change_named(name, None if wholes else count, x, y, ".copy()")
+        self.put(f"print({name}, {x}, {y})")
+
+    # A new list among them has no type to say, as it is no look.
+    def pick_to_look(self, x, y):
+        name, n, given = self.new_name("pick"), self.digit(), self.slice_type("look")
+
+        def side():
+            if given == " :=" and self.chance(0.2):
+                return f"[{n}, 1]"
+            part = self.any_slice(self.random.choice([x, y]))
+            return part.caracal, part.live
+
+        self.name_picked(y, name, side, given)
+        self.put(f"print({name}, len({name}), total({name}))")
+        self.put(f"{x}.append({n})")
+
+    def give_slice(self, x, y):
+        part, source, n = self.any_slice(x), self.any_slice(y), self.digit()
+        self.put(*self.random.choice([
+            (f"climb({part.caracal}, {n})", f"climb({part.live}, {n})"), (f"climb({x}, {n})",),
+            (f"setAll({part.caracal}, {n})", f"setAll({part.live}, {n})"),
+            (f"turnEnds({part.caracal})", f"turnEnds({part.live})"),
+            (f"addTo({part.caracal}, {source.caracal})", f"addTo({part.live}, {source.live})"),
+            (f"swapFirsts({part.caracal}, {source.caracal})", f"swapFirsts({part.live}, {source.live})")]))
+
+    # Of one list, sharing no position; the first may have a name.
+    def give_two_slices(self, x, y):
+        one, two = self.two_apart(x)
+        self.have(one, two)
+        first, live = one.caracal, one.live
+        if self.chance(0.3):
+            first = live = self.new_name("part")
+            self.put(f"{first} := mut {one.caracal}", f"{first} = {one.live}")
+        function = self.random.choice(["addTo", "swapFirsts"])
+        self.put(f"{function}({first}, {two.caracal})", f"{function}({live}, {two.live})")
+
+    # A slice of `x`, a list of rows or of ships, named, picked by an `if` or given to a function: what is overwritten is
+    # freed, and what is traded isn't. `kind` is the list's type, the rest as for change_slice.
+    def name_elements(self, x, kind, new, grow, other=None):
+        for one in filter(None, (x, other)):
+            self.fill_up(one, 4, new)
+        first, count = self.digit() % 2, self.random.choice([1, 2])
+        part, name = self.elements(x, first, count), self.new_name("rows")
+        way = self.random.choice(["named", "named", "look", "turned", "swapped"] + ["picked"] * (other is not None))
+        if way == "turned":
+            self.put(f"turnEnds({part.caracal})", f"turnEnds({part.live})")
+        elif way == "swapped":
+            two = self.elements(other, first, count) if other and self.chance(0.5) else self.elements(x, first + count, 1)
+            self.put(f"swapFirsts({part.caracal}, {two.caracal})", f"swapFirsts({part.live}, {two.live})")
+        elif way == "look":
+            self.put(f"{name}{self.slice_type('look', kind)} {part.caracal}", f"{name} = {part.live}")
+            self.put(grow(f"{x}[{0 if first else count}]"))
+            self.put(f"print({name}, len({name}))")
+        else:
+            given = self.slice_type("slice", kind)
+            if way == "picked":
+                def side():
+                    one = self.elements(self.random.choice([x, other]), self.digit() % 3, count)
+                    return f"mut {one.caracal}", one.live
+
+                self.name_picked(x, name, side, given)
+            else:
+                self.put(f"{name}{given} mut {part.caracal}", f"{name} = {part.live}")
+            for _ in range(2):
+                self.change_named_elements(name, count, new, grow)
+            self.put(f"print({name})")
+        # Changed once more, so an element two places hold shows in both.
+        self.put(grow(f"{x}[{first}]"))
+        self.put(f"print({x}{f', {other}' if other else ''})")
+
+    def elements(self, x, first, count):
+        return Slice(self.slice_of(x, first, count)[0], x, f"{first}", f"{first + count}", first + count)
+
+    def change_named_elements(self, name, count, new, grow):
+        way = self.random.choice(["list", "moved", "each", "element", "turned"])
+        if way == "each":
+            each = self.new_name("each")
+            with self.block(f"for {each} in mut {name}", f"for {each} in {name}"):
+                self.put(grow(each))
+        elif way == "element":
+            self.put(grow(f"{name}[{self.random.randrange(count)}]"))
+        elif way == "turned":
+            self.put(f"turnEnds({name})")
+        else:
+            self.write_named(name, count, new, way == "moved")
+
+    # A slice of `x`, a list of rows or of ships, changed: its old elements are freed or moved on, once each. `new` writes
+    # a new element, `grow` a line changing one, and `other`, if any, is a list like `x`.
+    def change_slice(self, x, new, grow, other=None):
+        first, count = self.digit() % 2, self.random.choice([1, 2, 2])
+        part, python = self.slice_of(x, first, count)
+        kind = self.random.choice(["written", "moved", "copied", "traded", "each", "element", "grown"])
+        needed = first + count + (kind in ("copied", "traded"))
+        self.fill_up(x, needed, new)
+        if kind == "written":
+            values = f"[{', '.join(new() for _ in range(count))}]"
+            self.put(f"{part} = {values}", f"{python} = {values}")
+        elif kind == "moved":
+            self.move_into_slice(x, first, count, new, other)
+        elif kind == "copied":
+            source, copied = self.slice_of(x, first + 1, count)
+            self.put(f"{part} = {source}.copy()", f"{python} = [each.copy() for each in {copied}]")
+        elif kind == "traded":
+            self.trade_slices(x, first, count, new, other)
+        elif kind == "each":
+            each = self.new_name("each")
+            with self.block(f"for {each} in mut {part}", f"for {each} in {python}"):
+                self.put(grow(each))
+        elif kind == "element":
+            at = self.random.randrange(count)
+            line = grow(f"{part}[{at}]")
+            self.put(line, line.replace(part, python))
+        else:
+            own = self.new_name("own")
+            self.put(f"{own} := {part}.copy()", f"{own} = [each.copy() for each in {python}]")
+            self.put(f"{own}.append({new()})")
+            self.put(grow(f"{own}[0]"))
+            self.put(f"print({own})")
+        # Changed once more, so an element two lists hold shows in both.
+        self.put(grow(f"{x}[{first}]"))
+        self.put(f"print({x}{f', {other}' if other else ''})")
+
+    # New ones added until `x` holds `needed`, a number or how many another list holds.
+    def fill_up(self, x, needed, new):
+        with self.block(f"while len({x}) < {needed}"):
+            self.put(f"{x}.append({new()})", kept=True)
+
+    # A whole list moved in, one made for it or the other one, which then starts anew.
+    def move_into_slice(self, x, first, count, new, other):
+        if other is None or self.chance(0.5):
+            more = self.new_name("more")
+            part, python = self.slice_of(x, first, count)
+            self.put(f"{more} := [{', '.join(new() for _ in range(count))}]")
+            self.put(f"{part} = {more}", f"{python} = {more}")
+        else:
+            self.move_other_into_slice(x, first, new, other)
+
+    def move_other_into_slice(self, x, first, new, other):
+        self.fill_up(x, f"{first} + len({other})", new)
+        self.put(f"{x}[{first} ..< {first} + len({other})] = {other}", f"{x}[{first}:{first} + len({other})] = {other}")
+        self.put(f"{other} = [{new()}]")
+
+    # With a slice of the other list, or with the element after it in its own, of which there is one.
+    def trade_slices(self, x, first, count, new, other):
+        if other is None or self.chance(0.5):
+            (one, one_python), (two, two_python) = self.slice_of(x, first, 1), self.slice_of(x, first + count, 1)
+            self.put(f"{one}, {two} = {two}, {one}", f"{one_python}, {two_python} = {two_python}, {one_python}")
+            return
+        start = self.digit() % 2
+        (one, one_python), (two, two_python) = self.slice_of(x, first, count), self.slice_of(other, start, count)
+        self.fill_up(other, start + count, new)
+        self.put(f"{one}, {two} = {two}, {one}", f"{one_python}, {two_python} = {two_python}, {one_python}")
+
+    # A row to write into a list of rows.
+    def new_row(self):
+        n = self.digit()
+        return self.random.choice([f"[{n}, {n + 1}]", f"[{n}]", "a.copy()", "b.copy()"])
+
+    # A line growing a row.
+    def grow_row(self, row):
+        return f"{row}.append({self.digit()})"
 
     # `-> nothing` written, or left out: an answer is then given, and dropped by what calls it.
     def may_say_nothing(self, start):
@@ -591,26 +1059,27 @@ class Maker:
         with self.block("else"):
             branch()
 
-    # `if c then a else b` in both languages, each side given by `value` or a choice itself.
+    # `if c then a else b` in both languages, each side given by `value`, in Caracal or in both, or a choice itself.
     def choice(self, measured, value, inside=0):
         def side():
             if inside < 2 and self.chance(0.25):
                 caracal, python = self.choice(measured, value, inside + 1)
                 return f"({caracal})", f"({python})"
-            written = value()
-            return written, in_python(written)
+            return in_both(value())
 
         (first, python_first), (second, python_second) = side(), side()
         asked = f"len({measured}) % 2 == {self.digit() % 2}"
         return f"if {asked} then {first} else {second}", f"{python_first} if {asked} else {python_second}"
 
-    # The name given one of what `value` gives, on one line or by an `if`'s branches.
-    def name_picked(self, measured, name, value):
+    # The name given one of what `value` gives, on one line or by an `if`'s branches; `given` holds its type, if written.
+    def name_picked(self, measured, name, value, given=" :="):
+        def name_one(caracal, python):
+            self.put(f"{name}{given} {caracal}", f"{name} = {python}")
+
         if self.chance(0.5):
-            caracal, python = self.choice(measured, value)
-            self.put(f"{name} := {caracal}", f"{name} = {python}")
+            name_one(*self.choice(measured, value))
         else:
-            self.name_in_branches(measured, lambda: self.put(f"{name} := {value()}"))
+            self.name_in_branches(measured, lambda: name_one(*in_both(value())))
 
     # With no name, a choice only looks at its lists.
     def look_at_choice(self, measured, value):
@@ -681,7 +1150,8 @@ class ListMaker(Maker):
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
              "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step",
-             "change_given", "change_given"]
+             "change_given", "change_given", "use_slice", "use_slice", "use_slice", "use_slice", "name_slice",
+             "name_slice", "name_slice", "name_slice"]
 
     def make(self):
         self.put_looking_functions()
@@ -694,7 +1164,7 @@ class ListMaker(Maker):
             self.put("a := [n, 2]")
             self.put("b := [3]")
             self.put("c := [4, 5, 6]")
-            self.statements(9)
+            self.statements(10)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -718,6 +1188,12 @@ class ListMaker(Maker):
 
     def change_given(self):
         self.change_given_lists(*self.two_lists())
+
+    def use_slice(self):
+        self.use_numbers_slice(*self.two_lists())
+
+    def name_slice(self):
+        self.use_named_slice(*self.two_lists())
 
     def new(self):
         n = self.digit()
@@ -833,7 +1309,9 @@ class GridMaker(Maker):
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
              "returned_row", "returned_row", "returned_grid", "returned_grid", "drop", "drop", "drop", "branch",
              "count_up", "repeat", "leave", "step", "step", "change_given", "change_given", "change_given",
-             "change_given"]
+             "change_given", "change_rows_slice", "change_rows_slice", "change_rows_slice", "change_rows_slice",
+             "use_slice", "use_slice", "use_slice", "use_slice", "name_slice", "name_slice", "name_slice",
+             "name_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice"]
 
     def make(self):
         self.put_looking_functions()
@@ -848,7 +1326,7 @@ class GridMaker(Maker):
             self.put("h: List[List[i64]] = []", "h = []")
             self.put("a := [4, 5, 6]")
             self.put("b := [7]")
-            self.statements(10)
+            self.statements(12)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -909,6 +1387,29 @@ class GridMaker(Maker):
     # The block runs only if row i is there.
     def with_row(self, grid, i):
         return self.block(f"if len({grid}) > {i}")
+
+    def use_slice(self):
+        self.slice_row_or_list(self.use_numbers_slice)
+
+    def name_slice(self):
+        self.slice_row_or_list(self.use_named_slice)
+
+    # Of a row, or of a list beside the grid. A row can't be moved out, so it is never the other list.
+    def slice_row_or_list(self, use):
+        g, i = self.grid(), self.digit() % 3
+        if self.chance(0.4):
+            use(*self.random.sample("ab", 2))
+            return
+        with self.with_row(g, i):
+            use(f"{g}[{i}]", self.row())
+
+    def name_rows_slice(self):
+        g, h = self.random.sample("gh", 2)
+        self.name_elements(g, "List[List[i64]]", self.new_row, self.grow_row, h)
+
+    def change_rows_slice(self):
+        g, h = self.random.sample("gh", 2)
+        self.change_slice(g, self.new_row, self.grow_row, h)
 
     def move_row_in(self):
         g, a = self.grid(), self.row()
@@ -1390,7 +1891,12 @@ class HolderMaker(Maker):
              "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
              "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
              "returned_stack", "drop", "drop", "drop_ships", "drop_ships", "drop_ships",
-             "step", "step", "change_given", "change_given", "change_ship_given", "change_ship_given"]
+             "step", "step", "change_given", "change_given", "change_given", "change_given",
+             "change_ship_given", "change_ship_given",
+             "change_fleet_slice", "change_fleet_slice", "change_fleet_slice", "change_rows_slice", "change_rows_slice",
+             "use_slice", "use_slice", "use_slice", "use_slice", "name_slice", "name_slice", "name_slice",
+             "name_slice", "name_fleet_slice", "name_fleet_slice", "name_fleet_slice", "name_rows_slice",
+             "name_rows_slice", "name_rows_slice"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -1456,7 +1962,7 @@ class HolderMaker(Maker):
             self.put("p := ([7], n)", "p = Pair([[7], n])")
             self.put("k: Stack[i64] = Stack()", "k = Stack()")
             self.put("stacks := [Stack([n]), Stack([1, 2])]")
-            self.statements(11)
+            self.statements(13)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -1672,6 +2178,12 @@ class HolderMaker(Maker):
 
     def drop(self):
         self.drop_answers(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+
+    def use_slice(self):
+        self.use_numbers_slice(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+
+    def name_slice(self):
+        self.use_named_slice(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
 
     # A ship's lists, or the ship itself, changed through a function given.
     def step(self):
@@ -2127,6 +2639,28 @@ class HolderMaker(Maker):
                 self.put(f"fleet[{i}].rows[1].append({n})")
             if self.chance(0.4):
                 self.put(f"fleet[{i}].id = {n}")
+
+    def change_fleet_slice(self):
+        self.change_slice("fleet", self.new_ship, self.grow_ship)
+
+    def name_fleet_slice(self):
+        self.name_elements("fleet", "List[Ship]", self.new_ship, self.grow_ship)
+
+    def grow_ship(self, ship):
+        return f"{ship}.points.append({self.digit()})"
+
+    def new_ship(self):
+        n, s = self.digit(), self.ship()
+        return self.random.choice([f"Ship({n}, [{n}])", f"Ship({n}, {self.row()}.copy(), [[{n}]])", f"{s}.copy()"])
+
+    # A ship's own rows, and the other's.
+    def change_rows_slice(self):
+        s, u = self.random.sample("su", 2)
+        self.change_slice(f"{s}.rows", self.new_row, self.grow_row, f"{u}.rows")
+
+    def name_rows_slice(self):
+        s, u = self.random.sample("su", 2)
+        self.name_elements(f"{s}.rows", "List[List[i64]]", self.new_row, self.grow_row, f"{u}.rows")
 
     def replace_in_fleet(self):
         s, i, n, a = self.ship(), self.digit() % 3, self.digit(), self.row()

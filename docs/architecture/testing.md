@@ -45,7 +45,7 @@ expect: clamp(15, 0, 10) gives 0, not 10
 - **Only a failing test is a catch,** a timeout too. `MISSED`, `BUILD FAILED` and `CRASHED` (an exit with no failed test, mostly a plant that changed a type) fail the run; `tests.exe` says `CRASHED`, not `FAILED`, of a test that crashed. With `tests: tools/random_programs.py`, failed random programs are a catch, and what each shown one failed with is printed: read it, as a compiler that crashes fails them too.
 - **The tests must pass unplanted first,** each set of words by itself: a word matching no test fails its run, which would look like a catch.
 - **Every test the branch added must run:** before anything is built, the tool reads `git diff --merge-base main -- tests` for new `TEST(…)` lines, and the message files' test if one changed; one whose name holds none of the plants' words, capitals aside, stops the run, named (the user's choice, Dec 12 2026, after ten plants looked missed).
-- **Nothing is lost:** the originals are in `build/plant-backup/` during a run. After a killed one the next refuses to start until `python -I tools/plant.py --restore`. The end rebuilds without plants.
+- **Nothing is lost:** the originals are in `build/plant-backup/` during a run. After a killed one the next refuses to start until `python -I tools/plant.py --restore`. The end rebuilds without plants `tests.exe`, if it was used, and `caracal.exe`, if a compiler file was planted in, also when only the random programs ran (the user's go, Dec 24 2026).
 - **Any Python will do:** `tools/tests_program.py`, shared with `update_messages.py`, starts ninja and `tests.exe` by absolute path, so MSYS2's Python works too.
 - **Cost:** a build and its tests per plant, and one of each before and a build after.
 
@@ -110,7 +110,8 @@ How `tests/every_use_test.cpp` tries every two uses of places on one line: [ever
 - **A first line that may be written two ways is written both** (`first_line`): each program tosses a coin per function, so `-> look`, `-> mut` and `-> mut slice` written and worked out each meet every statement; a test checks both are made. Python copies a slice, so there one given back is a `Part` (`PRELUDE`), which writes into its list.
 - **A test checks what a function's type is given:** named and unnamed functions where it asks for nothing; changing and looking ones where it says `mut`. A case the programs make rarely needs more seeds in the test, not luck.
 - **A plant must refuse a correct program or change what one prints:** one that only lets more through is missed here.
-- **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for.
+- **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for. A slice of rows or ships fills its list up first (`fill_up`), as the fleet starts empty: behind an `if`, 9 of 128 of its slice lines ran.
+- **A slice of numbers is a `Slice`:** its Caracal text beside where it starts and stops in Python, so its ends may be written in any way. An empty one's come from `n`, as written numbers warn. Named, picked by an `if` or given to a function it is a `Part` in Python, its list filled up before, as a list can't grow while a slice of it is named.
 - **Correct programs only,** so a missing error is never found here; the message tests are for those.
 - **Its programs never reach the user's cache:** they get one of their own, deleted with them.
 - **Cost:** grows with the programs a run, not with the compiler.

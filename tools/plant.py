@@ -179,6 +179,13 @@ def check_added_tests_run(plants, added):
         raise PlantError(f"{', '.join(unrun)} (added on this branch) matches no word; add one")
 
 
+# What may still hold a plant once the last is undone. The random programs build caracal.exe themselves, with the plant
+# in it, though nothing is built here for them.
+def programs_to_rebuild(plants):
+    programs = [] if all(plant.in_python() for plant in plants) else ["tests.exe"]
+    return programs + ([] if all(plant.file.endswith(".py") for plant in plants) else ["caracal.exe"])
+
+
 # Tries each plant in turn and returns the exit code: 0 when all were caught.
 def run(root, plants, build, run_tests, added=()):
     if (root / BACKUP).exists():
@@ -186,14 +193,14 @@ def run(root, plants, build, run_tests, added=()):
     check_added_tests_run(plants, added)
     originals = {plant.file: (root / plant.file).read_bytes() for plant in plants}
     changed = [planted(originals[plant.file].decode("utf-8"), plant.old, plant.new) for plant in plants]
-    builds = not all(plant.in_python() for plant in plants)
+    left_over = programs_to_rebuild(plants)
     caught = 0
 
     # Each plant is a build and its tests, much alike, so the count is the share. What comes before the first is quick
     # when built already, so it counts for none: its pace would promise too much.
     def tell(done, step):
         missed = done - caught
-        progress_lines.tell(done=done, total=len(plants) + builds, step=step,
+        progress_lines.tell(done=done, total=len(plants) + bool(left_over), step=step,
                             note=f"{missed} not caught" if missed else "")
 
     tell(0, "the tests with no bug in")
@@ -214,16 +221,17 @@ def run(root, plants, build, run_tests, added=()):
             print(f"{word}: {plant.name}\n    expected: {plant.expect}{details}", flush=True)
     finally:
         restore(root)
-    # A tests.exe still holding the last plant would fail the next run.
-    tell(len(plants), "the build after them" if builds else "")
-    rebuilt = not builds or build()[0]
+    # A program still holding the last plant would fail the next run, or look like a bug in the compiler.
+    tell(len(plants), "the build after them" if left_over else "")
+    rebuilt = not left_over or build(*left_over)[0]
     print(f"{caught} of {len(plants)} caught" + ("" if rebuilt else "; THE BUILD AFTER THEM FAILS"))
     return 0 if caught == len(plants) and rebuilt else 1
 
 
 def builder(root, preset):
-    def build():
-        done = tests_program.run(tests_program.build_command(root, preset), tests_program.BUILD_SECONDS, True)
+    def build(*programs):
+        command = tests_program.build_command(root, preset, *programs)
+        done = tests_program.run(command, tests_program.BUILD_SECONDS, True)
         return (False, "error: timed out") if done is None else (done.returncode == 0, done.stdout)
     return build
 

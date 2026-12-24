@@ -54,19 +54,25 @@ def row_text(cells, length):
 def grid_text(rows, between):
     return "[" + between + ("," + (between or " ")).join(rows) + ("\n" if between else "") + "]"
 
-# A list from `start` on, still that list's own elements: Caracal's slice, where Python's is a copy.
+# A list from `start` up to `stop`, still that list's own elements: Caracal's slice, where Python's is a copy. One of a
+# Part is one of its list.
 class Part:
-    def __init__(self, xs, start):
-        self.xs, self.start = xs, start
+    def __init__(self, xs, start, stop=None):
+        stop = len(xs) if stop is None else stop
+        if not 0 <= start <= stop <= len(xs):
+            raise IndexError(start, stop)
+        before = xs.start if isinstance(xs, Part) else 0
+        self.xs = xs.xs if isinstance(xs, Part) else xs
+        self.start, self.stop = before + start, before + stop
 
     def __len__(self):
-        return len(self.xs) - self.start
+        return self.stop - self.start
 
-    # Its position in the list; an end counts from the list's.
+    # Its position in the list; a negative one counts from the slice's end.
     def place(self, i):
         if not -len(self) <= i < len(self):
             raise IndexError(i)
-        return len(self.xs) + i if i < 0 else self.start + i
+        return self.stop + i if i < 0 else self.start + i
 
     def __getitem__(self, i):
         return self.xs[self.place(i)]
@@ -76,12 +82,12 @@ class Part:
         if not isinstance(i, slice):
             self.xs[self.place(i)] = value
         elif i == slice(None) and len(value) == len(self):
-            self.xs[self.start:] = value
+            self.xs[self.start:self.stop] = list(value)
         else:
             raise ValueError("a slice can't change size")
 
     def copy(self):
-        return self.xs[self.start:]
+        return self.xs[self.start:self.stop]
 
 def fill(part, value):
     for i in range(len(part)):

@@ -1,6 +1,7 @@
 """Tests of tools/random_programs.py and tools/random_lists.py: python -I -B tools/test_random_programs.py"""
 
 import contextlib
+import functools
 import io
 import re
 import subprocess
@@ -29,6 +30,10 @@ if "crash" in text:
 exec(text.replace("wrong = 1", "print('more')"))
 """
 
+# The lists of numbers each maker slices, and a slice's ends, those of a slice of a slice too.
+NUMBER_PLACES = [["a", "b", "c"], ["a", "b", r"[gh]\[\d\]"], ["a", "b", r"s\.points", r"u\.points"]]
+ENDS = r"(?:\[[^\[\]\n]*\.\.[^\[\]\n]*\])+"
+
 
 def line(text, *body, kept=False):
     return Line(text, text, list(body), kept)
@@ -36,6 +41,12 @@ def line(text, *body, kept=False):
 
 def texts(lines):
     return random_programs.program_text(lines, "caracal")
+
+
+# A made program's text, made once however many tests read it.
+@functools.cache
+def made_text(seed):
+    return random_programs.program_text(random_lists.make_program(seed), "caracal")
 
 
 def write_stand_in(folder, text):
@@ -70,7 +81,7 @@ class MakingTest(unittest.TestCase):
     def test_written_looks_are_made_beside_worked_out_ones(self):
         firsts = {}
         for seed in range(2, 60, 3):
-            made = texts(random_lists.make_program(seed))
+            made = made_text(seed)
             for name, written in re.findall(r"^(\w+)(?:\[.*?\])?\(.*?\)( -> look .*?)? :=", made, re.MULTILINE):
                 firsts.setdefault(name, set()).add(bool(written))
             self.assertIn("track(self) -> look List[i64]\n", made)
@@ -88,7 +99,7 @@ class MakingTest(unittest.TestCase):
                   "tossGrown", "tossKept", "tossLonger", "tossMade", "tossOr", "visit"]
         ships = ["eachShip", "fly", "handShip", "tossPoints", "tossShip"]
         for maker, expected in [(0, shared), (1, shared), (2, shared + ships)]:
-            made = [texts(random_lists.make_program(seed)).splitlines() for seed in range(maker, 1500, 3)]
+            made = [made_text(seed).splitlines() for seed in range(maker, 1500, 3)]
             for name in expected:
                 firsts = {") -> nothing :=" in text for lines in made for text in lines
                           if re.match(rf"{name}\W", text) and ":=" in text}
@@ -106,7 +117,7 @@ class MakingTest(unittest.TestCase):
                  "stepWith": [", grow)", "(xs, m) => xs.append(m)"]}
         for maker in range(3):
             calls = [text.strip() for seed in range(maker, 1500, 3)
-                     for text in texts(random_lists.make_program(seed)).splitlines()]
+                     for text in made_text(seed).splitlines()]
             for name, wanted in [*lists.items(), *([("fly", [", pointsOf)", "ship => refit("])] if maker == 2 else [])]:
                 given = [text for text in calls if text.startswith(f"{name}(")]
                 for piece in wanted:
@@ -116,7 +127,7 @@ class MakingTest(unittest.TestCase):
     # A slice given back and a whole row, both named with `slice`.
     def test_slices_have_their_type_written(self):
         lines = [text for seed in range(1, 600, 3)
-                 for text in texts(random_lists.make_program(seed)).splitlines()]
+                 for text in made_text(seed).splitlines()]
         for shape in [r"part\d*: slice List\[i64\] = mut part", r"row\d*: slice List\[i64\] = mut [gh]\[",
                       r"row\d*: slice List\[i64\] = mut rowIn\("]:
             self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
@@ -124,14 +135,14 @@ class MakingTest(unittest.TestCase):
     # A row, a slice given back and a struct, each named only to look at.
     def test_looks_have_their_type_written(self):
         lines = [text for seed in range(600)
-                 for text in texts(random_lists.make_program(seed)).splitlines()]
+                 for text in made_text(seed).splitlines()]
         for shape in [r"row\d*: look List\[i64\] = [gh]\[", r"part\d*: look List\[i64\] = part",
                       r"seen\d*: look Ship = fleet\["]:
             self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
 
     def test_rows_given_back_are_changed(self):
         lines = [text for seed in range(1, 600, 3)
-                 for text in texts(random_lists.make_program(seed)).splitlines()]
+                 for text in made_text(seed).splitlines()]
         for shape in [r"rowIn\(.*\) = ", r"rowIn\(.*\)\.append\(", r"row\d* := mut rowIn\(",
                       r"row\d*: List\[i64\] = mut rowIn\(", r"stepOne\(rowIn\("]:
             self.assertTrue(any(re.match(" *" + shape, line) for line in lines), shape)
@@ -146,9 +157,9 @@ class MakingTest(unittest.TestCase):
         ships = {"shipIn": "Ship", "listIn": "List[i64]", "pileIn": "List[T]", "deck": "List[i64]",
                  "hold": "slice List[i64]"}
         for maker, expected in [(0, shared), (1, shared), (2, shared | ships)]:
-            made = "".join(texts(random_lists.make_program(seed)) for seed in range(maker, 60, 3))
+            made = "".join(made_text(seed) for seed in range(maker, 60, 3))
             for name, given in expected.items():
-                inputs = r"\((?:[^()]|\(.*?\))*\)"
+                inputs = r"\((?:[^()\n]|\(.*?\))*\)"
                 written = re.findall(rf"^ *{name}(?:\[T\])?{inputs}(.*?) :=", made, re.MULTILINE)
                 self.assertEqual(set(written), {"", f" -> mut {given}"}, (maker, name))
             for always in ["deepRow(mut rows: List[List[i64]], i: i64, n: i64) -> mut List[i64] :=",
@@ -170,9 +181,122 @@ class MakingTest(unittest.TestCase):
                  r"\w+ := mut shipIn\(", r"listIn\(p\)\.append\(", r"pileIn\(k\)\.append\(", r"addToDeck\(",
                  r".*\.deck\(\)\.append\(", r".*\.hold\(.*\) = "]
         for maker, wanted in [(0, lists), (1, lists), (2, lists + ships)]:
-            made = "".join(texts(random_lists.make_program(seed)) for seed in range(maker, 1500, 3))
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
             for shape in wanted:
                 self.assertTrue(re.search(rf"(?m)^ +(?:if .* then )?{shape}", made), (maker, shape))
+
+    # A slice of rows or ships: new ones or a whole list moved in, copied from the same list, traded, looped over, one
+    # element changed, and copied to grow.
+    def test_slices_of_rows_and_ships_are_changed_in_every_way(self):
+        made = {maker: "".join(made_text(seed) for seed in range(maker, 3000, 3))
+                for maker in (1, 2)}
+        for maker, places in [(1, ["g", "h"]), (2, ["fleet", r"s\.rows", r"u\.rows"])]:
+            for place in places:
+                part = place + r"\[[^\[\]]*\.\.[^\[\]]*\]"
+                for shape in [rf"{part} = \[", rf"{part} = more\d*$", rf"{part} = {part}\.copy\(\)", rf"{part}, {part} = ",
+                              rf"for \w+ in mut {part}", rf"{part}\[\d\]\.?\S*\.append\(", rf"\w+ := {part}\.copy\(\)"]:
+                    self.assertTrue(re.search(rf"(?m)^ +{shape}", made[maker]), (maker, shape))
+        for maker, one, other in [(1, "g", "h"), (2, r"s\.rows", r"u\.rows")]:
+            for shape in [rf"{one}\[.*\.\..*\] = {other}$", rf"{one}\[.*\.\..*\], {other}\[.*\.\..*\] = "]:
+                self.assertTrue(re.search(rf"(?m)^ +{shape}", made[maker]), (maker, shape))
+
+    # A slice of numbers in every maker, of a list and of one inside a grid or a ship: read, looped over, filled,
+    # overwritten in each way, from an overlapping part of its own list too, one number changed, traded, copied to grow.
+    def test_slices_of_numbers_are_used_in_every_way(self):
+        ends = ENDS
+        for maker, places in enumerate(NUMBER_PLACES):
+            made = "".join(made_text(seed) for seed in range(maker, 3000 if maker else 1500, 3))
+            other = f"(?:{'|'.join(places)})"
+            for place in places:
+                part = place + ends
+                for shape in [rf"print\({part}, len\({part}\), total\({part}\)\)", rf"for \w+ in {part}",
+                              rf"for \w+ in mut {part}", rf"{part} = \d$", rf"{part} = \[", rf"{part} = more\d*$",
+                              rf"{part} = {other}$", rf"{part} = {other}{ends}\.copy\(\)", rf"({place}){ends} = \1{ends}$",
+                              rf"{part}\[\d\] \+?= ", rf"{part}\[last\] \+?= ", rf"({place}){ends}, \1{ends} = ",
+                              rf"({place}){ends}, (?!\1){other}{ends} = ", rf"({place}){ends} = (?!\1){other}{ends}$",
+                              rf"\w+ := {part}\.copy\(\)"]:
+                    self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+
+    # An end left out or not, taken in or not, counted from the front or the back, in a variable, and a slice of a slice.
+    def test_the_ends_of_a_slice_are_written_in_every_way(self):
+        made = "".join(made_text(seed) for seed in range(0, 1500, 3))
+        start, end = r"(?:\d|n|n [+-] \d)", r"(?:\d|n|n [+-] \d)"
+        back = r"(?:last|last - \d|len\(a\) - \d)"
+        for ends in [r"\.\.", rf"\.\. {end}", rf"\.\.< {end}", rf"\.\. {back}", rf"{start} \.\.", rf"{start} <\.\.",
+                     rf"{start} \.\. {end}", rf"{start} \.\.< {end}", rf"{start} <\.\. {end}", rf"{start} <\.\.< {end}",
+                     rf"{start} \.\. {back}", rf"{start} <\.\. {back}", rf"{back} \.\.", rf"{back} \.\. {back}",
+                     rf"{back} \.\.< {back}", rf"{back} <\.\. {back}", rf"{back} <\.\.< {back}", r"n - 1 \.\. n - 2",
+                     r"\d \.\.\]\[\d \.\. \d"]:
+            self.assertTrue(re.search(rf"(?m)^ +.*\ba\[{ends}\]", made), ends)
+
+    # A slice of numbers with a name, in every maker: to change or only to look, its type written or not, written into in
+    # each way, a slice of it named too, and what lies beside it changed while it is looked at.
+    def test_slices_of_numbers_are_named(self):
+        for maker, places in enumerate(NUMBER_PLACES):
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
+            for place in places:
+                part = place + ENDS
+                for shape in [rf"part\d+ := mut {part}$", rf"part\d+: slice List\[i64\] = mut {part}$",
+                              rf"part\d+ := {part}$", rf"part\d+: look List\[i64\] = {part}$"]:
+                    self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+            for shape in [r"part\d+ = \d$", r"part\d+ = \[", r"part\d+ = more\d+$", rf"part\d+ = .*{ENDS}$",
+                          r"part\d+\[last\] \+?= \d", r"for \w+ in mut part\d+ do$", r"inner\d+ := mut part\d+\[",
+                          r"inner\d+ = ", rf"(part\d+) := (\w+(?:\.points|\[\d\])?){ENDS}\n +\2\[0\] = \d\n +print\(\1"]:
+                self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+
+    # A name an `if` picked, on one line or in its branches: two slices, a slice or a whole list, to change or to look.
+    def test_slices_are_picked_by_an_if(self):
+        for maker in range(3):
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
+            shapes = [rf"pick\d+ := if .* then mut .*{ENDS} else mut .*{ENDS}$",
+                      rf"pick\d+: slice List\[i64\] = if .* then mut .*{ENDS} else mut .*$",
+                      rf"pick\d+ := if (?!.*mut ).*{ENDS}", rf"pick\d+ := mut .*{ENDS}$",
+                      rf"pick\d+: slice List\[i64\] = mut .*{ENDS}$", rf"pick\d+ := (?!mut |if ).*{ENDS}$",
+                      r"pick\d+ = \[", r"pick\d+ = \d$", r"pick\d+\[0\] \+= "]
+            whole = [[], [r"[gh]\[\d\]"], [r"[su]\.points"]][maker]
+            shapes += [rf"pick\d+: slice List\[i64\] = (?:if .* )?mut {place}$" for place in whole]
+            for shape in shapes:
+                self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+
+    # Each function that changes a slice says so in some programs and is worked out in others, and is given a slice, a
+    # named one and a whole list; and two slices of one list, both changed or one only read.
+    def test_slices_are_given_to_functions(self):
+        for maker, places in enumerate(NUMBER_PLACES):
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
+            for name in ["climb", "addTo", "turnEnds", "swapFirsts"]:
+                firsts = {"slice" in one for one in re.findall(rf"(?m)^{name}(?:\[T\])?\(.*?\) :=", made)}
+                self.assertEqual(firsts, {True, False}, (maker, name))
+            place = f"({'|'.join(places)})"
+            for shape in [rf"climb\({place}{ENDS}, \d\)", r"climb\(part\d+, \d\)", rf"climb\({place}, \d\)",
+                          rf"setAll\({place}{ENDS}, \d\)", rf"turnEnds\({place}{ENDS}\)",
+                          rf"addTo\({place}{ENDS}, \1{ENDS}\)", rf"swapFirsts\({place}{ENDS}, \1{ENDS}\)",
+                          rf"addTo\({place}{ENDS}, (?!\1){place}{ENDS}\)", rf"addTo\(part\d+, {place}{ENDS}\)"]:
+                self.assertTrue(re.search(rf"(?m)^ +{shape}$", made), (maker, shape))
+
+    # Of rows and ships too, where what is overwritten is freed.
+    def test_slices_of_rows_and_ships_are_named_and_given(self):
+        for maker, places in [(1, ["g", "h"]), (2, ["fleet", r"s\.rows", r"u\.rows"])]:
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
+            for place in places:
+                for shape in [rf"rows\d+ := mut {place}{ENDS}$", rf"rows\d+: slice List\[\S+ = mut {place}{ENDS}$",
+                              rf"rows\d+: look List\[\S+ = {place}{ENDS}$", rf"turnEnds\({place}{ENDS}\)",
+                              rf"swapFirsts\({place}{ENDS}, {place}{ENDS}\)"]:
+                    self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+            for shape in [r"rows\d+ = \[", r"rows\d+ = more\d+$", r"for \w+ in mut rows\d+ do$", r"turnEnds\(rows\d+\)",
+                          r"rows\d+\[\d\]\.?\S*\.append\("]:
+                self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+            picked = {1: r"\w", 2: r"[su]\.rows"}[maker]
+            self.assertTrue(re.search(rf"(?m)^ +rows\d+ := if .* then mut {picked}{ENDS} else mut {picked}{ENDS}$",
+                                      made), maker)
+
+    # A Part may stop early, and be one of a Part, still writing into the list; a Part written in is copied first.
+    def test_a_part_of_a_part_changes_its_list_in_python(self):
+        lines = [Line("", text) for text in ["xs = [1, 2, 3, 4, 5]", "part = Part(xs, 1, 4)", "part[-1] = 9",
+                                             "print(part, len(part), xs)", "inner = Part(part, 1, 3)", "inner[:] = [7, 8]",
+                                             "print(inner, part, xs)", "Part(xs, 0, 3)[:] = Part(xs, 1, 4)", "print(xs)",
+                                             "print(Part(xs, 2, 2), sum(Part(part, 1)))"]]
+        self.assertEqual(random_programs.python_output(lines),
+                         "[2, 3, 9] 3 [1, 2, 3, 9, 5]\n[7, 8] [2, 7, 8] [1, 2, 7, 8, 5]\n[2, 7, 8, 8, 5]\n[] 16\n")
 
     # Python copies a slice, so one given back is a Part, which writes into its list (random_programs.py).
     def test_a_part_changes_its_list_in_python(self):
