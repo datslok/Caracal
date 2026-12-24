@@ -24,161 +24,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-4-part-12.md](buildlog/phase-4-part-12.md) | 4, ownership and structs: `build-speed` to `readme-lld`, Dec 19 to 20 |
 | [buildlog/phase-4-part-13.md](buildlog/phase-4-part-13.md) | 4, ownership and structs: `numbers-given-back` to `names-keep-their-value`, Dec 21 |
 | [buildlog/phase-4-part-14.md](buildlog/phase-4-part-14.md) | 4, ownership and structs: `measure-same-element` to `typed-looks`, Dec 22 |
+| [buildlog/phase-4-part-15.md](buildlog/phase-4-part-15.md) | 4, ownership and structs: `typed-slice-names` to `typed-looks`, the word built, Dec 23 |
 
 ---
 
 ## Phase 4: Ownership and structs
-
-### `typed-slice-names` (Dec 23 2026)
-
-- `part: slice List[i64] = mut u[1 .. 3]`, following from the user's earlier choices for inputs and `-> mut`; the user gave the go for the plan, with `=` allowed on a name an `if` picked once `slice` is written.
-- A whole list named so is made a slice over all of it, as an input saying `slice` is, by the same function. So no rule of slices needed a change, and lowering none at all.
-- A list given back whole is a slice over all of it already; clearing one mark, that it counts as whole, was enough.
-- The random programs name whole rows and slices given back so, written or not.
-- The first message for a misplaced `slice` was too long for a line, and clang-format split it into pieces; a shorter one took its place.
-- Planted bugs caught: 6 of 6.
-
-### `typed-mut-names` (Dec 23 2026)
-
-- `row: List[i64] = mut grid[0]`, the user's choice of three places for the `mut`. The name is the same look as with no type written, so only the parser and a check of the type are new, and nothing while running.
-- The type is held to exactly: a tuple with other part names is refused too, as the name would show parts its type doesn't have.
-- `row: mut List[i64] = grid[0]` was told that `mut` is only for a function's parameters, no longer true; the message now shows where it goes.
-- A plant went uncaught: the test's list had its type before the typed line. An empty struct, `s := Stack()`, really waits for it, and is the test now.
-- Planted bugs caught: 5 of 5.
-
-### `written-mut-structs` (Dec 23 2026)
-
-- `-> mut Ship` and `-> mut (i64, List[i64])`, structs and tuples holding lists, on functions and methods. They were given back by where they lie already, so only the first line and the messages were new; numbers need the second copy and got a step of their own.
-- **The bug round's `down(fleet, n - 1).fuel = 1`** works where the type is written; its line now says "no type written".
-- Found by trying a struct with a blank: `Box[T]`, a `T` beside a `List[T]`, counted as holding no list until `T` was known, so `-> mut Box[T]` was refused. One part surely a list now decides (`foundHoldsList`).
-- Found and left for the bug round: `ps[0] = (10, [])` is told the empty list's type is unknown.
-- Planted bugs caught: 3 of 3.
-
-### `ship-of-theseus` (Dec 23 2026)
-
-- An idea of the user's for the lesson on `.copy()` and `mut`, with a draft page ([idea](research/SHIP_OF_THESEUS.md)), not decided. Its three programs were run again on `982b1be`, with the same output and message.
-
-### `merge-waits-for-suite` (Dec 23 2026)
-
-- A hook blocks `git merge` and `git push` while the suite, a build or another heavy run goes ([hooks.md](architecture/hooks.md), "One at a time"), after `written-mut-structs` was merged with the random programs still running. It asks what the hook on two heavy runs asks, now in one function (`heavy_run_going`).
-- Planted bugs caught: 3 of 3.
-
-### `written-mut-numbers` (Dec 23 2026)
-
-- `-> mut i64`, `-> mut P` for a struct or tuple without lists, and `-> mut T`: the plain copy still gives a value, the second copy the place.
-- Left out: checking the promise in the second copy alone, as a function nobody changes through has none, and its mistake would stay silent.
-- Found by the first run: where a function with a `[T]` is written, `item(xs, i)` of a `T` counted as a new one, since a `T` was taken for what may hold lists. It now goes as a number does there, so changing what another `[T]` function gives works too, `item(xs, 0) = new`.
-- Planted bugs caught: 4 of 4.
-
-### `written-mut-interfaces` (Dec 23 2026)
-
-- `-> mut List[i64]`, `-> mut slice List[i64]`, `-> mut i64`, `-> mut Ship` and `-> mut ThisType` in an interface's line. Nothing new while running: each struct's own copy was compiled so already.
-- `t.middle() = [7, 8]` through an interface asking for a slice is refused by the user's rule for an `if` that picks a slice or a whole list, as a method giving a whole list fits too. The plan hadn't seen it.
-- Found by running it beside other rules: `gs[i].row(0).append(1)`, with `gs` a `List[T]`, crashed the compiler, as the element wasn't first made a place (`lookedAt`), which a function's own call does.
-- A plant that went uncaught showed a check for converted numbers did nothing, `fits` never converting; it was taken out.
-- Found, older, in the bug round: a function taking an interface isn't told where it is written of `print(t.xs, t.grow())`, and one line is told twice.
-- Planted bugs caught: 6 of 6.
-
-### `written-mut-function-types` (Dec 23 2026)
-
-- `f: mut List[i64] -> mut List[i64]`, `-> mut slice List[i64]`, `-> mut i64`, `-> mut Ship` and `-> mut T`. Nothing new while running: a call through `f` is a direct call of the function given.
-- What fits is asked in one place for interfaces and function types (`givenMisfit`), so the messages are the same; `givesLook` became `givenBack`, one of four.
-- Found by running it beside other rules, both older, in the bug round: with `mut g`'s type left out, `f(g)` isn't held to `f`'s type; `f: mut (i64, List[i64]) -> nothing` is refused.
-- Planted bugs caught: 6 of 6.
-
-### `random-written-mut` (Dec 23 2026)
-
-- The random programs write `-> mut List[i64]`, `-> mut slice List[i64]`, `-> mut i64`, `-> mut T` and `-> mut Ship`: ten functions and methods by a coin each, beside the same first line worked out; one changing what a call of itself gives, always written; an interface; and three function types, given named and unnamed functions.
-- Python copies a slice and can't change a number where it lies, so the prologue has a `Part`, which writes into its list, and a changed number is written as `a[1] = 9` there.
-- No bug found in the compiler.
-- Planted bugs caught: 3 of 3, after four were replaced. Two only loosened what is refused, which correct programs can't show; two crashed the compiler, which is no catch.
-
-### `written-mut-docs` (Dec 23 2026)
-
-- Docs and cheat sheets for `-> mut`: the functions sheet was 76 bytes under its budget, so changing through what a function gives back has a row of its own in the collections sheet. Each form in it was run first.
-- The lessons on lists and on names moved up from the phase's end to right after this step (the user's question: why was the ship of Theseus so far down?).
-- Seen: a mistake about a list still points to `caracal learn structs`, as no lesson on lists exists; the lists lesson's step says to change that.
-
-### `lists-lesson` (Dec 23 2026)
-
-- Lesson 9, `caracal learn lists`: the page was shown to the user first and is built as shown. Functions as values to blanks are now 10 to 14; `caracal learn structs` and the messages go by name, so nothing else changed.
-- `list-type-unknown` and `resized-in-loop` name it. The entry above has this wrong: the kinds naming `structs` are mostly about `mut`, and list mistakes named no lesson.
-
-### `check-claims-rule` (Dec 23 2026)
-
-- A rule in the docs rules, the user's yes at a mistake's fourth time: a claim about what Caracal does is checked before it is written down. Weighed: no new rule, one line less to read, but a wrong claim then stays until someone trips over it. No hook, as no script can tell whether a sentence is true.
-
-### `names-lesson` (Dec 23 2026)
-
-- Lesson 10, `caracal learn copies`, "The same ship": the user's idea, the ship of Theseus, shown to them first and built as shown. Functions as values to blanks are now 11 to 15.
-- New since the first draft: `museum := ship` handing a whole list over, as Python lets both names share it. A small struct, simply copied, became a sentence about numbers, as structs come later.
-- `looked-into` and `used-after-move` name it.
-
-### `slice-inputs` (Dec 23 2026)
-
-- `mut xs: slice List[i64]` on functions and methods. The order of its four steps, the refusal last, shown to the user first.
-- Written by hand first, `xs := mut p[0 ..]` in today's Caracal: eleven such functions ran right, so inside a function `xs` is just that, a named slice over what was given, and no rule had to be written again. Weighed: a flag asked about at each change of size, write, trade and `return`, a special case in each.
-- The plan said nothing new while running. Measured: about 1 ns a call, 200 million calls of a function doing nearly nothing taking 0.2 s longer (laptop, each run twice, building included), as each call makes its own slice.
-- Not in the tables of every use: inside, `xs` is the named `mut` slice they already have. The random programs get it in their own step, "The random programs write slices".
-- Planted bugs caught: 3 of 3.
-
-### `slice-function-types` (Dec 23 2026)
-
-- `f: mut slice List[i64] -> nothing`. Named functions are held to their first line, those with no type written to their body, where they are given.
-- Weighed for the second: telling it at the call inside, `f(u[0 .. 1])`, which needed no code, but blames the function that asked rightly, and says nothing where `f` is never called with a slice.
-- Seen while building: the parser would have let `(f64, mut mut List[f64])` through once `slice` could follow `mut`; a test has it now.
-- An older gap, found by a harder program: where a function is checked as it is written, a slice given to `f` counted as resized, so `f(u[n ..])` was refused if `u` was a `mut u: slice` used again. A direct call never did that; `callAsked` now asks the same.
-- Not in the random programs: they write no slices yet, a step of its own.
-- Planted bugs caught: 6 of 6, after one was replaced that undid only half of a fix.
-
-### `slice-interfaces` (Dec 23 2026)
-
-- `mut xs: slice List[i64]` in an interface's line, the third of the four steps. A method is held to its first line, one with no type written to its body.
-- The second is told at the struct's `implements` line, or where the struct is given if it has none, never at the call inside the function taking the interface, which asked rightly. So what calls gave such a method is left out once it is told: a direct `ship.paint(u[0 .. 1])` elsewhere shows only after that mistake is fixed.
-- Found while planning: of two interfaces asking one type for the same method, the first one's line stood for both, so a `slice` only the second says would have been lost.
-- A harder program (methods calling themselves and each other through interfaces, a blank's type, a struct with a check) found no older bug this time.
-- Planted bugs caught: 6 of 6.
-
-### `slice-refusal` (Dec 23 2026)
-
-- A written `mut xs: List[i64]` refuses slices, the last of the four steps.
-- A function that also grows its list keeps the older message, naming the line that grows it: offering `slice` there would only lead to the next error. So the refusal waits until every body is checked, though the first line alone decides.
-- Handing a list on with no type written counts too, `bare(mut xs) := double(xs)`: else `bare(u[0 .. 1])` would give `double` the slice its first line refuses.
-- Found by the first small program: a mistake in a function taking `f` was told where the function is written and again for its call; now once.
-- 72 older tests gave slices to a written `mut xs: List[i64]`, all refused as meant; they say `slice` now. The table of changes got a function for each kind, `fill` and `fillPart`, so whole lists stay tested.
-- Left as it is: where the list's type isn't written, `loose(p: Plain, mut u) := p.paint(u[0 .. 1])`, the method given decides, not the interface's line, as the function is only checked at its calls.
-- Planted bugs caught: 3 of 3.
-
-### `readme-tidy` (Dec 23 2026)
-
-- The README's long paragraphs made lists, its young state said at the top (the user's ask). Its claims checked: `print(42)` is 10.5 KB, not 8.
-- The speed number waits for the particle box (the user's choice).
-
-### `slices-lesson` (Dec 23 2026)
-
-- Lesson 11, `caracal learn slices`, a train too long for its platform: the page was shown to the user first and is built as shown. Functions as values to blanks are now 12 to 16.
-- `slice-cant-resize` and `slice-length-mismatch` name it. Forgetting the word `slice` on a function still names the lesson on functions, as its kind is shared with other wrong inputs.
-- Left out to keep it short: `..<` in a slice, and two slices of one list in a call.
-- Naming a lesson changes `kinds.def`, read by 203 of the 292 C++ files, so two words cost a build of 8 min 22 s on the laptop. By Ninja's log four ran at once and 204 files took 1939 s of work, 9.4 s each, the laptop's usual pace: 27 builds logged since Dec 22, 19:33, took 1.9 to 3.4 s a step, this one 2.3. A table of their own for the lessons is on the roadmap (the user's yes).
-- It looked at least 2.6 times slower than Dec 22's "full build" of 3 min 4 s, and that was the mistake: its own output says 76 compilers, 9.7 s a file. Found with the user and two other AIs asking on, after the old code (`f3046cc`, two files, as slow as today's), Defender (a tenth of a thread), the clock (about 4.2 GHz with four compilers) and the file system were each ruled out.
-- Where a compile's time goes, `check.cpp` alone: 18.7 s, of it 17.2 s the compiler's own work and 1.0 s Windows'. Reading its headers takes 0.4 s; the text they make, 3.7 MB, compiles in 16.5 s without them.
-- The page's one line not run before it was shown, `lesson:`, was wrong by a bare `|` above it; the lessons test caught it.
-
-### `eight-compilers` (Dec 23 2026)
-
-- The laptop's limit goes from four compilers to eight (the user's choice), after a full build with eight: 316 object files in 5 min 36 s, never out of memory (`docs/architecture/build.md`). Four beside a big game was chosen first, then dropped the same day: the user pauses development while playing.
-- The gain is not known exactly: the same files' last times in Ninja's log, from builds with four, add up to 2976 s, so about 12 min 24 s with four. But they were 9.4 s a file against 8.1 s with eight, when more at once should make each slower, so something else slowed the older builds.
-- Task Manager showed 3.20 GHz, the base speed, while Windows' counter "% Processor Performance" gave about 4.05 GHz: the counter is the one to read here.
-
-### `typed-looks`, the word built (Dec 23 2026)
-
-- `row: look List[i64] = grid[0]`, decided on Dec 22; the user gave the go for the plan, with where the word is an error.
-- Only a check before the name is defined, so no rule of looks and nothing in lowering changed.
-- Missed in the plan, found while writing the tests: older messages offer `mut` or `.copy()` as a fix, which on a line saying `look` gave a second error; the fix takes the word out now.
-- The random programs write it before rows, slices given back and structs.
-- The message file crashed the compiler at first: the search for a `T` in the type read the function around it, and a script's own line has none.
-- A whole variable stays refused inside an `if` too, `if c then mine else theirs`, as with no type written; its message still says "can't be moved".
-- Planted bugs caught: 6 of 6.
 
 ### `random-slices`, the random programs write slices (from Dec 24 2026)
 
@@ -316,3 +166,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - `b.values()` built as a look a call gave back, with no new instruction. A written `-> look` goes by types, so names had to stop counting there, or a caller could free what it still looked at.
 - Planted bugs: 6 of 6, one missed first: no test had a call of itself before the `return` that gives back its tuple.
+
+### `values-help` (Dec 24 2026)
+
+- The error for `p == b` with other part names tells of `b.values()`, the user's yes to the plan. Not where the same names stand in another order, nor on two lists, which have no `.values()`.
+- Found while writing the tests: `s + s.values()` would ask only the last `s`, so such a side takes brackets; and a part called `values` hides the method, so the other side takes it, or there is no help.
+- Planted bugs caught: 5 of 5.

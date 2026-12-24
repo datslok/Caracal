@@ -195,6 +195,7 @@
 | [buildlog/phase-4-part-12.md](buildlog/phase-4-part-12.md) | The build log's twelfth part for phase 4: `build-speed` to `readme-lld` |
 | [buildlog/phase-4-part-13.md](buildlog/phase-4-part-13.md) | The build log's thirteenth part for phase 4: `numbers-given-back` to `names-keep-their-value` |
 | [buildlog/phase-4-part-14.md](buildlog/phase-4-part-14.md) | The build log's fourteenth part for phase 4: `measure-same-element` to `typed-looks` |
+| [buildlog/phase-4-part-15.md](buildlog/phase-4-part-15.md) | The build log's fifteenth part for phase 4: `typed-slice-names` to `typed-looks`, the word built |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |

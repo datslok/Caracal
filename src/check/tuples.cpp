@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <format>
+#include <string_view>
 #include <vector>
 
 namespace check {
@@ -266,6 +267,43 @@ diagnostics::Reported BodyChecker::reportMisfit(const Operand& value, Type type,
     return context.reportError(diagnostics::Kind::mismatchedTypes, value.span, std::move(otherwise));
 }
 
+// What is written, ready for a method after it: `(s + s)`, as `s + s.values()` would ask only the last `s`.
+static std::string readyForMethod(std::string_view written) {
+    int depth = 0;
+    for (const char character : written) {
+        if (character == '(' || character == '[') {
+            ++depth;
+        } else if (character == ')' || character == ']') {
+            --depth;
+        } else if (depth == 0 && std::string_view(" +-*/^%").contains(character)) {
+            return std::format("({})", written);
+        }
+    }
+    return std::string(written);
+}
+
+// The help that compares two tuples by `.values()`, on the side with no part of that name. None for the same names in
+// another order, likely a slip the help would hide (the user's choice, docs/design/tuples.md).
+static std::vector<diagnostics::Help> compareValuesHelp(const Context& context, const NamesClash& clash,
+                                                        base::Span opSpan, const Operand& left, const Operand& right) {
+    if (std::ranges::is_permutation(clash.left, clash.right)) {
+        return {};
+    }
+    const auto hidesMethod = [&](const Operand& side) {
+        return std::ranges::any_of(context.program.types.shape(side.type).names,
+                                   [&](base::NameId name) { return context.names.text(name) == "values"; });
+    };
+    if (hidesMethod(left) && hidesMethod(right)) {
+        return {};
+    }
+    std::string leftText(context.textOf(left.span));
+    std::string rightText(context.textOf(right.span));
+    std::string& changed = hidesMethod(right) ? leftText : rightText;
+    changed = readyForMethod(changed) + ".values()";
+    return {{.text = std::format("to compare the values alone, write `{} {} {}`", leftText, context.textOf(opSpan),
+                                 rightText)}};
+}
+
 /*
  * `==` and `!=` part by part, each pair compared as they would be alone, numbers by true value (the user's rule);
  * `==` stops at the first unequal pair and `!=` at the first that differs, as `and` and `or` would. `<` and the
@@ -285,8 +323,13 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
                             context.program.types.isTuple(right.type);
     if (bothTuples) {
         if (const std::optional<NamesClash> clash = context.namesClash(left.type, right.type)) {
+            std::vector<diagnostics::Help> help;
+            if (comparesEqual(context.withoutNames(left.type), context.withoutNames(right.type))) {
+                help = compareValuesHelp(context, *clash, opSpan, left, right);
+            }
             return Operand::broken(context.reportError(diagnostics::Kind::partNamesDiffer, opSpan,
-                                                       context.clashMessage(*clash, left.span, right.span)),
+                                                       context.clashMessage(*clash, left.span, right.span),
+                                                       std::move(help)),
                                    span);
         }
     }

@@ -374,3 +374,11 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] `b.values()` built on tuples (`tuple-values`, tuples.md)
     - [x] The method, and its docs
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > The error for `p == b` with other part names tells of `b.values()`; `values-help` (tuples.md)**
+
+- [x] Its tests
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
+
+- [x] The error for `p == b` with other part names tells of `b.values()`; `values-help` (tuples.md)

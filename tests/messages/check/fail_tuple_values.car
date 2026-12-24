@@ -2,6 +2,7 @@
 p := (x := 1.0, y := 2.0)
 q := (low := 1.0, high := 2.0)
 # message at 3: part-names-differ: `p` has parts `x` and `y`; `q` has `low` and `high` (2)
+# help: to compare the values alone, write `p == q.values()`
 p == q
 print(p == q.values())
 # message at 9: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (decimal, decimal, f64) (2)

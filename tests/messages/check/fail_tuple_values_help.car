@@ -1,0 +1,51 @@
+# `==` on tuples whose names differ tells of `.values()`, where it would compare them (docs/design/tuples.md).
+p := (x := 1, y := 2)
+b := (low := 1, high := 2)
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `b` has `low` and `high` (2)
+# help: to compare the values alone, write `p == b.values()`
+p == b
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `b` has `low` and `high` (2)
+# help: to compare the values alone, write `p != b.values()`
+p != b
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `(low := 1, high := 2)` has `low` and `high` (2)
+# help: to compare the values alone, write `p == (low := 1, high := 2).values()`
+p == (low := 1, high := 2)
+n := (at := p, id := 3)
+m := (at := b, id := 3)
+# message at 3: part-names-differ: `n[0]` has parts `x` and `y`; `m[0]` has `low` and `high` (2)
+# help: to compare the values alone, write `n == m.values()`
+n == m
+
+# A right side of several words takes brackets first.
+Reach := struct
+    near: i64
+    far: i64
+(a: Reach) + (b: Reach) := (low := a.near + b.near, high := a.far + b.far)
+s := Reach(1, 2)
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `s + s` has `low` and `high` (2)
+# help: to compare the values alone, write `p == (s + s).values()`
+p == s + s
+
+# A part called `values` hides the method: the other side takes it, or neither.
+v := (values := 1, high := 2)
+w := (values := 1, low := 2)
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `v` has `values` and `high` (2)
+# help: to compare the values alone, write `p.values() == v`
+p == v
+# message at 3: part-names-differ: `w` has parts `values` and `low`; `v` has `values` and `high` (2)
+w == v
+
+# The same names in another order are likely a slip, which the help would hide.
+# message at 3: part-names-differ: `x` and `y` are swapped (2)
+p == (y := 2, x := 1)
+t := (x := 1, y := 2, z := 3)
+# message at 3: part-names-differ: `t` has parts `x`, `y` and `z`; `(z := 3, x := 1, y := 2)` has `z`, `x` and `y` (2)
+t == (z := 3, x := 1, y := 2)
+
+# No help where the values couldn't be compared either, nor on lists, which have no `.values()`.
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `(low := true, high := 2)` has `low` and `high` (2)
+p == (low := true, high := 2)
+ps := [p]
+bs := [b]
+# message at 4: part-names-differ: `ps` has parts `x` and `y`; `bs` has `low` and `high` (2)
+ps == bs
