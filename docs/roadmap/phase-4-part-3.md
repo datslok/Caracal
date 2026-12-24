@@ -364,3 +364,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
     - [x] The lesson, cheat sheet and README
+- [x] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
