@@ -10,7 +10,7 @@ Part of [Caracal's design](../DESIGN.md). Several values in one, `(low := 2.0, h
 - **Rule (the user's, Dec 5 2026): every part of a tuple is named, or none is:** `(1, high := 2)` is an error at the `1`, "name every part of a tuple or none: this part has no name". **Why:** a tuple either explains itself or doesn't, and its type reads cleanly, `(low: f64, high: f64)` or `(f64, f64)`, as Julia's and Python's named tuples require. Swift allows a mix, `(i64, high: i64)`, naming only the part that needs it, but leaves results half explained, `r[0]` beside `r.high`; allowing it later breaks no program.
 - **Rule (the user's, Dec 5 2026): a tuple has two or more parts, and may hold tuples:** `(5)` is just 5 in brackets, `(5,)` and `()` are errors; `pair := (1, (2.5, 3.5))` unpacks nested, `a, (b, c) := pair`, and `pair[1][0]` is 2.5. **Why:** Python's `t = 5,` is silently a tuple and `(5,)` is easily misread as `(5)`, while a one-part tuple is just its value, as in Swift; "no value" needs no spelling, as a function that gives none simply doesn't return one. Nesting is in every language studied, nested unpacking in all but C++. Allowing one part or none later breaks no program ([research](../research/TUPLES.md)).
 - **Rule (the user's, Dec 5 2026): tuples compare with `==` and `!=`:** part by part, numbers by true value, so `(1, 2) == (1.0, 2.0)`; each written part is compared as it would be alone, so with `x: f32 = 0.1`, `(x, 1) == (0.1, 1)` is true, as `x == 0.1` is, and `(u, 1) == (300, 1)` warns "always false" for a `u: u8`; swapped names or another count are errors while compiling. Other names are errors too, `(x := 1.0, y := 2.0) == (low := 1.0, high := 2.0)`, "`p` has parts `x` and `y`; `b` has `low` and `high`" (the user's choice C, Dec 6 2026), while a tuple without names compares with any; one rule with assigning, where clashing names are errors and missing ones fine. Comparing values whatever the names is a function's job, the user's idea (next rule); `(p[0], p[1]) == (b[0], b[1])` meanwhile. Comparing by position (Python) left `==` the one place names don't count; Julia's `false` was left out, silently always false. `<` and `<=` ask their question of every part, decided Dec 24 2026 and not built yet: [comparisons](comparisons.md), "Every part" ([research](../research/TUPLES.md)).
-- **Rule (the user's, Dec 24 2026): `b.values()` gives a tuple without its names.** Not built yet:
+- **Rule (the user's, Dec 24 2026): `b.values()` gives a tuple without its names.** Built Dec 24 2026:
 
   ```
   p := (x := 1.0, y := 2.0)
@@ -18,7 +18,7 @@ Part of [Caracal's design](../DESIGN.md). Several values in one, `(low := 2.0, h
   p == b                  # an error, and stays one: the names clash
   b.values()              # (1.0, 2.0)
   p == b.values()         # true: a tuple without names compares with any
-  p < b.values()          # false
+  p < b.values()          # false (`<` not built yet)
   ```
 
   **Why:** one method covers `==`, `<` and the other four signs, and serves elsewhere, as in printing the values alone; Julia has it, `values(nt)`. Against it: the reader must know that a tuple without names compares with any. Weighed: a function comparing two, `sameValues(p, b)`, the user's first idea, which reads as a sentence but does `==` only, so `<` and `<=` would each need their own ([research](../research/TUPLES.md)).
@@ -45,6 +45,16 @@ Part of [Caracal's design](../DESIGN.md). Several values in one, `(low := 2.0, h
     ```
 
     **Why:** one rule with no exception, after `.values()` no tuple in it has a name. Against it: a list of `(x, y)` beside one of `(y, x)` is no longer caught. Weighed: stopping at lists, which keeps that check, but comparing by values then takes a loop copying every element.
+  - **One holding a list only looks at it (the user's go, Dec 24 2026),** following from the rules that a big value is [never copied silently](memory.md) and that [what a function gives back of its input is a look](returned-lists.md):
+
+    ```
+    c := b.values()           # looks at b, nothing copied
+    c[1] = 5                  # an error: `c` only looks at `b`
+    d := b.values().copy()    # your own
+    ```
+
+    Without a list it is a value of its own, and so is what a call just made, `made().values()`. Weighed: taking the list out of `b`, but `p == b.values()` would then use up `b`.
+  - **As built (Dec 24 2026, told to the user, not reviewed):** a tuple with no names may be asked too, and a struct inside keeps its fields' names. A written tuple's numbers stay written, so `(x, 1) == (low := 0.1, high := 1).values()` is true for an f32 `x` of 0.1, as without `.values()`. A list alone has no `.values()`; allowing it later breaks no program. For `-> look` names don't count: a call holds every input that could be the result with its names dropped.
 - **Rule (the user's, Dec 5 2026): `=` may change several variables at once, the whole right side worked out first:** `a, b = b, a` swaps; `x, v = x + v * dt, v - k * x * dt` takes both from the old `x` and `v`. `a, b += 1, 2` is an error, as in Rust; allowing it later breaks no program. **Why:** swaps and simultaneous updates read like maths, and two lines in a row would silently use the new `x`, a classic simulation bug; Python, Go, Rust, Swift and Julia allow it ([research](../research/TUPLES.md)).
 - **Rule (the user's, Dec 14 2026): the left side uses the values from before the line too,** so a position is the old one:
 

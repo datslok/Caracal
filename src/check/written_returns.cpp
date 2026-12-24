@@ -29,8 +29,10 @@ Holders holdersOf(Context& context, const FunctionInfo& info, Type returned) {
     for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
         const Type given = *info.parameterTypes[index];
         // In an interface's line, a `ThisType` may hold anything.
-        const bool mayHold = !context.placesAllowed({given}, returned).empty() ||
-                             (info.isAsked && context.withThisType(given, Type::boolean) != given);
+        const bool holds =
+            !(info.returnsLook ? context.looksAllowed({given}, returned) : context.placesAllowed({given}, returned))
+                 .empty();
+        const bool mayHold = holds || (info.isAsked && context.withThisType(given, Type::boolean) != given);
         if (!mayHold) {
             continue;
         }

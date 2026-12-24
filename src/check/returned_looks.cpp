@@ -88,9 +88,17 @@ std::vector<std::vector<std::uint32_t>> Context::placesLike(Type whole, Type wan
 }
 
 // What `-> look List[f64]` may give back, going by the types alone, whatever the body gives (the user's choice,
-// docs/design/returned-lists.md). A small one is copied, so it lies nowhere.
+// docs/design/returned-lists.md). A small one is copied, so it lies nowhere. `t.values()` may have dropped any name, so
+// none counts.
 std::vector<ListPlace> Context::looksAllowed(const std::vector<Type>& given, Type returned) {
-    return program.types.holdsList(returned) ? placesAllowed(given, returned) : std::vector<ListPlace>{};
+    if (!program.types.holdsList(returned)) {
+        return {};
+    }
+    std::vector<Type> types;
+    for (const Type type : given) {
+        types.push_back(withoutNames(type));
+    }
+    return placesAllowed(types, withoutNames(returned));
 }
 
 // Where a value of the type may lie in inputs of the types `given`. Costs one look at each part of each input's type.
@@ -118,7 +126,8 @@ std::vector<ListPlace> Context::placesInGiven(const ListPlace& place, Type from,
                 isElement ? names.end() : std::ranges::find(names, program.types.shape(from).names[*step]);
             if (named == names.end()) {
                 std::vector<ListPlace> places;
-                for (const std::vector<std::uint32_t>& path : placesLike(given, wanted, true)) {
+                for (const std::vector<std::uint32_t>& path :
+                     placesLike(withoutNames(given), withoutNames(wanted), true)) {
                     addPlace(places, partOf(found, path));
                 }
                 return places;
@@ -260,6 +269,12 @@ Operand BodyChecker::lookAtGiven(const std::vector<ListPlace>& given, bool mayBe
         body().locals[program::LocalId{.value = local}].isLook = true;
         emit({.op = Op::lookAtResult, .first = local, .second = result.value});
     }
+    return givenAt(local, given, mayBeNew, passed, span);
+}
+
+// The nameless local as a look at these places in what was given.
+Operand BodyChecker::givenAt(std::uint32_t local, const std::vector<ListPlace>& given, bool mayBeNew,
+                             const std::vector<Operand>& passed, base::Span span) {
     GivenLook look = {.mayBeNew = mayBeNew};
     for (const ListPlace& place : given) {
         const Operand& argument = passed[place.variable];
@@ -274,7 +289,7 @@ Operand BodyChecker::lookAtGiven(const std::vector<ListPlace>& given, bool mayBe
     looks[local] = {.local = local};
     lookedParts.emplace(local, CopiedPart{.value = span, .holder = std::nullopt});
     unnamedChoices[local] = {.span = span, .places = {}};
-    return {.kind = OperandKind::local, .span = span, .type = type, .id = local};
+    return {.kind = OperandKind::local, .span = span, .type = typeOfLocal(local), .id = local};
 }
 
 // What a call of the first line alone gives back to change, as Context::copyFor says for a function's own. A slice
@@ -384,10 +399,15 @@ std::string BodyChecker::describeGiven(const GivenLook& look) const {
     return listedOr(look.arguments);
 }
 
+// "may be `monday` or `tuesday`", or "only looks at `b`" for `b.values()`.
+std::string BodyChecker::sayLooked(const GivenLook& look) const {
+    return (look.isValues ? "only looks at " : "may be ") + describeGiven(look);
+}
+
 // `best.append(5.0)`: `changer` is the function given it, if any.
 diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Span span, std::string_view changer) {
     const std::string_view name = nameOfLocal(local);
-    const std::string given = describeGiven(givenLooks.at(local));
+    const std::string said = sayLooked(givenLooks.at(local));
     const std::string_view what = context.program.types.isList(typeOfLocal(local)) ? "a list" : "one";
     const CopiedPart& looked = lookedParts.at(local);
     const std::string_view written = context.textOf(looked.value);
@@ -401,9 +421,8 @@ diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Sp
         copyInstead(std::format("for {} of your own, copy it: `{} := {}.copy()`", what, name, written), looked.value));
     takeOutLook(*help.back().fix, {local}, false);
     return context.reportError(diagnostics::Kind::lookCantChange, span,
-                               changer.empty()
-                                   ? std::format("`{}` can't change here: it may be {}", name, given)
-                                   : std::format("`{}` changes `{}`, which may be {}", changer, name, given),
+                               changer.empty() ? std::format("`{}` can't change here: it {}", name, said)
+                                               : std::format("`{}` changes `{}`, which {}", changer, name, said),
                                std::move(help));
 }
 
@@ -418,7 +437,7 @@ diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
         : given.word     ? std::format("`{}` may be a slice, as its type says, so it can't be moved", name)
         : given.isWhole  ? std::format("`{}` is {}, so it can't be moved", name, describeWindowed(given))
         : given.isWindow ? std::format("`{}` is a slice of {}, so it can't be moved", name, describeWindowed(given))
-                         : std::format("`{}` may be {}, so it can't be moved", name, describeGiven(given)),
+                         : std::format("`{}` {}, so it can't be moved", name, sayLooked(given)),
         {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
 }
 
@@ -567,7 +586,8 @@ void BodyChecker::handOverArguments(const EarlyCall& call, Type type, HandedOver
         if (!place) {
             continue;
         }
-        for (const std::vector<std::uint32_t>& path : context.placesLike(argument.type, type, false)) {
+        for (const std::vector<std::uint32_t>& path :
+             context.placesLike(context.withoutNames(argument.type), context.withoutNames(type), false)) {
             HandedOver lists;
             if (!gatherHanded(partOf(*place, path), lists)) {
                 continue;

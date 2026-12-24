@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** `b.values()` built on tuples (tuples.md)
-- **Then:** Decide first: `[] < []`, true by "every part" (comparisons.md)
+- **Next:** Decide first: `[] < []`, true by "every part" (comparisons.md)
+- **Then:** `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths stop (comparisons.md)
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] `b.values()` built on tuples (tuples.md)
         - [ ] Decide first: `[] < []`, true by "every part" (comparisons.md)
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths stop (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)

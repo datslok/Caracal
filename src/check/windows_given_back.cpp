@@ -224,15 +224,22 @@ std::optional<diagnostics::Reported> BodyChecker::reportNoWayBack(const Operand&
     const std::uint32_t local = value.placeLocal.value_or(value.id);
     const bool isLocal = value.kind == OperandKind::local || value.placeLocal;
     const auto found = isLocal ? givenLooks.find(local) : givenLooks.end();
-    if (found == givenLooks.end() || !found->second.calledCopy || !found->second.changed.empty() ||
-        !unnamedChoices.contains(local)) {
+    if (found == givenLooks.end() || !found->second.changed.empty() || !unnamedChoices.contains(local)) {
+        return std::nullopt;
+    }
+    const std::string_view written = context.textOf(unnamedChoices.at(local).span);
+    const diagnostics::Help copied = ownInstead(written, typeOfLocal(local));
+    if (found->second.isValues) {
+        return context.reportError(diagnostics::Kind::lookCantChange, value.span,
+                                   std::format("`{}` can't change: it {}", written, sayLooked(found->second)),
+                                   {copied});
+    }
+    if (!found->second.calledCopy) {
         return std::nullopt;
     }
     const CopyInfo& gives = context.copies[*found->second.calledCopy];
     const FunctionInfo& called = context.functions[gives.definition];
     const std::string_view name = context.nameOf(called);
-    const std::string_view written = context.textOf(unnamedChoices.at(local).span);
-    const diagnostics::Help copied = ownInstead(written, typeOfLocal(local));
     if (called.returnsLook) {
         return context.reportError(
             diagnostics::Kind::lookCantChange, value.span,

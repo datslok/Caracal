@@ -981,9 +981,10 @@ class Maker:
     # What one of `calls` gives, which may be what it was given: read at once, looped over, or held.
     def use_returned(self, measured, calls, changes, numbers=False):
         kind = self.random.choice(["print", "loop", "hold", "hold", "pick", "pick"])
-        call, back = self.random.choice(calls), self.new_name("back")
+        (call, python), back = in_both(self.random.choice(calls)), self.new_name("back")
         if kind == "print":
-            self.put(f"print({call}, {self.random.choice(calls)})")
+            other, other_python = in_both(self.random.choice(calls))
+            self.put(f"print({call}, {other})", f"print({python}, {other_python})")
         elif kind == "loop" and numbers:
             x = self.new_name("x")
             with self.block(f"for {x} in {call}"):
@@ -993,7 +994,7 @@ class Maker:
             if kind == "pick":
                 self.name_picked(measured, back, lambda: self.random.choice(calls))
             else:
-                self.put(f"{back} := {call}")
+                self.put(f"{back} := {call}", f"{back} = {python}")
             self.hold(measured, back, changes)
 
     # Read again after changes to what it surely isn't, `apart`; those to what it may be come after its last use, as a
@@ -2305,8 +2306,8 @@ class HolderMaker(Maker):
         elif kind == 4:
             self.compare_fleet(a, s, n)
         elif kind == 5:
-            self.compare_values(a, ["p", "p", f"madePair({n})"],
-                                [f"madePair({n})", (f"([{n}], n)", f"Pair([[{n}], n])"),
+            self.compare_values(a, ["p", "p", f"madePair({n})", self.without_names("p")],
+                                [f"madePair({n})", self.without_names("p"), self.without_names(f"madePair({n})"), (f"([{n}], n)", f"Pair([[{n}], n])"),
                                  (f"([7], {n})", f"Pair([[7], {n}])"), (f"({a}.copy(), 2)", f"Pair([{a}.copy(), 2])")])
         elif kind == 6:
             self.compare_values(a, ["k", "k", f"madeStack({n})"],
@@ -2454,8 +2455,14 @@ class HolderMaker(Maker):
 
     def returned_pair(self):
         n = self.digit()
-        calls = [f"longerPair(p, madePair({n}))", f"longerPair(madePair({n}), p)", f"turned(p, madePair({n}), {n % 4})"]
+        calls = [f"longerPair(p, madePair({n}))", f"longerPair(madePair({n}), p)", f"turned(p, madePair({n}), {n % 4})",
+                 *(self.without_names(pair) for pair in ["p", f"madePair({n})", f"longerPair(p, madePair({n}))"])]
         self.use_returned(self.row(), calls, [f"p[1] = {n}", f"p[0].append({n})", f"p[0] = [{n}]"])
+
+    # `p.values()`: no name to drop here, but looked at, handed on and freed as with some (docs/design/tuples.md).
+    @staticmethod
+    def without_names(pair):
+        return f"{pair}.values()", in_python(pair)
 
     def returned_stack(self):
         n = self.digit()
@@ -2967,7 +2974,7 @@ class HolderMaker(Maker):
 
     def copy_pair(self):
         t = self.new_name("t")
-        self.put(f"{t} := p.copy()")
+        self.put(*self.random.choice([(f"{t} := p.copy()",), (f"{t} := p.values().copy()", f"{t} = p.copy()")]))
         self.put(f"{t}[0].append({self.digit()})")
         self.put(f"print({t}, p)")
 

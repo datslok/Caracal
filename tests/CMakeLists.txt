@@ -84,6 +84,7 @@ add_executable(tests
     keep_self_test.cpp
     waiting_struct_test.cpp
     tuple_test.cpp
+    tuple_values_test.cpp
     interface_test.cpp
     method_test.cpp
     own_operator_test.cpp
