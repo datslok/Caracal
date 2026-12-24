@@ -70,6 +70,8 @@ void Context::addOperator(std::uint32_t definition) {
     FunctionInfo& info = functions[definition];
     const lex::TokenKind symbol = *info.symbol;
     const std::size_t sides = info.parameterTypes.size();
+    // A `keep` on a side is told by the parser, so nothing using the operator tells of it again.
+    info.parameterKeeps.clear();
     if (info.brokenSignature) {
         brokenOperators.emplace_back(symbol, *info.brokenSignature);
         return;
@@ -512,6 +514,9 @@ std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span op
     answer.chains = true;
     answer.chainRight = rightValue.id;
     answer.chainType = rightValue.type;
+    if (holdsList(right)) {
+        answer.chainParts = {right};
+    }
     return answer;
 }
 

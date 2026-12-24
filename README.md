@@ -147,7 +147,7 @@ plot(t, θ)
 - **Functions:** default and named arguments, and functions as values, `x => x^2`.
 - **Your own types:** tuples, and structs with methods and operators. A struct can lend another's fields and methods, `use motion: Body`.
 - **One function for many types:** interfaces, and blanks, `Pair[T]`.
-- **Lists that grow:** of numbers, structs or other lists, on their own or inside a struct. Lists of numbers compare whole, `xs == ys`.
+- **Lists that grow:** of numbers, structs or other lists, on their own or inside a struct. Lists compare whole, `xs == ys`.
 - **Tables:** `print(grid, aligned = true)` lines up the columns.
 - **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
 - **Slices:** a part of a list, used where it lies, with nothing copied:

@@ -655,7 +655,7 @@ struct Operand {
     bool fromConst = false;
     // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
     // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals; a
-    // written tuple too, by its parts; a list whole, as the one part (list_equality.cpp).
+    // written tuple too, by its parts; one that is or holds a list whole, as the one part (list_equality.cpp).
     bool chains = false;
     std::uint32_t chainRight = 0;
     program::Type chainType = program::Type::nothing;
@@ -1023,8 +1023,9 @@ struct Context {
     // The interfaces, in file order, and whether each type asked about fits one, by the two's numbers.
     std::vector<InterfaceInfo> interfaces = {};
     std::map<std::pair<std::uint32_t, program::Type>, Fit> fits = {};
-    // The function comparing two lists, by their types; only looked up (list_equality.cpp).
-    std::map<std::pair<program::Type, program::Type>, program::FunctionId> listEqualities = {};
+    // The function comparing two lists, or why there is none, by their types; only looked up (list_equality.cpp).
+    std::map<std::pair<program::Type, program::Type>, std::expected<program::FunctionId, ErrorCause>> listEqualities =
+        {};
     // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
     bool anyMut = false;
     // The operators defined, by symbol, how many sides, and a struct on some side, each in file order. The symbols
@@ -1729,11 +1730,15 @@ private:
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     // list_equality.cpp: whole lists by `==` and `!=`.
     bool holdsNumber(program::Type type, const Operand& number);
+    program::Type meetingType(const std::vector<const Operand*>& written, program::Type own, program::Type other);
     program::Type comparedListType(const Operand& side, program::Type other);
+    std::optional<std::pair<program::Type, program::Type>> uncomparable(program::Type left, program::Type right);
+    std::optional<ErrorCause> elementsTold(std::pair<program::Type, program::Type> elements, base::Span opSpan,
+                                           const Operand& left, const Operand& right);
     Operand listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right);
-    Operand* chainedList(Operand& chain);
-    program::FunctionId listEquality(program::Type left, program::Type right, base::Span at);
-    void compareElements(program::Type left, program::Type right, base::Span at);
+    Operand* chainedSide(Operand& chain);
+    std::expected<program::FunctionId, ErrorCause> listEquality(program::Type left, program::Type right, base::Span at);
+    std::optional<ErrorCause> compareElements(program::Type left, program::Type right, base::Span at);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
     program::InstructionId makeInterval(std::uint32_t node, program::InstructionId start, program::InstructionId end,
@@ -2005,6 +2010,7 @@ private:
     diagnostics::Reported reportMisfit(const Operand& value, program::Type type, base::Span target,
                                        std::string otherwise);
     Operand held(const Operand& part);
+    static bool isAllNumbers(const Operand& operand);
     Operand besideParts(const Operand& side, const Operand& other);
     Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
@@ -2559,6 +2565,8 @@ private:
     program::FunctionId function;
     // The copy checked, and its definition: none for the script.
     std::optional<std::uint32_t> copy;
+    // In a function comparing two lists, the copy it was made for, which has made the copies this one asks for.
+    std::optional<std::uint32_t> comparesFor;
     FunctionInfo* info = nullptr;
     // An uncalled definition's body, checked for what doesn't wait for a call.
     bool uncalledBody = false;

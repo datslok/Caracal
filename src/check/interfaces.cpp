@@ -157,6 +157,9 @@ bool BodyChecker::comparesEqual(Type left, Type right) {
         return program::isNumber(left) ? program::isNumber(right) : right == Type::boolean;
     }
     const program::TypeTable& types = context.program.types;
+    if (types.isList(left)) {
+        return types.isList(right) && comparesEqual(types.shape(left).element, types.shape(right).element);
+    }
     if (types.isStruct(left) && left == right) {
         const Operand side = {.kind = OperandKind::value, .type = left};
         if (!fittingVersions(lex::TokenKind::equalEqual, {side, side}).empty()) {

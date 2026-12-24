@@ -1107,6 +1107,12 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
         return Operand::broken(values.error(), span);
     }
+    // `p == grow(p)`, a list inside `p`: it may have moved since the line read it.
+    for (const Operand* side : {&left, &right}) {
+        if (const std::optional<ErrorCause> told = refuseChangedUnread(*side)) {
+            return Operand::broken(*told, span);
+        }
+    }
     for (const Operand* side : {&left, &right}) {
         if (typeOf(*side) && context.program.types.isTuple(side->type)) {
             return tupleComparison(op, opSpan, left, right);
@@ -1362,8 +1368,8 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
     }
     Operand middle = valueOperand({.value = left.chainRight}, left.chainType, left.span);
     Operand chain = left;
-    if (const Operand* list = chainedList(chain)) {
-        middle = *list;
+    if (const Operand* side = chainedSide(chain)) {
+        middle = *side;
     } else if (left.chainKind != OperandKind::value) {
         middle = {.kind = left.chainKind,
                   .span = left.chainSpan,
@@ -2056,7 +2062,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const auto unknown = std::ranges::find_if(key, [&](Type type) { return standInOf(type).has_value(); });
         return Operand::broken(reportUnknownStruct(*unknown, callSpan));
     }
-    std::optional<std::uint32_t> made = waits ? std::nullopt : context.copyFor(callee.id, key, callSpan, copy, filled);
+    std::optional<std::uint32_t> made =
+        waits ? std::nullopt : context.copyFor(callee.id, key, callSpan, copy ? copy : comparesFor, filled);
     if (!waits && !made) {
         // Each copy asks for a bigger one: a tuple growing at every call (docs/design/functions.md).
         return Operand::broken(context.reportError(diagnostics::Kind::copiesTooDeep, callSpan,

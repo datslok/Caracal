@@ -46,7 +46,7 @@ help: write `(a: Player) <= (b: Player) := a.score <= b.score`
 
 ## Whole lists
 
-**Rule (the user's, Dec 24 2026): `==` and `!=` on lists are about the whole list, one true or false.** Testing each element is written `each` (below). Built for lists and slices of numbers and bools; lists of anything else, and those inside structs and tuples, are not yet:
+**Rule (the user's, Dec 24 2026): `==` and `!=` on lists are about the whole list, one true or false.** Testing each element is written `each` (below). Built Dec 24 2026, for lists and slices of anything `==` compares, and lists inside structs and tuples:
 
 ```
 xs := [1, 2, 3]
@@ -56,6 +56,7 @@ xs != ys                        # true
 [1, 2] == [1, 2, 3]             # false: another length
 [1, 2] == [1.0, 2.0]            # true: numbers compare by true value
 xs[0 .. 1] == ys[0 .. 1]        # slices too, nothing copied
+[[1], [2, 3]] == [[1], [2, 4]]  # false: lists of lists, to the bottom
 xs == 0                         # an error: a list is not a number
 ```
 
