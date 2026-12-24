@@ -85,7 +85,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
 - *Comparing and sorting:* what `each xs in ys` means, with `x in xs`: anywhere in `ys`, or pair by pair ([comparisons](design/comparisons.md))
 - *Comparing and sorting:* how a sort of tuples is told what to go by, as `<` gives them no order ([comparisons](design/comparisons.md))
-- *Comparing and sorting:* whether `b.values()`, a tuple without its names, reaches tuples inside tuples ([tuples](design/tuples.md))
+- *Comparing and sorting:* whether `b.values()`, a tuple without its names, reaches tuples in a list inside it ([tuples](design/tuples.md))
 - *Comparing and sorting:* `[] < []`, true by "every part", as no part fails ([comparisons](design/comparisons.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)

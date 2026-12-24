@@ -244,3 +244,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - A function takes the names off a tuple, instead of one comparing two whatever their names: with `<` decided the same day, a comparing function would have covered one sign of six.
 - It is a method, `b.values()`: as a built-in function `values` would be taken from every program, `examples/interference.car` among them.
+- It takes off every name, however deep in tuples, the user's choice: the outer ones alone would leave a clash inside with nothing but rebuilding by hand.
