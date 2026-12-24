@@ -19,6 +19,8 @@ const char* opName(Op op) {
         return "listLength";
     case Op::sameNumbers:
         return "sameNumbers";
+    case Op::checkLengthsMatch:
+        return "checkLengthsMatch";
     case Op::listElement:
         return "listElement";
     case Op::listWindow:

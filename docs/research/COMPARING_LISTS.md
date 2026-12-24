@@ -96,8 +96,8 @@ Timed on the laptop, ns a comparison of two equal lists, `clang++ -O2` and `std:
 
 **Substeps, each a stop:**
 
-- **Tuples:** all four signs and chains, `low < p < high`, by the `==` code going part by part (`partsComparison`): each pair by the same sign, false at the first that fails. Clashing names are the error they are for `==`, with its help, `p < b.values()`. A part `<` can't compare, `true` or a list, is named.
-- **Lists and slices of numbers:** different lengths and two empty lists stop, saying which; told while compiling where it can be seen, `[1, 2] < [3]` and any `xs < []`.
+- **Tuples:** done. All four signs and chains, `low < p < high`, by the `==` code going part by part (`partsComparison`): each pair by the same sign, false at the first that fails. Clashing names are the error they are for `==`, with its help, `p < b.values()`. A part `<` can't compare, `true` or a list, is named.
+- **Lists and slices of numbers:** done ([how](../architecture/list-equality.md)). Different lengths and two empty lists stop, saying which; told while compiling where it can be seen, `[1, 2] < [3]` and any `xs < []`.
 - **Lists of lists, tuples and structs,** and lists inside tuples; every row's length looked at before the answer is given.
 - **Speed:** long lists of numbers timed, and compared many at a time where it helps, as `==` does.
 - **The random programs, the lesson and the cheat sheet.**

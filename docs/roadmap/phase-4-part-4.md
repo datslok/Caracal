@@ -6,3 +6,12 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Tuples, chains among them; `tuple-order` (COMPARING_LISTS.md)
 - [x] The four on tuples in the table of every operation on every type (`tuple-order`)
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md) > Lists and slices of numbers; `list-order` (COMPARING_LISTS.md)**
+
+- [x] Its tests, seen to fail
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)**
+
+- [x] Lists and slices of numbers; `list-order` (COMPARING_LISTS.md)
+    - [x] The four signs built, with the stops and the errors

@@ -878,6 +878,41 @@ void Runtime::windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* wind
     callError(builder, windowLengthError, {windowLength, givenLength}, place);
 }
 
+// caracal.lengthsDiffer(before, beforeLength, left, between, betweenLength, right, place, placeLength).
+void Runtime::lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before, llvm::Value* left,
+                            std::string_view between, llvm::Value* right, std::string_view place) {
+    if (!lengthsError) {
+        llvm::Type* pointer = builder.getPtrTy();
+        llvm::Type* i32 = builder.getInt32Ty();
+        llvm::Type* i64 = builder.getInt64Ty();
+        lengthsError = errorFunction("caracal.lengthsDiffer", {pointer, i32, i64, pointer, i32, i64, pointer, i32});
+        llvm::IRBuilder<> body(&lengthsError->getEntryBlock());
+        llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        writeText(body, errorStart);
+        writeText(body, lengthsError->getArg(0), lengthsError->getArg(1));
+        body.CreateCall(writeInteger(), {stream, lengthsError->getArg(2), body.getFalse(), body.getTrue()});
+        // One element is written without its last letter.
+        constexpr std::string_view counted = " elements";
+        const auto length = static_cast<std::uint32_t>(counted.size());
+        llvm::Value* isOne = body.CreateICmpEQ(lengthsError->getArg(2), body.getInt64(1));
+        writeText(body, text(counted), body.CreateSelect(isOne, body.getInt32(length - 1), body.getInt32(length)));
+        writeText(body, lengthsError->getArg(3), lengthsError->getArg(4));
+        body.CreateCall(writeInteger(), {stream, lengthsError->getArg(5), body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, lengthsError->getArg(6), lengthsError->getArg(7));
+        stop(body);
+    }
+    const auto length = [&](std::string_view bytes) {
+        return builder.getInt32(static_cast<std::uint32_t>(bytes.size()));
+    };
+    callError(builder, lengthsError, {text(before), length(before), left, text(between), length(between), right},
+              place);
+}
+
+void Runtime::nothingToCompare(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place) {
+    textError(builder, emptyError, "caracal.nothingToCompare", "", message, place);
+}
+
 // name(place, placeLength).
 void Runtime::plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name,
                          std::string_view message, std::string_view place) {

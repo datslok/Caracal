@@ -354,6 +354,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::sameNumbers:
         return sameNumbers(instruction);
+    case Op::checkLengthsMatch:
+        checkLengthsMatch(instruction);
+        return nullptr;
     case Op::listElement:
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::listWindow:
@@ -1542,8 +1545,6 @@ void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place) {
     store(valueOf(value), type, place);
 }
 
-// Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
-// unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
 llvm::Value* BodyLowerer::sameNumbers(const program::Instruction& instruction) {
     llvm::Value* left = valueOf(instruction.first);
     llvm::Value* right = valueOf(instruction.second);
@@ -1552,10 +1553,24 @@ llvm::Value* BodyLowerer::sameNumbers(const program::Instruction& instruction) {
                                      builder.CreateExtractValue(right, 0), builder.CreateExtractValue(left, 1));
 }
 
+void BodyLowerer::checkLengthsMatch(const program::Instruction& instruction) {
+    const program::LengthCheck& told = parts.program.lengthChecks[instruction.third];
+    llvm::Value* left = builder.CreateExtractValue(valueOf(instruction.first), 1);
+    llvm::Value* right = builder.CreateExtractValue(valueOf(instruction.second), 1);
+    llvm::BasicBlock* match = startFailure(builder.CreateICmpNE(left, right));
+    parts.runtime.lengthsDiffer(builder, told.before, left, told.between, right, place(instruction.at));
+    enter(match);
+    llvm::BasicBlock* fine = startFailure(builder.CreateIsNull(left));
+    parts.runtime.nothingToCompare(builder, told.empty, place(instruction.at));
+    enter(fine);
+}
+
 llvm::Value* BodyLowerer::elementAddress(std::uint32_t listValue, std::uint32_t position, base::Position at) {
     return elementIn(valueOf(listValue), typeOfValue(listValue), position, at);
 }
 
+// Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
+// unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
 llvm::Value* BodyLowerer::elementIn(llvm::Value* list, Type listType, std::uint32_t position, base::Position at) {
     const Type indexType = typeOfValue(position);
     llvm::Value* index = widened(valueOf(position), indexType);

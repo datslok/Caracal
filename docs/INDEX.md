@@ -160,7 +160,7 @@
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
-| [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `!=`: the hidden function per pair of types, written lists and `[]`, chains |
+| [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `<`: the hidden function per pair of types, the lengths checked first, written lists and `[]`, chains |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
 | [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
 | [architecture/windows.md](architecture/windows.md) | Slices, `u[1 .. 3]`, "windows" in the code: parsed, a look at its list, its ends checked while running, given to functions and back |

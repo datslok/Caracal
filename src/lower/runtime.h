@@ -157,6 +157,11 @@ public:
     // "… the slice holds 3 elements, but the list written in has 2", both i64s.
     void windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* windowLength, llvm::Value* givenLength,
                               std::string_view place);
+    // "… `xs` has 2 elements, but `ys` has 3", both i64s, the texts around them as the check says.
+    void lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before, llvm::Value* left, std::string_view between,
+                       llvm::Value* right, std::string_view place);
+    // "… `xs` and `ys` are both empty, so `<` has nothing to compare".
+    void nothingToCompare(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place);
     // "… `reserve` takes how many elements, 0 or more, but this is -3", the count an i64.
     void negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
@@ -295,6 +300,8 @@ private:
     llvm::Function* indexError = nullptr;
     llvm::Function* windowError = nullptr;
     llvm::Function* windowLengthError = nullptr;
+    llvm::Function* lengthsError = nullptr;
+    llvm::Function* emptyError = nullptr;
     llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     llvm::Function* outputTextWriter = nullptr;
