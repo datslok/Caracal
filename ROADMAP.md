@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (COMPARING_LISTS.md)
+- **Next:** Decide first: the notation testing each element, such as `xs .> 0` (COMPARING_LISTS.md)
 - **Then:** Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
 
 ---
@@ -53,9 +53,10 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (COMPARING_LISTS.md)
+        - [ ] Decide first: the notation testing each element, such as `xs .> 0` (COMPARING_LISTS.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
         - [ ] Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
+        - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
         - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first

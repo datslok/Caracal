@@ -199,3 +199,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `comparing-lists-research` (Dec 24 2026)
 
 - How other languages compare whole lists and each element, saved before the decision, which the user put off to a new session ([research](research/COMPARING_LISTS.md)).
+
+### `comparing-lists-decided` (Dec 24 2026)
+
+- `xs == ys` is one answer for the whole list, the user's choice: `==` is a test, not an operation. Nothing built yet; how each element is tested is the next decision ([comparisons](design/comparisons.md)).

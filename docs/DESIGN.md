@@ -52,7 +52,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |
 | [Maths functions](design/maths.md) | `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, the fast power: ties, what doesn't fit, negatives |
-| [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings |
+| [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings; whole lists |
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Choices](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
@@ -83,7 +83,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
-- *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
+- *Comparing and sorting:* the notation testing each element, such as `xs .> 0`, as `xs == ys` is one answer for the whole list ([comparisons](design/comparisons.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))

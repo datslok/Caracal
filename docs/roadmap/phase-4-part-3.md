@@ -341,3 +341,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] The random programs write slices
         - [x] Named, picked by an `if`, and given to functions, two of one list in a call
             - [x] Their tests, not built yet
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
+
+- [x] Decided: `xs == ys` is one true or false for the whole list (comparisons.md)

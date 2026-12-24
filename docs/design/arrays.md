@@ -18,7 +18,7 @@ rotated := points @ R.T
   ```
 
   **Why:** one thing to learn, and a function taking `List[f64]` takes anything. It costs no speed: indexing is a pointer and a length either way, and the extra capacity number is never read by a maths loop; only a `mut` call makes the compiler read the length again. Python's split is history: its list holds anything, so numpy had to add packed numbers as a library, and a `List[f64]` already is that. A second, fixed-size type would only add safety the [path rule](memory.md) already gives. Small fixed sizes known while compiling (`vec3`, `mat4`) stay their own types ([research](../research/LISTS.md), section 6).
-- **Operators work element by element** on arrays; `@` is the matrix product.
+- **Operators work element by element** on arrays; `@` is the matrix product. `==` and `!=` are tests, not operations: one answer for the whole list ([comparisons](comparisons.md), Dec 24 2026).
 - **Rule (the user's, Dec 1 2026): a function runs per element only when its parameter says it takes one number.** A parameter with no type gets the whole array; whole-array functions (`len`, `sum`, `mean`) are used as they are. Never a guess:
 
   ```
