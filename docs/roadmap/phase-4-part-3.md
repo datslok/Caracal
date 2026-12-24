@@ -332,3 +332,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Tests: each way is made
 - [x] Of numbers: read, filled, overwritten, overlapping, every way to write the ends
     - [x] Tests: each use is made, and each way to write the ends
+- [x] `plant.py` rebuilds `caracal.exe` after its plants, so none stays in it
+    - [x] Tests: the build after the plants names each program that may hold one

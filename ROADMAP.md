@@ -54,8 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] The random programs write slices
-            - [x] `plant.py` rebuilds `caracal.exe` after its plants, so none stays in it
-                - [x] Tests: the build after the plants names each program that may hold one
             - [ ] Named, picked by an `if`, and given to functions, two of one list in a call
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
