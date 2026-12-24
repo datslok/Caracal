@@ -309,6 +309,37 @@ class MakingTest(unittest.TestCase):
         with self.assertRaises(random_programs.PythonRefused):
             random_programs.python_output([*lines, Line("", "part[:] = [1]")])
 
+    # What each maker compares, in every way: printed, named, asked by an `if` that goes on or leaves and by a loop, picked
+    # by, through an interface, in a chain; beside its own copy, a slice, one written and one a function made.
+    def test_lists_are_compared_in_every_way(self):
+        compared = [["a"], ["a", "g", r"g\[\d\]"], ["a", r"s\.points", r"s\.rows", "s", r"fleet\[\d\]", "fleet", "p", "k",
+                                                   "stacks"]]
+        for maker, places in enumerate(compared):
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
+            for place in places:
+                for shape in [rf"{place} [!=]= {place}\b", rf"{place} [!=]= {place}\.copy\(\)", rf"alike\({place}, "]:
+                    self.assertTrue(re.search(rf"(?<![\w.]){shape}", made), (maker, shape))
+            for shape in [r"print\(.* == .*, .* != .*\)$", r"same\d+ := .* == ", r"if [^()]* == .* then$",
+                          r"if .* != .* then\n +return ", r"while .* != .* and k\d+ < 3 do$", r"print\(if .* == .* then ",
+                          r"print\(.* == .* == .*\)$", rf"print\(.*{ENDS} == ", r".* == \[\d", r".* == \[\]",
+                          r".* == made\w*\("]:
+                self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+
+    # Two lists made apart are seldom equal, so a comparison always wrong one way could go unseen.
+    def test_both_answers_come(self):
+        for maker in range(3):
+            printed = "".join(random_programs.python_output(random_lists.make_program(seed))
+                              for seed in range(maker, 60, 3))
+            for answer in ["true", "false"]:
+                self.assertGreater(len(re.findall(rf"\b{answer}\b", printed)), 5, (maker, answer))
+
+    # Python alone would ask whether two ships are the same one, and print True.
+    def test_ships_and_stacks_compare_by_their_parts_in_python(self):
+        lines = [Line("", text) for text in ["print(Ship(1, [2], [[3]]) == Ship(1, [2], [[3]]), Stack([1]) == Stack([1]))",
+                                             "print(Ship(1, [2]) == Ship(0, [2]), Ship(1, [2]) == Ship(1, [3]))",
+                                             "print(Ship(1, [2], [[3]]) != Ship(1, [2], [[4]]), Stack([1]) != Stack())"]]
+        self.assertEqual(random_programs.python_output(lines), "true true\nfalse false\ntrue true\n")
+
     def test_unnamed_functions_are_lambdas_in_python(self):
         self.assertEqual(random_lists.in_python("visit(a, xs => xs.copy())"), "visit(a, lambda xs: xs.copy())")
         self.assertEqual(random_lists.in_python("often(2, () => made(n))"), "often(2, lambda: made(n))")
