@@ -84,7 +84,17 @@ What follows, not decided apart:
 - **Sorting tuples needs its own way to say the order,** decided with sorting.
 - **On tuples, names and the number of parts are checked as for `==`** ([tuples](tuples.md)).
 
-Still open: lists of different lengths, `[1, 2] < [3, 4, 5]`.
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Not built yet:
+
+```
+xs := [1, 2]
+ys := [3, 4, 5]
+xs < ys                             # stops: `xs` has 2 elements, but `ys` has 3
+xs == ys                            # false
+len(xs) == len(ys) and xs < ys      # false: where different lengths are normal
+```
+
+**Why:** for `==` another length is a real answer, the lists aren't the same; for `<` the 5 has nothing to be compared with, so the question makes no sense, as 2 elements written into a slice of 3 already stop. Against it: a test that can stop the program, where `==` never does. Weighed: false, as `==` gives, all signs alike, but a `limits` one element short would quietly read as a speed too high. Left out: comparing only the elements with partners, which would quietly ignore the rest.
 
 ## Each element: `each`
 
