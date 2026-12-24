@@ -497,6 +497,8 @@ std::string operatorsByHand() {
 shipOf(n: i64) := Ship(halves(n // 10), halves(n % 10))
 (a: Ship) == (b: Ship) := sizeShip(a) == sizeShip(b)
 (a: Ship) < (b: Ship) := sizeShip(a) < sizeShip(b)
+(a: Ship) - (b: Ship) := shipOf(sizeShip(a) - sizeShip(b))
+(a: f64) - (b: Ship) -> f64 := a - sizeShip(b)
 )";
     const auto addPlus = [&](Sort a, Sort b) {
         text += std::format("(a: {}) + (b: {}) := {} * 1000 + {}\n", typeName(a), typeName(b), sizeCode(a, "a"),
@@ -703,6 +705,7 @@ const std::string sixes = R"(Six := struct
     f: f64
 six(n: f64) := Six(n, n, n, n, n, n)
 (s: Six) + (n: f64) := six(s.f + n)
+(s: Six) - (n: f64) := six(s.f - n)
 wholeOf(s: Six) := floor(s.f)
 )";
 
@@ -1091,6 +1094,33 @@ void checkPlusByHand(Part part) {
     checkTable("every_use_plus", part, setup(Calls::operators), cases);
 }
 
+// `a -= shipChangeList(b, n)`, `-` by hand: always `a = a - shipChangeList(b, n)` (structs.md), so `a` is read before
+// the call and changed after it. Only a ship and the numbers have a `-` giving their own type.
+void checkMinusEqualByHand(Part part) {
+    std::vector<Case> cases;
+    forEachTwoUses(
+        [&](const Place& a, Use first, const Place& b, Use second) {
+            if (first != Use::change || (a.sort != Sort::ship && a.sort != Sort::number)) {
+                return;
+            }
+            constexpr int given = 3;
+            Called called;
+            if (mayFollowNamed(a, Use::look, b, second) && mayFollowNamed(a, Use::change, b, second)) {
+                const int before = called.after.of(a);
+                if (second == Use::change) {
+                    called.after.change(b);
+                }
+                // A ship of 24 becomes one of 21: 2 points and, as `replace` has it, 1 extra.
+                called.after.replace(a, a.sort == Sort::ship ? (before - given) / 10 : before - given);
+                called.answer = 0;
+            }
+            cases.push_back(cell(cases.size(), a, b, besideCall("-=", false, a, b, second, given), "0", called.answer,
+                                 called.after, movedBy(a, first, b, second)));
+        },
+        part);
+    checkTable("every_use_minus_equal", part, setup(Calls::operators), cases);
+}
+
 struct Comparison {
     std::string symbol;
     // How much bigger the right side is than the left.
@@ -1192,6 +1222,10 @@ TEST(everyUseBesideAnOrderByHand) {
                                                     {.symbol = ">", .rightBigger = -1, .answer = true}});
 }
 
+TEST(everyUseBesideAMinusEqualByHand) {
+    checkMinusEqualByHand(whole);
+}
+
 // Made from the `<` and the `==`.
 TEST(everyUseBesideAnOrderOrEqualByHand) {
     checkComparedByHand("every_use_order_or_equal_by_hand", {{.symbol = "<=", .rightBigger = 0, .answer = true},
@@ -1233,6 +1267,10 @@ TEST(everyTwoPlacesOfStructsGivenToAFunctionGivingOneBack) {
 
 TEST(everyUseOfStructsBesideAPlusByHand) {
     checkPlusByHand(ofStructs);
+}
+
+TEST(everyUseOfStructsBesideAMinusEqualByHand) {
+    checkMinusEqualByHand(ofStructs);
 }
 
 TEST(everyTwoPlacesOfStructsPutIntoOneValue) {
