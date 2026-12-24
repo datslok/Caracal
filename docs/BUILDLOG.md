@@ -193,5 +193,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - `<`, `<=`, `>` and `>=` on lists and slices of numbers built, by the function per pair of types `==` had, now one per sign too.
 - The lengths are asked where the comparison is written, not in that shared function, as the message names both sides: "`xs` has 2 elements, but `ys` has 3". Two checks a comparison, whatever the lists' length.
-- Lists of structs with a `<` would already have worked, but are refused as not built yet, to come with their tests in the next substep.
+- Lists of anything but numbers are refused as not built yet, structs with a `<` by hand too: the next substep, with its tests.
 - Planted bugs caught: 6 of 6.
