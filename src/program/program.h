@@ -279,6 +279,9 @@ enum class Op : std::uint8_t {
     copyList,
     // How many elements the list `first` holds, an i64.
     listLength,
+    // Whether the lists `first` and `second`, equally long and of one element type, a number or a bool, hold equal
+    // elements by `==`; a bool.
+    sameNumbers,
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
     // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
     listElement,

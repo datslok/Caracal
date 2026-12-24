@@ -352,6 +352,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return handOver(instruction);
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
+    case Op::sameNumbers:
+        return sameNumbers(instruction);
     case Op::listElement:
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::listWindow:
@@ -1542,6 +1544,14 @@ void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place) {
 
 // Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
 // unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
+llvm::Value* BodyLowerer::sameNumbers(const program::Instruction& instruction) {
+    llvm::Value* left = valueOf(instruction.first);
+    llvm::Value* right = valueOf(instruction.second);
+    const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
+    return parts.runtime.sameNumbers(builder, parts.types.inMemory(element), builder.CreateExtractValue(left, 0),
+                                     builder.CreateExtractValue(right, 0), builder.CreateExtractValue(left, 1));
+}
+
 llvm::Value* BodyLowerer::elementAddress(std::uint32_t listValue, std::uint32_t position, base::Position at) {
     return elementIn(valueOf(listValue), typeOfValue(listValue), position, at);
 }

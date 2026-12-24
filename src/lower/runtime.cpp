@@ -380,6 +380,18 @@ llvm::Value* Runtime::compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Valu
     return builder.CreateCall(libraryFunction(name, type), {whole, decimal});
 }
 
+llvm::Value* Runtime::sameNumbers(llvm::IRBuilder<>& builder, llvm::Type* element, llvm::Value* left,
+                                  llvm::Value* right, llvm::Value* count) {
+    const std::string kind = element->isIntegerTy() ? "Whole" : "F";
+    const std::string name = "caracalSame" + kind + std::to_string(element->getPrimitiveSizeInBits().getFixedValue());
+    llvm::FunctionType* type = llvm::FunctionType::get(
+        builder.getInt1Ty(), {builder.getPtrTy(), builder.getPtrTy(), builder.getInt64Ty()}, false);
+    llvm::CallInst* call = builder.CreateCall(libraryFunction(name.c_str(), type), {left, right, count});
+    // Its short part in place: a call would cost a short list more than comparing it (measured).
+    call->addFnAttr(llvm::Attribute::AlwaysInline);
+    return call;
+}
+
 /*
  * The bitcode clang made when Caracal was built (src/runtime/CMakeLists.txt), read back and linked in, only what the
  * program calls. Its functions become internal, so LLVM may inline them and drops what goes unused, and lose clang's
