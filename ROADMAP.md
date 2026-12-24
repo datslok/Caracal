@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
+- **Next:** Decide: the function taking the names off a tuple: its name, and tuples inside tuples (tuples.md)
 - **Then:** `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
 
 ---
@@ -53,8 +53,10 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
+        - [ ] Decide: the function taking the names off a tuple: its name, and tuples inside tuples (tuples.md)
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+        - [ ] The function taking the names off a tuple built (tuples.md)
+        - [ ] Decide first: `[] < []`, true by "every part" (comparisons.md)
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths stop (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths

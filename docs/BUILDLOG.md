@@ -239,3 +239,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `lengths-that-differ` (Dec 24 2026)
 
 - `<` between lists of different lengths stops the program, the user's choice: `==` has an answer there, `<` has none.
+
+### `names-off` (Dec 24 2026)
+
+- A function takes the names off a tuple, instead of one comparing two whatever their names: with `<` decided the same day, a comparing function would have covered one sign of six.
