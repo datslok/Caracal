@@ -345,3 +345,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
 
 - [x] Decided: `xs == ys` is one true or false for the whole list (comparisons.md)
+- [x] Decided: `each xs > 0` tests each element, and where it needs brackets (comparisons.md)

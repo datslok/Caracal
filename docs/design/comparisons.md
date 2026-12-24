@@ -61,7 +61,7 @@ xs == 0                         # an error: a list is not a number
 
 ## Each element: `each`
 
-**Rule (the user's, Dec 24 2026): a test of each element has the word `each` in front,** and gives a list of true and false. Where it needs brackets is still to be decided, by the rules `and`, `or` and `not` already keep ([syntax](syntax.md)). Not built yet:
+**Rule (the user's, Dec 24 2026): a test of each element has the word `each` in front,** and gives a list of true and false. Not built yet:
 
 ```
 xs := [1, -2, 3]
@@ -70,3 +70,22 @@ each xs == ys                   # one answer per pair
 ```
 
 **Why:** the word says what it does. Weighed: Julia's and Swift's dot, `xs .> 0`, shorter and with no question of how far it reaches, but `.==` doesn't say "for each element" (the user's reason) ([research](../research/COMPARING_LISTS.md)).
+
+**Rule (the user's, Dec 24 2026): `each` covers one test; anything more needs brackets:**
+
+```
+each xs + 1 > 0                 # fine: sums come before tests
+each 0 < xs < 3                 # fine: a chain is one test
+each (xs > 0 and ys > 0)        # position by position
+
+each xs > 0 and ys > 0          # error: write `each (xs > 0 and ys > 0)`
+not each xs > 0                 # error: write `each not (xs > 0)`
+flags == each xs > 0            # error: write `flags == (each xs > 0)`
+if p then ys else each xs > 0   # error: write `else (each xs > 0)`
+```
+
+- **The message offers only what can work.** `(each xs > 0) and ys > 0` is the other reading of the first error, but `and` takes one true or false on each side, never a list, so it is an error too and isn't offered.
+- **`each` is a keyword,** so `each (…)` is never a call ([names](names.md)). The function `each` in lesson 12 becomes `forEach`.
+- **`each xs in ys` is an error** until `x in xs` is decided: it could ask whether each one is anywhere in `ys`, or go pair by pair.
+
+**Why:** an expression that can be read two ways is an error asking for brackets, as `and` with `or`, `not` before a test and an operator after `else` already are ([syntax](syntax.md), [choices](choices.md)). Weighed: `each` covering all up to the closing bracket or the line's end, fewer brackets, but `each xs > 0 and ys > 0` would quietly pick one of two readings.

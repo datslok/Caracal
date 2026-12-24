@@ -203,3 +203,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `comparing-lists-decided` (Dec 24 2026)
 
 - `xs == ys` is one answer for the whole list, the user's choice: `==` is a test, not an operation. Nothing built yet; how each element is tested is the next decision ([comparisons](design/comparisons.md)).
+
+### `each-element` (Dec 24 2026)
+
+- `each xs > 0` tests each element, the user's choice over the dot, `.>`; it covers one test, and more needs brackets, by the rules already there ([comparisons](design/comparisons.md)). Nothing built yet.
+- `each` was called free to use before a search found it as a function's name in lesson 12 and in tests; it becomes a keyword and they are renamed, a step of its own.
