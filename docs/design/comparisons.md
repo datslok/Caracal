@@ -1,6 +1,6 @@
 # Comparisons
 
-Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). How numbers of different types, and written numbers, compare, what `<` gives on your own types, and whole lists.
+Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). How numbers of different types, and written numbers, compare, what `<` gives on your own types, whole lists, and `<` on tuples and lists.
 
 **Rule (the user's, Dec 3 2026): whole numbers of any two types compare by their true values,** with no `->`: with `lives: u8 = 3` and `change: i64 = -1`, `change < lives` is true. **Why:** a sum needs one type for its answer, a comparison's answer is just true or false, so it has one right answer and can never fail; it is how Python compares, its one `int` having no size, and Swift does it for sized types. Same-sign types widen for free; mixed signs cost at most one check, whether the signed side is negative. Rust's error would add a `->` that can itself stop the program (a `u64` too big for `i64`); C's turning `-1` into a huge unsigned number, so `-1 < 3u` is false, is the bug to avoid ([research](../research/NUMBER_RULES.md)). A whole number against a decimal follows the same rule (the user's choice, Dec 3 2026): with `steps: i64 = 1000` and `t: f64 = 999.5`, `t < steps` is exact, as Python compares them ([research](../research/COMPARISONS.md)). One check, whether the whole number is below 2⁵³ and so converts exactly, then a plain compare; only giant values take a path of about ten instructions, too rare and too cheap for a warning, which couldn't know a value's size while compiling anyway. Converting first, as C and JavaScript do, makes `2⁵³ + 1 == 2⁵³ -> f64` true; demanding a `->` can round the same way.
 
@@ -58,6 +58,33 @@ xs == 0                         # an error: a list is not a number
 ```
 
 **Why:** `==` is a test, not an operation (the user's reason): `+` makes a new list from two, `==` says something about them that is true or false. Structs and tuples already give one answer, so one holding a list needs no special rule. A list holding `nan` isn't equal to itself, as they aren't. The cost grows with the elements up to the first difference. Weighed: numpy's one answer per element, where `==` works as `+` does, but `if xs == ys` is an error, and a list inside a struct would need the other meaning ([research](../research/COMPARING_LISTS.md)).
+
+## Every part: `<` on tuples and lists
+
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Not built yet:
+
+```
+(1, 5) < (2, 7)                 # true: 1 < 2 and 5 < 7
+(1, 5) < (2, 0)                 # false, and (2, 0) < (1, 5) is false too
+(1, 5) < (1, 7)                 # false: 1 < 1 is false
+(1, 5) <= (1, 7)                # true: 1 <= 1 and 5 <= 7
+low < p < high                  # inside the box, edges not included
+low <= p <= high                # inside the box, edges included
+```
+
+**Why:** `==` means every part is the same, so `<` means every part is smaller (the user's reason). Other languages gave `<` a meaning on tuples that suits sorting, a quirk to avoid (the user's); a sort can be told what to go by. Against it: `<=` is not "`<` or `==`" here, as it is for [your own types](#your-own-types); "a <= b and b <= a" still means a = b. And it silently differs from Python; numpy writes it `all(p < q)`. Weighed:
+
+- **Dictionary order,** the first part that differs decides, as in Python, Rust, Swift, Julia, Nim and C++: it ranks any two, so it sorts, but on points `(1, 5) < (2, 0)` would be true.
+- **Maths' product order,** every part smaller or equal and at least one smaller: `<=` stays "`<` or `==`", but `low < p < high` lets in points on the edge.
+- **An error,** the order written out each time: never misread, but long, and lists need a loop.
+
+What follows, not decided apart:
+
+- **Tuples and lists aren't `Ordered`,** as two of them may have no order: `biggest[T: Ordered]` refuses them, where `if a > b then a else b` would quietly give `b`.
+- **Sorting tuples needs its own way to say the order,** decided with sorting.
+- **On tuples, names and the number of parts are checked as for `==`** ([tuples](tuples.md)).
+
+Still open: lists of different lengths, `[1, 2] < [3, 4, 5]`.
 
 ## Each element: `each`
 
