@@ -112,6 +112,16 @@ len(xs) > 0 and xs < ys             # false: where empty is normal
 
 **Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; other functions can compare those (the user's idea, not decided yet). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
 
+**Rule (the user's, Dec 24 2026): a grid is stopped for by any row that can't be compared,** whatever the numbers before it say. Not built yet:
+
+```
+a := [[5], [1, 2]]
+b := [[3], [9]]
+a < b                               # stops at the second rows, though 5 < 3 fails already
+```
+
+**Why:** "we aren't interested in just getting the correct true or false, but also for the correct reasons, or else the operator might be used for quirks down the line" (the user's reason). A plain list does so already: `[9] < [1, 2]` stops, though `9 < 1` fails. The price: every row's length is looked at, even where the first number fails; a plain list costs nothing more. Weighed: false at the first pair that fails, fast, but a broken row is noticed only when the rows before it pass, so the mistake can hide for long.
+
 ## Each element: `each`
 
 **Rule (the user's, Dec 24 2026): a test of each element has the word `each` in front,** and gives a list of true and false. Not built yet:

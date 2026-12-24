@@ -86,3 +86,22 @@ Timed on the laptop, ns a comparison of two equal lists, `clang++ -O2` and `std:
 **Left out:** `each xs == ys` (phase 6), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.
 
 **Touches:** `src/check/` (expressions, tuples, structs, own_operators, interfaces, context, body), the three message files saying "comparing lists isn't built yet" (`fail_lists`, `fail_lists_in_structs`, `fail_lists_of_lists`), a new `tests/list_equality_test.cpp`, comparisons.md, structs.md, the operators sheet, `docs/architecture/lists.md`.
+
+## Plan for building `<`, `<=`, `>` and `>=` on tuples and lists (Dec 24 2026, the user's go the same day)
+
+**Elsewhere** (numpy run Dec 24 2026):
+
+- **numpy** looks at the shapes before any number: `np.array([9, 9]) < np.array([1, 2, 3])` is an error, though `9 < 1` fails. A list of one is stretched, `[9] < [1, 2, 3]` gives an answer: the quirk Caracal's stop avoids. Rows of different lengths can't be made an array at all.
+- **Julia's** broadcasting checks the shapes first too, `DimensionMismatch` ([a thread showing it](https://discourse.julialang.org/t/broadcasting-matrix-vector/16683), read through a search's summary).
+
+**Substeps, each a stop:**
+
+- **Tuples:** all four signs and chains, `low < p < high`, by the `==` code going part by part (`partsComparison`): each pair by the same sign, false at the first that fails. Clashing names are the error they are for `==`, with its help, `p < b.values()`. A part `<` can't compare, `true` or a list, is named.
+- **Lists and slices of numbers:** different lengths and two empty lists stop, saying which; told while compiling where it can be seen, `[1, 2] < [3]` and any `xs < []`.
+- **Lists of lists, tuples and structs,** and lists inside tuples; every row's length looked at before the answer is given.
+- **Speed:** long lists of numbers timed, and compared many at a time where it helps, as `==` does.
+- **The random programs, the lesson and the cheat sheet.**
+
+**What the cost grows with:** the elements up to the first pair that fails, and the rows of a list of lists; compiling, the pairs of types compared.
+
+**Left out:** sorting, `each xs < ys`, functions for lists that may be empty (steps of their own); true and false, which have no `<`; `Ordered`, which tuples and lists still aren't.
