@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md) > The random programs write slices
-- **Next:** Of numbers: read, filled, overwritten, overlapping, every way to write the ends
-- **Then:** Named, picked by an `if`, and given to functions, two of one list in a call
+- **Next:** Named, picked by an `if`, and given to functions, two of one list in a call
+- **Then:** Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
 
 ---
 
@@ -54,8 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
         - [ ] The random programs write slices
-            - [x] Of numbers: read, filled, overwritten, overlapping, every way to write the ends
-                - [x] Tests: each use is made, and each way to write the ends
             - [ ] Named, picked by an `if`, and given to functions, two of one list in a call
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)

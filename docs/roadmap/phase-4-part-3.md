@@ -330,3 +330,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Of rows and ships: written into, traded, looped over with `mut`, copied and grown
     - [x] Tests: each way is made
+- [x] Of numbers: read, filled, overwritten, overlapping, every way to write the ends
+    - [x] Tests: each use is made, and each way to write the ends
