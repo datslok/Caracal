@@ -1,6 +1,6 @@
 # Comparing lists: one answer, or one per element
 
-Research for `xs == ys` and `xs > 0` on lists. The whole list is decided, each element not yet. Checked Dec 24 2026 through a web search's summaries, not by reading the pages themselves, unless marked *(from memory)*.
+Research for `xs == ys` and `xs > 0` on lists. Both are decided. Checked Dec 24 2026 through a web search's summaries, not by reading the pages themselves, unless marked *(from memory)*.
 
 | Language | The whole list | Each element |
 |---|---|---|
@@ -24,6 +24,6 @@ Run on Dec 24 2026: `[1, 2, 3] == [1, 5, 3]`, two structs holding lists and two 
 ## Where the talk stands
 
 - **Decided Dec 24 2026:** `==` is one answer for the whole list ([comparisons](../design/comparisons.md)).
-- **Each element gets another notation** (the user, Dec 24 2026); which one is open. Claude leans to `.==` and `.>`: no dot gives one answer, a dot one per element. The other candidate is a word, `each xs > 0`. `xs .> 0` is an error today, "expected a part's name after `.`" (run), so it is free.
+- **Each element is tested with `each xs > 0`** (the user, Dec 24 2026), over the dot, `xs .> 0`. It covers one test, more needs brackets ([comparisons](../design/comparisons.md)).
 - **Left out:** methods, `xs.greater(0)`, harder to read than either with nothing gained.
 - **There whichever is chosen:** a function taking one number, `positive(x: i64) := x > 0`, runs per element on a list by the rule in [arrays](../design/arrays.md); not built yet (run).

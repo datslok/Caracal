@@ -141,6 +141,7 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 | `..`, `..<`, `<..`, `<..<` | Once: `1 .. n - 1` is `1 .. (n - 1)`; `a .. b .. c` is an error |
 | `by` | Once, after an interval: `0 .. n - 1 by 2` is `(0 .. (n - 1)) by 2`; the step `by dt * 2` is `dt * 2` |
 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in` | Chains one way only (below); `!=` and `in` never chain |
+| `each` | Covers one comparison or chain; brackets with `and`, `or`, `not` or after an operator ([comparisons](comparisons.md)) |
 | `not` | Brackets before a comparison; `not not a` needs them too |
 | `and`; `or` | Each with itself; `and` with `or` needs brackets |
 | `if c then a else b` | Loosest; brackets round `b` if it has an operator other than a sign or `^`, but `else not b` is fine; none round `a` (below) |

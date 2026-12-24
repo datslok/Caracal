@@ -7,4 +7,4 @@
 | `a if c else b` | the question first: `if c then a else b`; brackets round a side with an operator after `else`, `if c then 10 + a else (b + 1)`, and round it all after one, `10 + (if c then a else b)`; `if x < 0 then -x else x` is fine; chains: `if c then a else if d then b else e`, best bracketed or split over lines | syntax.md |
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0 do` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
-| `np.array_equal(xs, ys)`; numpy's `xs == ys` per element | `xs == ys` is one answer for the whole list; per element gets its own notation, undecided; neither built yet | comparisons.md |
+| `np.array_equal(xs, ys)`; numpy's `xs == ys` per element | `xs == ys` is one answer for the whole list; per element is `each xs == ys`, more than one test in brackets, `each (xs > 0 and ys > 0)`; neither built yet | comparisons.md |
