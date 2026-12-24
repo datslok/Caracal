@@ -190,3 +190,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Each statement uses three slices in a row: with one, some uses came 0 times in 500 programs.
 - A trade that did nothing looked like a compiler bug: `caracal.exe` still held a planted one, as `plant.py` rebuilt nothing after plants tried only on the random programs. It now rebuilds what may hold one.
 - Planted bugs caught: 3 of 3, after one that changed only an error message's text was moved to the code it was meant for.
+- **Named and given to functions:** slices of numbers, rows and ships, with a type or without, to change or only to look, picked by an `if` in one line or in its branches, and given to five functions, two slices of one list in a call too. No compiler bug found in 700 programs.
+- One slip of the tool's own: a name an `if` picked was given beside a list it might be part of, which Caracal rightly stops.
+- New kinds of statement made the older ones rarer, and a test saw two gone: each program got one or two statements more.
+- Not written yet: a slice given through a function's type or an interface that says `mut slice`.
+- Planted bugs caught: 3 of 3.

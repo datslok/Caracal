@@ -181,7 +181,7 @@ class MakingTest(unittest.TestCase):
                  r"\w+ := mut shipIn\(", r"listIn\(p\)\.append\(", r"pileIn\(k\)\.append\(", r"addToDeck\(",
                  r".*\.deck\(\)\.append\(", r".*\.hold\(.*\) = "]
         for maker, wanted in [(0, lists), (1, lists), (2, lists + ships)]:
-            made = "".join(made_text(seed) for seed in range(maker, 1500, 3))
+            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
             for shape in wanted:
                 self.assertTrue(re.search(rf"(?m)^ +(?:if .* then )?{shape}", made), (maker, shape))
 
@@ -240,7 +240,7 @@ class MakingTest(unittest.TestCase):
                               rf"part\d+ := {part}$", rf"part\d+: look List\[i64\] = {part}$"]:
                     self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
             for shape in [r"part\d+ = \d$", r"part\d+ = \[", r"part\d+ = more\d+$", rf"part\d+ = .*{ENDS}$",
-                          r"part\d+\[last\] \+?= \d", r"for \w+ in mut part\d+$", r"inner\d+ := mut part\d+\[",
+                          r"part\d+\[last\] \+?= \d", r"for \w+ in mut part\d+ do$", r"inner\d+ := mut part\d+\[",
                           r"inner\d+ = ", rf"(part\d+) := (\w+(?:\.points|\[\d\])?){ENDS}\n +\2\[0\] = \d\n +print\(\1"]:
                 self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
 
@@ -282,7 +282,7 @@ class MakingTest(unittest.TestCase):
                               rf"rows\d+: look List\[\S+ = {place}{ENDS}$", rf"turnEnds\({place}{ENDS}\)",
                               rf"swapFirsts\({place}{ENDS}, {place}{ENDS}\)"]:
                     self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
-            for shape in [r"rows\d+ = \[", r"rows\d+ = more\d+$", r"for \w+ in mut rows\d+$", r"turnEnds\(rows\d+\)",
+            for shape in [r"rows\d+ = \[", r"rows\d+ = more\d+$", r"for \w+ in mut rows\d+ do$", r"turnEnds\(rows\d+\)",
                           r"rows\d+\[\d\]\.?\S*\.append\("]:
                 self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
             picked = {1: r"\w", 2: r"[su]\.rows"}[maker]

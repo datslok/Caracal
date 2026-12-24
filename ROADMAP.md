@@ -52,9 +52,9 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
-    - [ ] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
-        - [ ] The random programs write slices
-            - [ ] Named, picked by an `if`, and given to functions, two of one list in a call
+    - [x] Slices, `part := u[1 .. 3]`, a part of a list, not a copy (intervals.md, memory.md)
+        - [x] The random programs write slices
+            - [x] Named, picked by an `if`, and given to functions, two of one list in a call
                 - [x] Their tests, not built yet
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
