@@ -220,3 +220,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Phase 6, "Arrays", is "Maths on whole lists, and grids", the user's choice: the list is the maths array, so the old name read as a second type.
 - Building `each xs > 0` moved there from phase 4: phase 4 holds lists, phase 6 calculates with them. `xs == ys` stays in phase 4.
+
+### `session-end-each` (Dec 24 2026)
+
+- Session's end: calling `each` free to use before searching for it as a name joins MISTAKES.md; Rust's `==` on its vectors is listed to be checked.
