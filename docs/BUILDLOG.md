@@ -232,6 +232,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ### `every-part-smaller` (Dec 24 2026)
 
-- `<` on tuples and lists asks every part, the user's choice against dictionary order, which was recommended: `==` already asks every part, and sorting needn't shape what `<` means.
+- `<` on tuples and lists asks every part, the user's choice against dictionary order, which was recommended: `==` already asks every part, dictionary order hides a ranking of the parts, and sorting needn't shape what `<` means.
 - "Every part smaller" had been called maths' product order in tuples.md; that one lets parts tie if one is smaller. Both were weighed apart.
 - The message "their order waits for sorting" stays until `<` is built.
