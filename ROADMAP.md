@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md) > Fix: `s += t` after `r := s`, and `s += eat(s)`, add to an emptied `s`; `plus-equal-kept`
-- **Next:** `-=` by hand in the every-use tables, as `+=` (every-use.md)
-- **Then:** Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
+- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+- **Next:** Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
+- **Then:** Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
 
 ---
 
@@ -54,8 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-            - [ ] Fix: `s += t` after `r := s`, and `s += eat(s)`, add to an emptied `s`; `plus-equal-kept`
-                - [ ] `-=` by hand in the every-use tables, as `+=` (every-use.md)
             - [ ] Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
         - [ ] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
         - [ ] `b.values()` built on tuples (tuples.md)

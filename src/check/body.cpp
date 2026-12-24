@@ -1219,7 +1219,10 @@ void BodyChecker::assign(std::uint32_t node) {
     if (target.kind == OperandKind::error) {
         return;
     }
-    noteTarget(target);
+    // `s += t` reads `s` too, so one holding a list may not have been moved away; `s = t` only names it.
+    if (context.tokenKind(node) == lex::TokenKind::equal || !holdsList(target)) {
+        noteTarget(target);
+    }
     if (value.kind == OperandKind::error) {
         noteGivenBroken(target, causeOf(value));
     }

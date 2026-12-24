@@ -12,27 +12,47 @@ eatFleet(keep f: Fleet) -> Ship := Ship([0.5, 0.5, 0.5])
 
 onItsLine(keep s: Ship) :=
     # message at 5: used-after-move: this reads `s` after `s` was kept by `eat`, later on the same line (1)
+    # help: to keep both, copy it: `s.copy()`
+    # fix maybe: 15 (0) ".copy()"
     s += eat(s)
 
 afterAName(keep s: Ship, t: Ship) :=
     r := s
-    # message at 5: used-after-move: `s` was moved to `r` on line 18, so it can't be used any more (1)
+    # message at 5: used-after-move: `s` was moved to `r` on line 17, so it can't be used any more (1)
+    # help: to keep both, copy it on line 17: `r := s.copy()`
+    # fix maybe: 17:11 (0) ".copy()"
     s += t
     print(r.points)
 
 afterACall(keep s: Ship, t: Ship) :=
     r := eat(s)
-    # message at 5: used-after-move: `s` was kept by `eat` on line 24, so it can't be used any more (1)
+    # message at 5: used-after-move: `s` was kept by `eat` on line 22, so it can't be used any more (1)
+    # help: to keep both, copy it on line 22: `s.copy()`
+    # fix maybe: 22:15 (0) ".copy()"
     s += t
     print(r.points)
 
 aFieldOnItsLine(keep fleet: Fleet) :=
     # message at 5: used-after-move: this reads `fleet.first` after `fleet` was kept by `eatFleet`, later on the same line (11)
+    # help: to keep both, copy it: `fleet.copy()`
+    # fix maybe: 34 (0) ".copy()"
     fleet.first += eatFleet(fleet)
 
-aFieldAfter(keep fleet: Fleet, t: Ship) :=
+aFieldLookedAt(keep fleet: Fleet, t: Ship) :=
     r := fleet.first
-    # message at 5: used-after-move: `fleet.first` was moved to `r` on line 34, so it can't be used any more (11)
+    # message at 5: looked-into: `r` still looks at `fleet.first`, so it can't change here; `r` is used on line 32 (11)
+    # help: to keep the old value, write `r := fleet.first.copy()`
+    # fix maybe: 30:21 (0) ".copy()"
+    # help: to follow the change, write `r := mut fleet.first`
+    # fix maybe: 30:10 (0) "mut "
+    fleet.first += t
+    print(r.points)
+
+itsHolderBefore(keep fleet: Fleet, t: Ship) :=
+    r := eatFleet(fleet)
+    # message at 5: used-after-move: `fleet` was kept by `eatFleet` on line 35, so it can't be used any more (11)
+    # help: to keep both, copy it on line 35: `fleet.copy()`
+    # fix maybe: 35:24 (0) ".copy()"
     fleet.first += t
     print(r.points)
 
@@ -40,6 +60,8 @@ inOneBranch(keep s: Ship, t: Ship) :=
     r := eat(s)
     if len(t.points) > 5 then s = Ship([1.5])
     # message at 5: used-after-move: `s` was kept by `eat` on line 40, so it can't be used any more (1)
+    # help: to keep both, copy it on line 40: `s.copy()`
+    # fix maybe: 40:15 (0) ".copy()"
     s += t
     print(r.points)
 
@@ -60,7 +82,8 @@ onItsLine(one.copy())
 afterAName(one.copy(), two)
 afterACall(one.copy(), two)
 aFieldOnItsLine(Fleet(one.copy(), 1))
-aFieldAfter(Fleet(one.copy(), 1), two)
+aFieldLookedAt(Fleet(one.copy(), 1), two)
+itsHolderBefore(Fleet(one.copy(), 1), two)
 inOneBranch(one.copy(), two)
 givenANewOne(one.copy(), two)
 inALoop(one.copy(), two)
