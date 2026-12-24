@@ -249,3 +249,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `list-equality-plan` (Dec 24 2026)
 
 - The plan for building `==` on lists, saved for the next session ([research](research/COMPARING_LISTS.md)); making it turned up `(x, 1) == (0.1, 1)`, false with `x: f32 = 0.1`.
+
+### `check-left-out-reasons` (Dec 24 2026)
+
+- A line in the `plan-change` skill, the user's yes at a mistake's sixth time: the reason an option is left out is checked like an example, and so is what a term means. Worse than a wrong example, as the user never sees the option. Not a hook: a script sees that a program ran, not whether it was the one the claim was about.
+- The user asked whether it changes any choice: no. Last session's messages show both claims were put right before they chose `b.values()` and "every part".

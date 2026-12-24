@@ -19,6 +19,7 @@ Answer each step in writing before the next. **Nothing but research notes (`docs
    - a real choice as lettered options with examples, pros, cons and a recommendation, one decision at a time, the first under "Decision needed:";
    - **each option's one pro the others lack is written down first;** an option with none is left out in a line, and with one option left it is no choice: show the design and ask for the go (the user's choice, Dec 17 2026, after three such options offered; a Stop hook makes this skill load before any "Decision needed:");
    - **each option's example is run through the compiler first,** the way round it offers too; one that can't run yet is marked "not built yet" (the user's choice, Dec 16 2026, after three claims never run);
+   - **the reason an option is left out is checked like an example,** the program run or the source looked up, and so is what a term from maths or another language means (the user's choice, Dec 24 2026, after `t.copy()` and the product order);
    - the last line asks for the go.
 7. **Once the user agrees:** record each decision in its topic file with the date, what they chose and nothing added; put the steps on `ROADMAP.md`; build only what they said go to, on its own branch, tests first (`add-test`).
 
