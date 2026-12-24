@@ -196,6 +196,36 @@ class MakingTest(unittest.TestCase):
             for shape in [rf"{one}\[.*\.\..*\] = {other}$", rf"{one}\[.*\.\..*\], {other}\[.*\.\..*\] = "]:
                 self.assertTrue(re.search(rf"(?m)^ +{shape}", made[maker]), (maker, shape))
 
+    # A slice of numbers in every maker, of a list and of one inside a grid or a ship: read, looped over, filled,
+    # overwritten in each way, from an overlapping part of its own list too, one number changed, traded, copied to grow.
+    def test_slices_of_numbers_are_used_in_every_way(self):
+        lists = [["a", "b", "c"], ["a", "b", r"[gh]\[\d\]"], ["a", "b", r"s\.points", r"u\.points"]]
+        for maker, places in enumerate(lists):
+            made = "".join(made_text(seed) for seed in range(maker, 1500, 3))
+            other = f"(?:{'|'.join(places)})"
+            for place in places:
+                ends = r"(?:\[[^\[\]\n]*\.\.[^\[\]\n]*\])+"
+                part = place + ends
+                for shape in [rf"print\({part}, len\({part}\), total\({part}\)\)", rf"for \w+ in {part}",
+                              rf"for \w+ in mut {part}", rf"{part} = \d$", rf"{part} = \[", rf"{part} = more\d*$",
+                              rf"{part} = {other}$", rf"{part} = {other}{ends}\.copy\(\)", rf"({place}){ends} = \1{ends}$",
+                              rf"{part}\[\d\] \+?= ", rf"{part}\[last\] \+?= ", rf"({place}){ends}, \1{ends} = ",
+                              rf"({place}){ends}, (?!\1){other}{ends} = ", rf"({place}){ends} = (?!\1){other}{ends}$",
+                              rf"\w+ := {part}\.copy\(\)"]:
+                    self.assertTrue(re.search(rf"(?m)^ +{shape}", made), (maker, shape))
+
+    # An end left out or not, taken in or not, counted from the front or the back, in a variable, and a slice of a slice.
+    def test_the_ends_of_a_slice_are_written_in_every_way(self):
+        made = "".join(made_text(seed) for seed in range(0, 1500, 3))
+        start, end = r"(?:\d|n|n [+-] \d)", r"(?:\d|n|n [+-] \d)"
+        back = r"(?:last|last - \d|len\(a\) - \d)"
+        for ends in [r"\.\.", rf"\.\. {end}", rf"\.\.< {end}", rf"\.\. {back}", rf"{start} \.\.", rf"{start} <\.\.",
+                     rf"{start} \.\. {end}", rf"{start} \.\.< {end}", rf"{start} <\.\. {end}", rf"{start} <\.\.< {end}",
+                     rf"{start} \.\. {back}", rf"{start} <\.\. {back}", rf"{back} \.\.", rf"{back} \.\. {back}",
+                     rf"{back} \.\.< {back}", rf"{back} <\.\. {back}", rf"{back} <\.\.< {back}", r"n - 1 \.\. n - 2",
+                     r"\d \.\.\]\[\d \.\. \d"]:
+            self.assertTrue(re.search(rf"(?m)^ +.*\ba\[{ends}\]", made), ends)
+
     # Python copies a slice, so one given back is a Part, which writes into its list (random_programs.py).
     def test_a_part_changes_its_list_in_python(self):
         lines = [Line("", text) for text in ["xs = [1, 2, 3, 4]", "part = Part(xs, 2)", "part[0] += 5", "print(part, xs)",
