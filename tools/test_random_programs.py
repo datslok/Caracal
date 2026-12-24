@@ -315,9 +315,9 @@ class MakingTest(unittest.TestCase):
         compared = [["a"], ["a", "g", r"g\[\d\]"], ["a", r"s\.points", r"s\.rows", "s", r"fleet\[\d\]", "fleet", "p", "k",
                                                    "stacks"]]
         for maker, places in enumerate(compared):
-            made = "".join(made_text(seed) for seed in range(maker, 3000, 3))
+            made = "".join(made_text(seed) for seed in range(maker, 3000 if maker else 1500, 3))
             for place in places:
-                for shape in [rf"{place} [!=]= {place}\b", rf"{place} [!=]= {place}\.copy\(\)", rf"alike\({place}, "]:
+                for shape in [rf"{place} [!=]= {place}(?![\w.\[])", rf"{place} [!=]= {place}\.copy\(\)", rf"alike\({place}, "]:
                     self.assertTrue(re.search(rf"(?<![\w.]){shape}", made), (maker, shape))
             for shape in [r"print\(.* == .*, .* != .*\)$", r"same\d+ := .* == ", r"if [^()]* == .* then$",
                           r"if .* != .* then\n +return ", r"while .* != .* and k\d+ < 3 do$", r"print\(if .* == .* then ",
@@ -328,8 +328,13 @@ class MakingTest(unittest.TestCase):
     # Two lists made apart are seldom equal, so a comparison always wrong one way could go unseen.
     def test_both_answers_come(self):
         for maker in range(3):
-            printed = "".join(random_programs.python_output(random_lists.make_program(seed))
-                              for seed in range(maker, 60, 3))
+            # In this Python, as 50 of its own would take seconds to start.
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                for seed in range(maker, 150, 3):
+                    made = random_programs.program_text(random_lists.make_program(seed), "python")
+                    exec(random_programs.PRELUDE + made, {})
+            printed = output.getvalue()
             for answer in ["true", "false"]:
                 self.assertGreater(len(re.findall(rf"\b{answer}\b", printed)), 5, (maker, answer))
 

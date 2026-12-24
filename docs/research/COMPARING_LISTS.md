@@ -80,7 +80,8 @@ Timed on the laptop, ns a comparison of two equal lists, `clang++ -O2` and `std:
 - Lists and slices of numbers and bools, written ones and `[]` among them, with the errors: done ([how](../architecture/list-equality.md)).
 - Lists of lists, tuples and structs, an `==` by hand among them; lists inside structs and tuples; interfaces and `[T]`: done.
 - The timing, and lists of one number type compared in blocks: done.
-- The random programs given `==` on lists; lesson, cheat sheet and README.
+- The random programs given `==` on lists: done.
+- Lesson, cheat sheet and README.
 
 **Left out:** `each xs == ys` (phase 6), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.
 

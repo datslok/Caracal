@@ -358,3 +358,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Fix: `s += t` after `r := s`, and `s += eat(s)`, add to an emptied `s`; `plus-equal-kept`
     - [x] `-=` by hand in the every-use tables, as `+=` (every-use.md)
 - [x] Lists of one number type compared a block at a time, `list-equality-blocks` (COMPARING_LISTS.md)
+- [x] The random programs compare lists, and structs and tuples holding them (`random-list-equality`)

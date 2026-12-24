@@ -112,6 +112,7 @@ How `tests/every_use_test.cpp` tries every two uses of places on one line: [ever
 - **A plant must refuse a correct program or change what one prints:** one that only lets more through is missed here.
 - **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for. A slice of rows or ships fills its list up first (`fill_up`), as the fleet starts empty: behind an `if`, 9 of 128 of its slice lines ran.
 - **A slice of numbers is a `Slice`:** its Caracal text beside where it starts and stops in Python, so its ends may be written in any way. An empty one's come from `n`, as written numbers warn. Named, picked by an `if` or given to a function it is a `Part` in Python, its list filled up before, as a list can't grow while a slice of it is named.
+- **Compared values are often one and its copy** (`compare_values`), as two made apart are seldom equal: a test checks that both answers come. One side always has a type of its own, which the other may take. A slice is never compared in a loop's condition, as the loop's body may shorten its list.
 - **Correct programs only,** so a missing error is never found here; the message tests are for those.
 - **Its programs never reach the user's cache:** they get one of their own, deleted with them.
 - **Cost:** grows with the programs a run, not with the compiler.

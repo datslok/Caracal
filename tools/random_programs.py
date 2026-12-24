@@ -101,6 +101,9 @@ class Ship:
     def copy(self):
         return Ship(self.id, self.points.copy(), [row.copy() for row in self.rows])
 
+    def __eq__(self, other):
+        return (self.id, self.points, self.rows) == (other.id, other.points, other.rows)
+
     # The methods, which call the program's own functions.
     def weight(self):
         return weigh(self)
@@ -139,6 +142,9 @@ class Stack:
     def copy(self):
         return Stack(self.items.copy())
 
+    def __eq__(self, other):
+        return self.items == other.items
+
     def push(self, x):
         self.items.append(x)
 
@@ -165,6 +171,8 @@ def inside(value):
     return row_text([inside(x) for x in value], len(value)) if isinstance(value, list) else str(value)
 
 def shown(value):
+    if isinstance(value, bool):
+        return str(value).lower()
     if isinstance(value, Part):
         value = value.copy()
     if isinstance(value, (Ship, Stack, Pair)):

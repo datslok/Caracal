@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-- **Next:** The random programs compare lists, and structs and tuples holding them (`random-list-equality`)
-- **Then:** The lesson, cheat sheet and README
+- **Next:** The lesson, cheat sheet and README
+- **Then:** Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
 
 ---
 
@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-            - [ ] The random programs compare lists, and structs and tuples holding them (`random-list-equality`)
             - [ ] The lesson, cheat sheet and README
         - [ ] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
         - [ ] `b.values()` built on tuples (tuples.md)
@@ -115,6 +114,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
         - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
     - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
+    - [ ] `alike(xs, [])`, `alike[T: Equals]`, is told `[]`'s type is unknown, though `xs` says it
+        - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
     - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
         - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
     - [ ] Misleading messages, each found by hand
@@ -130,6 +131,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
+        - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run
         - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
         - [ ] The messages' lessons in a table of their own: naming one rebuilds 203 of 292 files, 8 min 22 s (laptop)
     - [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
