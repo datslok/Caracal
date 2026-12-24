@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-- **Next:** Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
-- **Then:** Long lists of numbers timed, and compared many at a time where it helps
+- **Next:** A chain of lists, `low < p < high`, looks at every length first (comparisons.md)
+- **Then:** Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
 
 ---
 
@@ -54,6 +54,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
+            - [ ] A chain of lists, `low < p < high`, looks at every length first (comparisons.md)
             - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
             - [ ] Long lists of numbers timed, and compared many at a time where it helps
             - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README

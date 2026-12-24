@@ -195,3 +195,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The lengths are asked where the comparison is written, not in that shared function, as the message names both sides: "`xs` has 2 elements, but `ys` has 3". Two checks a comparison, whatever the lists' length.
 - Lists of anything but numbers are refused as not built yet, structs with a `<` by hand too: the next substep, with its tests.
 - Planted bugs caught: 6 of 6.
+
+### `chain-lengths-first` (Dec 24 2026)
+
+- Decided, not built: a chain of lists looks at every length first, the user's choice, for the reason they gave for a grid's rows. Seen only once `list-order` was built: a `high` of another length went unnoticed wherever `low < p` was false.
