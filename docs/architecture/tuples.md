@@ -22,4 +22,5 @@ How the checker ([checker.md](checker.md)) makes and reads tuples, decided in do
   - **One without lists** is a `copyList`, as `.copy()` of a small value is ([lists.md](lists.md)).
   - **A written one** drops its names and stays written (`dropNames`).
   - Costs one step a level of the type while compiling, nothing while running.
+  - **The help naming it** in the `==` error is `compareValuesHelp` (`tuples.cpp`), given only where the two types without names compare (`comparesEqual`); one look over the names and what is written, when the error is made.
 - **Their messages:** `no-such-part`, `part-needs-number`, `mixed-part-names`, `wrong-part-count`, `part-names-differ`, `part-name-sign`, `tuples-unordered`, `changed-twice`.
