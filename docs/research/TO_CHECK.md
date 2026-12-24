@@ -58,6 +58,7 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Swift's `a[1...3] = [7]` replaces the range and may change the length, as Python's; Fortran's `u(2:4) = [7, 8, 9]` needs conformable shapes (Dec 17 2026, from memory; Swift's pages did not load) | RANGES.md, writing a whole list into a slice |
 | Rust's `if c { &mut u[0..2] } else { &mut v[..] }` is a `&mut [i32]`, `copy_from_slice` panicking at another length; numpy's `part[:] = ...` overwrites either side; Swift's `ArraySlice` copies on write (Dec 17 2026, from memory) | LOOKS.md, a window or a whole list picked by an `if`; intervals.md |
 | Rust writes a live name's value `&mut grid[0]` beside its type `&mut`; C++ says it by the type alone, `std::vector<int>& row = grid[0]` (Dec 23 2026) | LOOKS.md, a live name with its type written |
+| A name that only reads, its type written: Rust's `let row: &Vec<i64> = &grid[0]`, C++'s `const auto&` or `const std::vector<int>&` (Dec 23 2026, from memory) | LOOKS.md, a live name with its type written |
 | numpy's `u[0:2], u[2:4] = u[2:4], u[0:2]` gives `[3, 4, 3, 4, 5, 6]`, its slices being views (Dec 19 2026, from memory) | TUPLES.md, slices trading places |
 | Equivalence-class testing tries one case for each group the tester calls alike (Dec 18 2026, from memory) | COMBINATION_GROWTH.md, grouping by what the checker sees |
 | Rust, Clang and Go tell an undefined name at every use (Dec 20 2026, from memory) | syntax.md, a misspelled name is told at every use |

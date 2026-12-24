@@ -120,6 +120,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
         - [ ] `t.row().append(1)` under `r := t.row()` is told twice, once for `t` and once for `t.row()`
         - [ ] A slice of one element is told as "holds 1 elements" at run time
+        - [ ] `r: look List[i64] = if c then a else b`, whole names, says "can't be moved", not that they have names
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
