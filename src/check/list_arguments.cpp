@@ -308,8 +308,10 @@ std::vector<ReadBeside> BodyChecker::noteListsChangedUnread(const OrderedArgumen
                 &waiting == &operands.front() && std::ranges::any_of(assignedAt, [&](base::Position start) {
                     return waiting.span.start.value == start.value;
                 });
-            noteChangedUnread(isCalledOn ? waiting.writtenParts.front() : waiting, place,
-                              {.at = at, .isTarget = isTarget}, apart);
+            // `xs == ys == grow(ys)`: the chain goes on from `ys`.
+            Operand* list = waiting.kind == OperandKind::shortCircuit ? chainedList(waiting) : nullptr;
+            Operand& read = isCalledOn ? waiting.writtenParts.front() : list != nullptr ? *list : waiting;
+            noteChangedUnread(read, place, {.at = at, .isTarget = isTarget}, apart);
         }
         // `xs[0], n = grow(xs), 2`; an earlier line's targets, kept until the next such line, lie in no block here.
         const bool unpacking = std::ranges::any_of(

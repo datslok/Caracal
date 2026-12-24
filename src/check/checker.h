@@ -655,7 +655,7 @@ struct Operand {
     bool fromConst = false;
     // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
     // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals; a
-    // written tuple too, by its parts.
+    // written tuple too, by its parts; a list whole, as the one part (list_equality.cpp).
     bool chains = false;
     std::uint32_t chainRight = 0;
     program::Type chainType = program::Type::nothing;
@@ -1023,6 +1023,8 @@ struct Context {
     // The interfaces, in file order, and whether each type asked about fits one, by the two's numbers.
     std::vector<InterfaceInfo> interfaces = {};
     std::map<std::pair<std::uint32_t, program::Type>, Fit> fits = {};
+    // The function comparing two lists, by their types; only looked up (list_equality.cpp).
+    std::map<std::pair<program::Type, program::Type>, program::FunctionId> listEqualities = {};
     // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
     bool anyMut = false;
     // The operators defined, by symbol, how many sides, and a struct on some side, each in file order. The symbols
@@ -1725,6 +1727,13 @@ private:
     ExactComparison pastEveryDecimal(program::Op operation, program::Type type, const Operand& written);
     static base::BigInteger wholeBound(double whole);
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
+    // list_equality.cpp: whole lists by `==` and `!=`.
+    bool holdsNumber(program::Type type, const Operand& number);
+    program::Type comparedListType(const Operand& side, program::Type other);
+    Operand listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right);
+    Operand* chainedList(Operand& chain);
+    program::FunctionId listEquality(program::Type left, program::Type right, base::Span at);
+    void compareElements(program::Type left, program::Type right, base::Span at);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
     program::InstructionId makeInterval(std::uint32_t node, program::InstructionId start, program::InstructionId end,
@@ -1760,7 +1769,7 @@ private:
     static bool isWrittenNumber(const Operand& operand);
     Operand writtenChoice(const Operand& first, const Operand& second, base::Span span);
     void makeWrittenChoice(const Operand& choice, program::Type type);
-    bool holdsChoice(program::Type type, const Operand& choice) const;
+    bool holdsChoice(program::Type type, const Operand& choice);
     Operand call(std::uint32_t node);
     // `changed`: the target of an `=`, an element changed, not read.
     Operand index(base::Span closeSpan, ElementUse use);

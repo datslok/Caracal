@@ -20,7 +20,6 @@ print(xs[1, 2])
 first(v) := v[0]
 print(first(xs))
 made() := [1.0]
-# message at 9: not-built-yet: comparing lists isn't built yet (8)
 same := xs == xs
 # message at 1: not-built-yet: changing a list as a whole with arithmetic isn't built yet (2)
 xs += [4.0]

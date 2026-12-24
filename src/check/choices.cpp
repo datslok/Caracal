@@ -224,24 +224,16 @@ const Operand& decidingNumber(const Operand& operand) {
 
 // Whether each number a choice may pick keeps its true value as a `type`: a decimal as an f32's own reading of it, as
 // one written number does (docs/design/comparisons.md). A choice of whole numbers beside a decimal stays whole.
-bool BodyChecker::holdsChoice(Type type, const Operand& choice) const {
+bool BodyChecker::holdsChoice(Type type, const Operand& choice) {
     const bool picksWhole = decidingNumber(choice).kind == OperandKind::wholeNumber;
     if (!isNumber(type) || isWhole(type) != picksWhole) {
         return false;
     }
-    const auto holds = [&](this const auto& self, const Operand& number) -> bool {
+    const auto holds = [this, type](this const auto& self, const Operand& number) -> bool {
         if (number.kind == OperandKind::writtenChoice) {
             return std::ranges::all_of(number.writtenParts, self);
         }
-        if (isWhole(type)) {
-            return number.whole >= base::BigInteger(program::smallestOf(type)) &&
-                   number.whole <= base::BigInteger::fromUnsigned(program::largestOf(type));
-        }
-        if (type == Type::f64) {
-            return true;
-        }
-        return number.kind == OperandKind::decimalNumber ? !number.tooLargeForF32
-                                                         : static_cast<double>(asF32(number)) == asDouble(number);
+        return holdsNumber(type, number);
     };
     return holds(choice);
 }

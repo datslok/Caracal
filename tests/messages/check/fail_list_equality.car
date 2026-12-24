@@ -1,0 +1,50 @@
+# `==` on lists (docs/design/comparisons.md): what it can't compare.
+xs := [1, 2]
+grow(mut list: List[i64]) -> List[i64] :=
+    list.append(1)
+    return [1]
+# message at 9: mismatched-types: `==` can't mix a List[i64] and a whole number (2)
+# help: a list is not a number; compare one element, as in `xs[0] == 1`
+a := xs == 0
+# message at 10: mismatched-types: `!=` can't mix a decimal and a List[i64] (2)
+# help: a list is not a number; compare one element, as in `xs[0] == 1`
+b := 2.5 != xs
+# message at 10: mismatched-types: `==` can't mix a list of whole numbers and a List[bool] (2)
+c := [1] == [true]
+# message at 6: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+d := [] == []
+# message at 9: mismatched-types: `==` can't mix a List[i64] and a tuple (whole number, whole number) (2)
+e := xs == (1, 2)
+# message at 9: mismatched-types: `==` can't mix a List[i64] and a bool (2)
+f := xs == true
+# message at 17: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 8 (0) ".copy()"
+g := xs == grow(xs)
+# message at 24: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 15 (0) ".copy()"
+h := [1] == xs == grow(xs)
+# Nothing says what it holds yet.
+later := []
+# message at 6: list-type-unknown: `later` is given nothing before this, so its type is unknown here (5)
+# help: write its type, as in `later: List[f64] = []`
+i := later == xs
+# message at 12: unknown-name: `missing` isn't defined (7)
+j := xs == missing
+# message at 13: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+k := xs == [[]]
+grid := [[1]]
+# message at 6: not-built-yet: comparing lists of anything but numbers and bools isn't built yet (13)
+l := grid == [[1]]
+pair := ([1], 1)
+# message at 6: not-built-yet: comparing lists inside structs and tuples isn't built yet (16)
+m := pair == ([1], 1)
+# message at 1: unused-value: this line works out a value and does nothing with it (2)
+# help: to change a variable, write `=`
+xs == [1]
+# These are fine.
+n := xs == []
+o := xs != [1.5]

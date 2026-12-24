@@ -343,6 +343,14 @@ Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
 // Two tuples, or two values of one struct, with as many parts each, by `==` or `!=`.
 Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
+    // A struct inside may compare its lists by an `==` of its own.
+    const auto isList = [&](Type part) { return context.program.types.isList(part); };
+    if (std::ranges::any_of(context.program.types.shape(left.type).parts, isList) ||
+        std::ranges::any_of(context.program.types.shape(right.type).parts, isList)) {
+        return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                                   "comparing lists inside structs and tuples isn't built yet"),
+                               span);
+    }
     const std::size_t count = context.program.types.shape(left.type).parts.size();
     const Operand leftSide = besideParts(left, right);
     const Operand rightSide = besideParts(right, leftSide);

@@ -261,3 +261,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Not as planned: giving the whole written tuple the other side's type would have made `(u, 1) == (300, 1)` an error, where `u == 300` is a warning. Part by part, both warn.
 - The same cause, found by trying the forms beside it, and mended with it: a chain, `(x, 1) == (0.1, 1) == (x, 1)`; a u64's largest in a written tuple, refused; `(pair, 1) == (Pair(1, 2), 1)` with a `Pair[f64]`, refused; and without any tuple, `x == (if c then 0.1 else 0.2)`, false for an `f32`.
 - Caught by its own test: a struct holding a list, moved into a written tuple that is now never made whole, was never freed. It goes to a nameless variable, as a part taken out of a nameless value does.
+
+### `list-equality` (Dec 24 2026)
+
+- `xs == ys` and `!=` on lists and slices of numbers and bools, as planned: a hidden function per pair of list types, made by the checker, so the elements go through the same `comparison` as two numbers alone.
+- The lists pass what an argument only looked at does, so a list changed earlier on the line, one still waiting for its type and one with no name to free needed no rules of their own.
+- Not in the plan: a chain, `xs == ys == grow(ys)`. A number's value is kept for the next comparison, but a list's is where its elements lie, which `grow` may move; the chain now goes on from `ys` itself, and the line is refused as `xs == grow(xs)` is.
+- Found beside it and left (bug round): numbers an `if` picks inside a list, `xs == (if c then [0.1] else [0.2])`, are `f64`s beside a `List[f32]`, so never equal.
+- Caught by the whole suite, not by the tests picked by name: refusing every tuple with a list anywhere in it also refused `(ship, 1) == (ship, 1)`, whose struct has its own `==`.

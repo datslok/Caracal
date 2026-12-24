@@ -108,7 +108,7 @@ typed: look List[f64] = grid[0]
 # message at 7: mismatched-types: `width` lines up single values, but this is a List[List[i64]] (4)
 # help: to line up its columns, write `aligned = true`
 print(grid, width = 8)
-# message at 9: not-built-yet: comparing lists isn't built yet (12)
+# message at 9: not-built-yet: comparing lists of anything but numbers and bools isn't built yet (12)
 same := grid == grid
 # message at 15: not-assignable: only a variable, or a part of one, can be changed (8)
 second := mut [[1]][0]
