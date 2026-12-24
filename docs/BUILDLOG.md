@@ -172,3 +172,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The error for `p == b` with other part names tells of `b.values()`, the user's yes to the plan. Not where the same names stand in another order, nor on two lists, which have no `.values()`.
 - Found while writing the tests: `s + s.values()` would ask only the last `s`, so such a side takes brackets; and a part called `values` hides the method, so the other side takes it, or there is no help.
 - Planted bugs caught: 5 of 5.
+
+### `no-always-done` (Dec 24 2026)
+
+- The user's rule, after Grace Hopper: "we have always done it this way" is never a good reason. In DESIGN.md, and one line in CLAUDE.md, whose Status line lost its pointers to the design and the roadmap, said again under "Docs".

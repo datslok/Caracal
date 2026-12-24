@@ -18,6 +18,8 @@ Facts about other languages are checked, with sources, in [research/FACT_CHECK.m
 
 **Rule (the user's, Dec 22 2026): a restriction on how a type behaves is said by a word before it, never by a special case of the type.** Where a function, or something else, gives back or takes a type that can't do all it usually does, its written type says so: `-> look List[i64]` only reads, `-> mut slice List[i64]` can't grow, and neither can the input `mut xs: slice List[i64]` (inputs too: the user's choice, the same day, [slices as inputs](design/slices-as-inputs.md)). A name's written type says it too, `row: look List[i64] = grid[0]` ([plain names](design/plain-names.md)). A plain `-> List[i64]` then does everything a list does. **Why:** "weird special cases for a type" have to be remembered, a word is read where it applies ([where it came from](design/given-back-to-change.md)).
 
+**Rule (the user's, Dec 24 2026, after Grace Hopper): "we have always done it this way" is never a good reason to do something a way.** Hopper called it ["the most dangerous phrase"](https://quoteinvestigator.com/2014/11/27/always-done/) a data processing manager can use. It came up over `<` on two empty lists, where that other languages and maths call "all of none" true was given as support for doing the same.
+
 It has three jobs, and every decision is weighed against all three:
 
 - **Games and simulations:** C++ speed, data packed in memory, no pauses.
