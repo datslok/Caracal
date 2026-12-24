@@ -1,0 +1,41 @@
+# `==` on lists of lists, tuples and structs, and lists inside those: what it can't compare.
+Path := struct
+    points: List[f64]
+(a: Path) < (b: Path) := len(a.points) < len(b.points)
+Named := struct
+    points: List[f64]
+(a: Named) == (b: Named) := a.points == b.points
+grow(mut p: Path) -> Path :=
+    p.points.append(1)
+    return Path([1])
+growNamed(mut p: Named) -> Named :=
+    p.points.append(1)
+    return Named([1])
+growPair(mut p: (List[f64], i64)) -> (List[f64], i64) :=
+    p[0].append(1)
+    return ([1], 1)
+p := Path([1])
+n := Named([1])
+t := ([1.0], 1)
+grid := [[1]]
+a := grid == [[true]]
+b := grid == [1]
+c := grid == 1
+d := [(1, 2)] == [(1, 2, 3)]
+e := [(x := 1, y := 2)] == [(y := 1, x := 2)]
+f := [p.copy()] == [n.copy()]
+g := t == ([true], 1)
+h := [0 .. 1] == [0 .. 1]
+i := p == grow(p)
+j := p == p == grow(p)
+k := n == growNamed(n)
+l := n == n == growNamed(n)
+m := t == growPair(t)
+o := p < grow(p)
+q := p < p < grow(p)
+r := grid == [[[]]]
+anyList[T](a: T, b: T) := [a] == [b]
+s := grid == [[missing]]
+# These are fine.
+u := grid == [[]]
+v := t != ([1], 2)

@@ -996,12 +996,12 @@ int firstNumber(const Place& place) {
     return place.path.front() == "grid" && place.path.back() == "1" ? 6 : 1;
 }
 
-// `a == b`: both only looked at, so any two lists may meet, a list and itself too (comparisons.md).
+// `a == b`: both only looked at, so any two of a kind may meet, lists, grids, or a ship and itself (comparisons.md).
 void checkCompared(Part part) {
     std::vector<Case> cases;
     forEachPair(
         [&](const Place& a, const Place& b) {
-            if (a.sort != Sort::list || b.sort != Sort::list) {
+            if (a.sort != b.sort || a.sort == Sort::number) {
                 return;
             }
             const Sizes sizes;
@@ -1070,7 +1070,7 @@ TEST(everyTwoPlacesPickedByAnIf) {
     checkPicked(whole);
 }
 
-TEST(everyTwoListsCompared) {
+TEST(everyTwoOfAKindCompared) {
     checkCompared(whole);
 }
 
