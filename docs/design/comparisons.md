@@ -44,7 +44,7 @@ help: write `(a: Player) <= (b: Player) := a.score <= b.score`
 
 ## Whole lists
 
-**Rule (the user's, Dec 24 2026): `==` and `!=` on lists are about the whole list, one true or false.** Testing each element gets a notation of its own, still to be decided. Not built yet:
+**Rule (the user's, Dec 24 2026): `==` and `!=` on lists are about the whole list, one true or false.** Testing each element is written `each` (below). Not built yet:
 
 ```
 xs := [1, 2, 3]
@@ -58,3 +58,15 @@ xs == 0                         # an error: a list is not a number
 ```
 
 **Why:** `==` is a test, not an operation (the user's reason): `+` makes a new list from two, `==` says something about them that is true or false. Structs and tuples already give one answer, so one holding a list needs no special rule. A list holding `nan` isn't equal to itself, as they aren't. The cost grows with the elements up to the first difference. Weighed: numpy's one answer per element, where `==` works as `+` does, but `if xs == ys` is an error, and a list inside a struct would need the other meaning ([research](../research/COMPARING_LISTS.md)).
+
+## Each element: `each`
+
+**Rule (the user's, Dec 24 2026): a test of each element has the word `each` in front,** and gives a list of true and false. Where it needs brackets is still to be decided, by the rules `and`, `or` and `not` already keep ([syntax](syntax.md)). Not built yet:
+
+```
+xs := [1, -2, 3]
+each xs > 0                     # [true, false, true]
+each xs == ys                   # one answer per pair
+```
+
+**Why:** the word says what it does. Weighed: Julia's and Swift's dot, `xs .> 0`, shorter and with no question of how far it reaches, but `.==` doesn't say "for each element" (the user's reason) ([research](../research/COMPARING_LISTS.md)).
