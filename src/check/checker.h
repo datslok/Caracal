@@ -548,6 +548,9 @@ struct NamesClash {
 };
 std::vector<BuiltIn> builtIns();
 
+// The longest piece of a program shown whole in a message or a call stack, where it may be any length.
+constexpr std::size_t longestWritten = 40;
+
 // Two parts at the same place in two tuples, `path` leading there, that `<` can't compare.
 struct UnorderedPart {
     std::vector<std::uint32_t> path;
@@ -1030,9 +1033,10 @@ struct Context {
     // The interfaces, in file order, and whether each type asked about fits one, by the two's numbers.
     std::vector<InterfaceInfo> interfaces = {};
     std::map<std::pair<std::uint32_t, program::Type>, Fit> fits = {};
-    // The function comparing two lists, or why there is none, by their types; only looked up (list_equality.cpp).
-    std::map<std::pair<program::Type, program::Type>, std::expected<program::FunctionId, ErrorCause>> listEqualities =
-        {};
+    // The function comparing two lists by a sign, or why there is none, by it and their types; only looked up
+    // (list_equality.cpp).
+    std::map<std::tuple<lex::TokenKind, program::Type, program::Type>, std::expected<program::FunctionId, ErrorCause>>
+        listComparers = {};
     // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
     bool anyMut = false;
     // The operators defined, by symbol, how many sides, and a struct on some side, each in file order. The symbols
@@ -1742,7 +1746,7 @@ private:
     ExactComparison pastEveryDecimal(program::Op operation, program::Type type, const Operand& written);
     static base::BigInteger wholeBound(double whole);
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
-    // list_equality.cpp: whole lists by `==` and `!=`.
+    // list_equality.cpp: whole lists by `==` and the like.
     bool holdsNumber(program::Type type, const Operand& number);
     program::Type meetingType(const std::vector<const Operand*>& written, program::Type own, program::Type other);
     program::Type comparedListType(const Operand& side, program::Type other);
@@ -1751,8 +1755,16 @@ private:
                                            const Operand& left, const Operand& right);
     Operand listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right);
     Operand* chainedSide(Operand& chain);
-    std::expected<program::FunctionId, ErrorCause> listEquality(program::Type left, program::Type right, base::Span at);
-    std::optional<ErrorCause> compareElements(program::Type left, program::Type right, base::Span at);
+    std::expected<program::FunctionId, ErrorCause> listComparer(lex::TokenKind op, program::Type left,
+                                                                program::Type right, base::Span at);
+    std::optional<ErrorCause> compareElements(lex::TokenKind op, program::Type left, program::Type right,
+                                              base::Span at);
+    // list_order.cpp: what `<` and the like need of two lists first.
+    std::optional<ErrorCause> refuseUnorderedLists(base::Span opSpan, const Operand& left, program::Type leftType,
+                                                   const Operand& right, program::Type rightType);
+    std::optional<ErrorCause> refuseUnmatched(base::Span opSpan, const Operand& left, const Operand& right);
+    void checkLengthsMatch(base::Span opSpan, const Operand& left, program::InstructionId leftValue,
+                           const Operand& right, program::InstructionId rightValue);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
     program::InstructionId makeInterval(std::uint32_t node, program::InstructionId start, program::InstructionId end,

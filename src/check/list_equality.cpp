@@ -1,5 +1,6 @@
-// `xs == ys` and `xs != ys`: one answer for two whole lists (the user's rule, docs/design/comparisons.md). A hidden
-// function per pair of list types compared, so the code grows with those, not with the comparisons written.
+// `xs == ys`, `xs < ys` and the like: one answer for two whole lists (the user's rules, docs/design/comparisons.md). A
+// hidden function per pair of list types and sign, so the code grows with those, not with the comparisons written. What
+// only the four of order need: list_order.cpp.
 
 #include "check/checker.h"
 
@@ -127,6 +128,7 @@ std::optional<ErrorCause> BodyChecker::elementsTold(std::pair<Type, Type> elemen
 
 Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right) {
     const base::Span span = joined(left.span, right.span);
+    const bool isOrder = op != lex::TokenKind::equalEqual && op != lex::TokenKind::notEqual;
     for (Operand* side : {&left, &right}) {
         // `[]`, or `[[]]`, has no type alone; the other side is a list, whose type it takes.
         if (const std::expected<void, ErrorCause> value =
@@ -158,17 +160,33 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
             isConstant(left) || isConstant(right) || program::isNumber(leftType) || program::isNumber(rightType);
         std::vector<diagnostics::Help> help;
         if (besideNumber) {
-            help.push_back({.text = "a list is not a number; compare one element, as in `xs[0] == 1`"});
+            help.push_back({.text = std::format("a list is not a number; compare one element, as in `xs[0] {} 1`",
+                                                isOrder ? context.textOf(opSpan) : "==")});
         }
         return cantMix(std::move(help));
     }
-    if (const auto elements = uncomparable(leftType, rightType)) {
+    if (isOrder) {
+        if (const std::optional<ErrorCause> told = refuseUnorderedLists(opSpan, left, leftType, right, rightType)) {
+            return Operand::broken(*told, span);
+        }
+        if (program::isNumber(types.shape(leftType).element) != program::isNumber(types.shape(rightType).element)) {
+            return cantMix({});
+        }
+        if (const std::optional<ErrorCause> told = refuseUnmatched(opSpan, left, right)) {
+            return Operand::broken(*told, span);
+        }
+    } else if (const auto elements = uncomparable(leftType, rightType)) {
         const std::optional<ErrorCause> told = elementsTold(*elements, opSpan, left, right);
         return told ? Operand::broken(*told, span) : cantMix({});
     }
     const program::InstructionId leftValue = materialize(left, leftType);
     const program::InstructionId rightValue = materialize(right, rightType);
-    const std::expected<program::FunctionId, ErrorCause> compares = listEquality(leftType, rightType, opSpan);
+    if (isOrder) {
+        checkLengthsMatch(opSpan, left, leftValue, right, rightValue);
+    }
+    const bool isOpposite = op == lex::TokenKind::notEqual;
+    const std::expected<program::FunctionId, ErrorCause> compares =
+        listComparer(isOpposite ? lex::TokenKind::equalEqual : op, leftType, rightType, opSpan);
     if (!compares) {
         return Operand::broken(compares.error(), span);
     }
@@ -176,7 +194,7 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     context.program.arguments.insert(context.program.arguments.end(), {leftValue, rightValue});
     program::InstructionId answer = emit(
         {.op = Op::call, .type = Type::boolean, .first = compares->value, .second = firstArgument, .at = opSpan.start});
-    if (op == lex::TokenKind::notEqual) {
+    if (isOpposite) {
         answer = emit({.op = Op::logicalNot, .type = Type::boolean, .first = answer.value});
     }
     Operand compared = valueOperand(answer, Type::boolean, span);
@@ -199,30 +217,34 @@ Operand* BodyChecker::chainedSide(Operand& chain) {
     return isSide && !chain.chainParts.empty() ? &chain.chainParts.front() : nullptr;
 }
 
-// The function comparing two such lists, made where they are first compared, or why it can't be made. A body emitting
-// nothing for the program calls none.
-std::expected<program::FunctionId, ErrorCause> BodyChecker::listEquality(Type left, Type right, base::Span at) {
+// The function comparing two such lists by `op`, made where they are first compared so, or why it can't be made. A body
+// emitting nothing for the program calls none.
+std::expected<program::FunctionId, ErrorCause> BodyChecker::listComparer(lex::TokenKind op, Type left, Type right,
+                                                                         base::Span at) {
     if (scratch || uncalledBody) {
         return program::FunctionId{};
     }
-    const auto [found, isNew] = context.listEqualities.try_emplace({left, right});
+    const auto [found, isNew] = context.listComparers.try_emplace({op, left, right});
     if (!isNew) {
         return found->second;
     }
-    const program::FunctionId made = context.program.functions.push(
-        {.name = {}, .written = "==", .at = at.start, .returnType = Type::boolean, .parameterCount = 2});
+    const program::FunctionId made = context.program.functions.push({.name = {},
+                                                                     .written = std::string(lex::spelling(op)),
+                                                                     .at = at.start,
+                                                                     .returnType = Type::boolean,
+                                                                     .parameterCount = 2});
     found->second = made;
     BodyChecker comparer(context, made, std::nullopt);
     comparer.comparesFor = copy ? copy : comparesFor;
-    if (const std::optional<ErrorCause> broken = comparer.compareElements(left, right, at)) {
+    if (const std::optional<ErrorCause> broken = comparer.compareElements(op, left, right, at)) {
         found->second = std::unexpected(*broken);
     }
     return found->second;
 }
 
-// The whole body: false for another length or at the first pair that differs, else true. Gives why a pair can't be
+// The whole body: false for another length or at the first pair `op` is false for, else true. Gives why a pair can't be
 // compared, told already.
-std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, base::Span at) {
+std::optional<ErrorCause> BodyChecker::compareElements(lex::TokenKind op, Type left, Type right, base::Span at) {
     const auto parameter = [&](Type type) {
         const program::LocalId local = addLocal({}, type, LocalRole::parameter);
         return Operand{.kind = OperandKind::local, .span = at, .type = type, .id = local.value};
@@ -233,8 +255,8 @@ std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, ba
     const auto giveBack = [&](bool answer) {
         emit({.op = Op::returnValue, .type = Type::boolean, .first = boolOperand(answer, at).id});
     };
-    const auto falseIf = [&](program::InstructionId differs) {
-        emit({.op = Op::ifStart, .first = differs.value});
+    const auto falseIf = [&](program::InstructionId fails) {
+        emit({.op = Op::ifStart, .first = fails.value});
         giveBack(false);
         emit({.op = Op::ifEnd});
     };
@@ -242,11 +264,12 @@ std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, ba
     const Operand rightList = parameter(right);
     const program::InstructionId count = listLength(leftList);
     const program::InstructionId otherCount = listLength(rightList);
+    // By `<` they are equally long here (checkLengthsMatch); asking still tells LLVM that every position is in both.
     falseIf(emit({.op = Op::notEqual, .type = Type::boolean, .first = count.value, .second = otherCount.value}));
 
     // Many at a time, where nothing but `==` on two numbers of one type is asked.
     const Type element = context.program.types.shape(left).element;
-    if (left == right && (program::isNumber(element) || element == Type::boolean)) {
+    if (op == lex::TokenKind::equalEqual && left == right && (program::isNumber(element) || element == Type::boolean)) {
         const program::InstructionId leftValue = materialize(leftList, left);
         const program::InstructionId rightValue = materialize(rightList, right);
         const program::InstructionId same =
@@ -275,10 +298,10 @@ std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, ba
                        .value});
     const Operand leftElement = elementOf(leftList);
     const Operand rightElement = elementOf(rightList);
-    const Operand same = comparison(lex::TokenKind::equalEqual, at, leftElement, rightElement);
-    const bool isBroken = same.kind != OperandKind::value;
+    const Operand holds = comparison(op, at, leftElement, rightElement);
+    const bool isBroken = holds.kind != OperandKind::value;
     falseIf(isBroken ? program::InstructionId{.value = boolOperand(true, at).id}
-                     : emit({.op = Op::logicalNot, .type = Type::boolean, .first = same.id}));
+                     : emit({.op = Op::logicalNot, .type = Type::boolean, .first = holds.id}));
     const program::InstructionId from = readPosition();
     // Never past the length, so it needs no check that it fits.
     ++wrapDepth;
@@ -289,7 +312,7 @@ std::optional<ErrorCause> BodyChecker::compareElements(Type left, Type right, ba
     emit({.op = Op::loopEnd});
     giveBack(true);
     finish();
-    return isBroken ? std::optional(causeOf(same)) : std::nullopt;
+    return isBroken ? std::optional(causeOf(holds)) : std::nullopt;
 }
 
 } // namespace check

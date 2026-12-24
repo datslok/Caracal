@@ -22,9 +22,12 @@ e := xs[0 .. 0] >= [1, 2, 3]
 f := xs > []
 # message at 6: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 g := [] < []
+# message at 9: empty-interval: this interval is empty (7)
 # message at 18: nothing-to-compare: `xs[1 ..< 1]` is empty, so `<` has nothing to compare (1)
 # help: to ask whether a list is empty, write `len(xs) == 0`
 h := xs[1 ..< 1] < xs
+# message at 18: lengths-differ: `xs[0 .. 1]` has 2 elements, but the list on the right has 13 (1)
+print(xs[0 .. 1] < [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
 
 # Elements with no order, and those not built yet.
 flags := [true, false]

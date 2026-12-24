@@ -188,3 +188,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - "Their order waits for sorting" is gone with its kind of message.
 - Planted bugs caught: 5 of 5.
 - The table of every operation on every type still wanted `<` on tuples refused, found by the whole suite: it now checks their answers, and that `Ordered` refuses them.
+
+### `list-order` (Dec 24 2026)
+
+- `<`, `<=`, `>` and `>=` on lists and slices of numbers built, by the function per pair of types `==` had, now one per sign too.
+- The lengths are asked where the comparison is written, not in that shared function, as the message names both sides: "`xs` has 2 elements, but `ys` has 3". Two checks a comparison, whatever the lists' length.
+- Lists of structs with a `<` would already have worked, but are refused as not built yet, to come with their tests in the next substep.
+- Planted bugs caught: 6 of 6.

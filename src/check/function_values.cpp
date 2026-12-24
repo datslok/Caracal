@@ -21,9 +21,6 @@ namespace {
 // A built-in function's number as a value's definition, past every definition of the file's.
 constexpr std::uint32_t firstMathsDefinition = std::uint32_t{1} << 31;
 
-// The longest an unnamed function is written whole in a message or a call stack.
-constexpr std::size_t longestWritten = 40;
-
 std::string_view mathsName(std::uint32_t definition) {
     const auto function = static_cast<MathsFunction>(definition - firstMathsDefinition);
     return std::ranges::find(mathsNames(), function, &MathsName::function)->text;

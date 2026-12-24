@@ -21,6 +21,7 @@ add_library(check STATIC
     clamp.cpp
     lists.cpp
     list_equality.cpp
+    list_order.cpp
     looks.cpp
     typed_looks.cpp
     branch_looks.cpp

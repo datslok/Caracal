@@ -55,6 +55,14 @@ struct ApartCheck {
     std::string after = {};
 };
 
+// What an Op::checkLengthsMatch says when it stops the program: the text before the one length and between the two, or
+// all of it where both lists are empty.
+struct LengthCheck {
+    std::string before;
+    std::string between;
+    std::string empty;
+};
+
 // That a look an `if` picked lies where this side put it: both by their local's number.
 struct SideRan {
     std::uint32_t picked;
@@ -282,6 +290,9 @@ enum class Op : std::uint8_t {
     // Whether the lists `first` and `second`, equally long and of one element type, a number or a bool, hold equal
     // elements by `==`; a bool.
     sameNumbers,
+    // Stops the program at `at` if the lists `first` and `second` have different lengths, or are both empty; `third` is
+    // the message in Program::lengthChecks. Gives nothing.
+    checkLengthsMatch,
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
     // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
     listElement,
@@ -463,6 +474,7 @@ struct Program {
     std::vector<PrintStyle> printStyles;
     // Each struct check's condition as written, `low <= high`, which a failed one shows.
     std::vector<std::string> checkTexts;
+    std::vector<LengthCheck> lengthChecks;
     std::vector<ApartCheck> apartChecks;
     std::vector<NameCheck> nameChecks;
     std::vector<Trade> trades;

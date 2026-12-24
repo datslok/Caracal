@@ -304,8 +304,8 @@ static std::vector<diagnostics::Help> compareValuesHelp(const Context& context, 
                                  rightText)}};
 }
 
-// A part that has no order whatever it is compared with, true or a list, told by its name; none for two that only don't
-// go together, told as they are alone.
+// A part that has no order whatever it is compared with, as true, or is a list, whose order inside a tuple isn't built
+// yet, told by its name; none for two that only don't go together, told as they are alone.
 std::optional<ErrorCause> BodyChecker::refuseUnordered(lex::TokenKind op, const Operand& left, const Operand& right) {
     const std::optional<UnorderedPart> found = unorderedPart(op, left.type, right.type);
     if (!found) {
@@ -332,6 +332,11 @@ std::optional<ErrorCause> BodyChecker::refuseUnordered(lex::TokenKind op, const 
                 part += std::format("[{}]", *next);
             }
             part = std::format("`{}`", part);
+        }
+        if (types.isList(type)) {
+            return context.reportError(
+                diagnostics::Kind::notBuiltYet, shown->span,
+                std::format("comparing {}, a list inside a tuple, by `{}` isn't built yet", part, lex::spelling(op)));
         }
         return context.reportError(
             diagnostics::Kind::mismatchedTypes, shown->span,

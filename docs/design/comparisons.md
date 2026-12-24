@@ -64,7 +64,7 @@ xs == 0                         # an error: a list is not a number
 
 ## Every part: `<` on tuples and lists
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Built for tuples Dec 24 2026, not yet for lists:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Built for tuples, and for lists and slices of numbers, Dec 24 2026:
 
 ```
 (1, 5) < (2, 7)                 # true: 1 < 2 and 5 < 7
@@ -89,7 +89,7 @@ What follows, not decided apart:
 
 **As built on tuples** (Dec 24 2026, told to the user, not reviewed): the error for clashing names offers `p < b.values()`, as `==`'s does; a part with no order is named, "`<` takes numbers, but `t[1]` is a bool"; `biggest(p, q)` is told "two tuples may have no order, like (1, 5) and (2, 0)".
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Not built yet:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Built for lists of numbers Dec 24 2026:
 
 ```
 xs := [1, 2]
@@ -101,7 +101,7 @@ len(xs) == len(ys) and xs < ys      # false: where different lengths are normal
 
 **Why:** for `==` another length is a real answer, the lists aren't the same; for `<` the 5 has nothing to be compared with, so the question makes no sense, as 2 elements written into a slice of 3 already stop. Against it: a test that can stop the program, where `==` never does. Weighed: false, as `==` gives, all signs alike, but a `limits` one element short would quietly read as a speed too high. Left out: comparing only the elements with partners, which would quietly ignore the rest.
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between two empty lists stop the program too,** also where the empty lists are inside other lists or tuples. Not built yet:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between two empty lists stop the program too,** also where the empty lists are inside other lists or tuples. Built for lists of numbers Dec 24 2026, not yet inside others:
 
 ```
 xs: List[i64] = []
@@ -123,6 +123,12 @@ a < b                               # stops at the second rows, though 5 < 3 fai
 ```
 
 **Why:** "we aren't interested in just getting the correct true or false, but also for the correct reasons, or else the operator might be used for quirks down the line" (the user's reason). A plain list does so already: `[9] < [1, 2]` stops, though `9 < 1` fails. The price: every row's length is looked at, even where the first number fails; a plain list costs nothing more. Weighed: false at the first pair that fails, fast, but a broken row is noticed only when the rows before it pass, so the mistake can hide for long.
+
+**As built on lists of numbers** (Dec 24 2026, told to the user, not reviewed):
+
+- **A chain asks its second question only if the first is true,** as `a < b and b < c` does: `low < xs < high` with `low < xs` false never looks at `high`, so a `high` of another length isn't noticed then.
+- **Told while compiling:** two written lengths that differ, `[1, 2] < [3]`, also of slices with written ends, `xs[0 .. 1]`; and any side written empty, `xs < []`, with "to ask whether a list is empty, write `len(xs) == 0`".
+- **The message shows each side as written,** `xs[0 ..< n]`; one past 40 characters or a line is "the list on the left" or "the list on the right".
 
 ## Each element: `each`
 

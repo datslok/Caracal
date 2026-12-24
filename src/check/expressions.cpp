@@ -1101,7 +1101,7 @@ void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> 
 Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
     const auto isList = [&](const Operand& side) { return typeOf(side) && context.program.types.isList(side.type); };
-    if (isEquality(op) && (isList(left) || isList(right))) {
+    if (isList(left) || isList(right)) {
         return listComparison(op, opSpan, left, right);
     }
     if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
