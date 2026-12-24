@@ -1,0 +1,58 @@
+# `<`, `<=`, `>` and `>=` on lists (docs/design/comparisons.md, "Every part"): what they can't compare.
+xs := [1, 2]
+grow(mut list: List[i64]) -> List[i64] :=
+    list.append(1)
+    return [1]
+# message at 9: mismatched-types: `<` can't mix a List[i64] and a whole number (1)
+# help: a list is not a number; compare one element, as in `xs[0] < 1`
+a := xs < 0
+# message at 10: mismatched-types: `>=` can't mix a decimal and a List[i64] (2)
+# help: a list is not a number; compare one element, as in `xs[0] >= 1`
+b := 2.5 >= xs
+# message at 9: mismatched-types: `<` can't mix a List[i64] and a tuple (whole number, whole number) (1)
+c := xs < (1, 2)
+
+# Lengths seen while compiling.
+# message at 13: lengths-differ: `[1, 2]` has 2 elements, but `[3]` has 1 (1)
+d := [1, 2] < [3]
+# message at 17: lengths-differ: `xs[0 .. 0]` has 1 element, but `[1, 2, 3]` has 3 (2)
+e := xs[0 .. 0] >= [1, 2, 3]
+# message at 9: nothing-to-compare: `[]` is empty, so `>` has nothing to compare (1)
+# help: to ask whether a list is empty, write `len(xs) == 0`
+f := xs > []
+# message at 6: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+g := [] < []
+# message at 18: nothing-to-compare: `xs[1 ..< 1]` is empty, so `<` has nothing to compare (1)
+# help: to ask whether a list is empty, write `len(xs) == 0`
+h := xs[1 ..< 1] < xs
+
+# Elements with no order, and those not built yet.
+flags := [true, false]
+# message at 6: mismatched-types: `<` takes lists of numbers, but this is a List[bool] (5)
+i := flags < flags
+# message at 11: mismatched-types: `<` takes lists of numbers, but this is a List[bool] (6)
+j := xs < [true]
+grid := [[1], [2]]
+# message at 11: not-built-yet: comparing a List[List[i64]] by `<` isn't built yet (1)
+k := grid < grid
+# message at 9: mismatched-types: `<` can't mix a List[i64] and a List[List[i64]] (1)
+l := xs < grid
+# message at 15: not-built-yet: comparing a List[(i64, i64)] by `<=` isn't built yet (2)
+m := [(1, 2)] <= [(2, 3)]
+# message at 50: not-built-yet: comparing a List[T] by `<` isn't built yet (1)
+isBelow[T: Ordered](x: List[T], y: List[T]) := x < y
+
+# message at 16: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 8 (0) ".copy()"
+n := xs < grow(xs)
+
+# Two lists may have no order between them, so they aren't `Ordered`.
+biggest[T: Ordered](x: T, y: T) := if x > y then x else y
+# message at 14: doesnt-implement: a List[i64] doesn't implement `Ordered`: two lists may have no order, like [1, 5] and [2, 0] (2)
+# help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
+o := biggest(xs, xs)
+# These are fine.
+p := xs < [1.5, 3]
+q := [0, 0] < xs < [3, 3]

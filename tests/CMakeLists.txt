@@ -47,6 +47,7 @@ add_executable(tests
     large_struct_test.cpp
     range_test.cpp
     list_equality_inside_test.cpp
+    list_order_test.cpp
     list_equality_test.cpp
     list_in_struct_test.cpp
     list_print_test.cpp

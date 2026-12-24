@@ -24,7 +24,7 @@ n := (1, (2, true))
 # message at 1: mismatched-types: `>=` takes numbers, but `n[1][1]` is a bool (1)
 n >= n
 e := (1, [2])
-# message at 1: mismatched-types: `<` takes numbers, but `e[1]` is a List[i64] (1)
+# message at 1: not-built-yet: comparing `e[1]`, a list inside a tuple, by `<` isn't built yet (1)
 e < e
 # No help where the values have no order either.
 q := (low := 1, high := true)
