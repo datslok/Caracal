@@ -268,3 +268,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The lists pass what an argument only looked at does, so a list changed earlier on the line, one still waiting for its type and one with no name to free needed no rules of their own.
 - Not in the plan: a chain, `xs == ys == grow(ys)`. A number's value is kept for the next comparison, but a list's is where its elements lie, which `grow` may move; the chain now goes on from `ys` itself, and the line is refused as `xs == grow(xs)` is.
 - Found beside it and left (bug round): numbers an `if` picks inside a list, `xs == (if c then [0.1] else [0.2])`, are `f64`s beside a `List[f32]`, so never equal.
+- Caught by the whole suite, not by the tests picked by name: refusing every tuple with a list anywhere in it also refused `(ship, 1) == (ship, 1)`, whose struct has its own `==`.
