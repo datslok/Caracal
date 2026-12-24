@@ -1,0 +1,40 @@
+# What `b.values()` looks at may not go away, nor change under its name, while it is used (docs/design/tuples.md).
+b := (pts := [(low := 1, high := 2)], id := 3)
+c := b.values()
+b.id = 4
+print(c)
+d := b.values()
+b = (pts := [], id := 3)
+print(d)
+e := b.values()
+moved := b
+print(e)
+
+bs := [(pts := [1], id := 2)]
+f := bs[0].values()
+bs.append((pts := [3], id := 4))
+print(f)
+points := bs[0].values()[0]
+bs.clear()
+print(points)
+
+# Held through a written return, by the types alone: names don't matter.
+said(t: (pts: List[(x: i64, y: i64)], id: i64)) -> look (List[(i64, i64)], i64) := t.values()
+renamed(t: (pts: List[i64], id: i64)) -> look (rows: List[i64], n: i64) := t.values()
+g := (pts := [(x := 1, y := 2)], id := 3)
+h := said(g)
+taken := g
+print(h)
+k := (pts := [1], id := 3)
+m := renamed(k)
+gone := k
+print(m)
+
+eat(keep t: (pts: List[(low: i64, high: i64)], id: i64)) := t.id
+n := (pts := [(low := 1, high := 2)], id := 3)
+print(n.values(), eat(n))
+grow(mut t: (pts: List[(low: i64, high: i64)], id: i64)) :=
+    t.pts.append((low := 3, high := 4))
+    return t.id
+o := (pts := [(low := 1, high := 2)], id := 3)
+print(o.values(), grow(o))

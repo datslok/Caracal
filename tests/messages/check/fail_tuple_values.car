@@ -1,0 +1,47 @@
+# `b.values()` is a tuple without its names; one holding a list only looks at it (docs/design/tuples.md).
+p := (x := 1.0, y := 2.0)
+q := (low := 1.0, high := 2.0)
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `q` has `low` and `high` (2)
+p == q
+print(p == q.values())
+# message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (f64, f64, f64) (2)
+print(p == (1.0, 2.0, 3.0 * p.x).values())
+print(q.values(1))
+print(q.values)
+q.values()[0] = 3.0
+print(q.values().low)
+
+b := (pts := [(low := 1, high := 2)], id := 3)
+c := b.values()
+# message at 1: look-cant-change: `c` can't change here: it only looks at `b` (4)
+# help: for one of your own, copy it: `c := b.values().copy()`
+c[1] = 5
+c[0].append((3, 4))
+c = ([(1, 2)], 3)
+kept := [b.values()]
+own := c
+part := [c[0]]
+change(mut t: (List[(i64, i64)], i64)) := t[1] = 7
+change(c)
+change(b.values())
+b.values()[1] = 4
+b.values()[0].append((3, 4))
+mine: (List[(i64, i64)], i64) = b.values()
+way := mut b.values()
+
+fleets := [(pts := [1], id := 2)]
+row := fleets[0].values()
+row[1] = 5
+
+# Only a tuple has names to drop.
+[1, 2].values()
+[(x := 1, y := 2)].values()
+3.values()
+Ship := struct
+    fuel: i64
+Ship(1).values()
+
+# What is looked at is the caller's.
+given(t: (pts: List[i64], id: i64)) -> (List[i64], i64) := t.values()
+store(t: (pts: List[i64], id: i64)) := [t.values()]
+store((pts := [1], id := 2))
