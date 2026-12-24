@@ -414,9 +414,9 @@ void forEachTwoSorts(Add add) {
     }
 }
 
-// What a table's cases call: functions of two places, an interface's methods, a ship's, functions of one place, or
-// functions giving back either of two.
-enum class Calls { two, interface, methods, one, either, nothing };
+// What a table's cases call: functions of two places, an interface's methods, a ship's, functions of one place,
+// functions giving back either of two, or operators by hand.
+enum class Calls { two, interface, methods, one, either, operators, nothing };
 
 std::string shipMethods() {
     std::string text;
@@ -487,6 +487,34 @@ std::string functionsGivingBack() {
     return text;
 }
 
+// The ship's operators by hand, each going by the sizes of its sides, `+` also between a ship and any other sort; and
+// `shipChangeList(mut a, n)`, a ship of size `n` from a function that changes, keeps or reads `a`, for the other side.
+std::string operatorsByHand() {
+    std::string text = R"(halves(n: i64) -> List[f64] :=
+    xs: List[f64] = []
+    for i in 1 .. n do xs.append(0.5)
+    return xs
+shipOf(n: i64) := Ship(halves(n // 10), halves(n % 10))
+(a: Ship) == (b: Ship) := sizeShip(a) == sizeShip(b)
+(a: Ship) < (b: Ship) := sizeShip(a) < sizeShip(b)
+)";
+    const auto addPlus = [&](Sort a, Sort b) {
+        text += std::format("(a: {}) + (b: {}) := {} * 1000 + {}\n", typeName(a), typeName(b), sizeCode(a, "a"),
+                            sizeCode(b, "b"));
+    };
+    for (const Sort sort : everySort) {
+        addPlus(sort, Sort::ship);
+        if (sort != Sort::ship) {
+            addPlus(Sort::ship, sort);
+        }
+        for (const Use use : usesOf(sort)) {
+            text += std::format("ship{}{}({}, n: i64) -> Ship :=\n{}    return shipOf(n)\n", useName(use),
+                                shortName(sort), parameter(use, "a", sort), changeCode(use, "a", sort));
+        }
+    }
+    return text;
+}
+
 std::string setup(Calls calls) {
     std::string text = "Ship := struct\n    points: List[f64]\n    extra: List[f64]\n";
     text += calls == Calls::methods ? shipMethods() : "";
@@ -506,6 +534,8 @@ tailOf(mut xs: List[f64]) := xs[2 ..]
         return text + functionsOfOne();
     case Calls::either:
         return text + functionsGivingBack();
+    case Calls::operators:
+        return text + operatorsByHand();
     case Calls::methods:
         return text;
     case Calls::nothing:
@@ -1013,6 +1043,83 @@ void checkCompared(Part part) {
     checkTable("every_use_compared", part, setup(Calls::nothing), cases);
 }
 
+// `a + shipChangeList(b, n)` or `shipChangeList(b, n) + a`, `+` by hand: `a` is only looked at, `b` used by the call.
+std::string besideCall(const std::string& symbol, bool callFirst, const Place& a, const Place& b, Use second, int n) {
+    const std::string call =
+        std::format("ship{}{}({}, {})", useName(calledFor(b, second)), shortName(b.sort), b.code, n);
+    return callFirst ? std::format("{} {} {}", call, symbol, a.code) : std::format("{} {} {}", a.code, symbol, call);
+}
+
+// Each use of `b` in a call on one side of an operator by hand, `a` alone on the other: read left to right, as `a` in
+// `outer(a, one(b))` before the call, and as in `one(b) * 1000 + one(a)` after it. `add` gets the size `a` is seen
+// with.
+template <typename Add>
+void forEachBesideCall(Add add, Part part) {
+    forEachTwoUses(
+        [&](const Place& a, Use first, const Place& b, Use second) {
+            if (first != Use::look) {
+                return;
+            }
+            for (const bool callFirst : {false, true}) {
+                Called called;
+                if (callFirst ? mayFollowUsed(a, first, b, second) : mayFollowNamed(a, first, b, second)) {
+                    const int before = called.after.of(a);
+                    if (second == Use::change) {
+                        called.after.change(b);
+                    }
+                    called.answer = callFirst ? called.after.of(a) : before;
+                }
+                add(a, b, second, callFirst, called);
+            }
+        },
+        part);
+}
+
+void checkPlusByHand(Part part) {
+    std::vector<Case> cases;
+    forEachBesideCall(
+        [&](const Place& a, const Place& b, Use second, bool callFirst, const Called& called) {
+            constexpr int given = 37;
+            std::optional<int> answer;
+            if (called.answer) {
+                answer = callFirst ? given * 1000 + *called.answer : *called.answer * 1000 + given;
+            }
+            cases.push_back(cell(cases.size(), a, b, "r := " + besideCall("+", callFirst, a, b, second, given), "r",
+                                 answer, called.after, movedBy(a, Use::look, b, second)));
+        },
+        part);
+    checkTable("every_use_plus", part, setup(Calls::operators), cases);
+}
+
+struct Comparison {
+    std::string symbol;
+    // How much bigger the right side is than the left.
+    int rightBigger;
+    bool answer;
+};
+
+// Comparisons by hand, the ship `a` beside a call giving a ship just as big, or 1 bigger or smaller, so that a ship
+// seen with a wrong size gives another answer. One ship leads every case, so its parts are by operator, not by place.
+void checkComparedByHand(const std::string& table, const std::vector<Comparison>& comparisons) {
+    std::vector<Case> cases;
+    forEachBesideCall(
+        [&](const Place& a, const Place& b, Use second, bool callFirst, const Called& called) {
+            if (a.sort != Sort::ship) {
+                return;
+            }
+            for (const Comparison& one : comparisons) {
+                const int given = called.answer.value_or(24) + (callFirst ? -one.rightBigger : one.rightBigger);
+                const std::string line =
+                    std::format("r := if {} then 1 else 0", besideCall(one.symbol, callFirst, a, b, second, given));
+                cases.push_back(cell(cases.size(), a, b, line, "r",
+                                     called.answer ? std::optional(one.answer ? 1 : 0) : std::nullopt, called.after,
+                                     movedBy(a, Use::look, b, second)));
+            }
+        },
+        whole);
+    checkTable(table, whole, setup(Calls::operators), cases);
+}
+
 } // namespace
 
 // One test a part of a table (`tableParts`), so the runner checks the parts beside each other.
@@ -1039,6 +1146,7 @@ TESTS_IN_PARTS(everyUseBesideAnotherThroughAFunctionsType, checkFunctionTypes)
 TESTS_IN_PARTS(everyUseBeforeACallInsideTheLine, checkCallsInside)
 TESTS_IN_PARTS(everyUseAfterACallOnTheLine, checkCallsAfter)
 TESTS_IN_PARTS(everyTwoPlacesGivenToAFunctionGivingOneBack, checkGivenBack)
+TESTS_IN_PARTS(everyUseBesideAPlusByHand, checkPlusByHand)
 
 TEST(everyUseBesideItsMethodsOwn) {
     std::vector<Case> cases;
@@ -1074,6 +1182,22 @@ TEST(everyTwoOfAKindCompared) {
     checkCompared(whole);
 }
 
+TEST(everyUseBesideAnEqualityByHand) {
+    checkComparedByHand("every_use_equality_by_hand", {{.symbol = "==", .rightBigger = 0, .answer = true},
+                                                       {.symbol = "!=", .rightBigger = 0, .answer = false}});
+}
+
+TEST(everyUseBesideAnOrderByHand) {
+    checkComparedByHand("every_use_order_by_hand", {{.symbol = "<", .rightBigger = 1, .answer = true},
+                                                    {.symbol = ">", .rightBigger = -1, .answer = true}});
+}
+
+// Made from the `<` and the `==`.
+TEST(everyUseBesideAnOrderOrEqualByHand) {
+    checkComparedByHand("every_use_order_or_equal_by_hand", {{.symbol = "<=", .rightBigger = 0, .answer = true},
+                                                             {.symbol = ">=", .rightBigger = 0, .answer = true}});
+}
+
 // Each kind of line again, a list's elements large structs of numbers (`withStructs`).
 TEST(everyUseOfStructsBesideAnotherInACall) {
     checkCalls(ofStructs);
@@ -1105,6 +1229,10 @@ TEST(everyUseOfStructsAfterACallOnTheLine) {
 
 TEST(everyTwoPlacesOfStructsGivenToAFunctionGivingOneBack) {
     checkGivenBack(ofStructs);
+}
+
+TEST(everyUseOfStructsBesideAPlusByHand) {
+    checkPlusByHand(ofStructs);
 }
 
 TEST(everyTwoPlacesOfStructsPutIntoOneValue) {
