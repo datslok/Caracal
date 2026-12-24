@@ -203,4 +203,5 @@
 | [roadmap/phase-3.md](roadmap/phase-3.md) | Finished steps of phase 3, numbers and functions |
 | [roadmap/phase-4-part-1.md](roadmap/phase-4-part-1.md) | Finished steps of phase 4, ownership and structs, its first part: `readme-rewrite` to the first lists |
 | [roadmap/phase-4-part-2.md](roadmap/phase-4-part-2.md) | Phase 4's second part: lists, from `reserve` to `change-windows` |
-| [roadmap/phase-4-part-3.md](roadmap/phase-4-part-3.md) | Phase 4's third part, still growing: from `window-writes` on |
+| [roadmap/phase-4-part-3.md](roadmap/phase-4-part-3.md) | Phase 4's third part: from `window-writes` to `empty-lists-stop` |
+| [roadmap/phase-4-part-4.md](roadmap/phase-4-part-4.md) | Phase 4's fourth part, still growing: from `tuple-order` on |

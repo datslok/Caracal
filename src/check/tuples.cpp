@@ -304,27 +304,59 @@ static std::vector<diagnostics::Help> compareValuesHelp(const Context& context, 
                                  rightText)}};
 }
 
+// A part that has no order whatever it is compared with, true or a list, told by its name; none for two that only don't
+// go together, told as they are alone.
+std::optional<ErrorCause> BodyChecker::refuseUnordered(lex::TokenKind op, const Operand& left, const Operand& right) {
+    const std::optional<UnorderedPart> found = unorderedPart(op, left.type, right.type);
+    if (!found) {
+        return std::nullopt;
+    }
+    const program::TypeTable& types = context.program.types;
+    const auto hasNoOrder = [&](Type type) {
+        return type == Type::boolean || (program::isBuilt(type) && !types.isTuple(type) && !types.isStruct(type));
+    };
+    for (const auto& [side, type] : {std::pair(&left, found->left), std::pair(&right, found->right)}) {
+        if (!hasNoOrder(type)) {
+            continue;
+        }
+        // As far in as the tuple is written, the part itself is shown.
+        const Operand* shown = side;
+        auto next = found->path.begin();
+        for (; next != found->path.end() && shown->kind == OperandKind::writtenTuple; ++next) {
+            shown = &shown->writtenParts[*next];
+        }
+        std::string part = "this";
+        if (next != found->path.end()) {
+            part = readyForMethod(context.textOf(shown->span));
+            for (; next != found->path.end(); ++next) {
+                part += std::format("[{}]", *next);
+            }
+            part = std::format("`{}`", part);
+        }
+        return context.reportError(
+            diagnostics::Kind::mismatchedTypes, shown->span,
+            std::format("`{}` takes numbers, but {} is {}", lex::spelling(op), part, describe(type)));
+    }
+    return std::nullopt;
+}
+
 /*
- * `==` and `!=` part by part, each pair compared as they would be alone, numbers by true value (the user's rule);
- * `==` stops at the first unequal pair and `!=` at the first that differs, as `and` and `or` would. `<` and the
- * rest wait for sorting to decide what order tuples have (docs/DESIGN.md).
+ * Part by part, each pair compared as they would be alone, numbers by true value (the user's rule). `==` and the four
+ * of order ask every pair, stopping at the first that fails, as `and` would; `!=` stops at the first that differs, as
+ * `or` would.
  */
 Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
-    if (op != lex::TokenKind::equalEqual && op != lex::TokenKind::notEqual) {
-        return Operand::broken(
-            context.reportError(
-                diagnostics::Kind::tuplesUnordered, opSpan,
-                std::format("`{}` doesn't compare tuples: their order waits for sorting", context.textOf(opSpan)),
-                {{.text = "compare a part, like `a[0] < b[0]`"}}),
-            span);
-    }
+    const bool isOrder = op != lex::TokenKind::equalEqual && op != lex::TokenKind::notEqual;
     const bool bothTuples = typeOf(left) && typeOf(right) && context.program.types.isTuple(left.type) &&
                             context.program.types.isTuple(right.type);
     if (bothTuples) {
         if (const std::optional<NamesClash> clash = context.namesClash(left.type, right.type)) {
             std::vector<diagnostics::Help> help;
-            if (comparesEqual(context.withoutNames(left.type), context.withoutNames(right.type))) {
+            const bool valuesCompare =
+                isOrder ? !unorderedPart(op, left.type, right.type)
+                        : comparesEqual(context.withoutNames(left.type), context.withoutNames(right.type));
+            if (valuesCompare) {
                 help = compareValuesHelp(context, *clash, opSpan, left, right);
             }
             return Operand::broken(context.reportError(diagnostics::Kind::partNamesDiffer, opSpan,
@@ -339,6 +371,9 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
                                                    std::format("`{}` can't mix {} and {}", context.textOf(opSpan),
                                                                describeOperand(left), describeOperand(right))),
                                span);
+    }
+    if (const std::optional<ErrorCause> told = isOrder ? refuseUnordered(op, left, right) : std::nullopt) {
+        return Operand::broken(*told, span);
     }
     return partsComparison(op, opSpan, left, right);
 }
@@ -390,7 +425,7 @@ Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
     return worked;
 }
 
-// Two tuples, or two values of one struct, with as many parts each, by `==` or `!=`.
+// Two tuples with as many parts each, by any of the six, or two values of one struct, by `==` or `!=`.
 Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
     const std::size_t count = context.program.types.shape(left.type).parts.size();
@@ -410,7 +445,7 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     std::optional<ErrorCause> broken;
     for (std::uint32_t part = 0; part < count; ++part) {
         if (part > 0) {
-            emit({.op = op == lex::TokenKind::equalEqual ? Op::andStart : Op::orStart, .first = answers.back().value});
+            emit({.op = op == lex::TokenKind::notEqual ? Op::orStart : Op::andStart, .first = answers.back().value});
         }
         // After one mistake the other pairs are left out, as they would mostly tell it again.
         std::uint32_t answer = 0;

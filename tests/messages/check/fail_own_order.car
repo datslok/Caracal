@@ -96,7 +96,7 @@ print(biggest(v, v))
 # message at 15: doesnt-implement: a bool doesn't implement `Ordered`: `<` isn't defined for a bool and a bool (4)
 # help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
 print(biggest(true, false))
-# message at 15: doesnt-implement: a tuple (i64, i64) doesn't implement `Ordered`: `<` isn't defined for a tuple (i64, i64) and a tuple (i64, i64) (6)
+# message at 15: doesnt-implement: a tuple (i64, i64) doesn't implement `Ordered`: two tuples may have no order, like (1, 5) and (2, 0) (6)
 # help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
 print(biggest((1, 2), (3, 4)))
 Unordered := struct

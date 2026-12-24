@@ -27,7 +27,7 @@ notType: (f64, 3) = (1, 2)
 alone: (low: f64) = 1.0
 # message at 16: part-name-sign: a value's part takes its name with `:=`, as in `low := 2.0` (3)
 swiftStyle := (low: 2.0, high: 9.5)
-# Comparing: names clash as in assigning; `<` waits for sorting.
+# Comparing: names clash as in assigning.
 b := (low := 1.0, high := 2.0)
 # message at 7: part-names-differ: `point` has parts `x` and `y`; `b` has `low` and `high` (2)
 # help: to compare the values alone, write `point == b.values()`
@@ -40,12 +40,10 @@ point == (1.0, 2.0, 3.0)
 point == 1.0
 # message at 5: mismatched-types: `==` can't mix a decimal and a tuple (x: f64, y: f64) (2)
 1.0 == point
-# message at 7: tuples-unordered: `<` doesn't compare tuples: their order waits for sorting (1)
-# help: compare a part, like `a[0] < b[0]`
+# message at 7: part-names-differ: `point` has parts `x` and `y`; `b` has `low` and `high` (1)
+# help: to compare the values alone, write `point < b.values()`
 point < b
-# message at 8: tuples-unordered: `<=` doesn't compare tuples: their order waits for sorting (2)
-# help: compare a part, like `a[0] < b[0]`
-(1, 2) <= (3, 4)
+print((1, 2) <= (3, 4))
 # In a function's first line: read as types; a tuple passed and returned fits as in assigning.
 bounds(lo: f64, hi: f64) -> (low: f64, high: f64) := (lo, hi)
 area(box: (f64, f64)) -> f64 := box[0] * box[1]

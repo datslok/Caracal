@@ -51,6 +51,30 @@ bool BodyChecker::comparesInOrder(lex::TokenKind symbol, Type left, Type right) 
            (context.isPlaceholder(left) || comparesEqual(left, right));
 }
 
+// The first two parts of two tuples `<` or another of the four can't compare, their names not minded; none when it
+// compares all.
+std::optional<UnorderedPart> BodyChecker::unorderedPart(lex::TokenKind op, Type left, Type right) {
+    const program::TypeTable& types = context.program.types;
+    if (types.isTuple(left) && types.isTuple(right) &&
+        types.shape(left).parts.size() == types.shape(right).parts.size()) {
+        // Copies: looking up an operator may add types and move the shapes.
+        const std::vector<Type> leftParts = types.shape(left).parts;
+        const std::vector<Type> rightParts = types.shape(right).parts;
+        for (std::uint32_t part = 0; part < leftParts.size(); ++part) {
+            if (std::optional<UnorderedPart> inside = unorderedPart(op, leftParts[part], rightParts[part])) {
+                inside->path.insert(inside->path.begin(), part);
+                return inside;
+            }
+        }
+        return std::nullopt;
+    }
+    const bool orEqual = op == lex::TokenKind::lessEqual || op == lex::TokenKind::greaterEqual;
+    if (comparesInOrder(orEqual ? lex::TokenKind::lessEqual : lex::TokenKind::less, left, right)) {
+        return std::nullopt;
+    }
+    return UnorderedPart{.path = {}, .left = left, .right = right};
+}
+
 /*
  * The user's rule: `a > b` is `b < a`, `a <= b` is "`a < b` or `a == b`", and `a >= b` is `b <= a`; a `<=` by hand is
  * used instead. Both sides are worked out first, each once, the left one before the right.

@@ -64,7 +64,7 @@ xs == 0                         # an error: a list is not a number
 
 ## Every part: `<` on tuples and lists
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Not built yet:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` on tuples and lists ask their question of every part,** and give one true or false. Built for tuples Dec 24 2026, not yet for lists:
 
 ```
 (1, 5) < (2, 7)                 # true: 1 < 2 and 5 < 7
@@ -86,6 +86,8 @@ What follows, not decided apart:
 - **Tuples and lists aren't `Ordered`,** as two of them may have no order: `biggest[T: Ordered]` refuses them, where `if a > b then a else b` would quietly give `b`.
 - **Sorting tuples needs its own way to say the order,** decided with sorting.
 - **On tuples, names and the number of parts are checked as for `==`** ([tuples](tuples.md)).
+
+**As built on tuples** (Dec 24 2026, told to the user, not reviewed): the error for clashing names offers `p < b.values()`, as `==`'s does; a part with no order is named, "`<` takes numbers, but `t[1]` is a bool"; `biggest(p, q)` is told "two tuples may have no order, like (1, 5) and (2, 0)".
 
 **Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Not built yet:
 
@@ -111,6 +113,16 @@ len(xs) > 0 and xs < ys             # false: where empty is normal
 ```
 
 **Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; other functions can compare those (the user's idea, not decided yet). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
+
+**Rule (the user's, Dec 24 2026): a grid is stopped for by any row that can't be compared,** whatever the numbers before it say. Not built yet:
+
+```
+a := [[5], [1, 2]]
+b := [[3], [9]]
+a < b                               # stops at the second rows, though 5 < 3 fails already
+```
+
+**Why:** "we aren't interested in just getting the correct true or false, but also for the correct reasons, or else the operator might be used for quirks down the line" (the user's reason). A plain list does so already: `[9] < [1, 2]` stops, though `9 < 1` fails. The price: every row's length is looked at, even where the first number fails; a plain list costs nothing more. Weighed: false at the first pair that fails, fast, but a broken row is noticed only when the rows before it pass, so the mistake can hide for long.
 
 ## Each element: `each`
 

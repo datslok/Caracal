@@ -383,3 +383,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] The error for `p == b` with other part names tells of `b.values()`; `values-help` (tuples.md)
 - [x] Decided: `<` between two empty lists stops the program (comparisons.md)
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md) > Tuples, chains among them; `tuple-order` (COMPARING_LISTS.md)**
+
+- [x] Its tests

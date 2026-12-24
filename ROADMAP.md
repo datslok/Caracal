@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-- **Then:** Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
+- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
+- **Next:** Lists and slices of numbers; `list-order` (COMPARING_LISTS.md)
+- **Then:** Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
 
 ---
 
@@ -35,7 +35,7 @@ The top open step is the next one; a change of order is made here first (the use
 | [2: First program](docs/roadmap/phase-2.md) | Dec 1–2 2026 | `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column |
 | [3: Numbers and functions](docs/roadmap/phase-3.md) | Dec 2–8 2026 | A projectile simulation printing a table (`examples/projectile.car`) |
 
-Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](docs/roadmap/phase-4-part-2.md), [3](docs/roadmap/phase-4-part-3.md).
+Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](docs/roadmap/phase-4-part-2.md), [3](docs/roadmap/phase-4-part-3.md), [4](docs/roadmap/phase-4-part-4.md).
 
 ---
 
@@ -54,6 +54,10 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
+            - [ ] Lists and slices of numbers; `list-order` (COMPARING_LISTS.md)
+            - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
+            - [ ] Long lists of numbers timed, and compared many at a time where it helps
+            - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
         - [ ] Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths

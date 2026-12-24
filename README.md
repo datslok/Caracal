@@ -145,7 +145,7 @@ plot(t, θ)
 - **Numbers:** whole numbers and decimals of every size, from `i8` to `f64`, and the everyday maths functions.
 - **The basics:** variables and constants, `if`, loops and intervals (`1 .. n`).
 - **Functions:** default and named arguments, and functions as values, `x => x^2`.
-- **Your own types:** tuples, and structs with methods and operators. A struct can lend another's fields and methods, `use motion: Body`.
+- **Your own types:** tuples, compared whole, `low < p < high`, and structs with methods and operators. A struct can lend another's fields and methods, `use motion: Body`.
 - **One function for many types:** interfaces, and blanks, `Pair[T]`.
 - **Lists that grow:** of numbers, structs or other lists, on their own or inside a struct. Lists compare whole, `xs == ys`.
 - **Tables:** `print(grid, aligned = true)` lines up the columns.

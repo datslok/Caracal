@@ -1,0 +1,48 @@
+# `<`, `<=`, `>` and `>=` on tuples ask every part (docs/design/comparisons.md, "Every part").
+p := (x := 1, y := 2)
+b := (low := 2, high := 3)
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `b` has `low` and `high` (1)
+# help: to compare the values alone, write `p < b.values()`
+p < b
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `b` has `low` and `high` (2)
+# help: to compare the values alone, write `p >= b.values()`
+p >= b
+# message at 3: part-names-differ: `x` and `y` are swapped (1)
+p < (y := 2, x := 1)
+# message at 3: mismatched-types: `<` can't mix a tuple (x: i64, y: i64) and a tuple (whole number, whole number, whole number) (1)
+p < (1, 2, 3)
+# message at 3: mismatched-types: `<=` can't mix a tuple (x: i64, y: i64) and a whole number (2)
+p <= 3
+
+# A part with no order is named; a written one is shown.
+t := (1, true)
+# message at 1: mismatched-types: `<` takes numbers, but `t[1]` is a bool (1)
+t < (2, false)
+# message at 5: mismatched-types: `<` takes numbers, but this is a bool (4)
+(1, true) < t
+n := (1, (2, true))
+# message at 1: mismatched-types: `>=` takes numbers, but `n[1][1]` is a bool (1)
+n >= n
+e := (1, [2])
+# message at 1: mismatched-types: `<` takes numbers, but `e[1]` is a List[i64] (1)
+e < e
+# No help where the values have no order either.
+q := (low := 1, high := true)
+# message at 3: part-names-differ: `p` has parts `x` and `y`; `q` has `low` and `high` (1)
+p < q
+
+Car := struct
+    speed: i64
+c := (Car(1), 1)
+# message at 3: no-such-operator: `<` isn't defined for a Car and a Car (1)
+# help: define `<` on a line of its own: `(a: Car) < (b: Car) := ...`
+c < c
+u: u8 = 3
+# message at 17: always-true-or-false: always true: a u8 is at most 255 (3)
+print((u, 1) < (300, 2))
+
+# Two tuples may have no order between them, so they aren't `Ordered`.
+biggest[T: Ordered](a: T, b: T) := if a > b then a else b
+# message at 9: doesnt-implement: a tuple (x: i64, y: i64) doesn't implement `Ordered`: two tuples may have no order, like (1, 5) and (2, 0) (1)
+# help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
+biggest(p, p)
