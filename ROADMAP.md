@@ -54,6 +54,11 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+            - [ ] A bug first: `(x, 1) == (0.1, 1)` false with `x: f32 = 0.1`; a written part is compared as alone
+                - [ ] Its tests, not built yet
+            - [ ] Lists and slices of numbers and bools, written ones and `[]` too, with the errors (COMPARING_LISTS.md)
+            - [ ] Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`
+            - [ ] Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
         - [ ] Decide first: whether `b.values()` reaches tuples in a list inside the tuple (tuples.md)
         - [ ] `b.values()` built on tuples (tuples.md)
         - [ ] Decide first: `[] < []`, true by "every part" (comparisons.md)

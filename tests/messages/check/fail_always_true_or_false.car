@@ -54,3 +54,11 @@ b := isAlive(small)
 # note at 43:6: count is a u8 in this copy, made by the call (16)
 isCounted(count) := count >= 0
 c := isCounted(lives)
+# In a tuple a written part warns as it would alone.
+# message at 19: always-true-or-false: always false: a u8 is at most 255 (3)
+if (lives, 1) == (300, 1) then
+    print(13)
+steps := 2
+# message at 6: always-true-or-false: always true: an i64 holds whole numbers, never 2.5 (3)
+if ((2.5, 1), 3) != ((steps, 1), 3) then
+    print(14)
