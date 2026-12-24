@@ -24,6 +24,11 @@ class TestsProgramTest(unittest.TestCase):
         command = tests_program.build_command(Path("."), "debug")
         self.assertTrue(os.path.isabs(command[0]), command[0])
 
+    def test_ninja_builds_the_programs_named_or_the_tests(self):
+        self.assertEqual(tests_program.build_command(Path("."), "debug")[3:], ["tests.exe"])
+        self.assertEqual(tests_program.build_command(Path("."), "debug", "tests.exe", "caracal.exe")[3:],
+                         ["tests.exe", "caracal.exe"])
+
     def test_a_run_past_its_timeout_is_stopped(self):
         self.assertIsNone(tests_program.run([sys.executable, "-c", "import time; time.sleep(30)"], 0.5))
 

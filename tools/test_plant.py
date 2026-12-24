@@ -98,9 +98,11 @@ class RunTest(unittest.TestCase):
         self.file = self.root / "a.cpp"
         self.file.write_bytes(ORIGINAL)
         self.builds = []
+        self.built = []
 
-    def build(self):
+    def build(self, *programs):
         self.builds.append(self.file.read_bytes())
+        self.built.append(programs)
         return (b"broken" not in self.builds[-1], "a.cpp:2: error: broken")
 
     # The word "adds" notices the minus; "blind" notices nothing; any other word matches no test.
@@ -134,6 +136,16 @@ class RunTest(unittest.TestCase):
         self.assertIn(b"a - b", self.builds[1])
         self.assertEqual(self.builds[-1], ORIGINAL)
         self.check_restored()
+
+    # The random programs build caracal.exe themselves, which kept the bug after the run (Dec 24 2026).
+    def test_the_build_after_the_plants_makes_each_program_that_may_hold_one(self):
+        for tests, built in [("adds", [(), (), ("tests.exe", "caracal.exe")]),
+                             ("tools/random_programs.py", [("caracal.exe",)])]:
+            with self.subTest(tests=tests):
+                self.built = []
+                self.run_plants("    return a - b;", tests=tests)
+                self.assertEqual(self.built, built)
+                self.assertEqual(self.builds[-1], ORIGINAL)
 
     # The window counts the plants: what comes before the first is no part of the pace, the build after the last is one.
     def test_the_window_is_told_each_plant(self):
