@@ -54,8 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
-            - [ ] A bug first: `(x, 1) == (0.1, 1)` false with `x: f32 = 0.1`; a written part is compared as alone
-                - [ ] Its tests, not built yet
+            - [x] A bug first: `(x, 1) == (0.1, 1)` false with `x: f32 = 0.1`; a written part is compared as alone
+                - [x] Its tests
             - [ ] Lists and slices of numbers and bools, written ones and `[]` too, with the errors (COMPARING_LISTS.md)
             - [ ] Lists of lists, tuples and structs, an `==` by hand too; lists inside those; interfaces and `[T]`
             - [ ] Timed beside C++, faster if needed; the random programs, lesson, cheat sheet and README
@@ -118,6 +118,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
         - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
     - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
+    - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
     - [ ] Misleading messages, each found by hand
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`

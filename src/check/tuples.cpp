@@ -300,15 +300,58 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
     return partsComparison(op, opSpan, left, right);
 }
 
+// A list moved out of a variable for a tuple that is never made whole: kept in a nameless variable, which frees it.
+Operand BodyChecker::held(const Operand& part) {
+    const Op made = body().instructions[program::InstructionId{.value = part.id}].op;
+    if (made != Op::takeLocal && made != Op::takePlace) {
+        return part;
+    }
+    const program::LocalId local = addLocal({}, part.type, LocalRole::variable);
+    emit({.op = Op::writeLocal, .first = local.value, .second = part.id});
+    return valueOperand(emit({.op = Op::readLocal, .type = part.type, .first = local.value}), part.type, part.span);
+}
+
+/*
+ * One side of `==`, its parts worked out once, before any pair is compared. A written tuple's numbers stay written, so
+ * each meets the other side's part as it would alone (docs/design/tuples.md): beside an f32's 0.1, `(0.1, 1)` holds
+ * that 0.1, not an f64's.
+ */
+Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
+    if (side.kind != OperandKind::writtenTuple || !context.program.types.isTuple(side.type)) {
+        return valueOperand(materialize(side, side.type), side.type, side.span);
+    }
+    // A pair of another shape is told when it is compared.
+    const program::BuiltType otherShape =
+        context.program.types.isTuple(other.type) ? context.program.types.shape(other.type) : program::BuiltType{};
+    if (otherShape.parts.size() != side.writtenParts.size()) {
+        return side;
+    }
+    Operand worked = side;
+    for (std::size_t part = 0; part < worked.writtenParts.size(); ++part) {
+        Operand& own = worked.writtenParts[part];
+        if (isConstant(own)) {
+            continue;
+        }
+        const bool otherWritten = other.kind == OperandKind::writtenTuple;
+        const Operand beside = otherWritten ? other.writtenParts[part]
+                                            : Operand{.kind = OperandKind::value, .type = otherShape.parts[part]};
+        own = isWritten(own) ? besideParts(metBy(own, beside), beside) : held(own);
+    }
+    return worked;
+}
+
 // Two tuples, or two values of one struct, with as many parts each, by `==` or `!=`.
 Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
     const std::size_t count = context.program.types.shape(left.type).parts.size();
-    const program::InstructionId leftValue = materialize(left, left.type);
-    const program::InstructionId rightValue = materialize(right, right.type);
-    const auto partOf = [&](const Operand& side, program::InstructionId whole, std::uint32_t part) {
+    const Operand leftSide = besideParts(left, right);
+    const Operand rightSide = besideParts(right, leftSide);
+    const auto partOf = [&](const Operand& side, std::uint32_t part) {
+        if (side.kind == OperandKind::writtenTuple) {
+            return side.writtenParts[part];
+        }
         const Type type = context.program.types.shape(side.type).parts[part];
-        return valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type,
+        return valueOperand(emit({.op = Op::tuplePart, .type = type, .first = side.id, .second = part}), type,
                             side.span);
     };
     // Each pair after the first is reached only if the answer isn't settled yet: one start per pair but the last,
@@ -322,8 +365,7 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
         // After one mistake the other pairs are left out, as they would mostly tell it again.
         std::uint32_t answer = 0;
         if (!broken) {
-            const Operand compared =
-                comparison(op, opSpan, partOf(left, leftValue, part), partOf(right, rightValue, part));
+            const Operand compared = comparison(op, opSpan, partOf(leftSide, part), partOf(rightSide, part));
             if (compared.kind == OperandKind::value) {
                 answer = compared.id;
             } else {
@@ -341,8 +383,11 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     }
     Operand result = valueOperand(answer, Type::boolean, span);
     result.chains = true;
-    result.chainRight = rightValue.value;
+    result.chainRight = rightSide.id;
     result.chainType = right.type;
+    result.chainKind = rightSide.kind;
+    result.chainSpan = right.span;
+    result.chainParts = rightSide.writtenParts;
     return result;
 }
 

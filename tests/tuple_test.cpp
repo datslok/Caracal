@@ -276,8 +276,17 @@ Bag := struct
 bag := Bag([1, 2], 3)
 print((Bag([4], 3), 1) == (Bag([5], 3), 1) == (Bag([6], 3), 1))
 print((bag, 1) == (Bag([5], 4), 1))
+for i in 0 ..< 3 do
+    mine := Bag([i, i], i)
+    print((mine, 1) == (Bag([1], 1), 1), i > 0 and (Bag([i], i), 2) == (Bag([2], 2), 2))
+a := Bag([1], 1)
+b := Bag([2], 2)
+print((if told(7) == 7 then a else b, 1) == (Bag([1], 1), 1))
+c := Bag([7], 7)
+print(((c, 1), 2) == ((Bag([], 7), 1), 2) == ((Bag([7], 7), 1), 2))
 )");
-    CHECK_EQUAL(run.output, "2\n4\nfalse\n5\n6\nfalse\ntrue\nfalse\n");
+    const std::string first = "2\n4\nfalse\n5\n6\nfalse\ntrue\nfalse\n";
+    CHECK_EQUAL(run.output, first + "false false\ntrue false\nfalse true\n7\ntrue\ntrue\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
 

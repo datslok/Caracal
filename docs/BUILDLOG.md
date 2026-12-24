@@ -254,3 +254,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - A line in the `plan-change` skill, the user's yes at a mistake's sixth time: the reason an option is left out is checked like an example, and so is what a term means. Worse than a wrong example, as the user never sees the option. Not a hook: a script sees that a program ran, not whether it was the one the claim was about.
 - The user asked whether it changes any choice: no. Last session's messages show both claims were put right before they chose `b.values()` and "every part".
+
+### `written-tuples-meet` (Dec 24 2026)
+
+- `(x, 1) == (0.1, 1)` with `x: f32 = 0.1` was false without a word: a written tuple was made whole, its 0.1 an `f64`, before it met the other side. Each written part is now compared as it would be alone.
+- Not as planned: giving the whole written tuple the other side's type would have made `(u, 1) == (300, 1)` an error, where `u == 300` is a warning. Part by part, both warn.
+- The same cause, found by trying the forms beside it, and mended with it: a chain, `(x, 1) == (0.1, 1) == (x, 1)`; a u64's largest in a written tuple, refused; `(pair, 1) == (Pair(1, 2), 1)` with a `Pair[f64]`, refused; and without any tuple, `x == (if c then 0.1 else 0.2)`, false for an `f32`.
+- Caught by its own test: a struct holding a list, moved into a written tuple that is now never made whole, was never freed. It goes to a nameless variable, as a part taken out of a nameless value does.

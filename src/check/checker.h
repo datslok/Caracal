@@ -654,12 +654,14 @@ struct Operand {
     // A number that came from a const, not typed in place: dividing by its zero doesn't warn.
     bool fromConst = false;
     // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
-    // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals.
+    // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals; a
+    // written tuple too, by its parts.
     bool chains = false;
     std::uint32_t chainRight = 0;
     program::Type chainType = program::Type::nothing;
     OperandKind chainKind = OperandKind::value;
     base::Span chainSpan = {};
+    std::vector<Operand> chainParts = {};
     // An interval whose whole ends were typed in place, not from a const: its entry in `writtenEnds`, plus one; 0 for
     // any other operand.
     std::uint32_t writtenEnds = 0;
@@ -1758,6 +1760,7 @@ private:
     static bool isWrittenNumber(const Operand& operand);
     Operand writtenChoice(const Operand& first, const Operand& second, base::Span span);
     void makeWrittenChoice(const Operand& choice, program::Type type);
+    bool holdsChoice(program::Type type, const Operand& choice) const;
     Operand call(std::uint32_t node);
     // `changed`: the target of an `=`, an element changed, not read.
     Operand index(base::Span closeSpan, ElementUse use);
@@ -1992,6 +1995,8 @@ private:
     // A value that doesn't fit `type`: clashing tuple names said as such, else `otherwise`; `target` is what takes it.
     diagnostics::Reported reportMisfit(const Operand& value, program::Type type, base::Span target,
                                        std::string otherwise);
+    Operand held(const Operand& part);
+    Operand besideParts(const Operand& side, const Operand& other);
     Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
