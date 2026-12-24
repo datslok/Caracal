@@ -359,3 +359,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] `-=` by hand in the every-use tables, as `+=` (every-use.md)
 - [x] Lists of one number type compared a block at a time, `list-equality-blocks` (COMPARING_LISTS.md)
 - [x] The random programs compare lists, and structs and tuples holding them (`random-list-equality`)
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
+
+- [x] `xs == ys` and `!=` built, for slices and lists inside structs and tuples too (comparisons.md)
+    - [x] The lesson, cheat sheet and README
