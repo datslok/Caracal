@@ -1,6 +1,6 @@
 # A merge needs a recorded pass
 
-Covers: `tools/test_recorded_pass.py`
+Covers: `tools/recorded_pass.py`, `tools/test_recorded_pass.py`, `tools/githooks/`
 
 Nothing reaches `main` unless the whole suite passed on exactly those files (the user's choice, Dec 25 2026; [how others do it](../research/RECORDED_PASS.md)). Before, a hook only waited for a run to end, so a merge went through after a run that failed, was stopped halfway, came before the last change, or never was; finished work merges without the user looking, so it rested on Claude remembering.
 

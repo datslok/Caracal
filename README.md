@@ -202,7 +202,7 @@ build/release/caracal.exe settings                          # every setting, suc
 Built programs are kept in `%LOCALAPPDATA%\caracal`, and ones unused for 5 days are deleted by themselves. What the exit codes mean: [docs/architecture/command-line.md](docs/architecture/command-line.md).
 
 - **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check, its progress shown in a window.
-- **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.
+- **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs, and a merge into `main` for the suite's pass.
 
 ## How it's built
 

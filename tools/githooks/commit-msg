@@ -1,3 +1,5 @@
 #!/bin/sh
-# Keeps personal details out of the commit message (docs/architecture/personal-check.md).
-exec python -I tools/personal_check.py message "$1"
+# Keeps personal details out of the commit message (docs/architecture/personal-check.md), and out of main what the
+# suite hasn't passed on (docs/architecture/recorded-pass.md).
+python -I tools/personal_check.py message "$1" || exit 1
+exec python -I tools/recorded_pass.py merge "$1"

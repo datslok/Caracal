@@ -1,6 +1,6 @@
 # The personal check
 
-Covers: `tools/personal_check.py`, `tools/test_personal_check.py`, `tools/githooks/`
+Covers: `tools/personal_check.py`, `tools/test_personal_check.py`
 
 Git hooks that refuse a commit holding personal details, so the repo can go public at any time. They run on every commit, the user's and Claude's alike, as git runs them, not Claude Code.
 
@@ -8,7 +8,7 @@ Git hooks that refuse a commit holding personal details, so the repo can go publ
 |---|---|
 | `git config core.hooksPath tools/githooks` | Once per clone: git does not take hooks from a clone by itself |
 | `python -I tools/personal_check.py staged` | The `pre-commit` hook: every line the staged diff adds; then the docs check (`docs/architecture/docs-check.md`) |
-| `python -I tools/personal_check.py message <file>` | The `commit-msg` hook: the message, without git's `#` lines |
+| `python -I tools/personal_check.py message <file>` | The `commit-msg` hook: the message, without git's `#` lines; then a merge's files ([recorded pass](recorded-pass.md)) |
 | `python -I tools/test_personal_check.py` | Its tests; `tools/visible_tests.ps1` runs them with the rest (`docs/architecture/testing.md`) |
 
 Each find prints as `personal: file:line: detail` and fails the commit. Lines a commit removes are not checked, nor binary files.

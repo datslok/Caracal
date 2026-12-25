@@ -452,6 +452,36 @@ def discarding_in_chain(command_line):
     return None
 
 
+# git commit's joined short options holding -n, which skips its hooks; a letter taking a value ends the options.
+COMMIT_SKIPS_HOOKS = re.compile(r"-[^-mFCctuS]*n")
+COMMIT_TAKES_VALUE = re.compile(r"-[^-mFCct]*[mFCct]|--(message|file|author|date)")
+
+
+def commit_skips_hooks(words):
+    rest = iter(words)
+    for word in rest:
+        if COMMIT_SKIPS_HOOKS.match(word):
+            return True
+        if COMMIT_TAKES_VALUE.fullmatch(word):
+            next(rest, None)
+    return False
+
+
+# Why a command line must not run, or None: git told to skip its hooks, which keep personal details out of the repo and
+# untested files out of main (docs/architecture/recorded-pass.md).
+def skipped_git_hooks(command_line):
+    for command in commands_run(command_line):
+        name, words = git_subcommand(command) or (None, [])
+        if name is None:
+            continue
+        options = command.words[1:len(command.words) - len(words)]
+        if ("--no-verify" in words or any("core.hookspath=" in word.lower() for word in options) or
+                (name == "commit" and commit_skips_hooks(words))):
+            return (f"'{command.text}' skips git's hooks, which check for personal details and that the suite passed: "
+                    f"send it without.")
+    return None
+
+
 # Whether a path is /tmp or above the repo, where nothing of a session's belongs.
 def is_outside(path):
     path = path.strip("\"'").replace("\\", "/").lower()
@@ -1028,6 +1058,7 @@ def check_commands(event):
                untagged_run(command_line) or heredoc_backslash(command_line) or sed_in_place(command_line) or
                sleep_in_loop(command_line) or
                backup_outside(command_line) or discarding_in_chain(command_line) or
+               skipped_git_hooks(command_line) or
                normal_priority_run(command_line) or outside_the_window(command_line) or
                piped_suite(command_line) or tests_after_failed_build(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]

@@ -17,20 +17,30 @@ AGREED = "Merge feature: more\n\nNo suite agreed: no C++ changed"
 
 
 # A repo of its own with git's real hooks, but for pre-commit, which checks this repo's docs; one commit on main, a
-# second on the branch `feature`, checked out.
+# second on the branch `feature`, checked out. Made once and copied for each test, as git takes a second to make it.
 class RepoTest(unittest.TestCase):
+    made = None
+
     def setUp(self):
+        # Started by a git hook, git's own variables would point every command here at the outer repo.
+        self.environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+        if RepoTest.made is None:
+            RepoTest.made = tempfile.TemporaryDirectory()
+            unittest.addModuleCleanup(RepoTest.made.cleanup)
+            self.root = Path(RepoTest.made.name) / "repo"
+            self.make()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        shutil.copytree(RepoTest.made.name, folder.name, dirs_exist_ok=True)
         self.root = Path(folder.name) / "repo"
+
+    def make(self):
         hooks = self.root / "tools" / "githooks"
         hooks.mkdir(parents=True)
         for name in ["commit-msg", "pre-push"]:
             shutil.copy(TOOLS / "githooks" / name, hooks)
         for name in ["personal_check.py", "recorded_pass.py", "docs_only.py"]:
             shutil.copy(TOOLS / name, self.root / "tools")
-        # Started by a git hook, git's own variables would point every command here at the outer repo.
-        self.environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
         self.git("init", "-q", "--bare", "../remote.git")
         self.git("init", "-q", "-b", "main")
         self.git("remote", "add", "origin", "../remote.git")

@@ -16,3 +16,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Lists and slices of numbers; `list-order` (COMPARING_LISTS.md)
     - [x] The four signs built, with the stops and the errors
 - [x] The suite tells a skipped part from a passed one, `suite-tells-skips` (testing.md)
+- [x] A merge needs a recorded pass of its files, `merge-needs-pass` (RECORDED_PASS.md)

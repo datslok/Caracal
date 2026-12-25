@@ -129,7 +129,7 @@ class SuiteTest(unittest.TestCase):
     # What a merge into main asks for (docs/architecture/recorded-pass.md).
     def test_a_whole_pass_is_recorded(self):
         for self.changed in [["src/check/check.cpp"], ["src/driver/run.cpp"], ["README.md"]]:
-            shutil.rmtree(self.root / "build" / "passes", ignore_errors=True)
+            (self.root / recorded_pass.PASSES).unlink(missing_ok=True)
             code, printed = self.run_suite("--timeout 30")
             self.assertEqual((code, recorded_pass.passed_trees(self.root)), (0, ["tree"]), self.changed)
             self.assertIn("Recorded", printed)
