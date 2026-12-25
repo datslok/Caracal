@@ -135,6 +135,7 @@
 | [research/ROADMAP_SHAPE.md](research/ROADMAP_SHAPE.md) | How others keep a plan and its finished work apart: language projects, projects built with AI agents, plain text task lists |
 | [research/ERROR_RECEIPTS.md](research/ERROR_RECEIPTS.md) | Error values that prove a message was told: Rust's `ErrorGuaranteed` and delayed bugs, Swift's fallback message, Clang |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
+| [architecture/recorded-pass.md](architecture/recorded-pass.md) | A merge into `main` needs the suite's recorded pass on its very files: what counts, git's hooks, going without |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
 | [architecture/progress-window.md](architecture/progress-window.md) | The window showing how far along builds and other slow commands are: its starter, the lines telling progress, the bar |

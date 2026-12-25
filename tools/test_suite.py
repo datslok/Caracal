@@ -15,6 +15,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 import docs_only  # noqa: E402
+import recorded_pass  # noqa: E402
 import suite  # noqa: E402
 import tests_program  # noqa: E402
 
@@ -35,6 +36,7 @@ class SuiteTest(unittest.TestCase):
         (self.folder / "build.ninja").touch()
         self.changed = ["src/check/check.cpp"]  # needs every part
         self.nothing_new = False
+        self.trees = ["tree", "tree"]  # the files' tree before the run and after; None when not all committed
         self.started = []
 
     # The exit code and what was printed; `failing` gives the exit code of each job that fails.
@@ -48,8 +50,10 @@ class SuiteTest(unittest.TestCase):
             self.started.append("docs check alone")
             return failing.get("docs", 0)
 
+        trees = iter(self.trees)
         printed = io.StringIO()
-        with (mock.patch.object(docs_only, "changed_files", lambda root: self.changed),
+        with (mock.patch.object(recorded_pass, "clean_tree", lambda root: next(trees)),
+              mock.patch.object(docs_only, "changed_files", lambda root: self.changed),
               mock.patch.object(docs_only, "nothing_new", lambda root: self.nothing_new),
               mock.patch.object(suite.run, "run_job", run_job), mock.patch.object(suite, "docs_check", docs_check),
               contextlib.redirect_stdout(printed)):
@@ -121,6 +125,29 @@ class SuiteTest(unittest.TestCase):
         self.started.clear()
         self.run_suite("list")
         self.assertIn("Tests", self.started)
+
+    # What a merge into main asks for (docs/architecture/recorded-pass.md).
+    def test_a_whole_pass_is_recorded(self):
+        for self.changed in [["src/check/check.cpp"], ["src/driver/run.cpp"], ["README.md"]]:
+            shutil.rmtree(self.root / "build" / "passes", ignore_errors=True)
+            code, printed = self.run_suite("--timeout 30")
+            self.assertEqual((code, recorded_pass.passed_trees(self.root)), (0, ["tree"]), self.changed)
+            self.assertIn("Recorded", printed)
+
+    def test_a_failure_or_named_tests_record_nothing(self):
+        self.run_suite(Tests=1)
+        self.run_suite("list")
+        self.changed = ["README.md"]
+        self.run_suite(docs=1)
+        self.assertEqual(recorded_pass.passed_trees(self.root), [])
+
+    # The run may have tested the old files, the new ones, or some of each.
+    def test_files_uncommitted_or_changed_during_the_run_record_nothing(self):
+        for self.trees in [[None, None], ["tree", None], [None, "tree"], ["tree", "other"]]:
+            code, printed = self.run_suite()
+            self.assertEqual((code, recorded_pass.passed_trees(self.root)), (0, []), self.trees)
+            self.assertIn("Not recorded", printed)
+            self.assertTrue(printed.splitlines()[-1].startswith("Passed: "))
 
     def test_anyway_runs_every_part_when_only_docs_changed(self):
         self.changed = ["README.md"]
