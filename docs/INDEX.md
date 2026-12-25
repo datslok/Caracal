@@ -123,6 +123,7 @@
 | [research/PARALLEL_TESTS.md](research/PARALLEL_TESTS.md) | Running the tests several at once: measured here, gtest-parallel, lit, CTest and nextest, what our tests share |
 | [research/COMBINATION_GROWTH.md](research/COMBINATION_GROWTH.md) | Keeping a table of every combination affordable: NIST's covering arrays, grouping cases, running only when the code changed |
 | [research/RANDOM_PROGRAMS.md](research/RANDOM_PROGRAMS.md) | Random programs compared with another language's: Csmith, YARPGen, Rustlantis, Dafny's and Wasmtime's runs before a merge |
+| [research/RECORDED_PASS.md](research/RECORDED_PASS.md) | A merge needs a recorded pass of the very files it brings: how git's own project, bors and GitHub do it, and what git's hooks see |
 | [research/MATHS_FUNCTIONS.md](research/MATHS_FUNCTIONS.md) | Maths functions: rounding ties, decimals to whole numbers, `sqrt` of negatives, `sin` and `cos` correctly rounded and measured, `clamp`, the fast power, imports |
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
