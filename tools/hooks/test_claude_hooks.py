@@ -1191,7 +1191,8 @@ class OneRunAtATime(unittest.TestCase):
             for running in [self.BUILDING, random_left]:
                 said = self.waits(line, running)
                 self.assertIn("is running (process", said, line)
-                self.assertIn("Passed:", said)
+                self.assertIn("'Passed: Build, Tests, Checks'", said)
+                self.assertIn("'Passed in part'", said)
 
     def test_a_merge_with_nothing_running_passes(self):
         self.assertIsNone(self.waits("git merge --no-ff x && git push origin main", self.QUIET))

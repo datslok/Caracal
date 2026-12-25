@@ -64,7 +64,7 @@ class SuiteTest(unittest.TestCase):
         code, printed = self.run_suite()
         self.assertEqual(code, 0)
         self.assertEqual(self.started, ["Build", "Tests", "Checks", "Random programs"])
-        self.assertIn("Passed: Build, Tests, Checks, Random programs", printed)
+        self.assertEqual(printed.splitlines()[-1], "Passed: Build, Tests, Checks, Random programs")
 
     def test_a_fresh_clone_is_configured_first(self):
         (self.folder / "build.ninja").unlink()
@@ -84,12 +84,27 @@ class SuiteTest(unittest.TestCase):
         self.assertEqual(self.started, ["Build", "Tests", "Checks", "Random programs"])
         self.assertEqual(printed.splitlines()[-1], "FAILED: Tests, Random programs")
 
-    # How long a test may take asks for no tests by name: the laptop's runs always give it.
+    # How to run them names no tests: the laptop's runs always give a --timeout.
     def test_random_programs_run_unless_tests_are_named(self):
-        for arguments, run in [("", True), ("--timeout 30", True), ("list --timeout 30", False)]:
+        for arguments, run in [("", True), ("--timeout 30", True), ("--times --at-once 4 --no-bar", True),
+                               ("list --timeout 30", False)]:
             self.started.clear()
             self.run_suite(arguments)
             self.assertEqual("Random programs" in self.started, run, arguments)
+
+    # A part left out must not read as passed: a merge waits for this line.
+    def test_the_last_line_tells_a_run_of_named_tests(self):
+        code, printed = self.run_suite("list --timeout 30 window")
+        self.assertEqual(code, 0)
+        self.assertEqual(printed.splitlines()[-1], 'Passed in part, only tests named "list window": Build, Tests, '
+                                                   'Checks. Random programs: left out')
+
+    def test_random_programs_not_needed_are_told(self):
+        self.changed = ["src/driver/run.cpp"]
+        code, printed = self.run_suite()
+        self.assertEqual((code, self.started), (0, ["Build", "Tests", "Checks"]))
+        self.assertEqual(printed.splitlines()[-1], "Passed: Build, Tests, Checks. Random programs: not needed, "
+                                                   "nothing that frees memory changed")
 
     # Everything is built, the speed programs too, so none is left broken unseen.
     def test_the_commands(self):
@@ -97,7 +112,7 @@ class SuiteTest(unittest.TestCase):
         self.assertEqual(Path(self.command("Build")[2]), self.folder)
         self.assertEqual(Path(self.command("Tests")[0]), self.folder / "tests.exe")
         self.assertEqual(self.command("Tests", "--timeout 30  list")[1:], ["--timeout", "30", "list"])
-        self.assertEqual(self.command("Random programs")[-3:], ["--build", "release", "--when-needed"])
+        self.assertEqual(self.command("Random programs")[-2:], ["--build", "release"])
 
     def test_docs_alone_need_only_the_docs_check(self):
         self.changed = ["README.md"]
@@ -106,6 +121,11 @@ class SuiteTest(unittest.TestCase):
         self.started.clear()
         self.run_suite("list")
         self.assertIn("Tests", self.started)
+
+    def test_anyway_runs_every_part_when_only_docs_changed(self):
+        self.changed = ["README.md"]
+        self.run_suite(anyway=True)
+        self.assertEqual(self.started, ["Build", "Tests", "Checks", "Random programs"])
 
     def test_nothing_new_runs_nothing_unless_anyway(self):
         self.nothing_new = True

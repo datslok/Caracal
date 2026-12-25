@@ -1,5 +1,6 @@
 """Tests of tools/docs_only.py: python -I -B tools/test_docs_only.py"""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -27,18 +28,30 @@ class OnlyDocsTest(unittest.TestCase):
         self.assertFalse(docs_only.only_docs([]))
 
 
-class AsksForTestsTest(unittest.TestCase):
-    def test_no_arguments_ask_for_none(self):
-        self.assertFalse(docs_only.asks_for_tests(""))
+class NamedTestsTest(unittest.TestCase):
+    # How to run says nothing about which tests: the laptop's runs always give a --timeout.
+    def test_options_name_none(self):
+        for arguments in ["", "--timeout 30", "--at-once 4", "--times", "--no-bar",
+                          "--times --timeout 30 --no-bar --at-once 4"]:
+            self.assertEqual(docs_only.named_tests(arguments), [], arguments)
 
-    # How long a test may take says nothing about which: the laptop's runs always give it.
-    def test_a_timeout_asks_for_none(self):
-        self.assertFalse(docs_only.asks_for_tests("--timeout 30"))
+    def test_words_name_tests(self):
+        for arguments in ["list window", "--timeout 30 list window", "list --times window --at-once 4"]:
+            self.assertEqual(docs_only.named_tests(arguments), ["list", "window"], arguments)
 
-    def test_anything_else_does(self):
-        for arguments in ["window", "--timeout 30 window", "window --timeout 30", "--times", "--timeout",
-                          "--timeout window"]:
-            self.assertTrue(docs_only.asks_for_tests(arguments), arguments)
+    # tests.exe refuses these, so they must reach it.
+    def test_what_is_no_option_is_left(self):
+        for arguments in ["--tmes", "--timeout", "--timeout window", "--at-once --times"]:
+            self.assertNotEqual(docs_only.named_tests(arguments), [], arguments)
+
+    # An option added to tests.exe alone would count as naming tests, and leave the random programs out unseen.
+    def test_every_option_of_the_test_program_is_known(self):
+        source = (Path(__file__).resolve().parent.parent / "tests" / "test.cpp").read_text(encoding="utf-8")
+        every = set(re.findall(r'"(--[a-z][a-z-]*)"', source))
+        numbered = set(re.findall(r'takeNumber\(words, "(--[a-z-]+)"', source))
+        self.assertTrue(numbered)
+        self.assertEqual(numbered, docs_only.NUMBER_OPTIONS)
+        self.assertEqual(every - numbered, docs_only.PLAIN_OPTIONS)
 
 
 # Each test gets a repo of its own: one commit on main, then a branch.
