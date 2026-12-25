@@ -15,6 +15,7 @@ from pathlib import Path
 # python -I leaves the script's folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_only  # noqa: E402
+import random_programs  # noqa: E402
 import run  # noqa: E402
 import tests_program  # noqa: E402
 
@@ -37,23 +38,31 @@ def python_tool(root, tool, *arguments):
 
 
 # The parts in turn; `arguments` are for tests.exe. The checks come after the C++ tests, so no more than 8 run at once.
-def jobs_for(root, build, arguments):
+def jobs_for(root, build, arguments, with_random_programs=True):
     jobs = []
     if not (root / "build" / build / "build.ninja").exists():  # a fresh clone
         jobs.append(Job("Configure", ["cmake", "--preset", build], needed=True))
     jobs.append(Job("Build", tests_program.build_command(root, build, "all"), needed=True))
     jobs.append(Job("Tests", tests_program.tests_command(root, build, arguments.split())))
     jobs.append(Job("Checks", python_tool(root, "run_checks.py")))
-    if not docs_only.asks_for_tests(arguments):
-        # The script itself says when the branch changed nothing that frees memory.
-        random_programs = python_tool(root, "random_programs.py", "--build", build, "--when-needed")
-        jobs.append(Job("Random programs", random_programs))
+    if with_random_programs:
+        jobs.append(Job("Random programs", python_tool(root, "random_programs.py", "--build", build)))
     return jobs
 
 
+# The last line of a run that passed. It tells what was left out, so a skip never reads as a pass.
+def passed_line(jobs, names, with_random_programs):
+    parts = ", ".join(job.name for job in jobs)
+    if names:
+        return f'Passed in part, only tests named "{" ".join(names)}": {parts}. Random programs: left out'
+    if not with_random_programs:
+        return f"Passed: {parts}. Random programs: not needed, nothing that frees memory changed"
+    return f"Passed: {parts}"
+
+
 # Runs each part and gives back the first failure's exit code, or 0. The rest still run after a failed test, so one run
-# shows every failure; the last line names them, as the first may be far up.
-def run_jobs(jobs):
+# shows every failure; the last line names them, as the first may be far up, or is `passed`.
+def run_jobs(jobs, passed):
     failed, code = [], 0
     for job in jobs:
         result = run.run_job(job.command, job.name, run.RUNS_FOLDER, True)
@@ -62,7 +71,7 @@ def run_jobs(jobs):
             code = code or result
             if job.needed:
                 break
-    print(f"FAILED: {', '.join(failed)}" if failed else f"Passed: {', '.join(job.name for job in jobs)}", flush=True)
+    print(f"FAILED: {', '.join(failed)}" if failed else passed, flush=True)
     return code
 
 
@@ -75,20 +84,24 @@ def run_suite(root, build, arguments, anyway):
     if not anyway and docs_only.nothing_new(root):
         print("main is as on GitHub and unchanged: nothing new to test. To run anyway, add -Anyway.")
         return 1
-    if not docs_only.asks_for_tests(arguments) and docs_only.only_docs(docs_only.changed_files(root)):
+    names = docs_only.named_tests(arguments)
+    changed = docs_only.changed_files(root)
+    if not anyway and not names and docs_only.only_docs(changed):
         print("Only docs changed: the docs check alone, no build and no tests.", flush=True)
         code = docs_check(root)
         if code == 0:
             print("The docs check passed.")
         return code
-    return run_jobs(jobs_for(root, build, arguments))
+    with_random_programs = not names and (anyway or random_programs.is_needed(changed))
+    jobs = jobs_for(root, build, arguments, with_random_programs)
+    return run_jobs(jobs, passed_line(jobs, names, with_random_programs))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--build", choices=["release", "debug"], default="release")
     parser.add_argument("--arguments", default="", help="for tests.exe, in one word")
-    parser.add_argument("--anyway", action="store_true", help="also when there is nothing new to test")
+    parser.add_argument("--anyway", action="store_true", help="every part, whatever changed")
     options = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     os.chdir(ROOT)

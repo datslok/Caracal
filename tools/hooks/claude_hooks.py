@@ -768,7 +768,8 @@ def merge_beside_run(command_line):
     if going is None:
         return None
     return (f"A merge or push waits for the suite's end (the user's choice): {going}, so '{step.text}' waits. The "
-            f"suite has passed when its log ends on 'Passed: Build, Tests, Checks, Random programs'.")
+            f"suite has passed when its log's last line starts 'Passed: Build, Tests, Checks'; 'Passed in part' is "
+            f"a run of named tests only.")
 
 
 # Why a line must not merge or push, or None: files are uncommitted, so a commit before it failed or was forgotten,

@@ -4,12 +4,15 @@ at all: for tools/suite.py (docs/architecture/testing.md; the user's choices, De
 Anything unclear counts as needing the whole suite.
 """
 
-import re
 import subprocess
 from pathlib import Path
 
 # The docs the C++ tests read and the compiler holds: a change there needs the whole suite.
 TESTED_DOCS = "docs/learn/"
+
+# The options of tests.exe (tests/test.cpp; a test compares them), alone or with a number after.
+PLAIN_OPTIONS = {"--times", "--no-bar"}
+NUMBER_OPTIONS = {"--timeout", "--at-once"}
 
 MAIN_BRANCH = "main"
 GIT_SECONDS = 30
@@ -44,10 +47,19 @@ def only_docs(paths):
     return bool(paths) and all(path.endswith(".md") and not path.startswith(TESTED_DOCS) for path in paths)
 
 
-# Whether the arguments for tests.exe ask for tests, whatever changed. How long one may take doesn't: the laptop's runs
-# always give it (the user's choice, Dec 21 2026).
-def asks_for_tests(arguments):
-    return re.sub(r"(^|\s)--timeout\s+\d+(?=\s|$)", " ", arguments).strip() != ""
+# The words in the arguments for tests.exe that pick tests, whatever changed. Its options only say how to run them: the
+# laptop's runs always give a --timeout (the user's choices, Dec 21 and 25 2026). What tests.exe would refuse, as a
+# misspelt option, stays in, so that it is run and says so.
+def named_tests(arguments):
+    names = []
+    words = arguments.split()
+    while words:
+        word = words.pop(0)
+        if word in NUMBER_OPTIONS and words and words[0].isdecimal():
+            words.pop(0)
+        elif word not in PLAIN_OPTIONS:
+            names.append(word)
+    return names
 
 
 # On main, nothing changed, nothing new to push: a run tests what GitHub already holds, mostly a run sent beside a

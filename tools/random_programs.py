@@ -2,8 +2,8 @@
 freed too early, twice or never (docs/architecture/testing.md, "Random programs").
 
 Run from the repo root: python -I tools/run.py --name "Random programs" -- python -I tools/random_programs.py
-[--build debug|release] [--first SEED] [--count N]. Builds caracal.exe first. The suite adds --when-needed: nothing runs unless the branch changed how
-memory is freed.
+[--build debug|release] [--first SEED] [--count N]. Builds caracal.exe first. The suite runs it only when the branch
+changed how memory is freed (is_needed).
 """
 
 import argparse
@@ -401,12 +401,8 @@ def main():
     parser.add_argument("--build", default="release", choices=["debug", "release"])
     parser.add_argument("--first", type=int)
     parser.add_argument("--count", type=int, default=PROGRAMS)
-    parser.add_argument("--when-needed", action="store_true")
     options = parser.parse_args()
     root = Path.cwd()
-    if options.when_needed and not is_needed(docs_only.changed_files(root)):
-        print("not needed: the branch changed nothing that decides or does frees")
-        return 0
     if not is_built(root, options.build):
         return 1
     first = first_seed(root, options.count) if options.first is None else options.first
