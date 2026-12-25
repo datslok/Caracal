@@ -535,6 +535,29 @@ class DiscardingCommands(unittest.TestCase):
             self.assertIsNone(claude_hooks.discarding_in_chain(line), line)
 
 
+class SkippedGitHooks(unittest.TestCase):
+    # Git's hooks check for personal details, and that the suite passed on what a merge brings.
+    def test_skipping_them_is_blocked(self):
+        for line in ["git commit --no-verify -m x", "git commit -n -m x", "git commit -qnm x",
+                     "git merge --no-ff --no-verify x", "git status && git push --no-verify origin main",
+                     "git -c core.hooksPath=none commit -m x", "git -c core.hookspath= merge --no-ff x"]:
+            self.assertIsNotNone(claude_hooks.skipped_git_hooks(line), line)
+
+    # A merge's -n leaves out its summary and a push's only tries; a message may hold the words.
+    def test_the_rest_passes(self):
+        for line in ["git merge -n --no-ff x", "git push -n origin main", "git commit -m 'about --no-verify'",
+                     "git commit -m -n", "git config core.hooksPath tools/githooks", "git log -n 3",
+                     "git -c user.name=x commit -m y", "grep -rn -e --no-verify docs"]:
+            self.assertIsNone(claude_hooks.skipped_git_hooks(line), line)
+
+    def test_the_commands_check_blocks_it(self):
+        with unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            with self.assertRaises(SystemExit) as ended:
+                claude_hooks.check_commands({"tool_input": {"command": "git push --no-verify origin main"}})
+        self.assertEqual(ended.exception.code, 2)
+        self.assertIn("skips git's hooks", stderr.getvalue())
+
+
 class Backups(unittest.TestCase):
     # A copy made into /tmp or above the repo outlives the session's scratchpad (docs/MISTAKES_FIXED.md).
     def test_copy_into_tmp_or_above_the_repo_is_blocked(self):

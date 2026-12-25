@@ -137,7 +137,7 @@ How `tests.exe` runs the tests in helpers, eight at once, and ends a hung one: [
 
 ## Everything at once, in a window
 
-`powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]` configures the preset first on a fresh clone, then builds, runs `tests.exe`, the docs and format checks with every `tools/**/test_*.py`, and the random programs. Each part is a row in the [progress window](progress-window.md). It prints what they print, says on its last line what failed, or passed and was left out, and exits with the first one's code. The script only finds Python; `tools/suite.py` does the rest.
+`powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]` configures the preset first on a fresh clone, then builds, runs `tests.exe`, the docs and format checks with every `tools/**/test_*.py`, and the random programs. Each part is a row in the [progress window](progress-window.md). It prints what they print, says on its last line what failed, or passed and was left out, and exits with the first one's code. A whole pass is [recorded](recorded-pass.md) for the merge. The script only finds Python; `tools/suite.py` does the rest.
 
 - **Why a window:** Claude's shell has no visible console, so a run it starts shows on the user's screen.
 - **The last line never tells a skip as a pass** (the user's go, Dec 25 2026): "Passed: Build, Tests, Checks, Random programs" when all ran; "Passed: Build, Tests, Checks. Random programs: not needed, nothing that frees memory changed"; "Passed in part, only tests named "list": ... Random programs: left out". Until then the last two looked passed.

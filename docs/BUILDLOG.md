@@ -30,12 +30,17 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `merge-needs-pass`, only files the suite passed on reach `main` (Dec 25 2026)
+
+- **Why:** the merge hook only waited for a run to end, so a run that failed, was stopped, was too old or never sent let a merge through; an outside review saw it.
+- **Git's hooks, not Claude Code's:** those read the command typed, and can't know what a merge will hold once `main` has moved; tried first in a throwaway repo.
+- **The order turned round** when `main` moved: tested on the branch before the merge, as Rust's bors does, not on `main` after.
+
 ### `suite-tells-skips`, a skipped part is told from a passed one (Dec 25 2026)
 
 - **Why:** an outside review found that `--times`, `--at-once 4` and `--no-bar` left the random programs out, as `--timeout 30` had until Dec 22, and that a run of them not needed still read "Passed: ... Random programs".
 - The suite now decides whether they are needed; their script did, and its exit code of 0 couldn't say so.
 - **Changed on purpose:** on a docs-only branch `--times` ran the whole suite; now the docs check alone, and `-Anyway` runs every part.
-- Left for a decision of its own: the merge hook asking for a recorded pass of the very files merged.
 
 ### `random-slices`, the random programs write slices (from Dec 24 2026)
 

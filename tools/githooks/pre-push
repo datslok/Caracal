@@ -1,0 +1,3 @@
+#!/bin/sh
+# Pushes main only once the suite has passed on its files (docs/architecture/recorded-pass.md).
+exec python -I tools/recorded_pass.py push

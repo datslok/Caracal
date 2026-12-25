@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import docs_only  # noqa: E402
 import random_programs  # noqa: E402
+import recorded_pass  # noqa: E402
 import run  # noqa: E402
 import tests_program  # noqa: E402
 
@@ -60,9 +61,9 @@ def passed_line(jobs, names, with_random_programs):
     return f"Passed: {parts}"
 
 
-# Runs each part and gives back the first failure's exit code, or 0. The rest still run after a failed test, so one run
-# shows every failure; the last line names them, as the first may be far up, or is `passed`.
-def run_jobs(jobs, passed):
+# Runs each part and gives back the names of those that failed and the first one's exit code, or 0. The rest still run
+# after a failed test, so one run shows every failure.
+def run_jobs(jobs):
     failed, code = [], 0
     for job in jobs:
         result = run.run_job(job.command, job.name, run.RUNS_FOLDER, True)
@@ -71,8 +72,17 @@ def run_jobs(jobs, passed):
             code = code or result
             if job.needed:
                 break
-    print(f"FAILED: {', '.join(failed)}" if failed else passed, flush=True)
-    return code
+    return failed, code
+
+
+# After a whole pass, for the merge into main; `before` is the files' tree as the run began. Changed since, the run may
+# have tested some old and some new.
+def record_pass(root, before):
+    if before is None or recorded_pass.clean_tree(root) != before:
+        print("Not recorded, so a merge into main is refused: files weren't committed, or changed during the run.")
+        return
+    recorded_pass.record(root, before)
+    print("Recorded: these files may be merged into main.")
 
 
 # About a second, so it gets no row.
@@ -84,17 +94,24 @@ def run_suite(root, build, arguments, anyway):
     if not anyway and docs_only.nothing_new(root):
         print("main is as on GitHub and unchanged: nothing new to test. To run anyway, add -Anyway.")
         return 1
+    before = recorded_pass.clean_tree(root)
     names = docs_only.named_tests(arguments)
     changed = docs_only.changed_files(root)
     if not anyway and not names and docs_only.only_docs(changed):
         print("Only docs changed: the docs check alone, no build and no tests.", flush=True)
         code = docs_check(root)
         if code == 0:
+            record_pass(root, before)
             print("The docs check passed.")
         return code
     with_random_programs = not names and (anyway or random_programs.is_needed(changed))
     jobs = jobs_for(root, build, arguments, with_random_programs)
-    return run_jobs(jobs, passed_line(jobs, names, with_random_programs))
+    failed, code = run_jobs(jobs)
+    if not failed and not names:
+        record_pass(root, before)
+    # Last, as the first failure may be far up.
+    print(f"FAILED: {', '.join(failed)}" if failed else passed_line(jobs, names, with_random_programs), flush=True)
+    return code
 
 
 def main():
