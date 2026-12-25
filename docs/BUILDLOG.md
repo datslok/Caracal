@@ -30,6 +30,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `suite-tells-skips`, a skipped part is told from a passed one (Dec 25 2026)
+
+- **Why:** an outside review found that `--times`, `--at-once 4` and `--no-bar` left the random programs out, as `--timeout 30` had until Dec 22, and that a run of them not needed still read "Passed: ... Random programs".
+- The suite now decides whether they are needed; their script did, and its exit code of 0 couldn't say so.
+- **Changed on purpose:** on a docs-only branch `--times` ran the whole suite; now the docs check alone, and `-Anyway` runs every part.
+- Left for a decision of its own: the merge hook asking for a recorded pass of the very files merged.
+
 ### `random-slices`, the random programs write slices (from Dec 24 2026)
 
 - **Rows and ships:** until then no program wrote `x[1 .. 3]` itself, only slices of numbers that four functions gave back. Now slices of `g`, `h`, `fleet` and a ship's `rows` are written into, traded, looped over with `mut`, and copied and grown. No compiler bug found in 1000 programs.

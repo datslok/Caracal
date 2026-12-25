@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-            - [ ] The suite tells a skipped part from a passed one, `suite-tells-skips` (testing.md)
             - [ ] A chain of lists, `low < p < high`, looks at every length first (comparisons.md)
             - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
             - [ ] Long lists of numbers timed, and compared many at a time where it helps

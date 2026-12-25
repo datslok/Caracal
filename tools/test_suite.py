@@ -33,7 +33,7 @@ class SuiteTest(unittest.TestCase):
         self.folder = self.root / "build" / "release"
         self.folder.mkdir(parents=True)
         (self.folder / "build.ninja").touch()
-        self.changed = ["src/main.cpp"]
+        self.changed = ["src/check/check.cpp"]  # needs every part
         self.nothing_new = False
         self.started = []
 
