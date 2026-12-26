@@ -105,7 +105,7 @@ true false [1]
     CHECK_EQUAL(run.exitCode, 0);
 }
 
-// A mistake at any side is told once, and the blocks begun before it are still closed.
+// At whichever side the mistake is.
 TEST(aMistakeInALongChainIsToldOnce) {
     for (const char* chain : {"true < n < n < n", "n < true < n < n", "n < n < true < n", "n < n < n < true",
                               "n < n < wrong < n < n", "n < n < n < wrong"}) {

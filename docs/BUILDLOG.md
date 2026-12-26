@@ -215,5 +215,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `list-chains` (Dec 26 2026)
 
 - A chain of lists by `<` looks at every length first, built: each side is worked out before the `and` that may skip comparing its elements.
-- Found beside it: a chain of four sides, `a < b < c < d`, crashes the compiler, for numbers too, as the third side is worked out inside the first `and` and read outside it. Gone for lists by `<`, whose sides are no longer inside; the others are on the roadmap.
+- Found beside it: a chain of four sides, `a < b < c < d`, crashes the compiler, for numbers too, as the third side is worked out inside the first `and` and read outside it. Gone for lists by `<`, whose sides are no longer inside; the others are fixed next, in `long-chains`.
 - Planted bugs caught: 5 of 5.
+
+### `long-chains` (Dec 26 2026)
+
+- Fixed: a chain of four sides or more crashed the compiler, for numbers, tuples and lists by `==`. Now each `and` stays open until the chain ends, as the parts of two tuples already did.
+- Not in the bug round, at the user's word, as long as it stayed small: one function, `chainedComparison`, and a look at whether the chain goes on.
+- Planted bugs caught: 3 of 3.

@@ -675,6 +675,9 @@ struct Operand {
     // A shortCircuit whose start waits until its right side is worked out: a chain of lists by `<` looks at every
     // length first (the user's rule, docs/design/comparisons.md).
     bool startsLater = false;
+    // A chain that goes on: the `and`s begun in it, closed together at its end, so a side worked out inside one can be
+    // read by the next.
+    std::uint32_t openStarts = 0;
     // An interval whose whole ends were typed in place, not from a const: its entry in `writtenEnds`, plus one; 0 for
     // any other operand.
     std::uint32_t writtenEnds = 0;
@@ -1769,7 +1772,8 @@ private:
     std::optional<ErrorCause> refuseUnmatched(base::Span opSpan, const Operand& left, const Operand& right);
     void checkLengthsMatch(base::Span opSpan, const Operand& left, program::InstructionId leftValue,
                            const Operand& right, program::InstructionId rightValue);
-    Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand chainedComparison(std::uint32_t node, const Operand& left, const Operand& right);
+    bool chainGoesOn(std::uint32_t node) const;
     Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
     program::InstructionId makeInterval(std::uint32_t node, program::InstructionId start, program::InstructionId end,
                                         program::Type type);

@@ -1359,10 +1359,18 @@ base::BigInteger BodyChecker::wholeBound(double whole) {
     return base::BigInteger(static_cast<std::int64_t>(whole));
 }
 
-// `a < b < c` is `a < b and b < c`, `b` worked out once: its left side is the shortCircuit already started. Lists by
-// `<` start it only once `c` is worked out and its length looked at.
-Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left,
-                                       const Operand& right) {
+// Whether the chain ending at this node is the left side of one more comparison, whose right side starts just after it.
+bool BodyChecker::chainGoesOn(std::uint32_t node) const {
+    const auto next = std::ranges::lower_bound(shortCircuitStarts, std::pair(node + 1, std::uint32_t{0}));
+    return next != shortCircuitStarts.end() && next->first == node + 1 &&
+           context.node(next->second).kind == parse::NodeKind::chainedComparison;
+}
+
+// `a < b < c < d` is `a < b and (b < c and c < d)`, each side worked out once: the left side is the shortCircuit
+// already started. Lists by `<` start it only once `c` is worked out and its length looked at.
+Operand BodyChecker::chainedComparison(std::uint32_t node, const Operand& left, const Operand& right) {
+    const lex::TokenKind op = context.tokenKind(node);
+    const base::Span opSpan = context.nodeSpan(node);
     if (left.kind != OperandKind::shortCircuit) {
         // Its start failed, as an error.
         return Operand::broken(causeOf(left), joined(left.span, right.span));
@@ -1386,9 +1394,20 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
         whole.span = joined(left.span, right.span);
         return whole;
     }
-    Operand compared = comparison(op, opSpan, middle, right);
-    Operand result = endShortCircuit(left, compared);
-    if (compared.kind == OperandKind::value) {
+    const Operand compared = comparison(op, opSpan, middle, right);
+    const bool isAnswer = compared.kind == OperandKind::value;
+    Operand result;
+    if (isAnswer && chainGoesOn(node)) {
+        result = valueOperand({.value = compared.id}, Type::boolean, joined(left.span, right.span));
+        result.openStarts = left.openStarts + 1;
+    } else {
+        result = endShortCircuit(left, compared);
+        for (std::uint32_t start = 0; start < left.openStarts; ++start) {
+            result.id =
+                emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = isAnswer ? result.id : 0}).value;
+        }
+    }
+    if (isAnswer) {
         result.chains = true;
         result.chainRight = compared.chainRight;
         result.chainType = compared.chainType;
