@@ -1164,6 +1164,8 @@ class Counted(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         named = re.findall(r'\("([a-z-]+)", lambda', source)
         named += re.findall(r'note\(event, "[a-z]+", "([a-z-]+)"', source)
+        for hook in (REPO_ROOT / "tools" / "githooks").iterdir():
+            named += re.findall(r"^checked ([a-z-]+) ", hook.read_text(encoding="utf-8"), re.MULTILINE)
         self.assertEqual(set(named), set(hook_counts.RULES))
 
 

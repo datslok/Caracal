@@ -37,9 +37,10 @@ class RepoTest(unittest.TestCase):
     def make(self):
         hooks = self.root / "tools" / "githooks"
         hooks.mkdir(parents=True)
-        for name in ["commit-msg", "pre-push"]:
-            shutil.copy(TOOLS / "githooks" / name, hooks)
-        for name in ["personal_check.py", "recorded_pass.py", "docs_only.py"]:
+        for name in ["commit-msg", "pre-push", "checked.sh"]:
+            if (TOOLS / "githooks" / name).exists():
+                shutil.copy(TOOLS / "githooks" / name, hooks)
+        for name in ["personal_check.py", "recorded_pass.py", "docs_only.py", "hook_counts.py"]:
             shutil.copy(TOOLS / name, self.root / "tools")
         self.git("init", "-q", "--bare", "../remote.git")
         self.git("init", "-q", "-b", "main")
