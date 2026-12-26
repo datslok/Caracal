@@ -21,3 +21,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Fix: a chain of four sides, `a < b < c < d`, crashes the compiler, `long-chains`
 - [x] Every block, question and reminder of Claude's hooks counted by itself, `hook-counts` (HOOK_COUNTS.md)
 - [x] The blocks of before, read once from Claude Code's session logs, `older-blocks` (HOOK_COUNTS.md)
+- [x] Git's own hooks counted too, `git-hook-counts` (HOOK_COUNTS.md)
+    - [x] Its tests, seen to fail

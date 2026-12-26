@@ -37,14 +37,14 @@ class RepoTest(unittest.TestCase):
     def make(self):
         hooks = self.root / "tools" / "githooks"
         hooks.mkdir(parents=True)
-        for name in ["commit-msg", "pre-push"]:
+        for name in ["commit-msg", "pre-push", "checked.sh"]:
             shutil.copy(TOOLS / "githooks" / name, hooks)
-        for name in ["personal_check.py", "recorded_pass.py", "docs_only.py"]:
+        for name in ["personal_check.py", "recorded_pass.py", "docs_only.py", "hook_counts.py"]:
             shutil.copy(TOOLS / name, self.root / "tools")
         self.git("init", "-q", "--bare", "../remote.git")
         self.git("init", "-q", "-b", "main")
         self.git("remote", "add", "origin", "../remote.git")
-        self.write(".gitignore", "build\n__pycache__\n")
+        self.write(".gitignore", "build\nhook-log\n__pycache__\n")
         self.commit("first")
         self.git("checkout", "-q", "-b", "feature")
         self.write("code.cpp", "one")

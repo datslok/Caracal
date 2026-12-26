@@ -6,12 +6,16 @@ Run from the repo root: python -I tools/test_hook_counts.py (docs/architecture/h
 import concurrent.futures
 import datetime
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
 import hook_counts  # noqa: E402
 
 MONDAY = datetime.datetime(2026, 12, 21, 9, 30, 5)
@@ -127,6 +131,90 @@ class HookCounts(unittest.TestCase):
     def test_a_folder_that_cannot_be_written_is_no_error(self):
         (self.root / hook_counts.FOLDER).write_text("a file in its place", encoding="utf-8")
         self.record()
+
+
+# Git's real hooks in a repo of their own, the checks they run played by scripts that say and answer what a test wants.
+class GitsHooks(unittest.TestCase):
+    CHECKS = ("personal_check.py", "docs_check.py", "recorded_pass.py")
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name) / "repo"
+        shutil.copytree(TOOLS / "githooks", self.root / "tools" / "githooks")
+        shutil.copy(TOOLS / "hook_counts.py", self.root / "tools")
+        for check in self.CHECKS:
+            self.play(check, "", 0)
+        # Started by a git hook, git's own variables would point every command here at the outer repo.
+        self.environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+        self.git("init", "-q", "-b", "main")
+        self.git("init", "-q", "--bare", "../remote.git")
+        self.git("remote", "add", "origin", "../remote.git")
+
+    def play(self, check, says, code):
+        (self.root / "tools" / check).write_text(f"import sys\nif {says!r}:\n    print({says!r})\nsys.exit({code})\n",
+                                                 encoding="utf-8")
+
+    def git(self, *arguments):
+        done = subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=", "-c", "core.hooksPath=tools/githooks",
+                               *arguments], cwd=self.root, env=self.environment, capture_output=True, encoding="utf-8",
+                              timeout=30)
+        return done.returncode, done.stdout + done.stderr
+
+    def commit(self):
+        self.git("add", "tools")
+        return self.git("commit", "-m", "first")
+
+    def counted(self):
+        log = self.root / hook_counts.LOG
+        entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+        return [(entry["kind"], entry["rule"], entry["command"], entry["reason"]) for entry in entries]
+
+    def test_a_refused_commit_is_counted_and_told(self):
+        self.play("docs_check.py", "docs: a.md is \"too\" long", 1)
+        code, printed = self.commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("docs: a.md is \"too\" long", printed)
+        self.assertEqual(self.counted(), [("blocked", "docs-check", "pre-commit", "docs: a.md is \"too\" long")])
+
+    # The log would keep the very detail the check kept out.
+    def test_a_personal_detail_stays_out_of_the_log(self):
+        self.play("personal_check.py", "a.md:2: someone's name", 1)
+        code, printed = self.commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("someone's name", printed)
+        self.assertEqual([entry[:3] for entry in self.counted()], [("blocked", "personal-details", "pre-commit")])
+        for file in (self.root / hook_counts.FOLDER).iterdir():
+            self.assertNotIn("someone", file.read_text(encoding="utf-8"), file.name)
+
+    def test_a_refused_merge_and_push_are_counted(self):
+        self.play("recorded_pass.py", "Refused: no pass", 1)
+        self.assertNotEqual(self.commit()[0], 0)
+        self.play("recorded_pass.py", "", 0)
+        self.assertEqual(self.commit()[0], 0)
+        self.play("recorded_pass.py", "Refused: no pass", 1)
+        self.assertNotEqual(self.git("push", "origin", "main")[0], 0)
+        self.assertEqual(self.counted(), [("blocked", "recorded-pass", "commit-msg", "Refused: no pass"),
+                                          ("blocked", "recorded-pass", "pre-push", "Refused: no pass")])
+
+    # The push's branches come on stdin, which the check must still get.
+    def test_the_push_check_reads_what_git_gives(self):
+        self.assertEqual(self.commit()[0], 0)
+        (self.root / "tools" / "recorded_pass.py").write_text(
+            "import sys\nsys.exit(0 if 'refs/heads/main' in sys.stdin.read() else 1)\n", encoding="utf-8")
+        code, printed = self.git("push", "origin", "main")
+        self.assertEqual(code, 0, printed)
+
+    def test_a_commit_that_passes_is_not_counted(self):
+        code, printed = self.commit()
+        self.assertEqual(code, 0, printed)
+        self.assertEqual(self.counted(), [])
+
+    # The refusal must hold even when it can't be counted.
+    def test_a_refusal_holds_without_its_count(self):
+        self.play("docs_check.py", "docs: no", 1)
+        (self.root / "tools" / "hook_counts.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
+        self.assertNotEqual(self.commit()[0], 0)
 
 
 if __name__ == "__main__":
