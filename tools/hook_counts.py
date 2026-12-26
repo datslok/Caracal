@@ -1,7 +1,8 @@
 """Counts what the hooks block, ask and remind of, and writes the page showing it, on this computer only
 (docs/architecture/hook-counts.md; the user's choice, Dec 26 2026).
 
-The hooks call record, tools/hook_history.py add_entries; nothing here is run by hand.
+Claude's hooks call record, tools/hook_history.py add_entries, and git's hooks, once a check refused, from the repo root:
+    python -I tools/hook_counts.py <rule> <git's hook>    what the check said on stdin
 """
 
 import contextlib
@@ -9,7 +10,9 @@ import datetime
 import json
 import msvcrt
 import os
+import sys
 import time
+from pathlib import Path
 
 FOLDER = "hook-log"
 LOG = f"{FOLDER}/log.jsonl"
@@ -59,7 +62,13 @@ RULES = {
     "decision-unplanned": "A decision asked without `plan-change`",
     "left-plants": "A planted bug left in",
     "undecided-mistakes": "Mistakes waiting for the user's answer",
+    "personal-details": "Git's: a personal detail in a commit",
+    "docs-check": "Git's: docs untrue or too big",
+    "recorded-pass": "Git's: a merge or push the suite hasn't passed on",
 }
+
+# The rule whose words may hold the very detail it kept out, so they aren't logged.
+PERSONAL_RULE = "personal-details"
 
 
 # Counts one answer of a hook. No error gets out, whatever it is: a hook that crashes lets the call through.
@@ -215,3 +224,14 @@ def cell(text):
     if len(text) > MOST_SHOWN:
         text = text[:MOST_SHOWN] + "…"
     return text.replace("`", "'").replace("|", r"\|")
+
+
+def main():
+    rule, hook = sys.argv[1:]
+    said = sys.stdin.buffer.read().decode("utf-8", errors="replace").replace("\r\n", "\n").rstrip()
+    reason = "(not kept, as it may hold the detail)" if rule == PERSONAL_RULE else said
+    record(Path.cwd(), "blocked", rule, reason, command=hook)
+
+
+if __name__ == "__main__":
+    main()

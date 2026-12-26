@@ -242,3 +242,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The count told the user first, 246, was wrong: the quick script looked for the hook's file, which most lines don't name.
 - Tried on a copy of the log first, which showed it, and three wordings since changed.
 - Planted bugs caught: 5 of 5, one only once its test quoted a refusal in a failed command's output.
+
+### `git-hook-counts` (Dec 26 2026)
+
+- What git's hooks refuse is counted on the same page: personal details, the docs check, the recorded pass. One small function in the shell, `checked`, so the checks themselves know nothing of it.
+- What a personal detail was is left out of the log, though git ignores it: a page shown to someone would show it.
+- Planted bugs caught: 4 of 4.

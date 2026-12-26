@@ -2,7 +2,7 @@
 
 Covers: `tools/hook_counts.py`, `tools/test_hook_counts.py`, `tools/hook_history.py`, `tools/test_hook_history.py`
 
-How often each rule of [Claude's hooks](hooks.md) blocked a call, asked the user or reminded Claude, kept up by the hooks alone (the user's ask, Dec 26 2026; [why so](../research/HOOK_COUNTS.md)). Only on this computer: git ignores the folder (the user's choice).
+How often each rule of [Claude's hooks](hooks.md) blocked a call, asked the user or reminded Claude, and what git's own hooks refused, kept up by the hooks alone (the user's ask, Dec 26 2026; [why so](../research/HOOK_COUNTS.md)). Only on this computer: git ignores the folder (the user's choice).
 
 ## The files
 
@@ -17,6 +17,8 @@ All in the `hook-log` folder at the repo's root, not in `build`, which may be de
 ## How it works
 
 - **A hook answers, then it is counted:** `note` in the hooks calls `record`, which adds the log's line, raises the count and writes the page.
+- **Git's hooks** run each check through `checked` (`tools/githooks/checked.sh`), which shows what the check says and, when it refuses, counts it with the hook's name as the command. The user's own commits count too, as git's hooks guard both. The suite's runs of the docs check don't.
+- **What a personal detail was isn't kept,** as the log would hold the very thing the check kept out.
 - **The log is the truth:** the counts say how long the log was when they were made. Lost, broken, or the log another length, and they are made again from it. A line that can't be read is skipped.
 - **A count never changes an answer:** a folder that can't be written is passed over, and the block holds.
 - **Calls sent together** take turns by a lock on `hook-log/lock`, tried every 10 ms; after 5 s (`LOCK_SECONDS`) an answer goes uncounted, so no hook is held up.
@@ -42,4 +44,4 @@ Per answer, one line, the counts and the page: it grows with the number of rules
 
 ## Limits
 
-Whether a block was right isn't known. Git's own hooks aren't counted yet. Of before, only what Claude Code still had: it deletes a session's log after 30 days by default.
+Whether a block was right isn't known. Git's hooks are counted from Dec 26 2026 on: Claude Code's logs hold their words only among a command's other output. Of before, only what Claude Code still had: it deletes a session's log after 30 days by default.
