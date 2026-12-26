@@ -261,6 +261,16 @@ class Paths(RepoTest):
         root = self.repo({"CLAUDE.md": " ".join(f"`{span}`" for span in spans) + "\n"})
         self.assertEqual(docs_check.check_paths(root), [])
 
+    # The hooks write their page themselves, git-ignored: no doc of ours, and named by docs before it exists.
+    def test_the_hooks_page_is_no_doc_but_may_be_named(self):
+        root = self.repo({
+            "CLAUDE.md": "The counts are in `hook-log/counts.md`.\n",
+            "hook-log/counts.md": "Ran `src/gone.cpp`.\n",
+        })
+        self.assertEqual(docs_check.check_paths(root), [])
+        (root / "hook-log" / "counts.md").unlink()
+        self.assertEqual(docs_check.check_paths(root), [])
+
     def test_plans_history_and_research_may_name_what_does_not_exist_yet(self):
         root = self.repo({
             "ROADMAP.md": "- [ ] `src/html/tokenizer.cpp`\n",

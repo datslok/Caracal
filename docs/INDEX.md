@@ -123,6 +123,7 @@
 | [research/PARALLEL_TESTS.md](research/PARALLEL_TESTS.md) | Running the tests several at once: measured here, gtest-parallel, lit, CTest and nextest, what our tests share |
 | [research/COMBINATION_GROWTH.md](research/COMBINATION_GROWTH.md) | Keeping a table of every combination affordable: NIST's covering arrays, grouping cases, running only when the code changed |
 | [research/RANDOM_PROGRAMS.md](research/RANDOM_PROGRAMS.md) | Random programs compared with another language's: Csmith, YARPGen, Rustlantis, Dafny's and Wasmtime's runs before a merge |
+| [research/HOOK_COUNTS.md](research/HOOK_COUNTS.md) | Counting what the hooks block: what Claude Code offers, the first look at the numbers, the plan |
 | [research/RECORDED_PASS.md](research/RECORDED_PASS.md) | A merge needs a recorded pass of the very files it brings: how git's own project, bors and GitHub do it, and what git's hooks see |
 | [research/MATHS_FUNCTIONS.md](research/MATHS_FUNCTIONS.md) | Maths functions: rounding ties, decimals to whole numbers, `sqrt` of negatives, `sin` and `cos` correctly rounded and measured, `clamp`, the fast power, imports |
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |
@@ -174,6 +175,7 @@
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
 | [architecture/function-values.md](architecture/function-values.md) | How functions as values work: reading `=>`, the value's type, kept variables, written types, the warning |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
+| [architecture/hook-counts.md](architecture/hook-counts.md) | How often each hook rule blocked, asked or reminded: the page on this computer, its log, what counts as what |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |

@@ -4,5 +4,7 @@ __pycache__/
 CLAUDE.local.md
 # Each computer's own (docs/architecture/build.md).
 compilers-at-once.txt
+# What the hooks stopped, here only (docs/architecture/hook-counts.md).
+hook-log/
 # Editor settings: each person's own.
 .vscode/

@@ -16,6 +16,8 @@ Scripts Claude Code runs around Claude's own tool calls, so the hard rules in `C
 - **Remind:** text for Claude (`additionalContext`) and the user (`systemMessage`); the call goes ahead.
 - **Pass:** exit code 0, nothing printed.
 
+Each block, question and reminder is counted by its rule before it is given ([hook-counts.md](hook-counts.md)): a check stands beside its rule's name in `first_problem`'s lists.
+
 The event is read as UTF-8 with an optional byte-order mark, which a PowerShell pipe puts first. A check that crashed would let the call through, so the tests feed it one.
 
 ## The checks

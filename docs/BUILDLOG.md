@@ -227,3 +227,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `add-test-quotes` (Dec 26 2026)
 
 - The `add-test` skill's description is quoted: a colon and a space inside it is an error in strict YAML. Claude read it all the same.
+
+### `hook-counts` (Dec 26 2026)
+
+- The user's ask: a page counting what each hook blocks, kept up by itself. Only on this computer, their choice, as the counts are about the workflow, not Caracal.
+- Claude's hooks first; git's own, and the 246 blocks found in the session logs, are the next two steps.
+- The rules' checks, once joined by `or`, are lists of a name and a check now, so a block knows its rule.
+- Windows' waiting lock tries once a second: eight answers at once took 7 s, so it is tried every 10 ms instead, 0.4 s for the whole test file.
+- Planted bugs caught: 10 of 10.
