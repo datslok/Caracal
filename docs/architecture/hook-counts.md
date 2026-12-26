@@ -1,6 +1,6 @@
 # The hooks' counts
 
-Covers: `tools/hook_counts.py`, `tools/test_hook_counts.py`
+Covers: `tools/hook_counts.py`, `tools/test_hook_counts.py`, `tools/hook_history.py`, `tools/test_hook_history.py`
 
 How often each rule of [Claude's hooks](hooks.md) blocked a call, asked the user or reminded Claude, kept up by the hooks alone (the user's ask, Dec 26 2026; [why so](../research/HOOK_COUNTS.md)). Only on this computer: git ignores the folder (the user's choice).
 
@@ -22,6 +22,14 @@ All in the `hook-log` folder at the repo's root, not in `build`, which may be de
 - **Calls sent together** take turns by a lock on `hook-log/lock`, tried every 10 ms; after 5 s (`LOCK_SECONDS`) an answer goes uncounted, so no hook is held up.
 - **A new rule** gets its name and its row's words in `RULES`; a test compares them with the names the hooks use.
 
+## The answers of before
+
+`python -I tools/hook_history.py <folder>`, once a computer, from the repo root: adds what Claude's hooks answered before they counted, read from Claude Code's session logs of this project (its folder in `~/.claude/projects/`). Done on the laptop, Dec 26 2026.
+
+- **The rule is known by its words** (`WORDINGS`), as the logs keep only those; words no rule is known by are printed, never dropped in silence.
+- **Each answer once:** Claude Code keeps copies, without a time or in a resumed session. One already in the hooks' log, the same rule and command within 60 s, is left out, so a second run adds nothing.
+- **Cost:** every session log is read, 5 s for the laptop's 642 MB.
+
 ## What counts as what
 
 - **Blocked:** the call didn't run, or Claude's turn was kept going.
@@ -34,4 +42,4 @@ Per answer, one line, the counts and the page: it grows with the number of rules
 
 ## Limits
 
-Whether a block was right isn't known. Git's own hooks aren't counted yet, nor what was blocked before Dec 26 2026.
+Whether a block was right isn't known. Git's own hooks aren't counted yet. Of before, only what Claude Code still had: it deletes a session's log after 30 days by default.

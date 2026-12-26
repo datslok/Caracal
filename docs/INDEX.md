@@ -175,7 +175,7 @@
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
 | [architecture/function-values.md](architecture/function-values.md) | How functions as values work: reading `=>`, the value's type, kept variables, written types, the warning |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
-| [architecture/hook-counts.md](architecture/hook-counts.md) | How often each hook rule blocked, asked or reminded: the page on this computer, its log, what counts as what |
+| [architecture/hook-counts.md](architecture/hook-counts.md) | How often each hook rule blocked, asked or reminded: the page on this computer, its log, the answers of before, what counts as what |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |
