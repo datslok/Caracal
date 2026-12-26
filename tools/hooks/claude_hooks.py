@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # where clang-format is: one home for each (CLAUDE.md rule 5).
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 import docs_check  # noqa: E402
+import hook_counts  # noqa: E402
 import plant  # noqa: E402
 from format_check import clang_format, split_words_in, wants_format  # noqa: E402
 from roadmap import untidied  # noqa: E402
@@ -331,6 +332,23 @@ def leave_mark(kind, reason):
         mark.write_text(f"{kind}\n{reason}", encoding="utf-8")
     except OSError:
         pass
+
+
+# Counts what a hook answers, before it does (docs/architecture/hook-counts.md): blocked, asked or reminded, and by
+# which of hook_counts.RULES. A refused edit is known by its file.
+def note(event, kind, rule, reason):
+    tool_input = event.get("tool_input") or {}
+    command = tool_input.get("command") or tool_input.get("file_path") or ""
+    hook_counts.record(project_root(), kind, rule, reason, command, event.get("session_id") or "")
+
+
+# The first of (rule, check) to give a reason, and that reason, or (None, None). The checks after it aren't run.
+def first_problem(checks):
+    for rule, check in checks:
+        reason = check()
+        if reason is not None:
+            return rule, reason
+    return None, None
 
 
 # Blocks a call before it runs, and leaves the reason for the step that may have been sent beside it.
@@ -1053,36 +1071,53 @@ def check_commands(event):
     in_background = bool(event.get("tool_input", {}).get("run_in_background"))
     held = refused_before(command_line)
     if held is not None:
+        note(event, "blocked", "held-back", held)
         block(held)
-    problem = (background_run(command_line, in_background) or forbidden_flags(command_line) or
-               untagged_run(command_line) or heredoc_backslash(command_line) or sed_in_place(command_line) or
-               sleep_in_loop(command_line) or
-               backup_outside(command_line) or discarding_in_chain(command_line) or
-               skipped_git_hooks(command_line) or
-               normal_priority_run(command_line) or outside_the_window(command_line) or
-               piped_suite(command_line) or tests_after_failed_build(command_line))
+    rule, problem = first_problem([
+        ("background-run", lambda: background_run(command_line, in_background)),
+        ("forbidden-flags", lambda: forbidden_flags(command_line)),
+        ("untagged-run", lambda: untagged_run(command_line)),
+        ("heredoc-backslash", lambda: heredoc_backslash(command_line)),
+        ("sed-in-place", lambda: sed_in_place(command_line)),
+        ("sleep-in-loop", lambda: sleep_in_loop(command_line)),
+        ("write-outside", lambda: backup_outside(command_line)),
+        ("discarding-in-chain", lambda: discarding_in_chain(command_line)),
+        ("git-hooks-skipped", lambda: skipped_git_hooks(command_line)),
+        ("normal-priority", lambda: normal_priority_run(command_line)),
+        ("outside-window", lambda: outside_the_window(command_line)),
+        ("piped-suite", lambda: piped_suite(command_line)),
+        ("tests-after-build", lambda: tests_after_failed_build(command_line))])
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD") != ""
-        problem = (main_branch_problem(command_line, branch, merging) or
-                   unmoved_steps_problem(command_line, branch, lambda name: git("show", f"{name}:ROADMAP.md")))
+        rule, problem = first_problem([
+            ("main-branch", lambda: main_branch_problem(command_line, branch, merging)),
+            ("untidied-roadmap", lambda: unmoved_steps_problem(command_line, branch,
+                                                               lambda name: git("show", f"{name}:ROADMAP.md")))])
         if problem is None and "commit" in subcommands:
             committing_on = commit_branch(command_line, branch)
-            problem = (roadmap_problem(changed_paths(), committing_on, merging)
-                       or tests_first_problem(changed_paths(), committing_on, merging, branch_changes(), command_line))
+            rule, problem = first_problem([
+                ("roadmap-line", lambda: roadmap_problem(changed_paths(), committing_on, merging)),
+                ("tests-first", lambda: tests_first_problem(changed_paths(), committing_on, merging, branch_changes(),
+                                                            command_line))])
     if problem is None and ("merge" in subcommands or "push" in subcommands):
-        problem = uncommitted_problem(command_line, changed_paths()) or merge_beside_run(command_line)
+        rule, problem = first_problem([
+            ("uncommitted-files", lambda: uncommitted_problem(command_line, changed_paths())),
+            ("merge-beside-run", lambda: merge_beside_run(command_line))])
     if problem is None:
-        problem = second_heavy_run(command_line)
+        rule, problem = first_problem([("second-heavy-run", lambda: second_heavy_run(command_line))])
     if problem is not None:
+        note(event, "blocked", rule, problem)
         refuse(problem)
     question = slow_run(command_line)
     if question is not None:
+        note(event, "asked", "slow-run", question)
         ask(question)
     elif "commit" in subcommands:
         reminder = commit_reminders()
         if reminder is not None:
+            note(event, "reminded", "docs-reminder", reminder)
             remind(reminder)
 
 
@@ -1091,8 +1126,11 @@ def check_build_files(event):
     tool_input = event.get("tool_input", {})
     text = tool_input.get("new_string") or tool_input.get("content") or ""
     path = tool_input.get("file_path", "")
-    problem = forbidden_flags_in_build_file(path, text) or relative_program_in_script(path, text)
+    rule, problem = first_problem([
+        ("forbidden-flags", lambda: forbidden_flags_in_build_file(path, text)),
+        ("relative-program", lambda: relative_program_in_script(path, text))])
     if problem is not None:
+        note(event, "blocked", rule, problem)
         refuse(problem)
 
 
@@ -1106,22 +1144,30 @@ def check_format(event):
         return
     program = clang_format()
     if program is None:
-        block(f"clang-format was not found, so {path.name} is not formatted: install it with MSYS2 (pacman).")
+        block_unformatted(event, f"clang-format was not found, so {path.name} is not formatted: install it with "
+                                 "MSYS2 (pacman).")
     result = subprocess.run([program, "-i", f"--style=file:{root / '.clang-format'}", str(path)], capture_output=True,
                             text=True)
     if result.returncode != 0:
-        block(f"clang-format failed on {path.name}: {result.stderr.strip()}")
-    block_split_words([path], root)
+        block_unformatted(event, f"clang-format failed on {path.name}: {result.stderr.strip()}")
+    block_split_words(event, [path], root)
+
+
+# Shows Claude what formatting left to do. The edit is made by then, so it counts as a reminder.
+def block_unformatted(event, reason):
+    note(event, "reminded", "formatting", reason)
+    block(reason)
 
 
 # Words split across string literals, which clang-format leaves in a long one (MISTAKES_FIXED.md), shown once the files
 # are formatted, as the format check would show them in the suite.
-def block_split_words(paths, root):
+def block_split_words(event, paths, root):
     problems = []
     for path in paths:
         problems += split_words_in(path, path.relative_to(root).as_posix() if path.is_relative_to(root) else path.name)
     if problems:
-        block("\n".join(problems) + "\nBuild long text from named strings joined with +, never adjacent literals.")
+        block_unformatted(event, "\n".join(problems) +
+                          "\nBuild long text from named strings joined with +, never adjacent literals.")
 
 
 # The changed-files format hook (PostToolUse, Bash and PowerShell): formats the C++ files git sees changed or new, as
@@ -1139,13 +1185,14 @@ def check_changed_format(event):
         return
     program = clang_format()
     if program is None:
-        block("clang-format was not found, so the C++ files this command changed are not formatted: install it with "
-              "MSYS2 (pacman).")
+        block_unformatted(event, "clang-format was not found, so the C++ files this command changed are not "
+                                 "formatted: install it with MSYS2 (pacman).")
     result = subprocess.run([program, "-i", f"--style=file:{root / '.clang-format'}", *map(str, paths)],
                             capture_output=True, text=True)
     if result.returncode != 0:
-        block(f"clang-format failed on the C++ files this command changed: {result.stderr.strip()}")
-    block_split_words(paths, root)
+        block_unformatted(event, "clang-format failed on the C++ files this command changed: "
+                                 f"{result.stderr.strip()}")
+    block_split_words(event, paths, root)
 
 
 # The runs check (Stop): keeps the turn going while one of Claude's runs of caracal goes (CLAUDE.md rule 11). Every
@@ -1153,8 +1200,10 @@ def check_changed_format(event):
 def check_runs(event):
     pids = claudes_runs(processes_named(CARACAL_PROGRAM))
     if pids:
-        block(f"Your caracal runs are still going (process {', '.join(map(str, pids))}). Stop-Process -Id each, then "
-              f"check Get-Process caracal (CLAUDE.md rule 11).")
+        reason = (f"Your caracal runs are still going (process {', '.join(map(str, pids))}). Stop-Process -Id each, "
+                  f"then check Get-Process caracal (CLAUDE.md rule 11).")
+        note(event, "blocked", "runs-going", reason)
+        block(reason)
 
 
 # A question for the user's design decision opens a reply so (CLAUDE.md, "Docs"); a mistake at 3, or asked again at
@@ -1219,8 +1268,11 @@ def check_decisions(event):
     if DECISION not in MISTAKE_DECISION.sub("", reply):
         return
     if not plan_change_loaded(entries):
-        block("This reply asks a 'Decision needed:' question, but the plan-change skill wasn't loaded this session. "
-              "Load it, check each option has a pro the others lack (leave out any that has none), then ask again.")
+        reason = ("This reply asks a 'Decision needed:' question, but the plan-change skill wasn't loaded this "
+                  "session. Load it, check each option has a pro the others lack (leave out any that has none), then "
+                  "ask again.")
+        note(event, "blocked", "decision-unplanned", reason)
+        block(reason)
 
 
 # The source files a killed plant run left planted: the plant tool's backups, there only while a plant is in.
@@ -1241,12 +1293,14 @@ def check_session_start(event):
     if planted:
         told.append("A plant run was killed with a bug still in: first run 'python -I tools/run.py --name \"Planted "
                     "bugs\" -- python -I tools/plant.py --restore', which puts back " + ", ".join(planted) + ".")
+        note(event, "reminded", "left-plants", told[-1])
     undecided = docs_check.undecided_mistakes(root)
     if undecided:
         told.append("Decision needed: mistakes at 3 or more with cases since the user's last answer. Ask the user "
                     "about each, one at a time, as its own question headed 'Decision needed: mistake at N', N its "
                     "count:\n" +
                     "\n".join(f"- {line}" for line in undecided))
+        note(event, "reminded", "undecided-mistakes", told[-1])
     if not told:
         return
     text = "\n\n".join(told)

@@ -19,3 +19,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] A merge needs a recorded pass of its files, `merge-needs-pass` (RECORDED_PASS.md)
 - [x] A chain of lists, `low < p < high`, looks at every length first (comparisons.md)
 - [x] Fix: a chain of four sides, `a < b < c < d`, crashes the compiler, `long-chains`
+- [x] Every block, question and reminder of Claude's hooks counted by itself, `hook-counts` (HOOK_COUNTS.md)

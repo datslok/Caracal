@@ -50,14 +50,14 @@ LONGEST_RULE_LINE = 400
 # A roadmap step is one short line; code and link targets do not count, so long branch names cost nothing.
 LONGEST_ROADMAP_STEP = 120
 
-# Folders that hold no docs of ours: build output and git's own.
-SKIPPED_FOLDERS = {"build", ".git"}
+# Folders that hold no docs of ours: build output, git's own and the hooks' counts.
+SKIPPED_FOLDERS = {"build", ".git", "hook-log"}
 
 # Files that are code or docs: a bare name with one of these is looked for in the repo.
 CODE_EXTENSIONS = (".md", ".h", ".cpp", ".py", ".ps1")
 
-# Build outputs a doc may name: they need not exist.
-UNVERSIONED_PREFIXES = ("build/",)
+# Build outputs and the hooks' counts, which a doc may name: they need not exist.
+UNVERSIONED_PREFIXES = ("build/", "hook-log/")
 
 # Characters no repo path holds: placeholders (<name>), wildcards, commands, Windows paths, links, assignments, home
 # folders (~/).
