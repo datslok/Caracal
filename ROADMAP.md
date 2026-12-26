@@ -117,7 +117,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
     - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
         - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
-    - [ ] A chain of four sides, `a < b < c < d`, numbers and tuples too, or lists by `==`, crashes the compiler
     - [ ] Misleading messages, each found by hand
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`

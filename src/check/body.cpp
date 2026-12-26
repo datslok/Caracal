@@ -539,7 +539,7 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::chainedComparison: {
         const Operand right = pop();
         const Operand left = pop();
-        operands.push_back(chainedComparison(context.tokenKind(node), span, left, right));
+        operands.push_back(chainedComparison(node, left, right));
         return;
     }
     case parse::NodeKind::expressionStatement: {
