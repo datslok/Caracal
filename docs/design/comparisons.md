@@ -124,7 +124,7 @@ a < b                               # stops at the second rows, though 5 < 3 fai
 
 **Why:** "we aren't interested in just getting the correct true or false, but also for the correct reasons, or else the operator might be used for quirks down the line" (the user's reason). A plain list does so already: `[9] < [1, 2]` stops, though `9 < 1` fails. The price: every row's length is looked at, even where the first number fails; a plain list costs nothing more. Weighed: false at the first pair that fails, fast, but a broken row is noticed only when the rows before it pass, so the mistake can hide for long.
 
-**Rule (the user's, Dec 24 2026): a chain of lists looks at every length first,** whatever the numbers say. Not built yet; today `high` is looked at only where `low < p` is true:
+**Rule (the user's, Dec 24 2026): a chain of lists looks at every length first,** whatever the numbers say. Built for lists of numbers Dec 26 2026:
 
 ```
 low := [0, 0]
@@ -132,6 +132,7 @@ high := [9, 9, 9]
 p := [-1, 5]
 low < p < high                      # stops: `high` has another length, though 0 < -1 fails already
 low < p and p < high                # false: `and` still skips its right side
+low == p == high                    # false: `==` asks nothing of the lengths, so it still skips
 ```
 
 **Why:** as for a grid's rows, the right answer for the right reason: a chain reads as one question about one box, and a broken `high` shows the first time the line runs. The price: a chain of lists isn't the same as writing it with `and`, and a call in `high`'s place always runs. Weighed: the second question only if the first is true, exactly as with `and`, but the broken `high` stays hidden until a point gets past `low`.
@@ -139,6 +140,7 @@ low < p and p < high                # false: `and` still skips its right side
 **As built on lists of numbers** (Dec 24 2026, told to the user, not reviewed):
 
 - **Told while compiling:** two written lengths that differ, `[1, 2] < [3]`, also of slices with written ends, `xs[0 .. 1]`; and any side written empty, `xs < []`, with "to ask whether a list is empty, write `len(xs) == 0`".
+- **In a chain, each side is worked out once, from the left;** a pair that fails skips only the comparing of later elements (Dec 26 2026).
 - **The message shows each side as written,** `xs[0 ..< n]`; one past 40 characters or a line is "the list on the left" or "the list on the right".
 
 ## Each element: `each`

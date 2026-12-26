@@ -1359,7 +1359,8 @@ base::BigInteger BodyChecker::wholeBound(double whole) {
     return base::BigInteger(static_cast<std::int64_t>(whole));
 }
 
-// `a < b < c` is `a < b and b < c`, `b` worked out once: its left side is the shortCircuit already started.
+// `a < b < c` is `a < b and b < c`, `b` worked out once: its left side is the shortCircuit already started. Lists by
+// `<` start it only once `c` is worked out and its length looked at.
 Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left,
                                        const Operand& right) {
     if (left.kind != OperandKind::shortCircuit) {
@@ -1379,6 +1380,11 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
                   .decimalF32 = left.decimalF32,
                   .tooLargeForF32 = left.tooLargeForF32,
                   .writtenParts = left.chainParts};
+    }
+    if (left.startsLater) {
+        Operand whole = listComparison(op, opSpan, middle, right, program::InstructionId{.value = left.id});
+        whole.span = joined(left.span, right.span);
+        return whole;
     }
     Operand compared = comparison(op, opSpan, middle, right);
     Operand result = endShortCircuit(left, compared);
@@ -1566,12 +1572,16 @@ void BodyChecker::startShortCircuit(std::uint32_t logicNode) {
         operands.push_back(Operand::broken(value.error(), left.span));
         return;
     }
-    if (context.anyMut) {
-        readWaitingVariables();
-    }
-    emit({.op = isOr ? Op::orStart : Op::andStart, .first = value->value});
     Operand started = left;
     started.kind = OperandKind::shortCircuit;
+    started.startsLater = kind == parse::NodeKind::chainedComparison && !isEquality(context.tokenKind(logicNode)) &&
+                          context.program.types.isList(left.chainType);
+    if (!started.startsLater) {
+        if (context.anyMut) {
+            readWaitingVariables();
+        }
+        emit({.op = isOr ? Op::orStart : Op::andStart, .first = value->value});
+    }
     operands.push_back(started);
 }
 

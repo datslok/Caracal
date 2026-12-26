@@ -126,7 +126,10 @@ std::optional<ErrorCause> BodyChecker::elementsTold(std::pair<Type, Type> elemen
     return compared.kind == OperandKind::error ? std::optional(causeOf(compared)) : std::nullopt;
 }
 
-Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right) {
+// `chainSoFar` is the answer of the chain this goes on from, false deciding it without comparing an element: asked only
+// after the lengths, which the chain looks at whatever it says.
+Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right,
+                                    std::optional<program::InstructionId> chainSoFar) {
     const base::Span span = joined(left.span, right.span);
     const bool isOrder = op != lex::TokenKind::equalEqual && op != lex::TokenKind::notEqual;
     for (Operand* side : {&left, &right}) {
@@ -190,12 +193,18 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     if (!compares) {
         return Operand::broken(compares.error(), span);
     }
+    if (chainSoFar) {
+        emit({.op = Op::andStart, .first = chainSoFar->value});
+    }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), {leftValue, rightValue});
     program::InstructionId answer = emit(
         {.op = Op::call, .type = Type::boolean, .first = compares->value, .second = firstArgument, .at = opSpan.start});
     if (isOpposite) {
         answer = emit({.op = Op::logicalNot, .type = Type::boolean, .first = answer.value});
+    }
+    if (chainSoFar) {
+        answer = emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = answer.value});
     }
     Operand compared = valueOperand(answer, Type::boolean, span);
     compared.chains = true;

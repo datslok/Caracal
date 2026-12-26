@@ -138,12 +138,15 @@ print(low < p < high)
                11);
     checkStops("listChainFourSides", lists + "print(low < p < p < high)\n", "", "`p` has 2 elements, but `high` has 3",
                5, 19);
-    checkStops("listChainInAFunction", R"(isInside(p: List[f64], low: List[f64], high: List[f64]) -> bool :=
-    return low <= p <= high
+    const ProgramRun run = buildAndRun("listChainInAFunction", R"(isInside(p, low, high) := low <= p <= high
 print(isInside([5, 5], [0, 0], [9, 9]), isInside([-1, 5], [0, 0], [9, 9]))
 print(isInside([-1, 5], [0, 0], [9]))
-)",
-               "true false\n", "`p` has 2 elements, but `high` has 1", 2, 21);
+)");
+    CHECK_EQUAL(run.output, "true false\n");
+    CHECK_EQUAL(run.errors, R"(error at run time: `p` has 2 elements, but `high` has 1
+ --> program.car:1:36 in isInside(p: List[i64], low: List[i64], high: List[i64])
+called from program.car:3:7
+)");
 }
 
 // So a call in any side's place always runs, each once and from the left, and its list is freed; `==` asks nothing of
