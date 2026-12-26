@@ -7,6 +7,7 @@ import concurrent.futures
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,7 @@ HOOKS_FOLDER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HOOKS_FOLDER))
 
 import claude_hooks  # noqa: E402
+import hook_counts  # noqa: E402
 
 SCRIPT = HOOKS_FOLDER / "claude_hooks.py"
 REPO_ROOT = HOOKS_FOLDER.parents[1]
@@ -1107,6 +1109,62 @@ class EndToEnd(unittest.TestCase):
         event = {"tool_name": "Write", "tool_input": {"file_path": "E:/r/docs/a.md", "content": "Never -Ofast."}}
         result = run_hook("build-files", event)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+
+# What a hook answers is counted by itself (docs/architecture/hook-counts.md).
+class Counted(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def entries(self):
+        log = self.root / hook_counts.LOG
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+
+    def run_command(self, line):
+        event = {"tool_name": "Bash", "session_id": "s7", "tool_input": {"command": line}}
+        return run_hook("commands", event, self.root)
+
+    def test_a_block_is_counted_with_its_rule(self):
+        self.assertEqual(self.run_command("sed -i 's/a/b/' src/x.cpp").returncode, 2)
+        self.assertEqual(self.run_command("git commit -m x").returncode, 2)
+        said = [(entry["kind"], entry["rule"], entry["command"], entry["session"]) for entry in self.entries()]
+        self.assertEqual(said, [("blocked", "sed-in-place", "sed -i 's/a/b/' src/x.cpp", "s7"),
+                                ("blocked", "held-back", "git commit -m x", "s7")])
+
+    def test_a_refused_edit_names_its_file(self):
+        event = {"tool_name": "Edit", "tool_input": {"file_path": "E:/r/CMakePresets.json", "new_string": "-DNDEBUG"}}
+        run_hook("build-files", event, self.root)
+        self.assertEqual([(entry["rule"], entry["command"]) for entry in self.entries()],
+                         [("forbidden-flags", "E:/r/CMakePresets.json")])
+
+    def test_a_reminder_at_the_start_is_counted(self):
+        (self.root / "docs").mkdir()
+        (self.root / "docs" / "MISTAKES.md").write_text(
+            "| Mistake | Count | Last | Fix |\n|---|---|---|---|\n| Stray cat | 3 | Dec 9 2026 | x |\n",
+            encoding="utf-8", newline="\n")
+        run_hook("session-start", {}, self.root)
+        self.assertEqual([(entry["kind"], entry["rule"]) for entry in self.entries()],
+                         [("reminded", "undecided-mistakes")])
+
+    def test_a_passed_call_is_not_counted(self):
+        self.assertEqual(self.run_command("ls").returncode, 0)
+        self.assertEqual(self.entries(), [])
+
+    # The block must hold even when its count can't be written.
+    def test_a_block_holds_without_its_count(self):
+        (self.root / hook_counts.FOLDER).write_text("a file in its place", encoding="utf-8")
+        result = self.run_command("sed -i 's/a/b/' src/x.cpp")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Edit", result.stderr)
+
+    # The rules named where the hooks answer are the ones the page has rows for.
+    def test_the_rules_are_the_pages(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        named = re.findall(r'\("([a-z-]+)", lambda', source)
+        named += re.findall(r'note\(event, "[a-z]+", "([a-z-]+)"', source)
+        self.assertEqual(set(named), set(hook_counts.RULES))
 
 
 # The commands check: one heavy run at a time (the user's rule, Dec 22 2026).
