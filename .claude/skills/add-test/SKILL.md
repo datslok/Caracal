@@ -1,6 +1,6 @@
 ---
 name: add-test
-description: Use when writing a new test (every feature gets its tests first): a C++ test in tests/ or a Python test of a tool in tools/; to create it, run it, and see it fail correctly.
+description: "Use when writing a new test (every feature gets its tests first): a C++ test in tests/ or a Python test of a tool in tools/; to create it, run it, and see it fail correctly."
 ---
 
 # Add a test

@@ -223,3 +223,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Fixed: a chain of four sides or more crashed the compiler, for numbers, tuples and lists by `==`. Now each `and` stays open until the chain ends, as the parts of two tuples already did.
 - Not in the bug round, at the user's word, as long as it stayed small: one function, `chainedComparison`, and a look at whether the chain goes on.
 - Planted bugs caught: 3 of 3.
+
+### `add-test-quotes` (Dec 26 2026)
+
+- The `add-test` skill's description is quoted: a colon and a space inside it is an error in strict YAML. Claude read it all the same.
