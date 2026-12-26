@@ -231,7 +231,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `hook-counts` (Dec 26 2026)
 
 - The user's ask: a page counting what each hook blocks, kept up by itself. Only on this computer, their choice, as the counts are about the workflow, not Caracal.
-- Claude's hooks first; git's own, and the 246 blocks found in the session logs, are the next two steps.
+- Claude's hooks first; git's own, and the blocks found in the session logs, are the next two steps.
 - The rules' checks, once joined by `or`, are lists of a name and a check now, so a block knows its rule.
 - Windows' waiting lock tries once a second: eight answers at once took 7 s, so it is tried every 10 ms instead, 0.4 s for the whole test file.
 - Planted bugs caught: 10 of 10.
+
+### `older-blocks` (Dec 26 2026)
+
+- What the hooks answered before they counted, read from Claude Code's session logs: 1535 blocks since Dec 1, and the reminders. Before git's hooks, as the oldest logs may go around Dec 31.
+- The count told the user first, 246, was wrong: the quick script looked for the hook's file, which most lines don't name.
+- Tried on a copy of the log first, which showed it, and three wordings since changed.
+- Planted bugs caught: 5 of 5, one only once its test quoted a refusal in a failed command's output.

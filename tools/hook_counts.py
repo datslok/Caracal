@@ -1,7 +1,7 @@
 """Counts what the hooks block, ask and remind of, and writes the page showing it, on this computer only
 (docs/architecture/hook-counts.md; the user's choice, Dec 26 2026).
 
-The hooks call record; nothing here is run by hand.
+The hooks call record, tools/hook_history.py add_entries; nothing here is run by hand.
 """
 
 import contextlib
@@ -67,15 +67,28 @@ def record(root, kind, rule, reason, command="", session="", when=None):
     with contextlib.suppress(Exception):
         entry = {"when": (when or datetime.datetime.now()).isoformat(timespec="seconds"), "kind": kind, "rule": rule,
                  "reason": reason, "command": command[:MOST_KEPT], "branch": current_branch(root), "session": session}
-        (root / FOLDER).mkdir(exist_ok=True)
         with one_at_a_time(root):
-            counts = counts_so_far(root)
-            with open(root / LOG, "ab") as log:
-                log.write((json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8", errors="replace"))
+            write_entries(root, [entry])
+
+
+# Adds the entries `choose` picks once it has seen the log's own, and gives how many. Reads the whole log.
+def add_entries(root, choose):
+    with one_at_a_time(root):
+        entries = choose(log_entries(root))
+        write_entries(root, entries)
+    return len(entries)
+
+
+# In the log, the counts and the page. The lock is the caller's.
+def write_entries(root, entries):
+    counts = counts_so_far(root)
+    with open(root / LOG, "ab") as log:
+        for entry in entries:
+            log.write((json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8", errors="replace"))
             add(counts, entry)
-            counts["log bytes"] = log_bytes(root)
-            write_whole(root / COUNTS, json.dumps(counts, ensure_ascii=False, indent=1))
-            write_whole(root / PAGE, page(counts))
+    counts["log bytes"] = log_bytes(root)
+    write_whole(root / COUNTS, json.dumps(counts, ensure_ascii=False, indent=1))
+    write_whole(root / PAGE, page(counts))
 
 
 # Read from git's own file, as starting git takes longer than all the rest.
@@ -92,6 +105,7 @@ def current_branch(root):
 @contextlib.contextmanager
 def one_at_a_time(root):
     give_up = time.monotonic() + LOCK_SECONDS
+    (root / FOLDER).mkdir(exist_ok=True)
     with open(root / LOCK, "a+b") as file:
         file.seek(0)
         while True:
@@ -136,14 +150,23 @@ def counts_so_far(root):
 
 def counts_from_log(root):
     counts = {"rules": {}, "latest": [], "log bytes": 0}
+    for entry in log_entries(root):
+        with contextlib.suppress(KeyError, TypeError):
+            add(counts, entry)
+    return counts
+
+
+# The log's lines, but for those that can't be read.
+def log_entries(root):
     try:
         lines = (root / LOG).read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return counts
+        return []
+    entries = []
     for line in lines:
-        with contextlib.suppress(ValueError, KeyError, TypeError):
-            add(counts, json.loads(line))
-    return counts
+        with contextlib.suppress(ValueError):
+            entries.append(json.loads(line))
+    return entries
 
 
 # Lines may come out of order, as older ones may be added later: the first, the last and the latest go by their time.

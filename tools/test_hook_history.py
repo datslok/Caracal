@@ -79,10 +79,10 @@ class HookHistory(unittest.TestCase):
         self.write(blocked("t1"), name="session/agent-1.jsonl")
         self.assertEqual(self.rules(), [("blocked", "sed-in-place")])
 
-    # Text that only quotes a refusal: a search's output, or Claude's own words.
+    # Text that only quotes a refusal: a failed search's output, or Claude's own words.
     def test_words_about_a_block_are_none(self):
         quoted = about({"type": "user", "message": {"content": [
-            {"type": "tool_result", "tool_use_id": "t1", "content": "found: " + HOOK_ERROR + SED}]}})
+            {"type": "tool_result", "tool_use_id": "t1", "is_error": True, "content": "found: " + HOOK_ERROR + SED}]}})
         said = about({"type": "assistant", "message": {"content": [{"type": "text", "text": HOOK_ERROR + SED}]}})
         self.write(quoted, said)
         self.assertEqual(self.rules(), [])
@@ -104,6 +104,16 @@ class HookHistory(unittest.TestCase):
         self.write(attached("hook_success", "t4", hookEvent="PreToolUse", stdout=said),
                    attached("hook_success", "t5", hookEvent="PreToolUse", stdout=""))
         self.assertEqual(self.rules(), [("reminded", "docs-reminder")])
+
+    # Most lines name the hook by its number, not its file; and some rules once said it otherwise.
+    def test_older_forms(self):
+        numbered = blocked("t1")
+        numbered["message"]["content"][0]["content"] = "PreToolUse:Bash hook error: [command hook 2]: " + SED
+        self.write(numbered, blocked("t2", "Backups go in the scratchpad (the system prompt names it), never /tmp."),
+                   blocked("t3", "Tests run at low priority (the user's rule): in Bash, 'nice -n 10 x'."),
+                   blocked("t4", "A build runs at low priority, in the progress window, so the user sees it."))
+        self.assertEqual([rule for _, rule in self.rules()],
+                         ["sed-in-place", "write-outside", "normal-priority", "outside-window"])
 
     # A wording no rule is known by is told, never dropped in silence.
     def test_an_unknown_wording_is_told(self):

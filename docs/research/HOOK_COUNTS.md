@@ -17,26 +17,28 @@ Each hook is given the session's id and, before a tool call, the call itself ([h
 
 ## The first look
 
-The session logs on the laptop, Dec 26 2026, each call counted once: 246 blocks.
+The session logs on the laptop, Dec 1 to 26 2026, each call counted once: 1535 blocks. The 246 first told here missed five in six: most lines call the hook `command hook 2`, not by its file, which was all that was looked for.
 
 | Rule | Blocked |
 |---|---|
-| Held back once after another refusal | 82 |
-| A heredoc with a backslash | 58 |
-| Code before its tests | 19 |
-| Work thrown away in a chain | 17 |
-| No roadmap line | 13 |
-| caracal without its tag; tests after a build without `&&` | 12 each |
-| Normal priority | 9 |
-| `sed -i` | 8 |
-| A commit on `main` | 6 |
-| The suite's output piped | 5 |
+| A heredoc with a backslash | 486 |
+| Held back once after another refusal | 321 |
+| No roadmap line | 130 |
+| Work thrown away in a chain | 119 |
+| Tests after a build without `&&` | 94 |
+| caracal without its tag | 68 |
+| Code before its tests | 65 |
+| A commit on `main` | 53 |
+| Normal priority | 48 |
+| The suite's output piped | 30 |
+| The others together | 121 |
 
-The five others came once each. Holding back is a third of all blocks: maybe too eager, a question for once the page has run a while.
+- **The heredoc rule is a third of all blocks,** still coming three weeks after it was made: a refusal doesn't teach, as each session starts anew. Telling each session of it is an idea not decided.
+- **Holding back is a fifth,** though made only on Dec 17: maybe too eager.
 
 ## The plan
 
-- **Claude's hooks first,** then git's own (personal details, the docs check, the recorded pass), then the blocks of before, from the session logs.
+- **Claude's hooks first,** then the blocks of before, from the session logs, as those are deleted; then git's own hooks (personal details, the docs check, the recorded pass).
 - **Every rule has a row,** at 0 too, so one that never fires is seen.
 - **Kept for each:** when, blocked or asked or reminded, the rule, the reason, the start of the command, the branch and the session.
 - **A count never changes an answer:** when it can't be written, the block still holds.
