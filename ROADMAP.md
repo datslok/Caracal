@@ -54,8 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-            - [ ] Git's own hooks counted too (HOOK_COUNTS.md)
-            - [ ] The blocks of before, read once from Claude Code's session logs (HOOK_COUNTS.md)
+            - [ ] The blocks of before, read once from Claude Code's session logs, `older-blocks` (HOOK_COUNTS.md)
+            - [ ] Git's own hooks counted too, `git-hook-counts` (HOOK_COUNTS.md)
             - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
             - [ ] Long lists of numbers timed, and compared many at a time where it helps
             - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
