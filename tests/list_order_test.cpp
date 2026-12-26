@@ -120,6 +120,85 @@ false
 )");
 }
 
+// Whatever the numbers say (the user's rule): 0 < -1 fails already, yet `high` is looked at.
+TEST(aChainOfListsLooksAtEveryLengthFirst) {
+    const std::string lists = R"(low := [0, 0]
+p := [-1, 5]
+high := [9, 9, 9]
+none: List[i64] = []
+)";
+    checkStops("listChainLengths", lists + R"(print(low < p and p < high)
+print(low < p < high)
+)",
+               "false\n", "`p` has 2 elements, but `high` has 3", 6, 15);
+    checkStops("listChainEmptySide", lists + "print(low > p >= none)\n", "", "`p` has 2 elements, but `none` has 0", 5,
+               15);
+    // The first pair is told first, and a later one past two that say false.
+    checkStops("listChainFirstPair", lists + "print(low < high < p)\n", "", "`low` has 2 elements, but `high` has 3", 5,
+               11);
+    checkStops("listChainFourSides", lists + "print(low < p < p < high)\n", "", "`p` has 2 elements, but `high` has 3",
+               5, 19);
+    const ProgramRun run = buildAndRun("listChainInAFunction", R"(isInside(p, low, high) := low <= p <= high
+print(isInside([5, 5], [0, 0], [9, 9]), isInside([-1, 5], [0, 0], [9, 9]))
+print(isInside([-1, 5], [0, 0], [9]))
+)");
+    CHECK_EQUAL(run.output, "true false\n");
+    CHECK_EQUAL(run.errors, R"(error at run time: `p` has 2 elements, but `high` has 1
+ --> program.car:1:36 in isInside(p: List[i64], low: List[i64], high: List[i64])
+called from program.car:3:7
+)");
+}
+
+// So a call in any side's place always runs, each once and from the left, and its list is freed; `==` asks nothing of
+// the lengths first, and still stops at the first pair that differs.
+TEST(aChainOfListsWorksOutEverySide) {
+    const ProgramRun run = buildAndRun("listChainSides", R"(told(n: i64) -> List[i64] :=
+    print(n)
+    return [n, n]
+zero(mut xs: List[i64]) -> List[i64] :=
+    xs[0] = 0
+    return [9, 9]
+print(told(1) < told(0) < told(3))
+print(told(1) < told(2) < told(3) < told(4), told(4) > told(5) > told(3) > told(2))
+print(told(1) == told(0) == told(3))
+print(false and told(1) < told(2) < told(3))
+xs := [5, 5]
+print(xs < [6, 6] < zero(xs), [6, 6] < xs < [9, 9], xs)
+rounds := 0
+while [0, 0] <= xs < told(rounds + 6) do
+    xs[1] += 1
+    rounds += 1
+    if rounds == 2 then break
+print(xs, if told(1) < xs < told(2) then 1 else 0)
+)");
+    CHECK_EQUAL(run.output, R"(1
+0
+3
+false
+1
+2
+3
+4
+4
+5
+3
+2
+true false
+1
+0
+false
+false
+true false [0, 5]
+6
+7
+1
+2
+[0, 7] 0
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // In functions made for each type, conditions, loops, an `if`'s pick, and a function calling itself.
 TEST(listOrderWorksWhereverABoolDoes) {
     const ProgramRun run = buildAndRun("listOrderPlaces", R"(below(a, b) := a < b

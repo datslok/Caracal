@@ -211,3 +211,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `chain-lengths-first` (Dec 24 2026)
 
 - Decided, not built: a chain of lists looks at every length first, the user's choice, for the reason they gave for a grid's rows. Seen only once `list-order` was built: a `high` of another length went unnoticed wherever `low < p` was false.
+
+### `list-chains` (Dec 26 2026)
+
+- A chain of lists by `<` looks at every length first, built: each side is worked out before the `and` that may skip comparing its elements.
+- Found beside it: a chain of four sides, `a < b < c < d`, crashes the compiler, for numbers too, as the third side is worked out inside the first `and` and read outside it. Gone for lists by `<`, whose sides are no longer inside; the others are on the roadmap.
+- Planted bugs caught: 5 of 5.

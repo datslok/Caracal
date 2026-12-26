@@ -608,7 +608,7 @@ enum class OperandKind : std::uint8_t {
     listStart,
     // `len`, before its brackets.
     length,
-    // The left side of an `and` or `or` (or a chain), its start instruction emitted.
+    // The left side of an `and` or `or` (or a chain), its start instruction emitted, unless it is `startsLater`.
     shortCircuit,
     // A tuple part's name before its `:=`: `id` is the NameId.
     partName,
@@ -672,6 +672,9 @@ struct Operand {
     OperandKind chainKind = OperandKind::value;
     base::Span chainSpan = {};
     std::vector<Operand> chainParts = {};
+    // A shortCircuit whose start waits until its right side is worked out: a chain of lists by `<` looks at every
+    // length first (the user's rule, docs/design/comparisons.md).
+    bool startsLater = false;
     // An interval whose whole ends were typed in place, not from a const: its entry in `writtenEnds`, plus one; 0 for
     // any other operand.
     std::uint32_t writtenEnds = 0;
@@ -1753,7 +1756,8 @@ private:
     std::optional<std::pair<program::Type, program::Type>> uncomparable(program::Type left, program::Type right);
     std::optional<ErrorCause> elementsTold(std::pair<program::Type, program::Type> elements, base::Span opSpan,
                                            const Operand& left, const Operand& right);
-    Operand listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right);
+    Operand listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right,
+                           std::optional<program::InstructionId> chainSoFar = std::nullopt);
     Operand* chainedSide(Operand& chain);
     std::expected<program::FunctionId, ErrorCause> listComparer(lex::TokenKind op, program::Type left,
                                                                 program::Type right, base::Span at);

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-- **Next:** A chain of lists, `low < p < high`, looks at every length first (comparisons.md)
-- **Then:** Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
+- **Next:** Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
+- **Then:** Long lists of numbers timed, and compared many at a time where it helps
 
 ---
 
@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-            - [ ] A chain of lists, `low < p < high`, looks at every length first (comparisons.md)
             - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
             - [ ] Long lists of numbers timed, and compared many at a time where it helps
             - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
@@ -118,6 +117,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
     - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
         - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
+    - [ ] A chain of four sides, `a < b < c < d`, numbers and tuples too, or lists by `==`, crashes the compiler
     - [ ] Misleading messages, each found by hand
         - [ ] `return` alone, its value indented below: three messages for one mistake
         - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
