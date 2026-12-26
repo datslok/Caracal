@@ -51,6 +51,21 @@ isBelow[T: Ordered](x: List[T], y: List[T]) := x < y
 # fix maybe: 8 (0) ".copy()"
 n := xs < grow(xs)
 
+# In a chain too, whose middle side is read again after the last is worked out.
+# message at 25: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 17 (0) ".copy()"
+r := [0, 0] < xs < grow(xs)
+# message at 18: lengths-differ: `[1, 2]` has 2 elements, but `[3]` has 1 (1)
+s := xs < [1, 2] < [3]
+# message at 18: mismatched-types: `<` can't mix a List[i64] and a whole number (1)
+# help: a list is not a number; compare one element, as in `xs[0] < 1`
+t := [0, 0] < xs < 3
+# message at 12: mismatched-types: `<` can't mix a whole number and a List[i64] (1)
+# help: a list is not a number; compare one element, as in `xs[0] < 1`
+u := 0 < 1 < xs
+
 # Two lists may have no order between them, so they aren't `Ordered`.
 biggest[T: Ordered](x: T, y: T) := if x > y then x else y
 # message at 14: doesnt-implement: a List[i64] doesn't implement `Ordered`: two lists may have no order, like [1, 5] and [2, 0] (2)
