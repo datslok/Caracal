@@ -35,6 +35,9 @@ Research for sorting lists, and how a sort is told what to go by. What is decide
 ## To decide, one at a time
 
 - In place, a new list, or both: both, `xs.sort()` and `xs.sorted()` (the user's choice, Dec 27 2026).
-- How a sort is told what to go by: one thing, several, largest first.
+- How a sort is told what to go by: one thing, several, largest first. Offered Dec 27 2026, not answered yet; both tried as a sort written by hand:
+  - **What to look at,** `players.sort(p => p.score)`, recommended: short, and it can't contradict itself. Largest first and "then by level" need a way of their own, the next question: `-p.score` works for an f64, but a u8 "can't be negative".
+  - **Which of two comes first,** `players.sort((a, b) => a.score < b.score)`: any order with nothing new, `>` for largest first. Longer, and slips are silent: `a.score > b.score or a.level < b.level` put 20 points before 50, and going by `<` on tuples left `[(2, 0), (1, 5), (1, 3)]` as it was.
+  - **Left out:** the field's name alone, `players.sort(score)`, as it can't say something worked out or a part without a name.
 - Where `nan` goes.
 - Whether equal elements keep their order.

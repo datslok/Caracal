@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
-- **Then:** Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
+- **In:** A rule built narrower than it says is noticed (BLIND_READER.md)
+- **Next:** A trial of the blind reader: the waiting-list rules as before `row-length-waits`; does it foresee both bugs?
+- **Then:** Its skill, run in each step that builds or changes a language rule
 
 ---
 
@@ -51,6 +51,10 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [ ] A rule built narrower than it says is noticed (BLIND_READER.md)
+    - [ ] A trial of the blind reader: the waiting-list rules as before `row-length-waits`; does it foresee both bugs?
+    - [ ] Its skill, run in each step that builds or changes a language rule
+    - [ ] A table for waiting lists: every way to reach a place by everything done to it, expected from the rules
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
