@@ -54,7 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-            - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at
+            - [ ] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at; `list-order-inside`
+                - [x] Its tests, seen to fail
             - [ ] Long lists of numbers timed, and compared many at a time where it helps
             - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
         - [ ] Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)

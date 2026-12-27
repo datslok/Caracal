@@ -1,0 +1,53 @@
+# `<`, `<=`, `>` and `>=` where lists hold lists, tuples or structs, or lie inside tuples (docs/design/comparisons.md,
+# "Every part"): what they can't compare.
+grid := [[1], [2]]
+flags := [[true], [false]]
+# message at 6: mismatched-types: `<` takes lists of numbers, but this is a List[List[bool]] (5)
+a := flags < flags
+# message at 13: mismatched-types: `>=` takes lists of numbers, but this is a List[List[bool]] (5)
+b := grid >= flags
+# message at 11: mismatched-types: `<` can't mix a List[List[i64]] and a List[i64] (1)
+c := grid < [1, 2]
+# message at 11: mismatched-types: `<` can't mix a List[List[i64]] and a List[(i64, i64)] (1)
+d := grid < [(1, 2)]
+# message at 11: mismatched-types: `<` can't mix a List[List[i64]] and a whole number (1)
+# help: a list is not a number; compare one element, as in `xs[0] < 1`
+e := grid < 1
+
+Car := struct
+    speed: i64
+cars := [Car(1)]
+# message at 11: no-such-operator: `<` isn't defined for a Car and a Car (1)
+# help: define `<` on a line of its own: `(a: Car) < (b: Car) := ...`
+f := cars < cars
+held := (1, [Car(1)])
+# message at 11: no-such-operator: `>` isn't defined for a Car and a Car (1)
+# help: define `<` on a line of its own: `(a: Car) < (b: Car) := ...`
+g := held > held
+points := [(x := 1, y := 2)]
+# message at 13: part-names-differ: `x` and `y` are swapped (1)
+h := points < [(y := 1, x := 2)]
+mixed := (1, [true])
+# message at 6: mismatched-types: `<` takes numbers, but `mixed[1]` is a List[bool] (5)
+i := mixed < mixed
+# message at 15: mismatched-types: `<` can't mix a List[i64] and a whole number (1)
+# help: a list is not a number; compare one element, as in `xs[0] < 1`
+j := (1, [2]) < (1, 2)
+# message at 41: not-asked-for: `T` can be any type, so it may have no `<` (1)
+# help: give `T` a condition: `[T: Ordered]`
+isBelow[T](x: List[T], y: List[T]) := x < y
+
+# Rows whose lengths the line writes.
+# message at 20: lengths-differ: `[2, 3]` has 2 elements, but `[4]` has 1 (1)
+k := [[1], [2, 3]] < [[9], [4]]
+# message at 11: nothing-to-compare: `[]` is empty, so `<` has nothing to compare (1)
+# help: to ask whether a list is empty, write `len(xs) == 0`
+l := grid < [[1], []]
+# message at 15: lengths-differ: `[2]` has 1 element, but `[3, 4]` has 2 (2)
+m := (1, [2]) >= (0, [3, 4])
+# message at 12: lengths-differ: `[[1]]` has 1 element, but `[[1], [2]]` has 2 (1)
+n := [[1]] < [[1], [2]]
+
+# These are fine.
+o := grid < [[1.5], [2.5]]
+p := (1, [2]) < (1.5, [3])

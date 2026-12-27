@@ -40,6 +40,10 @@ std::string outputAtEveryLimit(const std::string& testName, const std::string& s
 constexpr unsigned long runtimeErrorExitCode = 101;
 std::string runtimeError(const std::string& message, int line, int column);
 
+// Checks that the program prints `output`, then stops at that place with that message.
+void checkStops(const std::string& testName, const std::string& source, const std::string& output,
+                const std::string& message, int line, int column);
+
 // A program that leaked ends with this code after its leak report (docs/design/heap.md). Only one built without
 // freeing its lists leaks (docs/design/memory.md), so the report's tests build so.
 pipeline::Settings withoutFreeing();
