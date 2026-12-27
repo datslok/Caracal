@@ -1,6 +1,6 @@
 # The progress window
 
-Covers: `tools/run.py`, `tools/test_run.py`, `tools/progress_lines.py`, `tools/test_progress_lines.py`
+Covers: `tools/run.py`, `tools/test_run.py`, `tools/progress_lines.py`, `tools/test_progress_lines.py`, `tools/test_run_names.py`
 
 One window shows every slow command Claude runs through the starter, a progress bar a job, so the user never has to ask how far along it is (the user's wish, Dec 22 2026; [the plan](../research/PROGRESS_WINDOW.md)). Ported from GameEngine's. Builds, `tests.exe`, planted bugs, random programs and the messages' update tell it how far they are; the whole suite is a row for each of its parts ([testing](testing.md)).
 
