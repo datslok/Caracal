@@ -309,3 +309,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found beside it, older and silent: `xs := [0, 0]`, `xs[0 ..][1] = 3`, `xs[0] = 2.5` printed `[2.5, 1.5e-323]`, the 3 stored as a whole number in a list of decimals. Every change through a slice did it, as nothing noted what lay behind the slice; now it settles the list, as `mut xs[0 ..]` did.
 - The suite's table of every change to a struct caught a crash the picked tests missed: `w.ball.set(r)` while another list waits, its read already taken back.
 - Left for later, told to the user: a list waiting through its slices too, so `xs[0 ..][1] = 2.5` works; an error until then, never a wrong number.
+
+### `plan-blind-reader` (Dec 27 2026)
+
+- Planned, not built: a fresh agent predicts from a design rule alone, then the compiler is compared ([plan](research/BLIND_READER.md)). From the user's MathBook, whose chapters get a newcomer's reading; made blind on ChatGPT's idea.
+- A table for waiting lists beside it, as the reader may share the builder's blind spots.
