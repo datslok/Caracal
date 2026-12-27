@@ -1,6 +1,6 @@
 # Taking elements out of a list, and putting one in
 
-Research for removing and inserting. Nothing is decided yet. Checked Dec 27 2026 through a web search's summaries, not by reading the pages themselves, unless marked *(from memory)* or run.
+Research for removing and inserting. What is decided: [taking out](../design/taking-out.md). Checked Dec 27 2026 through a web search's summaries, not by reading the pages themselves, unless marked *(from memory)* or run.
 
 ## What Caracal has today (run)
 
@@ -26,8 +26,8 @@ Research for removing and inserting. Nothing is decided yet. Checked Dec 27 2026
 
 ## To decide, one at a time
 
-- How taking out the last one, and one at a position, are written.
+- How taking out the last one, and one at a position, are written: `xs.remove(last)` and `xs.remove(1)` (the user's choice, Dec 27 2026).
 - The quick way that changes the order: whether there is one, and its name.
 - Every element that fails a test, in one go.
-- By value, once `x in xs` is decided.
+- By value, once `x in xs` is decided: `xs.remove(value = 3)` is the user's idea. Open: what it gives back, whether one or every such value goes, and what happens when there is none.
 - How one is put in at a position, `insert`.

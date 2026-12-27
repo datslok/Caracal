@@ -23,6 +23,7 @@
 | [design/maths.md](design/maths.md) | Maths functions: `round`'s ties, decimals that don't fit a whole number, `sqrt` of negatives and complex roots |
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/sorting.md](design/sorting.md) | Sorting: `xs.sort()` and `xs.sorted()` |
+| [design/taking-out.md](design/taking-out.md) | Taking elements out of a list: `xs.remove(1)`, `xs.remove(last)` |
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/choices.md](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
