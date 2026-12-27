@@ -325,6 +325,25 @@ class Starter(unittest.TestCase):
             self.assertEqual(ran.returncode, 2, words)
             self.assertEqual(list(self.folder.glob("*.log")), [], words)
 
+    # With no --name the row is called what the hooks would call it (run_names.py); --name wins.
+    def test_a_job_names_itself(self):
+        plants = self.folder / "plant.py"
+        plants.write_text("pass", encoding="utf-8")
+        for words, name in [([], "Planted bugs"), (["--name", "Mine"], "Mine")]:
+            command = self.command(*words, "--", sys.executable, "-I", str(plants))
+            subprocess.run(command, capture_output=True, timeout=60)
+            self.assertEqual(self.job()["name"], name)
+            for file in self.folder.glob("*.status.json"):
+                file.unlink()
+
+    # Ninja told to be quiet tells no count, so its bar would say nothing: refused before anything starts.
+    def test_a_quiet_build_is_refused(self):
+        command = self.command("--name", "Build", "--", "ninja", "--quiet", "-C", "no-such-folder")
+        ran = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        self.assertEqual(ran.returncode, 2)
+        self.assertIn("--quiet", ran.stderr)
+        self.assertEqual(list(self.folder.glob("*.log")), [])
+
     # While it runs the status beats, so the window can tell it from a killed one.
     def test_a_quiet_job_beats(self):
         starter = subprocess.Popen(self.command("--", sys.executable, "-c", "import time; time.sleep(60)"),

@@ -202,3 +202,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Planted bugs caught: 6 of 6.
 - Blind reader (88,000 tokens with its look at the tests): 56 cases, no silent wrong answer. Four differed, none by the rule: three used the keyword `by` as a name, one a default its blank doesn't allow. What the rule left unsaid is now under "As built" in its topic file. Its cases that no test covered, 13 of them, are tests now, its predictions the expected answers.
 - A build after taking a message kind out redid most of the compiler, and with `--quiet` its bar stood at 99% for minutes.
+
+### `window-names` (Dec 27 2026)
+
+- With no `--name`, the progress window names a run by its command, "Build" for ninja and cmake (the user's choice). The names are the hooks', now in one file for both, `tools/run_names.py`. A name made up for one run starts a bar that knows nothing of earlier runs, and `build/runs` held 46 names.
+- `ninja --quiet` is refused, not only advised against: it was Claude's own habit that hid the count. The `add-test` skill's lines, which give no name, needed no change: they now get the right one.
+- Planted bugs caught: 8 of 8, one only after its test was made stronger: a script named after Python's `-c` was hidden behind another word.
