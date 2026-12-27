@@ -52,7 +52,8 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A rule built narrower than it says is noticed (BLIND_READER.md)
-    - [ ] Its skill, run in each step that builds or changes a language rule
+    - [ ] Its skill, run in each step that builds or changes a language rule: `blind-reader-skill`
+        - [x] Its script's tests, seen to fail
     - [ ] A table for waiting lists: every way to reach a place by everything done to it, expected from the rules
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
