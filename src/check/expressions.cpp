@@ -1649,11 +1649,15 @@ Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
         if (base.resizedBy) {
             return Operand::broken(reportResized(base), span);
         }
+        const bool isWindow = isWindowEnds(inside);
         const bool callsUnknown = use == ElementUse::read && callsUnknownOnRow(base);
-        const std::optional<ErrorCause> told = callsUnknown                       ? std::nullopt
-                                               : use == ElementUse::read          ? readWaiting(base, span)
-                                               : use == ElementUse::changedInside ? changeInside(base, span)
-                                                                                  : std::nullopt;
+        // A window keeps its list waiting only while nothing is reached through it.
+        const bool reads = use == ElementUse::read || (isWindow && use != ElementUse::asked);
+        const bool reachesInside = !isWindow && use != ElementUse::replaced;
+        const std::optional<ErrorCause> told = callsUnknown    ? std::nullopt
+                                               : reads         ? readWaiting(base, span)
+                                               : reachesInside ? changeInside(base, span)
+                                                               : std::nullopt;
         if (told) {
             return Operand::broken(*told, span);
         }
@@ -1661,7 +1665,7 @@ Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
         if (use != ElementUse::replaced && isOfUnknownType(elementType)) {
             return Operand::broken(reportUnknownStruct(elementType, span), span);
         }
-        if (isWindowEnds(inside)) {
+        if (isWindow) {
             return window(base, inside.front(), opening, span);
         }
         const Operand element = listElement(base, inside, opening, span);

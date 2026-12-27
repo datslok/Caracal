@@ -37,13 +37,20 @@ constexpr std::array optionNames = {
  * style, the plain print.
  */
 Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>& arguments) {
-    const std::expected<PrintArguments, ErrorCause> sorted = printArguments(callee, arguments);
+    std::expected<PrintArguments, ErrorCause> sorted = printArguments(callee, arguments);
     if (!sorted) {
         return Operand::broken(sorted.error());
     }
     // Each value and option is checked, so each mistake is told; the first one's cause is the call's.
     std::optional<ErrorCause> broken;
-    for (const Operand& value : sorted->values) {
+    for (Operand& value : sorted->values) {
+        // A row printed leaves its list waiting; a number or a tuple of one is read (docs/design/lists.md).
+        if (typeOf(value) && !context.program.types.isList(value.type)) {
+            if (const std::optional<ErrorCause> told = readWaiting(value, value.span)) {
+                broken = broken.value_or(*told);
+                continue;
+            }
+        }
         if (const std::expected<void, diagnostics::Reported> fine = printable(value, sorted->width.has_value());
             !fine) {
             broken = broken.value_or(fine.error());

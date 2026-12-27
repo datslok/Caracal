@@ -45,12 +45,13 @@ Operand BodyChecker::window(const Operand& list, const Operand& ends, base::Posi
     const program::InstructionId listValue = materialize(passed.front(), list.type);
     const program::InstructionId made =
         emit({.op = Op::listWindow, .type = list.type, .first = listValue.value, .second = interval.value, .at = at});
-    const Operand look = lookAtGiven(given, false, made, list.type, passed, span);
+    Operand look = lookAtGiven(given, false, made, list.type, passed, span);
     GivenLook& windowed = givenLooks.at(look.id);
     windowed.isWindow = true;
     windowed.list = list;
     windowed.ends = interval;
     lookedParts.at(look.id).holder = changeableHolder(list);
+    noteWaitingWindow(look, list, made);
     return look;
 }
 

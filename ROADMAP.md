@@ -125,6 +125,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] A slice of one element is told as "holds 1 elements" at run time
         - [ ] `r: look List[i64] = if c then a else b`, whole names, says "can't be moved", not that they have names
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
+    - [ ] `xs := [0, 0]`, `xs[0 ..][1] = 2.5`: a slice settles its list, so a decimal through it is refused (lists.md)
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run

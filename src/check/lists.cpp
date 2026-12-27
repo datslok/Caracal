@@ -512,6 +512,10 @@ bool changesItsList(std::string_view method) {
     return method != nameOf(ListMethod::copy) && method != nameOf(ListMethod::len) && isListMethod(method);
 }
 
+bool asksItsLength(std::string_view method) {
+    return method == nameOf(ListMethod::len);
+}
+
 // `xs.append`: a list's method by its name; a misspelt one gets the closest as a fix. A list has no fields.
 Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, base::Span span) {
     const base::Span nameSpan = context.nodeSpan(node);

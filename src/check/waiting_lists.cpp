@@ -384,7 +384,8 @@ std::optional<WaitingPlace> BodyChecker::waitingPlace(const Operand& value) {
     if (isWaiting(value)) {
         return WaitingPlace{.local = value.id};
     }
-    if (waitingLists.empty() || value.kind != OperandKind::value) {
+    // A variable's part lies in no such list, and its read may have been taken back (readPart).
+    if (waitingLists.empty() || value.kind != OperandKind::value || value.placeLocal) {
         return std::nullopt;
     }
     WaitingPlace place = {};
@@ -413,6 +414,21 @@ void BodyChecker::noteWaitingLook(program::LocalId look, const Operand& element)
     if (std::optional<WaitingPlace> place = waitingPlace(element)) {
         waitingLists.at(place->local).looks.push_back({.look = look, .path = std::move(place->path)});
     }
+}
+
+// A window asked its length or printed, of a list still waiting, has the list's type: read at once, so that read is
+// noted too.
+void BodyChecker::noteWaitingWindow(Operand& look, const Operand& list, program::InstructionId made) {
+    const std::optional<WaitingPlace> place = waitingPlace(list);
+    if (!place) {
+        return;
+    }
+    const program::InstructionId read = materialize(look, look.type);
+    look.readAs = read.value;
+    WaitingList& waiting = waitingLists.at(place->local);
+    waiting.looks.push_back({.look = {.value = look.id}, .path = place->path});
+    waiting.typed.push_back({.made = made, .path = place->path});
+    waiting.typed.push_back({.made = read, .path = place->path});
 }
 
 // A list whose type can't be known, told: its later uses are silent.
@@ -446,17 +462,18 @@ diagnostics::Reported BodyChecker::reportUntypedChoice(std::uint32_t local) {
 }
 
 // Reading an element settles the list as what its written numbers take alone, a List[i64] (the user's choice), and
-// `list` with it; why it has no type to read, told.
-std::optional<ErrorCause> BodyChecker::readWaiting(Operand& list, base::Span span) {
-    if (!isWaiting(list)) {
+// `value`, the list or a place in it, with it; why it has no type to read, told.
+std::optional<ErrorCause> BodyChecker::readWaiting(Operand& value, base::Span span) {
+    const std::optional<WaitingPlace> place = waitingPlace(value);
+    if (!place) {
         return std::nullopt;
     }
-    const WaitingKind& kind = waitingLists.at(list.id).kind;
+    const WaitingKind& kind = waitingLists.at(place->local).kind;
     if (const std::optional<std::size_t> lists = listsAroundNothing(kind)) {
-        return reportUnknownList(list.id, *lists, span);
+        return reportUnknownList(place->local, *lists, span);
     }
-    settleList(list.id, typeAlone(context.program.types, kind), span);
-    list.type = typeOfLocal(list.id);
+    settleList(place->local, typeAlone(context.program.types, kind), span);
+    value.type = typeAt(context.program.types, typeOfLocal(place->local), place->path);
     return std::nullopt;
 }
 
@@ -479,8 +496,8 @@ bool BodyChecker::callsUnknownOnRow(const Operand& list) const {
            !isListMethod(context.names.text(context.nameAt(cursor + 1)));
 }
 
-// `rows[0]` in `rows[0][1] = 2.5` or `rows[0].append(1)` is no read, but with nothing known of it there is nothing to
-// change in it, told.
+// `rows[0]` in `rows[0][1] = 2.5`, `rows[0].append(1)` or `rows[0].len()` is no read, but with nothing known of it
+// there is nothing to change or ask in it, told.
 std::optional<ErrorCause> BodyChecker::changeInside(const Operand& list, base::Span span) {
     std::optional<WaitingPlace> place = waitingPlace(list);
     if (!place) {

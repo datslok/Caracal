@@ -73,6 +73,16 @@ bool BodyChecker::mayBePlace(std::uint32_t node) const {
     }
 }
 
+// The nodes a call's arguments end at, in order.
+std::vector<std::uint32_t> BodyChecker::argumentsOf(std::uint32_t callStart) const {
+    std::vector<std::uint32_t> arguments;
+    for (std::uint32_t node = shape->closingOf(callStart) - 1; node > callStart; node = shape->subtreeBegin(node) - 1) {
+        arguments.push_back(node);
+    }
+    std::ranges::reverse(arguments);
+    return arguments;
+}
+
 // At a call's `(`, its callee known: what is given to a `mut` parameter is changed. Grows with the arguments.
 void BodyChecker::noteChangedArguments(std::uint32_t callStart) {
     const Operand& callee = operands.back();
@@ -91,11 +101,7 @@ void BodyChecker::noteChangedArguments(std::uint32_t callStart) {
     if (!std::ranges::contains(muts, true)) {
         return;
     }
-    std::vector<std::uint32_t> arguments;
-    for (std::uint32_t node = shape->closingOf(callStart) - 1; node > callStart; node = shape->subtreeBegin(node) - 1) {
-        arguments.push_back(node);
-    }
-    std::ranges::reverse(arguments);
+    const std::vector<std::uint32_t> arguments = argumentsOf(callStart);
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         std::size_t parameter = index + (isMethod ? 1 : 0);
         if (context.node(arguments[index]).kind == parse::NodeKind::namedArgument) {
