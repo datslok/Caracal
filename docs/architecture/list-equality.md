@@ -1,6 +1,6 @@
 # Whole lists compared, in the compiler
 
-Covers: `src/check/list_equality.cpp`, `src/check/list_order.cpp`, `src/check/list_lengths.cpp`, `tests/list_order_test.cpp`, `tests/list_order_inside_test.cpp`, `tests/list_equality_test.cpp`, `tests/list_equality_inside_test.cpp`
+Covers: `src/check/list_equality.cpp`, `src/check/list_order.cpp`, `src/check/list_lengths.cpp`, `tests/list_order_test.cpp`, `tests/list_order_blocks_test.cpp`, `tests/list_comparing_helpers.h`, `tests/list_order_inside_test.cpp`, `tests/list_equality_test.cpp`, `tests/list_equality_inside_test.cpp`
 
 How `xs == ys`, `xs != ys` and the four of order, `xs < ys`, are checked and what they become. Decided in docs/design/comparisons.md ("Whole lists", "Every part"); the plan and what is left: [COMPARING_LISTS.md](../research/COMPARING_LISTS.md).
 
