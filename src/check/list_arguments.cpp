@@ -300,30 +300,34 @@ std::vector<ReadBeside> BodyChecker::noteListsChangedUnread(const OrderedArgumen
     }
     std::vector<ReadBeside> apart;
     for (const std::size_t at : changed) {
-        const Operand& place = arguments.values[at];
-        for (Operand& waiting : operands) {
-            const bool isCalledOn = waiting.kind == OperandKind::method || waiting.kind == OperandKind::listMethod;
-            // `grid[0][0] = grow(grid[i])`: the target waits at the bottom.
-            const bool isTarget =
-                &waiting == &operands.front() && std::ranges::any_of(assignedAt, [&](base::Position start) {
-                    return waiting.span.start.value == start.value;
-                });
-            // `xs == ys == grow(ys)`: the chain goes on from `ys`.
-            Operand* side = waiting.kind == OperandKind::shortCircuit ? chainedSide(waiting) : nullptr;
-            Operand& read = isCalledOn ? waiting.writtenParts.front() : side != nullptr ? *side : waiting;
-            noteChangedUnread(read, place, {.at = at, .isTarget = isTarget}, apart);
-        }
-        // `xs[0], n = grow(xs), 2`; an earlier line's targets, kept until the next such line, lie in no block here.
-        const bool unpacking = std::ranges::any_of(
-            operands, [](const Operand& operand) { return operand.kind == OperandKind::unpackStart; });
-        if (!unpacking) {
-            continue;
-        }
-        for (auto& [node, target] : targetPlaces) {
-            noteChangedUnread(target, place, {.at = at, .isTarget = true}, apart);
-        }
+        noteChangedUnreadOnLine(arguments.values[at], at, apart);
     }
     return apart;
+}
+
+// One changed place, the call's argument number `at`, against all the line has named and not used yet.
+void BodyChecker::noteChangedUnreadOnLine(const Operand& changed, std::size_t at, std::vector<ReadBeside>& apart) {
+    for (Operand& waiting : operands) {
+        const bool isCalledOn = waiting.kind == OperandKind::method || waiting.kind == OperandKind::listMethod;
+        // `grid[0][0] = grow(grid[i])`: the target waits at the bottom.
+        const bool isTarget =
+            &waiting == &operands.front() && std::ranges::any_of(assignedAt, [&](base::Position start) {
+                return waiting.span.start.value == start.value;
+            });
+        // `xs == ys == grow(ys)`: the chain goes on from `ys`.
+        Operand* side = waiting.kind == OperandKind::shortCircuit ? chainedSide(waiting) : nullptr;
+        Operand& read = isCalledOn ? waiting.writtenParts.front() : side != nullptr ? *side : waiting;
+        noteChangedUnread(read, changed, {.at = at, .isTarget = isTarget}, apart);
+    }
+    // `xs[0], n = grow(xs), 2`; an earlier line's targets, kept until the next such line, lie in no block here.
+    const bool unpacking =
+        std::ranges::any_of(operands, [](const Operand& operand) { return operand.kind == OperandKind::unpackStart; });
+    if (!unpacking) {
+        return;
+    }
+    for (auto& [node, target] : targetPlaces) {
+        noteChangedUnread(target, changed, {.at = at, .isTarget = true}, apart);
+    }
 }
 
 /*

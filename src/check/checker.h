@@ -667,7 +667,7 @@ enum class OperandKind : std::uint8_t {
 };
 
 // A list's methods (docs/design/lists.md), in the order listMethodNames spells them; then `values`, a tuple's alone.
-enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit, copy, len, values };
+enum class ListMethod : std::uint8_t { append, remove, reserve, clear, shrinkToFit, copy, len, values };
 
 struct Operand {
     OperandKind kind;
@@ -944,7 +944,7 @@ struct ListParameter {
     auto operator<=>(const ListParameter&) const = default;
 };
 // What a body does to a `mut` list parameter that a window, which keeps its size, can't take (window_calls.cpp).
-enum class SizeChange : std::uint8_t { adds, empties, changesRoom, replaces };
+enum class SizeChange : std::uint8_t { adds, removes, empties, changesRoom, replaces };
 struct ParameterResized {
     ListParameter parameter;
     SizeChange change;
@@ -1589,7 +1589,7 @@ private:
     diagnostics::Reported reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer);
     const Frame* loopOver(const ListPlace& list);
     std::string loopedText(const ListPlace& changed, const ListPlace& looped);
-    std::expected<void, ErrorCause> refuseIfLooped(const ListPlace& list, base::Span span);
+    std::expected<void, ErrorCause> refuseIfLooped(const ListPlace& list, base::Span span, SizeChange change);
     std::optional<ErrorCause> refuseGivenInLoop(const Operand& list, std::string_view function);
     bool refuseIfReplacedInLoop(const ListPlace& list, base::Span span);
     void endLoop();
@@ -1879,6 +1879,7 @@ private:
     std::optional<program::Type> sharedElement(const std::vector<const Operand*>& values);
     diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
+    std::expected<void, ErrorCause> isPosition(const Operand& position);
     Operand lastPosition(base::Span span);
     // windows.cpp: windows into a list, `u[1 .. 3]`.
     Operand window(const Operand& list, const Operand& ends, base::Position at, base::Span span);
@@ -1970,6 +1971,8 @@ private:
     Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    Operand callRemove(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    const Operand* listOfLast() const;
     Operand callReserve(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callRoomMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
@@ -1985,6 +1988,7 @@ private:
     std::expected<std::vector<ApartPair>, ErrorCause> listsLookedAtApart(const FunctionInfo& called,
                                                                          const OrderedArguments& arguments);
     std::vector<ReadBeside> noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
+    void noteChangedUnreadOnLine(const Operand& changed, std::size_t at, std::vector<ReadBeside>& apart);
     std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool changes);
     void noteChangedUnread(Operand& waiting, const Operand& changed, ChangedArgument argument,
                            std::vector<ReadBeside>& apart);

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-- **Next:** Tests: `xs.remove(1)` and `xs.remove(last)`, of every kind of element, refused where a list can't change
-- **Then:** `xs.remove(i)` built, giving the element, and `last` in its brackets: `taking-out-of-lists`
+- **Next:** Its section in the lists lesson, shown to the user first
+- **Then:** Decide first: a quick way to take one out that changes the order
 
 ---
 
@@ -53,9 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [x] Tests: `xs.remove(1)` and `xs.remove(last)`, of every kind of element, refused where a list can't change
-        - [ ] `xs.remove(i)` built, giving the element, and `last` in its brackets: `taking-out-of-lists`
-        - [ ] Its lines in the random programs, the cheat sheet and the lists lesson
+        - [ ] Its section in the lists lesson, shown to the user first
         - [ ] Decide first: a quick way to take one out that changes the order
         - [ ] Decide first: every element that fails a test, taken out in one go
         - [ ] Decide first: putting one in at a position

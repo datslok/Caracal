@@ -85,6 +85,8 @@ std::string saidOf(SizeChange change, std::string_view list) {
     switch (change) {
     case SizeChange::adds:
         return std::format("adds to {}", list);
+    case SizeChange::removes:
+        return std::format("takes elements out of {}", list);
     case SizeChange::empties:
         return std::format("empties {}", list);
     case SizeChange::changesRoom:

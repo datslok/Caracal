@@ -51,3 +51,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] A rule built narrower than it says is noticed (BLIND_READER.md)
     - [x] A table for waiting lists, every place by every use, expected from the rules: `waiting-list-table` (waiting-table.md)
+
+**Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)**
+
+- [x] Tests: `xs.remove(1)` and `xs.remove(last)`, of every kind of element, refused where a list can't change
+- [x] `xs.remove(i)` built, giving the element, and `last` in its brackets: `taking-out-of-lists`
+- [x] Its lines in the random programs and the cheat sheet

@@ -205,25 +205,8 @@ Operand BodyChecker::listElement(const Operand& list, const std::vector<Operand>
                                span);
     }
     const Operand& position = inside.front();
-    if (position.kind == OperandKind::error) {
-        return Operand::broken(causeOf(position), span);
-    }
-    if (const std::expected<void, ErrorCause> value = isValue(position); !value) {
-        return Operand::broken(value.error(), span);
-    }
-    const bool whole = position.kind == OperandKind::wholeNumber || (!isConstant(position) && isWhole(position.type));
-    if (!whole) {
-        const bool decimal =
-            position.kind == OperandKind::decimalNumber || (!isConstant(position) && isDecimal(position.type));
-        std::vector<diagnostics::Help> help;
-        if (decimal) {
-            help.push_back({.text = "make it whole with `floor`, `round` or `trunc`"});
-        }
-        return Operand::broken(
-            context.reportError(diagnostics::Kind::mismatchedTypes, position.span,
-                                std::format("a position is a whole number, but this is {}", describeOperand(position)),
-                                std::move(help)),
-            span);
+    if (const std::expected<void, ErrorCause> fine = isPosition(position); !fine) {
+        return Operand::broken(fine.error(), span);
     }
     const program::InstructionId listValue = materialize(list, list.type);
     const program::InstructionId index = materialize(position, defaultType(position));
@@ -233,6 +216,29 @@ Operand BodyChecker::listElement(const Operand& list, const std::vector<Operand>
         element, span);
     noteElementNamed(read);
     return read;
+}
+
+// A position in a list, `i` in `xs[i]` and `xs.remove(i)`: a whole number of any type, checked as the program runs.
+std::expected<void, ErrorCause> BodyChecker::isPosition(const Operand& position) {
+    if (position.kind == OperandKind::error) {
+        return std::unexpected(causeOf(position));
+    }
+    if (const std::expected<void, ErrorCause> value = isValue(position); !value) {
+        return value;
+    }
+    const bool whole = position.kind == OperandKind::wholeNumber || (!isConstant(position) && isWhole(position.type));
+    if (!whole) {
+        const bool decimal =
+            position.kind == OperandKind::decimalNumber || (!isConstant(position) && isDecimal(position.type));
+        std::vector<diagnostics::Help> help;
+        if (decimal) {
+            help.push_back({.text = "make it whole with `floor`, `round` or `trunc`"});
+        }
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::mismatchedTypes, position.span,
+            std::format("a position is a whole number, but this is {}", describeOperand(position)), std::move(help)));
+    }
+    return {};
 }
 
 // `xs[i]`, or a part of it, `ps[i].position.x`: the element read from a list and the parts' numbers leading from it, as
@@ -346,7 +352,7 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand
     if (!variable) {
         return variable;
     }
-    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(placeOfList(list).value(), call); !fine) {
+    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(placeOfList(list).value(), call, change); !fine) {
         return std::unexpected(fine.error());
     }
     noteSizeChange(list, change, call);
@@ -495,8 +501,8 @@ std::optional<program::InstructionId> BodyChecker::listForElement(const Operand&
 namespace {
 
 // Each ListMethod's name, in its order.
-constexpr std::array<std::string_view, 6> listMethodNames = {"append",      "reserve", "clear",
-                                                             "shrinkToFit", "copy",    "len"};
+constexpr std::array<std::string_view, 7> listMethodNames = {
+    "append", parse::positionMethod, "reserve", "clear", "shrinkToFit", "copy", "len"};
 
 std::string_view nameOf(ListMethod method) {
     return listMethodNames[static_cast<std::size_t>(method)];
@@ -543,6 +549,8 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
     switch (static_cast<ListMethod>(callee.id)) {
     case ListMethod::append:
         return callAppend(callee, arguments, span);
+    case ListMethod::remove:
+        return callRemove(callee, arguments, span);
     case ListMethod::reserve:
         return callReserve(callee, arguments, span);
     case ListMethod::clear:
@@ -613,6 +621,43 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     noteResized(*local, span);
     checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
+}
+
+// `xs.remove(i)`: the element at `i` moved out and given back, the later ones each one place down (the user's choice,
+// docs/design/taking-out.md). It changes the list in the middle of a line, as a call of a function with `mut xs` does,
+// so what the line has named before is read, or refused, the same way.
+Operand BodyChecker::callRemove(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("remove", callee, arguments, 1); !fine) {
+        return Operand::broken(fine.error(), span);
+    }
+    Operand list = callee.writtenParts.front();
+    // Giving an element back reads the list.
+    if (const std::optional<ErrorCause> told = settleWhole(list)) {
+        return Operand::broken(*told, span);
+    }
+    const Operand& position = arguments.front();
+    if (const std::expected<void, ErrorCause> fine = isPosition(position); !fine) {
+        return Operand::broken(fine.error(), span);
+    }
+    const program::InstructionId index = materialize(position, defaultType(position));
+    readWaitingVariables();
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span, SizeChange::removes);
+    if (!local) {
+        return Operand::broken(local.error(), span);
+    }
+    std::vector<ReadBeside> readsBeside;
+    noteChangedUnreadOnLine(list, 0, readsBeside);
+    const Operand changed = {.kind = OperandKind::local, .span = list.span, .type = list.type, .id = *local};
+    if (!readsBeside.empty()) {
+        checkReadsApart(readsBeside, {changed}, {addressOf(changed)});
+    }
+    noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
+    const Type element = context.program.types.shape(list.type).element;
+    const program::InstructionId taken = emit(
+        {.op = Op::removeFromList, .type = element, .first = *local, .second = index.value, .at = callee.span.start});
+    noteResized(*local, span);
+    checkChanged(*local, {}, false, span);
+    return valueOperand(taken, element, span);
 }
 
 // `xs.reserve(n)`: room for `n` elements in all (the user's choice, docs/design/lists.md). Saying nothing of what the
@@ -696,16 +741,37 @@ Operand BodyChecker::callCopy(const Operand& callee, const std::vector<Operand>&
                         list.type, span);
 }
 
-// `last` inside `[ ]`: the length less one of what the innermost `[ ]` indexes, read where it is written.
+// What `last` is a position in: what the innermost `[ ]` indexes, or the list the innermost `remove` is called on;
+// none where the only `remove` around it is no list's.
+const Operand* BodyChecker::listOfLast() const {
+    for (std::size_t opening = operands.size(); opening-- > 1;) {
+        const Operand& before = operands[opening - 1];
+        if (operands[opening].kind == OperandKind::indexStart) {
+            return &before;
+        }
+        const bool isRemove =
+            before.kind == OperandKind::listMethod && before.id == static_cast<std::uint32_t>(ListMethod::remove);
+        if (operands[opening].kind == OperandKind::callStart && isRemove) {
+            return &before.writtenParts.front();
+        }
+    }
+    return nullptr;
+}
+
+// `last`: the length less one of the list it is a position in, read where it is written.
 Operand BodyChecker::lastPosition(base::Span span) {
-    std::size_t start = operands.size();
-    while (start > 0 && operands[start - 1].kind != OperandKind::indexStart) {
-        --start;
+    const Operand* list = listOfLast();
+    if (list == nullptr) {
+        const auto unknown = std::ranges::find(operands, OperandKind::error, &Operand::kind);
+        if (unknown != operands.end()) {
+            return Operand::broken(causeOf(*unknown), span);
+        }
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::lastOutsideBrackets, span,
+                                "`last` is a list's last position, but this `remove` isn't a list's"),
+            span);
     }
-    if (start < 2) {
-        throw std::logic_error("`last` outside an index's `[ ]` reached the checker");
-    }
-    const Operand& indexed = operands[start - 2];
+    const Operand& indexed = *list;
     if (indexed.kind == OperandKind::error) {
         return Operand::broken(causeOf(indexed), span);
     }

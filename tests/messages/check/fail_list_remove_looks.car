@@ -1,0 +1,28 @@
+# `xs.remove(i)` moves the elements after `i`, so nothing may look into the list then (docs/design/memory.md).
+xs := [1, 2, 3]
+grid := [[1], [2], [3]]
+row := grid[1]
+# message at 1: looked-into: `row` still looks into `grid`, so `grid` can't change size here; `row` is used on line 6 (14)
+# help: do this after the last use of `row`
+grid.remove(0)
+print(row)
+first := xs[0 ..]
+# message at 1: looked-into: `first` still looks into `xs`, so `xs` can't change size here; `first` is used on line 9 (15)
+# help: do this after the last use of `first`
+xs.remove(last)
+print(first)
+ships := [[[1]], [[2]]]
+kept := mut ships[0]
+ships[1].remove(0)
+print(kept)
+# message at 1: looked-into: `kept` still looks into `ships`, so `ships` can't change size here; `kept` is used on line 15 (15)
+# help: do this after the last use of `kept`
+ships.remove(1)
+print(kept)
+# Moved out, it is no longer in the list.
+mine := grid.remove(0)
+grid.append(mine)
+# message at 7: used-after-move: `mine` was moved into `grid` on line 18, so it can't be used any more (4)
+# help: to keep both, copy it on line 18: `mine.copy()`
+# fix maybe: 18:17 (0) ".copy()"
+print(mine)

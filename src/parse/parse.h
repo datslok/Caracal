@@ -8,9 +8,13 @@
 
 #include <cstddef>
 #include <map>
+#include <string_view>
 #include <vector>
 
 namespace parse {
+
+// The list method whose brackets hold a position, so `last` may stand there (docs/design/taking-out.md).
+inline constexpr std::string_view positionMethod = "remove";
 
 // The nodes, and each error node's receipt for the message its line got (docs/research/ERROR_RECEIPTS.md).
 class Tree : public base::IndexVector<NodeIndex, Node> {
