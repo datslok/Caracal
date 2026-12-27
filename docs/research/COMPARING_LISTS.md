@@ -83,7 +83,7 @@ Timed on the laptop, ns a comparison of two equal lists, `clang++ -O2` and `std:
 - The random programs given `==` on lists: done.
 - Lesson, cheat sheet and README.
 
-**Left out:** `each xs == ys` (phase 6), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.
+**Left out:** `each xs == ys` (phase 8), `<` (its own step), intervals and ranges, whose equality is undecided, trees until they are built.
 
 **Touches:** `src/check/` (expressions, tuples, structs, own_operators, interfaces, context, body), the three message files saying "comparing lists isn't built yet" (`fail_lists`, `fail_lists_in_structs`, `fail_lists_of_lists`), a new `tests/list_equality_test.cpp`, comparisons.md, structs.md, the operators sheet, `docs/architecture/lists.md`.
 

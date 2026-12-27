@@ -163,7 +163,7 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** random numbers and text, with a thousand particles bouncing in a box as the goal.
+**Next:** sorting and random numbers, with a thousand particles bouncing in a box as the goal. Then threads and text.
 
 **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 

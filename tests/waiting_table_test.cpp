@@ -127,7 +127,7 @@ const std::vector<Use> uses = {
     {.code = "print(@ == [0, 0])", .says = Says::nothing, .on = filled},
 };
 
-// Where the rules say the list waits and it doesn't yet, each on ROADMAP.md, in phase 4's bug round. One that waits
+// Where the rules say the list waits and it doesn't yet, each on ROADMAP.md, in phase 5, the bugs. One that waits
 // at last fails the table until it is taken out here.
 struct Gap {
     // A part of the place's code; empty for every place.
