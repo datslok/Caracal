@@ -95,6 +95,7 @@
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/COMPARING_LISTS.md](research/COMPARING_LISTS.md) | `xs == ys` as one answer or one per element: Julia, Swift, numpy, Rust, Nim, MATLAB; where the talk with the user stands |
 | [research/SORTING.md](research/SORTING.md) | Sorting lists: in place or a new one, what to go by, largest first, nan, equal elements: Python, Julia, Rust, Swift, Kotlin |
+| [research/TAKING_OUT.md](research/TAKING_OUT.md) | Taking elements out of a list, and putting one in: the last, by position, by value, by a test, in seven languages |
 | [research/NUMBER_TYPES.md](research/NUMBER_TYPES.md) | Number types: negating an unsigned number, printing an f32, decimals worked out while compiling |
 | [research/TO_CHECK.md](research/TO_CHECK.md) | Claims made from memory, still waiting for a source |
 | [research/TO_CHECK_RESEARCH.md](research/TO_CHECK_RESEARCH.md) | The same for the claims the research files make |
