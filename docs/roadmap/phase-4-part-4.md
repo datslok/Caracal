@@ -57,3 +57,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Tests: `xs.remove(1)` and `xs.remove(last)`, of every kind of element, refused where a list can't change
 - [x] `xs.remove(i)` built, giving the element, and `last` in its brackets: `taking-out-of-lists`
 - [x] Its lines in the random programs and the cheat sheet
+- [x] Several `last`s on one line of `remove`s tested, from the blind reader: `taking-out-of-lists`
