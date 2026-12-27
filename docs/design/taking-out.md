@@ -16,6 +16,7 @@ xs.remove(last - 1)       # the one before the last; its value is dropped
 - **The order is kept:** every later element moves one place down, so taking out the last one costs the same however long the list is, and another one grows with how many come after it.
 - **The element itself is given,** moved out and not copied, a row or a struct holding lists too.
 - **A position outside the list stops the program,** as `xs[7]` does, and so does an empty list.
-- **`last` is a position in the list whose method it is given to,** in a list's own `remove` as inside `[ ]` ([intervals](intervals.md)). A struct's own method called `remove` has none.
+- **`last` is a position in the list whose method it is given to,** in a list's own `remove` as inside `[ ]` ([intervals](intervals.md)). A struct's own method called `remove` has none: `last` inside it belongs to the brackets around it, as in `xs[bag.remove(last)]`, and is an error where there are none.
+- **It changes the list, so it needs a variable or a part of one,** as every change does ([parameters](parameters.md)): `xs.copy().remove(last)` is an error.
 
 **By value, `xs.remove(value = 3)`,** is the user's idea for later, not decided: `remove(1)` gives the element, but by value there is little to give back, so one method would answer in two ways (the user found it "a good point").

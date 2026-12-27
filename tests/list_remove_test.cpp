@@ -55,6 +55,39 @@ print(only)
                 "50 [10, 20, 30, 40]\n30 [10, 20, 40]\n20 [10, 40]\n40 [10]\n10 [1, 2]\n7 []\n[8]\n");
 }
 
+// Several `last`s on one line, each its own list's, read where it stands; a `remove` not reached takes nothing out.
+TEST(everyLastOnARemovesLineIsItsOwnLists) {
+    CHECK_EQUAL(cleanOutput("removeLasts", R"(Bag := struct
+    size: i64
+    remove(self, i: i64) -> i64 := i - self.size
+
+grid := [[1, 2], [3, 4, 5]]
+print(grid[last].remove(last - 1), grid)
+
+xs := [10, 20, 30, 40, 50]
+ys := [0, 3]
+print(xs.remove(last - ys[last]), xs)
+print(xs.remove(Bag(2).remove(last)), xs)
+
+zs := [1, 20, 30, 40]
+print(zs.remove(last - zs.remove(0)), zs)
+
+for row in mut grid do
+    row.remove(last)
+print(grid)
+
+no := false
+print(no and xs.remove(0) == 10, if no then xs.remove(0) else 7, xs)
+)"),
+                R"(4 [[1, 2], [3, 5]]
+20 [10, 30, 40, 50]
+30 [10, 40, 50]
+40 [20, 30]
+[[1], [3]]
+false 7 [10, 40, 50]
+)");
+}
+
 TEST(removeDroppedOnItsOwnLineFreesWhatItTook) {
     CHECK_EQUAL(cleanOutput("removeDropped", R"(xs := [1.5, 2.5, 3.5]
 xs.remove(0)
