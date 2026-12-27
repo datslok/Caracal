@@ -36,3 +36,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Decide first: sorting in place, or a new list too: both, `xs.sort()`, `xs.sorted()` (sorting.md): `decide-sorting`
 - [x] `xs.len()` instead of `len(xs)`, the old way an error with its fix (calls.md): `len-method`
     - [x] Its tests, seen to fail
+
+**Lists, slices and `last`**
+
+- [x] A row's length asked, or a row printed, leaves its list waiting; a slice changed settles it (lists.md): `row-length-waits`

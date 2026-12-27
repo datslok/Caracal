@@ -807,6 +807,7 @@ bool isEmptyList(const Operand& operand);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 // Whether a list's method of that name changes it, so `rows[0].append(1)` is no read of `rows`.
 bool changesItsList(std::string_view method);
+bool asksItsLength(std::string_view method);
 bool isListMethod(std::string_view name);
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 
@@ -818,9 +819,11 @@ struct Place {
     bool operator==(const Place&) const = default;
 };
 
-// How an element read in `xs[i]` is used: as a value; given a new one, `xs[i] = v`; or changed inside, as `grid[0]` in
-// `grid[0][1] = v` and `grid[0].append(v)`. Only a read settles a waiting list (docs/design/lists.md).
-enum class ElementUse : std::uint8_t { read, replaced, changedInside };
+// How an element read in `xs[i]` is used: as a value; asked what needs no type, its length or to be printed, as
+// `cube[0][1]` in `cube[0][1].len()`, with `cube[0]` on the way there; given a new one, `xs[i] = v`; or changed
+// inside, as `grid[0]` in `grid[0][1] = v` and `grid[0].append(v)`. Only a read settles a waiting list
+// (docs/design/lists.md).
+enum class ElementUse : std::uint8_t { read, asked, askedInside, replaced, changedInside };
 
 // A place in a waiting list: the variable, and the parts leading there, a list's one part its element.
 struct WaitingPlace {
@@ -1607,7 +1610,9 @@ private:
     void assign(std::uint32_t node);
     std::optional<program::InstructionId> assignedValue(std::uint32_t node, const Operand& target, Operand value);
     void writeTo(const Place& place, program::InstructionId value);
-    void noteChangedElements(std::uint32_t node, ElementUse use);
+    void noteElementUse(std::uint32_t node, ElementUse use);
+    void notePrintedElements(std::uint32_t callStart);
+    std::vector<std::uint32_t> argumentsOf(std::uint32_t callStart) const;
     ElementUse elementUse(std::uint32_t node) const;
     std::optional<ElementPlace> elementPlace(const Operand& value);
     Operand holderOf(const ElementPlace& place, base::Span span);
@@ -2044,6 +2049,7 @@ private:
     std::optional<WaitingPlace> waitingPlace(const Operand& value);
     void noteChangedElement(const Operand& element);
     void noteWaitingLook(program::LocalId look, const Operand& element);
+    void noteWaitingWindow(Operand& look, const Operand& list, program::InstructionId made);
     std::optional<ErrorCause> settleWhole(Operand& list);
     ErrorCause breakWaiting(std::uint32_t local, ErrorCause told);
     // given_broken.cpp: `xs.append(speed)`, `xs` still waiting and no `speed`.
@@ -2062,7 +2068,7 @@ private:
     bool callsUnknownOnRow(const Operand& list) const;
     ErrorCause reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span);
     diagnostics::Reported reportUntypedChoice(std::uint32_t local);
-    std::optional<ErrorCause> readWaiting(Operand& list, base::Span span);
+    std::optional<ErrorCause> readWaiting(Operand& value, base::Span span);
     std::optional<ErrorCause> changeInside(const Operand& list, base::Span span);
     std::expected<bool, ErrorCause> waitsAfter(const WaitingPlace& place, const WaitingKind& given,
                                                const Operand& value);
@@ -2801,8 +2807,8 @@ private:
     std::map<std::uint32_t, Operand> loopedOver = {};
     // By a loop's variable that is a look: the position its round is at, read as the round starts.
     std::map<std::uint32_t, program::InstructionId> loopRounds = {};
-    // The range's `[ ]` read to change what they give, by node, sorted.
-    std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
+    // The range's `[ ]` that are no plain read, by node, sorted.
+    std::vector<std::pair<std::uint32_t, ElementUse>> elementUses;
     // The range's calls whose result the line changes, known before each is checked; and the node of the call about
     // to be checked (numbers_given_back.cpp).
     std::set<std::uint32_t> changedCalls;

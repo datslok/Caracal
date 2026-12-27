@@ -241,7 +241,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
     shortCircuitStarts.clear();
     rangeIntervals.clear();
     choices.clear();
-    changedElements.clear();
+    elementUses.clear();
     changedCalls.clear();
     assignedAt.clear();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
@@ -256,14 +256,21 @@ void BodyChecker::startRange(parse::NodeRange range) {
         if (context.node(node).kind == parse::NodeKind::assignment &&
             context.tokenKind(node) == lex::TokenKind::equal) {
             // The target's subtree ends just before the value's begins.
-            noteChangedElements(shape->subtreeBegin(node - 1) - 1, ElementUse::replaced);
+            noteElementUse(shape->subtreeBegin(node - 1) - 1, ElementUse::replaced);
         }
-        if (context.node(node).kind == parse::NodeKind::dotName &&
-            changesItsList(context.names.text(context.nameAt(node)))) {
-            noteChangedElements(node - 1, ElementUse::changedInside);
+        if (context.node(node).kind == parse::NodeKind::dotName) {
+            const std::string_view method = context.names.text(context.nameAt(node));
+            if (changesItsList(method)) {
+                noteElementUse(node - 1, ElementUse::changedInside);
+            } else if (asksItsLength(method)) {
+                noteElementUse(node - 1, ElementUse::asked);
+            }
+        }
+        if (context.node(node).kind == parse::NodeKind::callStart) {
+            notePrintedElements(node);
         }
         if (context.node(node).kind == parse::NodeKind::targetPlace) {
-            noteChangedElements(node - 1, ElementUse::replaced);
+            noteElementUse(node - 1, ElementUse::replaced);
             noteChangedCall(node - 1);
         }
         noteRangeInterval(node);
@@ -296,19 +303,21 @@ void BodyChecker::startRange(parse::NodeRange range) {
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
     std::ranges::sort(choices, {}, &ChoiceNodes::condition);
-    std::ranges::sort(changedElements);
+    std::ranges::sort(elementUses);
     cursor = static_cast<std::uint32_t>(range.begin);
     nextStart = 0;
     nextChoice = 0;
     rangeStarted = true;
 }
 
-// Each `[ ]` on the way to what changes at `node`: both in `grid[0][1] = v`, the one in `points[0].x = v`.
-void BodyChecker::noteChangedElements(std::uint32_t node, ElementUse use) {
+// Each `[ ]` on the way to what is changed or asked at `node`: both in `grid[0][1] = v`, the one in
+// `points[0].x = v`.
+void BodyChecker::noteElementUse(std::uint32_t node, ElementUse use) {
+    const bool isAsked = use == ElementUse::asked;
     while (true) {
         const parse::NodeKind kind = context.node(node).kind;
         if (kind == parse::NodeKind::index) {
-            changedElements.emplace_back(node, use);
+            elementUses.emplace_back(node, use);
             // Past the position, to the `[`, whose one child is what is indexed.
             --node;
             while (context.node(node).kind != parse::NodeKind::indexStart) {
@@ -318,14 +327,25 @@ void BodyChecker::noteChangedElements(std::uint32_t node, ElementUse use) {
             return;
         }
         --node;
-        use = ElementUse::changedInside;
+        use = isAsked ? ElementUse::askedInside : ElementUse::changedInside;
+    }
+}
+
+// `print(grid[0])` needs no type for the row, as `print(grid)` needs none.
+void BodyChecker::notePrintedElements(std::uint32_t callStart) {
+    const std::uint32_t callee = callStart - 1;
+    if (context.node(callee).kind != parse::NodeKind::name ||
+        context.scopes.find(context.nameAt(callee)).kind != BindingKind::print) {
+        return;
+    }
+    for (const std::uint32_t argument : argumentsOf(callStart)) {
+        noteElementUse(argument, ElementUse::asked);
     }
 }
 
 ElementUse BodyChecker::elementUse(std::uint32_t node) const {
-    const auto found =
-        std::ranges::lower_bound(changedElements, node, {}, &std::pair<std::uint32_t, ElementUse>::first);
-    return found != changedElements.end() && found->first == node ? found->second : ElementUse::read;
+    const auto found = std::ranges::lower_bound(elementUses, node, {}, &std::pair<std::uint32_t, ElementUse>::first);
+    return found != elementUses.end() && found->first == node ? found->second : ElementUse::read;
 }
 
 /*

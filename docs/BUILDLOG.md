@@ -301,3 +301,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `check-claims-about-all` (Dec 27 2026)
 
 - The mistake at 7, a claim never checked: `plan-change` now asks that a claim about all the options is run for each.
+
+### `row-length-waits` (Dec 27 2026)
+
+- `grid[0].len()` settled a waiting grid as whole numbers, so `for j in 0 ..< grid[0].len() do grid[0][j] = 2.5` was refused. Found by the user's ChatGPT reading the docs: "a use that needs no type works" (Dec 14) had been applied to the outermost list only, and a test of the same day held the wrong behaviour in place.
+- A row's length, a row printed, and the same of a slice now leave the list waiting. Told apart from a read by the tree's shape, as changes already were.
+- Found beside it, older and silent: `xs := [0, 0]`, `xs[0 ..][1] = 3`, `xs[0] = 2.5` printed `[2.5, 1.5e-323]`, the 3 stored as a whole number in a list of decimals. Every change through a slice did it, as nothing noted what lay behind the slice; now it settles the list, as `mut xs[0 ..]` did.
+- Left for later, told to the user: a list waiting through its slices too, so `xs[0 ..][1] = 2.5` works; an error until then, never a wrong number.

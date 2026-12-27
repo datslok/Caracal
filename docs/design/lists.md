@@ -26,6 +26,15 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   **A use that needs no type works before it is known (the user's choice, Dec 14 2026):** `while s.size() < 3 do` runs on a new `s := Stack()`, its size 0, and `s.push(1.5)` inside settles it later. **Why:** the same loop with `xs := []` and `xs.len()` works, so stacks and lists behave alike. Weighed: an error at `s.size()` asking for `Stack[f64]()`, one short rule, the first method called says the type, but a stack then stricter than a list. A method giving back a `T`, `s.top()`, is still an error there.
 
+  **So does asking a row its length, or printing it, at any depth (the user's go, Dec 27 2026):** `grid[0].len()`, `cube[0][0].len()`, `xs[0 ..].len()` and `print(grid[0])` leave the list waiting, as `xs.len()` and `print(xs)` do:
+
+  ```
+  grid := [[0, 0], [0, 0]]
+  for j in 0 ..< grid[0].len() do grid[0][j] = 2.5    # makes it a List[List[f64]]
+  ```
+
+  **Why:** neither needs the type, and a grid then fills as a list does. A row given a name, `row := grid[0]` or `for row in grid`, still settles it, as `row` has a type on its own line; letting it wait later breaks no program.
+
   **Named in every branch of an `if`, it waits on after it (the user's choice, Dec 13 2026):** the branches' lists are one list to whatever follows, so any branch, or a line after the `if`, settles its type:
 
   ```
@@ -67,7 +76,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
 - **Rows and tuples waiting (Dec 13 2026, told to the user, not reviewed):** each number waits by itself, as each part of a tuple has a type of its own. `path.append((0, y))` with `y` an `f64` settles the second part and leaves the `0` waiting, so `(0.5, y)` may follow; after `(0, 0)` and `(0.5, 1)` the second part is still whole, as in `[(0, 0), (0.5, 1)]`. A row's numbers share one type, so one decimal settles them all. `grid := [[0, 0], [1]]` and `grid[0] = [7, 8]` wait too, and an empty row, `rows.append([])`, says only that the list holds lists. A struct with blanks, `Pair(0, 0)`, settles at once, its checks running as it is built.
   - Messages: "`path` became a List[(i64, f64)] on line 16, but this is a tuple (whole number, bool)", the line the last one that said something new; "`rows` is given only empty lists, so its type is unknown", with the help "write its type, as in `rows: List[List[f64]] = []`"; a number after an empty row is "`rows` became a list of lists on line 24, but this is a whole number".
-  - **Changed inside (Dec 13 2026, told to the user, not reviewed):** `=` at any depth, `points[0].x = 1.5` too, and `append`, `reserve`, `clear` and `shrinkToFit` on a row leave the list waiting. `+=`, `mut` (`row := mut grid[0]`, `for row in mut grid`) and any other use of an element read it, so they settle it. `rows[0].append(1)` before `rows` is given any row is "`rows` is given nothing before this, so its type is unknown here".
+  - **Changed inside (Dec 13 2026, told to the user, not reviewed):** `=` at any depth, `points[0].x = 1.5` too, and `append`, `reserve`, `clear` and `shrinkToFit` on a row leave the list waiting. `+=`, `mut` (`row := mut grid[0]`, `for row in mut grid`) and any other use of an element, but its length or printing a row, read it, so they settle it; so does a tuple printed, `print(points[0])`, and anything reached or changed through a slice, `xs[0 ..][1] = 3` (Dec 27 2026, told to the user, not reviewed). `rows[0].append(1)` before `rows` is given any row is "`rows` is given nothing before this, so its type is unknown here".
   - **Written tuples in one literal** share a type part by part, as the same ones appended do: `[(0, 1.5), (1.5, 0)]` is a `List[(f64, f64)]`.
 - **Lists of lists (Dec 13 2026, told to the user, not reviewed):** `[[1, 2], [2.5]]` is a `List[List[f64]]`, its written rows sharing a type as written numbers do; `[[], [1]]` works; `[[]]` takes a written type, or waits for one. Printed, a row is always on one line however long, a summary past 50 elements; `all = true` and `decimals` reach every row. Moves, looks and copies: [memory](memory.md).
 - **A struct's list of its blank's type,** `Stack([1, 2])` and a waiting `Stack()`: [struct lists](struct-lists.md).
