@@ -208,6 +208,52 @@ print(low < p < high)
                "", "`p[1]` has 1 element, but `high[1]` has 2", 4, 15);
 }
 
+// In fields, functions made for each type or calling themselves, loops, an `if`'s pick, and tuples passed by address.
+TEST(orderOfRowsWorksWhereverABoolDoes) {
+    CHECK_EQUAL(outputAtEveryLimit("listOrderInsidePlaces", R"(World := struct
+    grid: List[List[f64]]
+    pairs: List[(i64, List[f32])]
+below(a, b) := a < b
+isRising(g: List[List[i64]], n: i64) -> bool :=
+    if n == 1 then
+        return true
+    return g[n - 2 ..< n - 1] < g[n - 1 ..< n] and isRising(g, n - 1)
+w := World([[1, 2], [3]], [(1, [0.5]), (2, [0.1, 0.2])])
+print(w.grid < [[2, 3], [4]], below(w.grid, w.grid), w.pairs <= w.pairs)
+print(isRising([[1, 1], [2, 2], [3, 3]], 3), isRising([[1, 1], [2, 2], [2, 3]], 3))
+steps := 0
+speeds := [[0], [1, 2]]
+while speeds < [[3], [9, 9]] do
+    speeds[0][0] += 1
+    steps += 1
+print(steps, speeds[0])
+a := [[1], [2]]
+b := [[2], [3]]
+print((if steps == 3 then a else b) < b, below((1, a.copy()), (2, b.copy())), not (a < b))
+for row in a do
+    print([row.copy()] < [[2]])
+wide := [((1, 2, 3, 4, 5, 6, 7, 8, 9, 10), [[1.5], [2.5]])]
+print(wide <= wide, wide < wide, wide >= [((0, 0, 0, 0, 0, 0, 0, 0, 0, 10), [[1.5], [2]])])
+)"),
+                R"(true false true
+true false
+3 [3]
+true true false
+true
+false
+true false true
+)");
+}
+
+// The 0.1 meets each neighbour as written: beside an f32's it is that 0.1, beside an f64's the other.
+TEST(aChainsWrittenListInATupleMeetsEachSideAsWritten) {
+    CHECK_EQUAL(outputAtEveryLimit("listOrderInsideWritten", R"(single: List[f32] = [0.1]
+double := [0.1]
+print((1, single.copy()) <= (1, [0.1]) <= (1, double.copy()), (1, double.copy()) <= (1, [0.1]) <= (1, single.copy()))
+)"),
+                "true true\n");
+}
+
 // Its lists are its own business: only what the `<` by hand reads is compared.
 TEST(aStructsOwnOrderIsAskedNotItsLists) {
     CHECK_EQUAL(outputAtEveryLimit("structOrderLists", R"(Bag := struct

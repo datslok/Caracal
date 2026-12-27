@@ -248,3 +248,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - What git's hooks refuse is counted on the same page: personal details, the docs check, the recorded pass. One small function in the shell, `checked`, so the checks themselves know nothing of it.
 - What a personal detail was is left out of the log, though git ignores it: a page shown to someone would show it.
 - Planted bugs caught: 4 of 4.
+
+### `list-order-inside` (Dec 27 2026)
+
+- `<`, `<=`, `>` and `>=` on lists of lists, tuples and structs, and lists inside tuples, every row's length looked at first.
+- A row's place is only known while running, so the function finding it gives the steps as numbers, and the message is put together where the comparison is written. A function per pair of types, not a loop per comparison: only the message costs code each time.
+- A chain of tuples holding lists wasn't in the plan; the rule for lists, every length first, covers it, so it went in.
+- Looking at the lengths moved out of `list_order.cpp` into a file of its own.
+- Planted bugs caught: 10 of 10, one only once its test had two tuples with no name in common.

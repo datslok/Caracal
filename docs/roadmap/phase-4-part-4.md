@@ -23,3 +23,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] The blocks of before, read once from Claude Code's session logs, `older-blocks` (HOOK_COUNTS.md)
 - [x] Git's own hooks counted too, `git-hook-counts` (HOOK_COUNTS.md)
     - [x] Its tests, seen to fail
+- [x] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at; `list-order-inside`
+    - [x] Its tests, seen to fail

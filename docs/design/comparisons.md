@@ -89,7 +89,7 @@ What follows, not decided apart:
 
 **As built on tuples** (Dec 24 2026, told to the user, not reviewed): the error for clashing names offers `p < b.values()`, as `==`'s does; a part with no order is named, "`<` takes numbers, but `t[1]` is a bool"; `biggest(p, q)` is told "two tuples may have no order, like (1, 5) and (2, 0)".
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Built for lists of numbers Dec 24 2026:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between lists of different lengths stop the program,** and are an error while compiling where both lengths can be seen. Built Dec 24 2026, for lists inside lists and tuples Dec 27:
 
 ```
 xs := [1, 2]
@@ -101,7 +101,7 @@ len(xs) == len(ys) and xs < ys      # false: where different lengths are normal
 
 **Why:** for `==` another length is a real answer, the lists aren't the same; for `<` the 5 has nothing to be compared with, so the question makes no sense, as 2 elements written into a slice of 3 already stop. Against it: a test that can stop the program, where `==` never does. Weighed: false, as `==` gives, all signs alike, but a `limits` one element short would quietly read as a speed too high. Left out: comparing only the elements with partners, which would quietly ignore the rest.
 
-**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between two empty lists stop the program too,** also where the empty lists are inside other lists or tuples. Built for lists of numbers Dec 24 2026, not yet inside others:
+**Rule (the user's, Dec 24 2026): `<`, `<=`, `>` and `>=` between two empty lists stop the program too,** also where the empty lists are inside other lists or tuples. Built Dec 24 2026, inside others Dec 27:
 
 ```
 xs: List[i64] = []
@@ -114,7 +114,7 @@ len(xs) > 0 and xs < ys             # false: where empty is normal
 
 **Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; other functions can compare those (the user's idea, not decided yet). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
 
-**Rule (the user's, Dec 24 2026): a grid is stopped for by any row that can't be compared,** whatever the numbers before it say. Not built yet:
+**Rule (the user's, Dec 24 2026): a grid is stopped for by any row that can't be compared,** whatever the numbers before it say. Built Dec 27 2026:
 
 ```
 a := [[5], [1, 2]]
@@ -124,7 +124,7 @@ a < b                               # stops at the second rows, though 5 < 3 fai
 
 **Why:** "we aren't interested in just getting the correct true or false, but also for the correct reasons, or else the operator might be used for quirks down the line" (the user's reason). A plain list does so already: `[9] < [1, 2]` stops, though `9 < 1` fails. The price: every row's length is looked at, even where the first number fails; a plain list costs nothing more. Weighed: false at the first pair that fails, fast, but a broken row is noticed only when the rows before it pass, so the mistake can hide for long.
 
-**Rule (the user's, Dec 24 2026): a chain of lists looks at every length first,** whatever the numbers say. Built for lists of numbers Dec 26 2026:
+**Rule (the user's, Dec 24 2026): a chain of lists looks at every length first,** whatever the numbers say. Built for lists of numbers Dec 26 2026, for the rest Dec 27:
 
 ```
 low := [0, 0]
@@ -142,6 +142,14 @@ low == p == high                    # false: `==` asks nothing of the lengths, s
 - **Told while compiling:** two written lengths that differ, `[1, 2] < [3]`, also of slices with written ends, `xs[0 .. 1]`; and any side written empty, `xs < []`, with "to ask whether a list is empty, write `len(xs) == 0`".
 - **In a chain, each side is worked out once, from the left;** a pair that fails skips only the comparing of later elements (Dec 26 2026).
 - **The message shows each side as written,** `xs[0 ..< n]`; one past 40 characters or a line is "the list on the left" or "the list on the right".
+
+**As built on lists of lists, tuples and structs, and lists inside tuples** (Dec 27 2026, told to the user, not reviewed):
+
+- **The row is named by its place,** as it would be read: "`a[1]` has 2 elements, but `b[1]` has 1", `p[1]` for a tuple's part, `a[1][0]` further in. Inside a side too long to show: "`[1]` of the list on the left". A written part is shown as written, `xs` in `(9, xs) < q`.
+- **The first two that can't be compared are told,** rows in order, a row's own rows before the next one.
+- **A tuple's lists are looked at before its numbers,** as a grid's rows are: `(9, [1, 2]) < (1, [1])` stops, though 9 < 1 fails. So does a chain of such tuples, `low < p < high`.
+- **A struct is asked by its own `<`,** and the lists in its fields aren't looked at: that `<` says what counts.
+- **Rows written in the line are told while compiling,** `[[1], [2, 3]] < [[9], [4]]`.
 
 ## Each element: `each`
 

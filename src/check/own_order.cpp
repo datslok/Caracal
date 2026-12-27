@@ -51,8 +51,8 @@ bool BodyChecker::comparesInOrder(lex::TokenKind symbol, Type left, Type right) 
            (context.isPlaceholder(left) || comparesEqual(left, right));
 }
 
-// The first two parts of two tuples `<` or another of the four can't compare, their names not minded; none when it
-// compares all.
+// The first two parts of two tuples `<` or another of the four can't compare, their names not minded but inside a list;
+// two such lists are the whole part, whatever in them is at fault. None when it compares all.
 std::optional<UnorderedPart> BodyChecker::unorderedPart(lex::TokenKind op, Type left, Type right) {
     const program::TypeTable& types = context.program.types;
     if (types.isTuple(left) && types.isTuple(right) &&
@@ -67,6 +67,14 @@ std::optional<UnorderedPart> BodyChecker::unorderedPart(lex::TokenKind op, Type 
             }
         }
         return std::nullopt;
+    }
+    if (types.isList(left) && types.isList(right)) {
+        const Type leftElement = types.shape(left).element;
+        const Type rightElement = types.shape(right).element;
+        if (!context.namesClash(leftElement, rightElement) && !unorderedPart(op, leftElement, rightElement)) {
+            return std::nullopt;
+        }
+        return UnorderedPart{.path = {}, .left = left, .right = right};
     }
     const bool orEqual = op == lex::TokenKind::lessEqual || op == lex::TokenKind::greaterEqual;
     if (comparesInOrder(orEqual ? lex::TokenKind::lessEqual : lex::TokenKind::less, left, right)) {

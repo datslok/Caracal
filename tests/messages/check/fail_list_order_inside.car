@@ -4,9 +4,9 @@ grid := [[1], [2]]
 flags := [[true], [false]]
 # message at 6: mismatched-types: `<` takes lists of numbers, but this is a List[List[bool]] (5)
 a := flags < flags
-# message at 13: mismatched-types: `>=` takes lists of numbers, but this is a List[List[bool]] (5)
+# message at 14: mismatched-types: `>=` takes lists of numbers, but this is a List[List[bool]] (5)
 b := grid >= flags
-# message at 11: mismatched-types: `<` can't mix a List[List[i64]] and a List[i64] (1)
+# message at 11: mismatched-types: `<` can't mix a List[List[i64]] and a list of whole numbers (1)
 c := grid < [1, 2]
 # message at 11: mismatched-types: `<` can't mix a List[List[i64]] and a List[(i64, i64)] (1)
 d := grid < [(1, 2)]
@@ -27,10 +27,14 @@ g := held > held
 points := [(x := 1, y := 2)]
 # message at 13: part-names-differ: `x` and `y` are swapped (1)
 h := points < [(y := 1, x := 2)]
+# No help of `.values()`, which a list has not.
+ends := [(low := 1, high := 2)]
+# message at 14: part-names-differ: `points` has parts `x` and `y`; `ends` has `low` and `high` (1)
+print(points < ends)
 mixed := (1, [true])
 # message at 6: mismatched-types: `<` takes numbers, but `mixed[1]` is a List[bool] (5)
 i := mixed < mixed
-# message at 15: mismatched-types: `<` can't mix a List[i64] and a whole number (1)
+# message at 15: mismatched-types: `<` can't mix a list of whole numbers and a whole number (1)
 # help: a list is not a number; compare one element, as in `xs[0] < 1`
 j := (1, [2]) < (1, 2)
 # message at 41: not-asked-for: `T` can be any type, so it may have no `<` (1)
@@ -47,6 +51,25 @@ l := grid < [[1], []]
 m := (1, [2]) >= (0, [3, 4])
 # message at 12: lengths-differ: `[[1]]` has 1 element, but `[[1], [2]]` has 2 (1)
 n := [[1]] < [[1], [2]]
+
+# A side changed after it was read, in a chain too.
+grow(mut g: List[List[i64]]) -> List[List[i64]] :=
+    g.append([1])
+    return [[1]]
+growPair(mut pair: (i64, List[i64])) -> (i64, List[i64]) :=
+    pair[1].append(1)
+    return (1, [1])
+# message at 18: mut-overlap: this changes `grid` after it was read, earlier on the same line (4)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `grid.copy()`
+# fix maybe: 10 (0) ".copy()"
+q := grid < grow(grid)
+pair := (1, [1])
+# message at 33: mut-overlap: this changes `pair` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `pair.copy()`
+# fix maybe: 21 (0) ".copy()"
+r := (0, [0]) < pair < growPair(pair)
 
 # These are fine.
 o := grid < [[1.5], [2.5]]
