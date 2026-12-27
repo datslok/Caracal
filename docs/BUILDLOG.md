@@ -283,3 +283,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `lesson-empty-lists` (Dec 27 2026)
 
 - Lesson 9 shows the line for lists that may be empty, right where it says that two empty ones stop.
+
+### `decide-sorting` (Dec 27 2026)
+
+- Decided, not built: `xs.sort()` and `xs.sorted()`. Why one had a dot and the other not, the user's question, showed `len(xs)` had no reason either, so it becomes `xs.len()`.
+- The rules on dots and brackets moved from structs.md, which was full, to calls.md, with the user's rule on what is a field.

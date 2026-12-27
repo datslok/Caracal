@@ -1,6 +1,6 @@
 # Sorting
 
-Research for sorting lists, and how a sort is told what to go by. Nothing decided yet. Checked Dec 27 2026 through a web search's summaries, not by reading the pages themselves, unless marked *(from memory)* or run.
+Research for sorting lists, and how a sort is told what to go by. What is decided: [sorting](../design/sorting.md). Checked Dec 27 2026 through a web search's summaries, not by reading the pages themselves, unless marked *(from memory)* or run.
 
 ## In place, or a new list
 
@@ -34,7 +34,7 @@ Research for sorting lists, and how a sort is told what to go by. Nothing decide
 
 ## To decide, one at a time
 
-- In place, a new list, or both.
+- In place, a new list, or both: both, `xs.sort()` and `xs.sorted()` (the user's choice, Dec 27 2026).
 - How a sort is told what to go by: one thing, several, largest first.
 - Where `nan` goes.
 - Whether equal elements keep their order.
