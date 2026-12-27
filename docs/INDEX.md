@@ -48,7 +48,7 @@
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
-| [learn/09-lists.md](learn/09-lists.md) | Lesson 9: a list's values, `append`, `last`, a loop over it, an index out of range |
+| [learn/09-lists.md](learn/09-lists.md) | Lesson 9: a list's values, `append`, `remove`, `last`, a loop over it, an index out of range |
 | [learn/10-copies.md](learn/10-copies.md) | Lesson 10: the ship of Theseus: a plain name, `mut`, `.copy()`, and a list handed over |
 | [learn/11-slices.md](learn/11-slices.md) | Lesson 11: a part of a list, `train[1 .. 3]`, changing it, `mut xs: slice List[i64]`, why it can't grow |
 | [learn/12-functions-as-values.md](learn/12-functions-as-values.md) | Lesson 12: giving a function to a function, `x => x^2`, the variables it keeps |

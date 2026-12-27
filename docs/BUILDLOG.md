@@ -188,3 +188,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The check of a position, now shared with `xs[i]`, first also read it, so every `xs[i]` read its position before its list. The random programs agreed with Python either way; the freeing tests told it.
 - The parser looks two words back from a `(` for `.remove`, and with `f(last)` opening the file there were none: the compiler crashed. `lastIsAPositionOnlyInsideIndexBrackets`, older than the step, caught it, in the whole suite only.
 - Blind reader (78,000 tokens): 58 cases, no silent wrong answer. Two differed, both `remove` on a value with no name, an error by a rule its packet left out (parameters.md), now in the topic file. It named what no test covered: several `last`s on one line have a test now.
+
+### `lesson-remove` (Dec 27 2026)
+
+- "Taking one out" in the lists lesson, the user's OK on the whole text. Its loop goes by position, as a loop over the list can't take from it, and shows why `i` stays where something was taken out.

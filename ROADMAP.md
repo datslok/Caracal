@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-- **Next:** Its section in the lists lesson, shown to the user first
-- **Then:** Decide first: a quick way to take one out that changes the order
+- **Next:** Decide first: a quick way to take one out that changes the order
+- **Then:** Decide first: every element that fails a test, taken out in one go
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [ ] Its section in the lists lesson, shown to the user first
         - [ ] Decide first: a quick way to take one out that changes the order
         - [ ] Decide first: every element that fails a test, taken out in one go
         - [ ] Decide first: putting one in at a position
