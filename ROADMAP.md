@@ -53,7 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [ ] Tests: `xs.remove(1)` and `xs.remove(last)`, of every kind of element, refused where a list can't change
+        - [x] Tests: `xs.remove(1)` and `xs.remove(last)`, of every kind of element, refused where a list can't change
         - [ ] `xs.remove(i)` built, giving the element, and `last` in its brackets: `taking-out-of-lists`
         - [ ] Its lines in the random programs, the cheat sheet and the lists lesson
         - [ ] Decide first: a quick way to take one out that changes the order

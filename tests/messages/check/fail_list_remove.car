@@ -1,0 +1,44 @@
+# `xs.remove(i)` (docs/design/taking-out.md): where a list can't lose an element, and what is no position.
+total(xs: List[i64]) -> i64 := xs.remove(0)
+part(mut xs: slice List[i64]) -> i64 := xs.remove(0)
+shorten(mut xs: List[i64]) := xs.remove(last)
+Bag := struct
+    size: i64
+    remove(mut self, n: i64) := self.size -= n
+
+xs := [1, 2, 3]
+xs.remove()
+xs.remove(0, 1)
+xs.remove(position = 1)
+xs.remove(1.5)
+xs.remove(true)
+xs.remov(0)
+print(xs.remove)
+# A slice keeps its size, and so does a list some loop runs over.
+xs[0 .. 1].remove(0)
+shorten(xs[0 .. 1])
+for x in xs do
+    xs.remove(0)
+# What still looks into the list.
+grid := [[1], [2], [3]]
+row := grid[1]
+grid.remove(0)
+print(row)
+first := xs[0 ..]
+xs.remove(last)
+print(first)
+# Read earlier on the line.
+print(xs == [xs.remove(0)])
+print(xs[xs.remove(0)])
+xs[0] = xs.remove(0)
+grid[0].append(grid.remove(1)[0])
+# Nothing is known of it yet.
+none := []
+none.remove(last)
+# No list to take from.
+bag := Bag(3)
+bag.remove(last)
+n := 5
+n.remove(last)
+missing.remove(last)
+[1, 2].remove(0)
