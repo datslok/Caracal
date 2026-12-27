@@ -297,3 +297,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - About 130 files respelled by a script, tests, lessons, examples and docs; research and older logs keep what they said then. The messages were compared before and after, spelling and columns aside: only `lenn` changed, now asking "did you mean `len`?".
 - The random programs write `xs.len()` and work Python's `len(xs)` out from it (`python_lengths`); 1000 agreed.
 - Planted bugs caught: 8 of 8, one only after a test was added: that asking a row's length reads it, so a waiting grid's type is settled.
+
+### `check-claims-about-all` (Dec 27 2026)
+
+- The mistake at 7, a claim never checked: `plan-change` now asks that a claim about all the options is run for each.
