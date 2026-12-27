@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
-- **Then:** Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
+- **Next:** `xs.len()` instead of `len(xs)`, the old way an error with its fix (calls.md)
+- **Then:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
 
 ---
 
@@ -53,7 +53,10 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
+        - [ ] `xs.len()` instead of `len(xs)`, the old way an error with its fix (calls.md)
+        - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+        - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
+        - [ ] `xs.sort()` and `xs.sorted()` built, mixing them up an error both ways (sorting.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
         - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first

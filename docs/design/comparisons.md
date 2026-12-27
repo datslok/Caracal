@@ -84,7 +84,7 @@ low <= p <= high                # inside the box, edges included
 What follows, not decided apart:
 
 - **Tuples and lists aren't `Ordered`,** as two of them may have no order: `biggest[T: Ordered]` refuses them, where `if a > b then a else b` would quietly give `b`.
-- **Sorting tuples needs its own way to say the order,** decided with sorting.
+- **Sorting tuples needs its own way to say the order,** decided with [sorting](sorting.md).
 - **On tuples, names and the number of parts are checked as for `==`** ([tuples](tuples.md)).
 
 **As built on tuples** (Dec 24 2026, told to the user, not reviewed): the error for clashing names offers `p < b.values()`, as `==`'s does; a part with no order is named, "`<` takes numbers, but `t[1]` is a bool"; `biggest(p, q)` is told "two tuples may have no order, like (1, 5) and (2, 0)".

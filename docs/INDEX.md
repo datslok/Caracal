@@ -22,6 +22,7 @@
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |
 | [design/maths.md](design/maths.md) | Maths functions: `round`'s ties, decimals that don't fit a whole number, `sqrt` of negatives and complex roots |
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
+| [design/sorting.md](design/sorting.md) | Sorting: `xs.sort()` and `xs.sorted()` |
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/choices.md](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
@@ -29,6 +30,7 @@
 | [design/struct-lists.md](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [design/list-printing.md](design/list-printing.md) | Printing lists: short, long and huge ones, lists of structs, a grid's columns lined up |
 | [design/structs.md](design/structs.md) | Structs and methods |
+| [design/calls.md](design/calls.md) | Calls: `x.f()` or `f(x)`, `xs.len()`, a field or a method with brackets |
 | [design/checks.md](design/checks.md) | Checked values, `check` in a struct: after every build and every change |
 | [design/embedding.md](design/embedding.md) | Embedding, `use body: Body`: the part's name, clashes, interfaces |
 | [design/interfaces.md](design/interfaces.md) | Interfaces: fitting one, and what a function taking one may use |
@@ -92,6 +94,7 @@
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/COMPARING_LISTS.md](research/COMPARING_LISTS.md) | `xs == ys` as one answer or one per element: Julia, Swift, numpy, Rust, Nim, MATLAB; where the talk with the user stands |
+| [research/SORTING.md](research/SORTING.md) | Sorting lists: in place or a new one, what to go by, largest first, nan, equal elements: Python, Julia, Rust, Swift, Kotlin |
 | [research/NUMBER_TYPES.md](research/NUMBER_TYPES.md) | Number types: negating an unsigned number, printing an f32, decimals worked out while compiling |
 | [research/TO_CHECK.md](research/TO_CHECK.md) | Claims made from memory, still waiting for a source |
 | [research/TO_CHECK_RESEARCH.md](research/TO_CHECK_RESEARCH.md) | The same for the claims the research files make |
