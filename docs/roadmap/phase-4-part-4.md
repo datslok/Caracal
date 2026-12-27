@@ -46,3 +46,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] A trial of the blind reader, `blind-reader-trial`: it foresaw one of the two bugs (BLIND_READER.md)
 - [x] Its skill, run in each step that builds or changes a language rule: `blind-reader-skill`
     - [x] Its script's tests, seen to fail
+
+**Phase 4**
+
+- [x] A rule built narrower than it says is noticed (BLIND_READER.md)
+    - [x] A table for waiting lists, every place by every use, expected from the rules: `waiting-list-table` (waiting-table.md)

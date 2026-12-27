@@ -1,6 +1,6 @@
 # Every change to a struct with a check
 
-Covers: `tests/every_change_test.cpp`, `tests/every_change_table.h`
+Covers: `tests/every_change_test.cpp`, `tests/every_change_table.h`, `tests/case_text.h`
 
 A part of [testing](testing.md), beside [every two uses on one line](every-use.md).
 

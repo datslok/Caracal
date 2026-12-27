@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** A rule built narrower than it says is noticed (BLIND_READER.md)
-- **Next:** A table for waiting lists: every way to reach a place by everything done to it, expected from the rules
-- **Then:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
+- **Next:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+- **Then:** Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
 
 ---
 
@@ -51,8 +51,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] A rule built narrower than it says is noticed (BLIND_READER.md)
-    - [ ] A table for waiting lists: every way to reach a place by everything done to it, expected from the rules
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
@@ -129,9 +127,12 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] `xs := [0, 0]`, `xs[0 ..][1] = 2.5`: a slice settles its list, so a decimal through it is refused (lists.md)
         - [ ] The same for a slice filled or given a list, `xs[0 .. 1] = 2.5`, `xs[1 ..] = [1.5, 2]`
+        - [ ] The same for a row reached through a slice, `grid[0 ..][0].append(3)`, `grid[0 ..][0][1] = 3`
+        - [ ] A length asked or a print two steps in, `grid[0 ..][0].len()`, `xs[0 ..][0 .. 1].len()`, settles the list
         - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
     - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
         - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
+        - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run
