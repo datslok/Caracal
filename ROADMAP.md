@@ -66,7 +66,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
         - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
-- [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
+- [ ] `abs`, `min` and `max`, built in, moved here from phase 8 (the user's choice, Dec 15 2026; maths.md)
     - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
     - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`
 - [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
@@ -80,6 +80,67 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
     - [ ] Our allocator timed against mimalloc, in the benchmark only (building.md), and against Windows' `malloc`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
+
+## Phase 5: Bugs
+
+Milestone: every bug and gap listed here fixed or decided, and a long run of the random programs finding none.
+
+A phase of its own, as it may grow a lot once we go looking (the user's choice, Dec 27 2026). Bugs and gaps no later step builds on wait here (the user's choice, Dec 22 2026).
+
+- [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
+    - [ ] The same for a slice given back, `x := mut middle(u)`
+- [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
+- [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
+- [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
+    - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
+- [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
+- [ ] `alike(xs, [])`, `alike[T: Equals]`, is told `[]`'s type is unknown, though `xs` says it
+    - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
+- [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
+    - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
+- [ ] Misleading messages, each found by hand
+    - [ ] `return` alone, its value indented below: three messages for one mistake
+    - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
+    - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
+    - [ ] `s == r`, both `Stack()` given nothing yet: "can't mix a Stack[T] and a Stack[T]"
+    - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
+    - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
+    - [ ] `t.row().append(1)` under `r := t.row()` is told twice, once for `t` and once for `t.row()`
+    - [ ] A slice of one element is told as "holds 1 elements" at run time
+    - [ ] `r: look List[i64] = if c then a else b`, whole names, says "can't be moved", not that they have names
+    - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
+- [ ] `xs := [0, 0]`, `xs[0 ..][1] = 2.5`: a slice settles its list, so a decimal through it is refused (lists.md)
+    - [ ] The same for a slice filled or given a list, `xs[0 .. 1] = 2.5`, `xs[1 ..] = [1.5, 2]`
+    - [ ] The same for a row reached through a slice, `grid[0 ..][0].append(3)`, `grid[0 ..][0][1] = 3`
+    - [ ] A length asked or a print two steps in, `grid[0 ..][0].len()`, `xs[0 ..][0 .. 1].len()`, settles the list
+    - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
+- [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
+    - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
+    - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`
+- [ ] The compiler's own code
+    - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
+    - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run
+    - [ ] `toldLater`, marked "taken out before merging", is still in: `checker.h`, `interfaces.cpp`
+    - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
+    - [ ] The messages' lessons in a table of their own: naming one rebuilds 203 of 292 files, 8 min 22 s (laptop)
+- [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
+- [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
+    - [ ] Under a name an `if` picked it is checked while running instead
+- [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
+- [ ] `print(t.xs, t.grow())` with `t` of an interface is told only once a struct is given, not where written
+    - [ ] The same for a function taken by its type, `print(f(g), f(g))`
+- [ ] A function's type isn't held to where an argument's type is left out: `f(g)` with `mut g` may grow a slice
+    - [ ] An interface's line alike: `loose(p: Plain, mut u) := p.paint(u[0 .. 1])` goes by the method given
+- [ ] A tuple can't be a function type's `mut` input: `f: mut (i64, List[i64]) -> nothing` is refused
+- [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
+- [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
+    - [ ] Acted on only if it fails again
+- [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
+
+## Phase 6: Threads, `shared` and text
+
+Milestone: the particle box on all the processor's cores, a line of text telling how it goes.
+
 - [ ] Threads and parallel loops, before `shared`, whose count they shape; researched first (the user's choice, Dec 12 2026)
     - [ ] Decide: the allocator with threads, three ways known ([ALLOCATOR.md](docs/research/ALLOCATOR.md))
 - [ ] `shared` and `weak`; arenas (memory.md)
@@ -102,57 +163,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
-- [ ] Bug round, the phase's last step: bugs and gaps no later step builds on (the user's choice, Dec 22 2026)
-    - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
-        - [ ] The same for a slice given back, `x := mut middle(u)`
-    - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
-    - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
-    - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
-        - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
-    - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
-    - [ ] `alike(xs, [])`, `alike[T: Equals]`, is told `[]`'s type is unknown, though `xs` says it
-        - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
-    - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
-        - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
-    - [ ] Misleading messages, each found by hand
-        - [ ] `return` alone, its value indented below: three messages for one mistake
-        - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
-        - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
-        - [ ] `s == r`, both `Stack()` given nothing yet: "can't mix a Stack[T] and a Stack[T]"
-        - [ ] `xs[i], xs[j] = xs[j], xs[i + 0]` is told twice to `.copy()`, never that it is nearly a trade
-        - [ ] A plain slice of a slice, `v[1 .. 4][1 .. 2]`, changed: `mut` isn't offered, though it works
-        - [ ] `t.row().append(1)` under `r := t.row()` is told twice, once for `t` and once for `t.row()`
-        - [ ] A slice of one element is told as "holds 1 elements" at run time
-        - [ ] `r: look List[i64] = if c then a else b`, whole names, says "can't be moved", not that they have names
-        - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
-    - [ ] `xs := [0, 0]`, `xs[0 ..][1] = 2.5`: a slice settles its list, so a decimal through it is refused (lists.md)
-        - [ ] The same for a slice filled or given a list, `xs[0 .. 1] = 2.5`, `xs[1 ..] = [1.5, 2]`
-        - [ ] The same for a row reached through a slice, `grid[0 ..][0].append(3)`, `grid[0 ..][0][1] = 3`
-        - [ ] A length asked or a print two steps in, `grid[0 ..][0].len()`, `xs[0 ..][0 .. 1].len()`, settles the list
-        - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
-    - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
-        - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
-        - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`
-    - [ ] The compiler's own code
-        - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
-        - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run
-        - [ ] `toldLater`, marked "taken out before merging", is still in: `checker.h`, `interfaces.cpp`
-        - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
-        - [ ] The messages' lessons in a table of their own: naming one rebuilds 203 of 292 files, 8 min 22 s (laptop)
-    - [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
-    - [ ] `w.ball = Ball(...)` under `s := oneOf(w.ball, w.other)` is refused, also where `s` is the other
-        - [ ] Under a name an `if` picked it is checked while running instead
-    - [ ] A name an `if` picked costs 0.35 ns a change checked; two sides in one list could share one ([READING_THROUGH_NAMES.md](docs/research/READING_THROUGH_NAMES.md))
-    - [ ] `print(t.xs, t.grow())` with `t` of an interface is told only once a struct is given, not where written
-        - [ ] The same for a function taken by its type, `print(f(g), f(g))`
-    - [ ] A function's type isn't held to where an argument's type is left out: `f(g)` with `mut g` may grow a slice
-        - [ ] An interface's line alike: `loose(p: Plain, mut u) := p.paint(u[0 .. 1])` goes by the method given
-    - [ ] A tuple can't be a function type's `mut` input: `f: mut (i64, List[i64]) -> nothing` is refused
-    - [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
-    - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
-        - [ ] Acted on only if it fails again
+- [ ] Bug round, the phase's last step: bugs and gaps found after phase 5
 
-## Phase 5: Errors, modules and tests
+## Phase 7: Errors, modules and tests
 
 Milestone: a project of several files whose tests pass with `caracal test`.
 
@@ -177,7 +190,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
 
-## Phase 6: Maths on whole lists, and grids
+## Phase 8: Maths on whole lists, and grids
 
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
@@ -194,19 +207,19 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan` and their like (maths.md)
 - [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
-## Phase 7: REPL, notebooks and hot reloading
+## Phase 9: REPL, notebooks and hot reloading
 
 Milestone: a running simulation picks up an edited function.
 
 - [ ] One JIT, the compiler's own (Mojo nearly lost its REPL to two); libraries cached compiled (Julia's lesson)
 - [ ] Decide first: a later cell using `a` after an earlier one's `b := a` moved it (DESIGN.md)
 
-## Phase 8: Plotting
+## Phase 10: Plotting
 
 Milestone: the pendulum plotted live while it swings.
 
 - [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
-- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 10, Dec 14 2026)
+- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 12, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] A window of our own, asked of Windows directly: opened, drawn to, its mouse and keys read; researched first
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
@@ -216,13 +229,13 @@ Milestone: the pendulum plotted live while it swings.
 - [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
 
-## Phase 9: Learn website
+## Phase 11: Learn website
 
 Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
 
 - [ ] A message's second `lesson:` line, the page's address (errors.md)
 
-## Phase 10: Standard library and other systems
+## Phase 12: Standard library and other systems
 
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 

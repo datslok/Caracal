@@ -336,3 +336,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The other tables' check took one line a case; now an answer may have several, as `print(grid[0])` is itself a use.
 - A gap is expected to be refused, so one that starts to be taken is told before its numbers are looked at; taken off the list, they are compared.
 - Planted bugs caught: 5 of 5. The fifth, the silent number through a slice as it was before `row-length-waits`, changes two files, which `plant.py` can't, so it was put back by hand: 37 cases wrong.
+
+### `split-phase-4` (Dec 27 2026)
+
+- Phase 4 ends at its milestone and benchmark, bugs are phase 5, and threads, `shared`, text and what followed are phase 6 (the user's choice): the particle box needs none of these, yet the bugs waited behind them all.
+- The old phases 5 to 10 are now 7 to 12. Older entries here and finished steps keep the numbers of their day.

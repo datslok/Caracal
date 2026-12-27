@@ -1064,7 +1064,7 @@ class Maker:
 
         way = self.random.choice(["alike", "alike", "chain"] + ["ask"] * 7)
         if way == "alike":
-            # `[]` beside a list doesn't take its type in a call yet (ROADMAP.md, "Bug round").
+            # `[]` beside a list doesn't take its type in a call yet (ROADMAP.md, phase 5).
             typed = [other for other in others if "[]" not in other]
             (one, one_python), (other, other_python) = sides(typed)
             self.put(f"print(alike({one}, {other}))", f"print(alike({one_python}, {other_python}))")
