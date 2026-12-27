@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [x] `f(last)` as a file's first line crashed the compiler: `taking-out-of-lists`
         - [ ] Its section in the lists lesson, shown to the user first
         - [ ] Decide first: a quick way to take one out that changes the order
         - [ ] Decide first: every element that fails a test, taken out in one go
