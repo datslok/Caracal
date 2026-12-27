@@ -384,7 +384,8 @@ std::optional<WaitingPlace> BodyChecker::waitingPlace(const Operand& value) {
     if (isWaiting(value)) {
         return WaitingPlace{.local = value.id};
     }
-    if (waitingLists.empty() || value.kind != OperandKind::value) {
+    // A variable's part lies in no such list, and its read may have been taken back (readPart).
+    if (waitingLists.empty() || value.kind != OperandKind::value || value.placeLocal) {
         return std::nullopt;
     }
     WaitingPlace place = {};
