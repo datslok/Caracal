@@ -192,3 +192,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `lesson-remove` (Dec 27 2026)
 
 - "Taking one out" in the lists lesson, the user's OK on the whole text. Its loop goes by position, as a loop over the list can't take from it, and shows why `i` stays where something was taken out.
+
+### `names-by-name` (Dec 27 2026)
+
+- Names go by name, positions by position, conflicts are errors: the user's choice, replacing their rule of Dec 3 that after one name all are named. It came from their asking why the quick `remove`'s `keepOrder` had to be named: that restriction was mine, against their rule that a name is optional.
+- ChatGPT's answers, pasted by the user, gave the rule its simple form, found an example of mine wrong under its own option, and the reason against "no gaps", that writing out a default would change whether a call is allowed. The principle both then praised, "we don't babysit", had been the user's rule since Dec 21, and I hadn't looked.
+- The one hard part was a struct built by lent fields: gathering them into their part moves what stands after them, so an unnamed argument now carries the place it was written in.
+- `unnamed-after-named` is gone, `print`'s too: an option may stand anywhere, as it is reached only by its name.
+- Planted bugs caught: 5 of 5.
+- Blind reader (71,000 tokens): 56 cases, no silent wrong answer. Four differed, none by the rule: three used the keyword `by` as a name, one a default its blank doesn't allow. What the rule left unsaid is now under "As built" in its topic file.
+- A build after taking a message kind out redid most of the compiler, and with `--quiet` its bar stood at 99% for minutes.

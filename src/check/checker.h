@@ -714,6 +714,9 @@ struct Operand {
     // A call's argument given by name, `damping = 0.3`: the name and where it is written, until the call matches it.
     std::optional<base::NameId> argumentName = std::nullopt;
     base::Span argumentNameSpan = {};
+    // Where an unnamed argument stands in the call as written, when lent fields before it were gathered into their part
+    // (BodyChecker::withLentFieldsBuilt); otherwise its place is its index.
+    std::optional<std::size_t> argumentPlace = std::nullopt;
     // A writtenTuple's parts, each a value or a written number or tuple itself; for a struct leaving a default out,
     // which fields those are.
     std::vector<Operand> writtenParts = {};
@@ -782,7 +785,7 @@ inline ErrorCause causeOf(const Operand& error) {
     return error.cause.value();
 }
 
-// A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
+// A call's arguments in its parameters' order, a named one in its parameter, an unnamed one where it stands; none if
 // any is wrong; a parameter with a default may be left out. Silent: a call's own matching tells the mistakes
 // (BodyChecker::matchArguments).
 struct OrderedArguments {
@@ -2628,11 +2631,15 @@ private:
     std::expected<program::Type, diagnostics::Reported> clampType(const Operand& number, const Operand& interval);
     Operand clampWritten(const Operand& number, const Operand& interval, base::Span callSpan);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
-    // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
+    // A call's arguments in its parameters' order, matched by name or by place; none after telling a mistake.
     std::expected<OrderedArguments, ErrorCause> matchArguments(const FunctionInfo& called, const Operand& callee,
                                                                const std::vector<Operand>& arguments);
-    diagnostics::Reported reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called,
-                                                  std::vector<bool>& settled);
+    diagnostics::Reported reportPlaceTaken(const Operand& argument, std::size_t parameter, const Operand& before,
+                                           const FunctionInfo& called, std::vector<bool>& settled);
+    diagnostics::Reported reportPastTheLast(const Operand& argument, std::size_t place, const FunctionInfo& called,
+                                            std::vector<bool>& settled);
+    std::vector<diagnostics::Help> nameWhatItIsFor(const Operand& argument, const FunctionInfo& called,
+                                                   std::vector<bool>& settled);
     diagnostics::Reported reportUnknownParameter(const Operand& argument, const FunctionInfo& called,
                                                  std::vector<bool>& settled);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an

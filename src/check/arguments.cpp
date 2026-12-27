@@ -20,20 +20,40 @@ std::optional<std::size_t> parameterNamed(const FunctionInfo& called, base::Name
     return std::nullopt;
 }
 
+// Where an argument stands in the call as written, from 0, a method's `self` before the first.
+std::size_t placeOf(const std::vector<Operand>& arguments, std::size_t index) {
+    return arguments[index].argumentPlace.value_or(index);
+}
+
+// The parameter an argument goes to: by its name, or else by its place; none if no parameter has either.
+std::optional<std::size_t> parameterOf(const FunctionInfo& called, const std::vector<Operand>& arguments,
+                                       std::size_t index) {
+    if (arguments[index].argumentName) {
+        return parameterNamed(called, *arguments[index].argumentName);
+    }
+    const std::size_t place = placeOf(arguments, index);
+    return place < called.parameterNames.size() ? std::optional(place) : std::nullopt;
+}
+
+// What a call gives without writing it in the brackets: a method's `self`, or an unnamed function's own value.
+std::size_t unwrittenArguments(const FunctionInfo& called) {
+    return called.methodOf || called.isUnnamed ? 1 : 0;
+}
+
+// `takes 3 arguments`, or for a struct `has 2 fields`.
+std::string takesHowMany(const FunctionInfo& called) {
+    const std::size_t takes = called.parameterNames.size() - unwrittenArguments(called);
+    return std::format("{} {} {}{}", called.builds ? "has" : "takes", takes, called.builds ? "field" : "argument",
+                       takes == 1 ? "" : "s");
+}
+
 } // namespace
 
 std::optional<OrderedArguments> argumentsInOrder(const FunctionInfo& called, const std::vector<Operand>& arguments) {
     std::vector<std::optional<std::size_t>> given(called.parameterNames.size());
-    bool namedSeen = false;
     for (std::size_t index = 0; index < arguments.size(); ++index) {
-        std::optional<std::size_t> parameter = index;
-        if (arguments[index].argumentName) {
-            namedSeen = true;
-            parameter = parameterNamed(called, *arguments[index].argumentName);
-        } else if (namedSeen) {
-            return std::nullopt;
-        }
-        if (!parameter || *parameter >= given.size() || given[*parameter]) {
+        const std::optional<std::size_t> parameter = parameterOf(called, arguments, index);
+        if (!parameter || given[*parameter]) {
             return std::nullopt;
         }
         given[*parameter] = index;
@@ -51,9 +71,10 @@ std::optional<OrderedArguments> argumentsInOrder(const FunctionInfo& called, con
 }
 
 /*
- * Unnamed arguments fill the parameters from the left, then each named one its parameter (docs/design/functions.md).
- * Every mistake is told; a parameter a message's fix would fill counts as given, so one mistake gives one message.
- * The values were already worked out left to right as written; only their order changes here.
+ * A named argument goes to its parameter, an unnamed one to the place it stands in, and two at one parameter are a
+ * mistake (docs/design/arguments.md). Every mistake is told; a parameter a message's help names counts as given, so one
+ * mistake gives one message. The values were already worked out left to right as written; only their order changes
+ * here.
  */
 std::expected<OrderedArguments, ErrorCause>
 BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, const std::vector<Operand>& arguments) {
@@ -62,56 +83,42 @@ BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, c
     }
     const std::string_view name = context.nameOf(called);
     const std::size_t count = called.parameterNames.size();
-    std::size_t placed = 0;
-    while (placed < arguments.size() && !arguments[placed].argumentName) {
-        ++placed;
-    }
     // The first mistake's cause: every mistake is told.
     std::optional<ErrorCause> broken;
     const auto told = [&](ErrorCause cause) { broken = broken.value_or(cause); };
-    if (placed > count && called.unreadMember) {
-        told(*called.unreadMember);
-    } else if (placed > count) {
-        // A method's `self`, or an unnamed function's own value, isn't written in the brackets, so it isn't counted.
-        const std::size_t unwritten = called.methodOf || called.isUnnamed ? 1 : 0;
-        const std::size_t takes = count - unwritten;
-        told(context.reportError(
-            diagnostics::Kind::wrongArgumentCount, callee.span,
-            std::format("`{}` {} {}{}, but was given {}", name, called.builds ? "has" : "takes", takes,
-                        (called.builds ? " field" : " argument") + std::string(takes == 1 ? "" : "s"),
-                        arguments.size() - unwritten)));
-    }
     std::vector<std::optional<std::size_t>> given(count);
+    // Settled before the first message, so its help names only a parameter no argument goes to.
     std::vector<bool> settled(count, false);
-    for (std::size_t index = 0; index < placed && index < count; ++index) {
-        given[index] = index;
-        settled[index] = true;
-    }
-    // A name written further on settles its parameter before an unnamed argument's help picks one.
-    for (std::size_t index = placed; index < arguments.size(); ++index) {
-        if (arguments[index].argumentName) {
-            if (const std::optional<std::size_t> parameter = parameterNamed(called, *arguments[index].argumentName)) {
-                settled[*parameter] = true;
-            }
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        if (const std::optional<std::size_t> parameter = parameterOf(called, arguments, index)) {
+            settled[*parameter] = true;
         }
     }
-    for (std::size_t index = placed; index < arguments.size(); ++index) {
+    bool namedSeen = false;
+    bool tooManyTold = false;
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
         const Operand& argument = arguments[index];
-        if (!argument.argumentName) {
-            told(reportUnnamedAfterNamed(argument, called, settled));
-            continue;
+        namedSeen = namedSeen || argument.argumentName.has_value();
+        const std::optional<std::size_t> parameter = parameterOf(called, arguments, index);
+        if (!parameter && called.unreadMember) {
+            told(*called.unreadMember);
+        } else if (!parameter && argument.argumentName) {
+            told(reportUnknownParameter(argument, called, settled));
+        } else if (!parameter && !tooManyTold) {
+            tooManyTold = true;
+            told(namedSeen ? reportPastTheLast(argument, placeOf(arguments, index), called, settled)
+                           : context.reportError(diagnostics::Kind::wrongArgumentCount, callee.span,
+                                                 std::format("`{}` {}, but was given {}", name, takesHowMany(called),
+                                                             arguments.size() - unwrittenArguments(called))));
+        } else if (parameter && given[*parameter]) {
+            told(argument.argumentName
+                     ? context.reportError(
+                           diagnostics::Kind::givenTwice, argument.argumentNameSpan,
+                           std::format("`{}` is given twice", context.names.text(*argument.argumentName)))
+                     : reportPlaceTaken(argument, *parameter, arguments[*given[*parameter]], called, settled));
+        } else if (parameter) {
+            given[*parameter] = index;
         }
-        const std::optional<std::size_t> parameter = parameterNamed(called, *argument.argumentName);
-        if (!parameter) {
-            told(called.unreadMember ? *called.unreadMember : reportUnknownParameter(argument, called, settled));
-            continue;
-        }
-        if (given[*parameter]) {
-            told(context.reportError(diagnostics::Kind::givenTwice, argument.argumentNameSpan,
-                                     std::format("`{}` is given twice", context.names.text(*argument.argumentName))));
-            continue;
-        }
-        given[*parameter] = index;
     }
     std::vector<std::string_view> missing;
     for (std::size_t index = 0; index < count; ++index) {
@@ -139,21 +146,47 @@ BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, c
     return std::unexpected(*broken);
 }
 
-// Named for the first parameter still to be given, the one it would fill once named: `damping = 0.3`.
-diagnostics::Reported BodyChecker::reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called,
-                                                           std::vector<bool>& settled) {
-    std::vector<diagnostics::Help> help;
-    const auto open = std::ranges::find(settled, false);
-    if (open != settled.end()) {
-        *open = true;
-        const auto parameter = static_cast<std::size_t>(open - settled.begin());
-        const std::string named =
-            std::format("{} = {}", context.names.text(called.parameterNames[parameter]), context.textOf(argument.span));
-        help.push_back({.text = std::format("name this one too: `{}`", named),
-                        .fix = diagnostics::Fix{.edits = {{.span = argument.span, .text = named}}}});
+// `f(1, c = 3, 2)`: `2` stands third, but `c` was given by its name before it.
+diagnostics::Reported BodyChecker::reportPlaceTaken(const Operand& argument, std::size_t parameter,
+                                                    const Operand& before, const FunctionInfo& called,
+                                                    std::vector<bool>& settled) {
+    const std::string_view taken = context.names.text(called.parameterNames[parameter]);
+    return context.reportError(diagnostics::Kind::givenTwice, argument.span,
+                               std::format("`{}` stands in `{}`'s place, but `{}` is already given `{}`",
+                                           context.textOf(argument.span), taken, taken, context.textOf(before.span)),
+                               nameWhatItIsFor(argument, called, settled));
+}
+
+// `f(b = 2, a = 1, 3, 4)` where `f` takes three.
+diagnostics::Reported BodyChecker::reportPastTheLast(const Operand& argument, std::size_t place,
+                                                     const FunctionInfo& called, std::vector<bool>& settled) {
+    return context.reportError(diagnostics::Kind::wrongArgumentCount, argument.span,
+                               std::format("`{}` stands in place {}, but `{}` {}", context.textOf(argument.span),
+                                           place + 1 - unwrittenArguments(called), context.nameOf(called),
+                                           takesHowMany(called)),
+                               nameWhatItIsFor(argument, called, settled));
+}
+
+// An argument with no free place may be meant for a parameter nothing else goes to: a fix if there is one, each named
+// if there are several. They then count as given.
+std::vector<diagnostics::Help> BodyChecker::nameWhatItIsFor(const Operand& argument, const FunctionInfo& called,
+                                                            std::vector<bool>& settled) {
+    std::vector<std::string> open;
+    for (std::size_t parameter = 0; parameter < settled.size(); ++parameter) {
+        if (!settled[parameter]) {
+            settled[parameter] = true;
+            open.emplace_back(context.names.text(called.parameterNames[parameter]));
+        }
     }
-    return context.reportError(diagnostics::Kind::unnamedAfterNamed, argument.span,
-                               "an unnamed argument can't follow a named one", std::move(help));
+    if (open.empty()) {
+        return {};
+    }
+    if (open.size() > 1) {
+        return {{.text = "name the one it is for, " + eitherOf(open)}};
+    }
+    const std::string named = std::format("{} = {}", open.front(), context.textOf(argument.span));
+    return {{.text = std::format("name the one it is for: `{}`", named),
+             .fix = diagnostics::Fix{.edits = {{.span = argument.span, .text = named}}}}};
 }
 
 // The nearest parameter's name suggested, as for an unknown name; the parameter it suggests counts as given.

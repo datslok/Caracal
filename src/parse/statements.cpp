@@ -998,7 +998,7 @@ bool Parser::parseOperatorSide() {
 
 // `x`, `x: Type`, `x = default` or `x: Type = default`, with `mut` before it for one the function may change, or
 // `keep` for one it keeps (docs/design/parameters.md). A parameter without a default never follows one with a default
-// (docs/design/functions.md); `firstDefault` is the first one's name.
+// (docs/design/arguments.md); `firstDefault` is the first one's name.
 bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     // Not a struct's field, whose line starts here.
     const lex::TokenKind before = kindAt(current - 1);

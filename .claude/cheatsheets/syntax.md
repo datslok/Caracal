@@ -10,6 +10,7 @@
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81` takes the type it meets, like `9.81`) | names.md, syntax.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls"`, its body below | tests.md |
+| `f(1, b=2, 3)` an error; a default worked out once, at `def` | `f(1, b = 2, 3)`: a named argument goes to its name, an unnamed one to the place it stands in, named ones counted, and two at one parameter are an error; a default is worked out at each call | arguments.md |
 
 **Keywords:** `if then elif else for in while do break continue return and or not true false const mut struct interface private use import from attempt try except raises test shared weak where last by keep look slice implements ThisType check nothing each`, all reserved now (names.md).
 

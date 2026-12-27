@@ -203,7 +203,8 @@ std::expected<std::vector<Operand>, ErrorCause> BodyChecker::withLentFieldsBuilt
     std::vector<std::size_t> partPlace(names.size());
     std::vector<Operand> arguments;
     std::optional<ErrorCause> unknown;
-    for (const Operand& argument : written) {
+    for (std::size_t index = 0; index < written.size(); ++index) {
+        const Operand& argument = written[index];
         const bool lent = argument.argumentName && !std::ranges::contains(names, *argument.argumentName);
         const std::vector<std::uint32_t> lenders =
             lent ? partsLending(type, *argument.argumentName) : std::vector<std::uint32_t>{};
@@ -214,6 +215,7 @@ std::expected<std::vector<Operand>, ErrorCause> BodyChecker::withLentFieldsBuilt
         }
         if (lenders.empty()) {
             arguments.push_back(argument);
+            arguments.back().argumentPlace = index;
             continue;
         }
         if (lenders.size() > 1) {
@@ -252,11 +254,8 @@ std::expected<std::vector<Operand>, ErrorCause> BodyChecker::withLentFieldsBuilt
 
 // Whether the call gives the part itself, by position or by its name.
 bool BodyChecker::givenWhole(const std::vector<Operand>& written, std::uint32_t part, base::NameId name) const {
-    std::size_t unnamed = 0;
-    while (unnamed < written.size() && !written[unnamed].argumentName) {
-        ++unnamed;
-    }
-    return part < unnamed || std::ranges::contains(written, std::optional(name), &Operand::argumentName);
+    const bool byPosition = part < written.size() && !written[part].argumentName;
+    return byPosition || std::ranges::contains(written, std::optional(name), &Operand::argumentName);
 }
 
 // A part built from its lent fields: one with the struct's blank, `use limits: Pair[T]`, takes its kind from them. A

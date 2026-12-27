@@ -54,8 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Names by name, positions by position, conflicts errors (the user's choice, Dec 27 2026; arguments.md)
         - [x] Tests: every call of the rule, methods, structs built with lent fields, `print`
-        - [ ] Built, with a conflict's message naming both sides
-        - [ ] Its lines in the functions lesson and the cheat sheet
+        - [x] Built, with a conflict's message naming both sides
+        - [x] Its lines in the functions lesson and the cheat sheet
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
         - [ ] Decide first: a quick way to take one out that changes the order
         - [ ] Decide first: every element that fails a test, taken out in one go
