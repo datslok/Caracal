@@ -1,10 +1,16 @@
-# Arguments matched by place, then by name (docs/design/functions.md); one mistake, one message.
+# Names go by name, positions by position (docs/design/arguments.md); one mistake, one message.
 simulate(steps: i64, dt: f64, damping: f64) := dt * damping
 a := simulate(1000, damping = 0.3, dt = 0.005)
-# message at 33: unnamed-after-named: an unnamed argument can't follow a named one (3)
-# help: name this one too: `damping = 0.3`
-# fix maybe: 33 (3) "damping = 0.3"
-b := simulate(1000, dt = 0.005, 0.3)
+# message at 45: given-twice: `0.005` stands in `damping`'s place, but `damping` is already given `0.3` (5)
+# help: name the one it is for: `dt = 0.005`
+# fix maybe: 45 (5) "dt = 0.005"
+takenLater := simulate(1000, damping = 0.3, 0.005)
+# Two are still open, so neither is picked.
+# message at 34: given-twice: `0.3` stands in `dt`'s place, but `dt` is already given `0.1` (3)
+# help: name the one it is for, `steps` or `damping`
+takenFirst := simulate(dt = 0.1, 0.3)
+# message at 65: wrong-argument-count: `4` stands in place 4, but `simulate` takes 3 arguments (1)
+pastTheEnd := simulate(damping = 0.3, dt = 0.005, steps = 1000, 4)
 # message at 33: unknown-parameter: `simulate` has no parameter `dampnig` (7)
 # help: did you mean `damping`?
 # fix maybe: 33 (7) "damping"

@@ -127,3 +127,17 @@ s := Shown(Mover(0, 1), 5)
 # help: write `s.motion.run` to show `Mover`'s own is meant
 s.run(0.1)
 print(s.gap(Mover(1, 1)))
+
+# A lent field counts as a position, as written, and a method's places start in its brackets.
+Tagged := struct
+    label: i64
+    use motion: Mover
+
+# message at 41: wrong-argument-count: `3` stands in place 3, but `Tagged` has 2 fields (1)
+# help: name the one it is for: `label = 3`
+# fix maybe: 41 (1) "label = 3"
+t := Tagged(position = 1, velocity = 2, 3)
+# message at 13: given-twice: `position` is given twice: `motion` holds it too (8)
+u := Tagged(position = 1, Mover(0, 1), label = 3)
+# message at 34: wrong-argument-count: `2` stands in place 2, but `gap` takes 1 argument (1)
+print(s.gap(other = Mover(1, 1), 2))

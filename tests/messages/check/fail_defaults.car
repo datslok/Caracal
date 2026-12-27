@@ -1,4 +1,4 @@
-# Defaults checked once, at the definition (docs/design/functions.md): each may use only the parameters to its left.
+# Defaults checked once, at the definition (docs/design/arguments.md): each may use only the parameters to its left.
 const g := 9.81
 height := 2.0
 rectangle(width: f64, tall: f64 = width) := width * tall

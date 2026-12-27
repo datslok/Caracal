@@ -247,7 +247,7 @@ print(add(40, 2))
     CHECK_EQUAL(run.output, "6765\n1\n2\n42\n");
 }
 
-// Named arguments in any order reach their parameters, worked out left to right as written (docs/design/functions.md).
+// Named arguments in any order reach their parameters, worked out left to right as written (docs/design/arguments.md).
 TEST(namedArgumentsReachTheirParametersInWrittenOrder) {
     const ProgramRun run = buildAndRun("namedArguments", R"(tell(x: i64) -> i64 :=
     print(x)
@@ -276,7 +276,7 @@ print(first(b = 2.5, a = 7))
 }
 
 // A left-out argument takes its default, which may use the parameters to its left; an untyped one takes its value's
-// type, as if the caller had written it (docs/design/functions.md).
+// type, as if the caller had written it (docs/design/arguments.md).
 TEST(defaultsFillInLeftOutArguments) {
     const ProgramRun run =
         buildAndRun("defaults", R"(simulate(steps: i64, dt: f64 = 0.5, damping: f64 = 0.0) := steps * dt - damping
@@ -297,7 +297,7 @@ print(step(1, 2))
     CHECK_EQUAL(run.exitCode, 0);
 }
 
-// Each call works its defaults out anew, after the arguments it was given, left to right (docs/design/functions.md).
+// Each call works its defaults out anew, after the arguments it was given, left to right (docs/design/arguments.md).
 TEST(defaultsAreWorkedOutAtEachCall) {
     const ProgramRun run = buildAndRun("defaultsPerCall", R"(tell(x: i64) -> i64 :=
     print(x)

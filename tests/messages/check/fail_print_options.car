@@ -1,4 +1,4 @@
-# print's options (docs/design/numbers.md): each a whole number in its range, given once, after the values.
+# print's options (docs/design/numbers.md): each a whole number in its range, given once.
 y := 2.5
 # message at 21: number-doesnt-fit: `decimals` goes from 0 to 1074, but this is -1 (2)
 print(y, decimals = -1)
@@ -20,9 +20,6 @@ print(y, decimal = 2)
 # help: take out `colour =`
 # fix maybe: 10 (9) ""
 print(y, colour = 2)
-# message at 21: unnamed-after-named: a value to print can't follow an option (1)
-# help: put the values first
-print(decimals = 2, y)
 # message at 1: wrong-argument-count: `print` needs a value to print (5)
 print(decimals = 2)
 # A tuple is one value with parts of its own lengths, so width has no column to line up.
