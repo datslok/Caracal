@@ -338,6 +338,55 @@ class MakingTest(unittest.TestCase):
             for answer in ["true", "false"]:
                 self.assertGreater(len(re.findall(rf"\b{answer}\b", printed)), 5, (maker, answer))
 
+    # What each maker orders, in every way: by each sign, in a chain, inside a tuple; beside one with every number moved,
+    # its own copy, a slice, and another list.
+    def test_lists_are_ordered_in_every_way(self):
+        ordered = [["a"], ["a", "g", r"g\[\d\]"], ["a", r"s\.points", r"s\.rows", "p", "fleet"]]
+        fits = r"(?:fits|rowsFit|pairsFit)\("
+        for maker, places in enumerate(ordered):
+            made = "\n".join(line for seed in range(maker, 3000, 3) for line in made_text(seed).splitlines()
+                             if re.search(rf"^ .*{fits}", line))
+            for place in places:
+                for shape in [rf"{place} [<>]=? raised\w*\(", rf"{place} [<>]=? (?!raised)"]:
+                    self.assertTrue(re.search(rf"\) and {shape}", made), (maker, shape))
+            for shape in [*(rf"\) and a {sign} " for sign in ["<", "<=", ">", ">="]), r"\) and a <= a\.copy\(\)",
+                          r"\) and raised\(a, .*\) <=? a <=? ", r"\) and raised\(a, .*\) >=? a >=? ",
+                          r"\) and \(a\.copy\(\), \d\) [<>]", rf"\) and .*{ENDS} [<>]", rf"(?m)^ +print\({fits}",
+                          rf"(?m)^ +ordered\d+ := {fits}", rf"(?m)^ +if {fits}.* then$", rf"(?m)^ +while {fits}.* do$",
+                          rf"(?m)^ +print\(if {fits}"]:
+                self.assertTrue(re.search(shape, made), (maker, shape))
+
+    # An order asked only behind a test that is always false would be tested by nothing.
+    def test_orders_are_asked_and_give_both_answers(self):
+        def noted(plain, answers):
+            def ordered(*asked):
+                answers.append(plain(*asked))
+                return answers[-1]
+            return ordered
+
+        for maker in range(3):
+            answers = []
+            with contextlib.redirect_stdout(io.StringIO()):
+                for seed in range(maker, 300, 3):
+                    made = random_programs.program_text(random_lists.make_program(seed), "python")
+                    exec(random_programs.PRELUDE + "ordered = noted(ordered, answers)\n" + made,
+                         {"noted": noted, "answers": answers})
+            for answer in [True, False]:
+                self.assertGreater(answers.count(answer), 10, (maker, answer))
+
+    # Python's own `<` goes by the first difference, where Caracal asks every part, every length looked at first.
+    def test_orders_ask_every_part_in_python(self):
+        lines = [Line("", text) for text in [
+            'print(ordered([1, 5], "<", [2, 0]), ordered([1, 5], "<", [2, 6]), ordered([1, 5], "<=", [1, 6]))',
+            'print(ordered([1], "<", [2], "<", [3]), ordered([1], "<", [2], "<", [2]), ordered([3], ">", [2], ">=", [2]))',
+            'print(ordered(Pair([[1], 5]), "<", Pair([[2], 6])), ordered([[1], [2]], ">", [[0], [2]]))',
+            'print(ordered(Part([9, 1, 2], 1), "<", [2, 3]))']]
+        self.assertEqual(random_programs.python_output(lines), "false true true\ntrue false true\ntrue false\ntrue\n")
+        for asked in ['[9], "<", [1, 2]', '[], "<", []', '[[5], [1, 2]], "<", [[3], [9]]', '[0], "<", [-1], "<", [1, 2]',
+                      'Pair([[], 1]), "<", Pair([[], 2])']:
+            with self.assertRaisesRegex(random_programs.PythonRefused, "can't be ordered", msg=asked):
+                random_programs.python_output([Line("", f"ordered({asked})")])
+
     # Python alone would ask whether two ships are the same one, and print True.
     def test_ships_and_stacks_compare_by_their_parts_in_python(self):
         lines = [Line("", text) for text in ["print(Ship(1, [2], [[3]]) == Ship(1, [2], [[3]]), Stack([1]) == Stack([1]))",

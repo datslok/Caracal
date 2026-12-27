@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-- **Next:** The random programs, with `<` on tuples too, the lesson, cheat sheet and README
-- **Then:** Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
+- **Next:** The random programs, with `<` on tuples too: `random-order`
+- **Then:** The lesson, cheat sheet and README
 
 ---
 
@@ -54,7 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-            - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
+            - [ ] The random programs, with `<` on tuples too: `random-order`
+            - [ ] The lesson, cheat sheet and README
         - [ ] Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
