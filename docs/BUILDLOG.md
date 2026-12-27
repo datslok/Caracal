@@ -263,3 +263,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A function per number type, where `==` needs one per size: -1 is smaller than 1 only when read with its sign.
 - The answers were tested before the change too, by the loop: only the test that no loop is left failed.
 - Planted bugs caught: 6 of 6.
+
+### `random-order` (Dec 27 2026)
+
+- `<`, `<=`, `>` and `>=` in the random programs, on lists, grids, tuples and lists of ships, in chains and beside lists written in the line. 1000 programs agreed with Python twice over; no bug found.
+- The ways an answer is used, printed, named, asked by an `if` or a loop, moved to a function `==` and `<` share.
+- Written lists were missing at first, seen only when the compiler's code for them was read to plant a bug.
+- Planted bugs caught: 4 of 5. A list written in a tuple made twice was missed: it prints the same, probably as both are freed.

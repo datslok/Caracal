@@ -351,7 +351,8 @@ class MakingTest(unittest.TestCase):
                     self.assertTrue(re.search(rf"\) and {shape}", made), (maker, shape))
             for shape in [*(rf"\) and a {sign} " for sign in ["<", "<=", ">", ">="]), r"\) and a <= a\.copy\(\)",
                           r"\) and raised\(a, .*\) <=? a <=? ", r"\) and raised\(a, .*\) >=? a >=? ",
-                          r"\) and \(a\.copy\(\), \d\) [<>]", rf"\) and .*{ENDS} [<>]", rf"(?m)^ +print\({fits}",
+                          r"\) and a [<>]=? \[\d", r"\) and \(a\.copy\(\), \d\) [<>]",
+                          r"\) and \(a\.copy\(\), \d\) [<>]=? \(\[\d", rf"\) and .*{ENDS} [<>]", rf"(?m)^ +print\({fits}",
                           rf"(?m)^ +ordered\d+ := {fits}", rf"(?m)^ +if {fits}.* then$", rf"(?m)^ +while {fits}.* do$",
                           rf"(?m)^ +print\(if {fits}"]:
                 self.assertTrue(re.search(shape, made), (maker, shape))

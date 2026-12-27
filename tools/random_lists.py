@@ -1,5 +1,5 @@
 """Makes the random programs of tools/random_programs.py: lists, lists of lists, and structs and tuples holding lists,
-moved, copied, swapped, changed and left early, each written in Caracal and in Python (docs/architecture/testing.md, "Random programs").
+moved, copied, swapped, changed and left early, each written in Caracal and in Python (docs/architecture/random-programs.md).
 
 A new list feature adds its statements here: a method, and its name in KINDS, twice or more if it should come often.
 """
@@ -1032,22 +1032,8 @@ class Maker:
             (one, one_python), (other, other_python) = sides()
             return f"{one} {sign} {other}", f"{one_python} {sign} {other_python}"
 
-        ways = ["print", "print", "name", "leave", "alike", "alike", "chain", "pick"]
-        if self.depth < DEEPEST_BLOCK:
-            ways += ["branch"] + ["loop"] * loops
-        way = self.random.choice(ways)
-        same, python = compared(self.random.choice(["==", "==", "!="]))
-        if way == "print":
-            differs, differs_python = compared("!=")
-            self.put(f"print({same}, {differs})", f"print({python}, {differs_python})")
-        elif way == "name":
-            name = self.new_name("same")
-            self.put(f"{name} := {same}", f"{name} = {python}")
-            self.put(f"print({name})")
-        elif way == "leave":
-            with self.block(f"if {same}", f"if {python}"):
-                self.put(self.random.choice(["break", "continue", self.give()]) if self.loops else self.give())
-        elif way == "alike":
+        way = self.random.choice(["alike", "alike", "chain"] + ["ask"] * 7)
+        if way == "alike":
             # `[]` beside a list doesn't take its type in a call yet (ROADMAP.md, "Bug round").
             typed = [other for other in others if "[]" not in other]
             (one, one_python), (other, other_python) = sides(typed)
@@ -1056,19 +1042,112 @@ class Maker:
             # `!=` doesn't chain.
             (first, first_python), (same, python) = in_both(self.random.choice(others)), compared("==")
             self.put(f"print({first} == {same})", f"print({first_python} == {python})")
+        else:
+            self.use_answer(measured, "same", compared(self.random.choice(["==", "==", "!="])), compared("!="), loops)
+
+    # A question answered true or false, in both languages, used in one of the ways one can be; `second` is printed
+    # beside it, or asked by a loop. A name for the answer starts with `name`.
+    def use_answer(self, measured, name, question, second, loops):
+        (asked, python), (again, again_python) = question, second
+        ways = ["print", "print", "name", "leave", "pick"]
+        if self.depth < DEEPEST_BLOCK:
+            ways += ["branch"] + ["loop"] * loops
+        way = self.random.choice(ways)
+        if way == "print":
+            self.put(f"print({asked}, {again})", f"print({python}, {again_python})")
+        elif way == "name":
+            name = self.new_name(name)
+            self.put(f"{name} := {asked}", f"{name} = {python}")
+            self.put(f"print({name})")
+        elif way == "leave":
+            with self.block(f"if {asked}", f"if {python}"):
+                self.put(self.random.choice(["break", "continue", self.give()]) if self.loops else self.give())
         elif way == "pick":
             n = self.digit()
-            self.put(f"print(if {same} then {measured} else [{n}, n])", f"print({measured} if {python} else [{n}, n])")
+            self.put(f"print(if {asked} then {measured} else [{n}, n])", f"print({measured} if {python} else [{n}, n])")
         elif way == "branch":
-            with self.block(f"if {same}", f"if {python}"):
+            with self.block(f"if {asked}", f"if {python}"):
                 self.some_statements(2)
         else:
             k = self.new_name("k")
-            differs, differs_python = compared("!=")
             self.put(f"{k} := 0")
-            with self.loop(f"while {differs} and {k} < 3", f"while {differs_python} and {k} < 3"):
+            with self.loop(f"while {again} and {k} < 3", f"while {again_python} and {k} < 3"):
                 self.put(f"{k} += 1", kept=True)
                 self.some_statements(3)
+
+    # What asks whether two lists can be ordered, as `<` stops the program for two lengths or two empty lists
+    # (docs/design/comparisons.md), and gives a list with every number moved, so that both answers come.
+    def put_ordering_functions(self):
+        self.put("fits(xs, ys) -> bool := len(xs) > 0 and len(xs) == len(ys)",
+                 "def fits(xs, ys): return len(xs) > 0 and len(xs) == len(ys)")
+        with self.block("rowsFit(rows: List[List[i64]], others: List[List[i64]]) -> bool :=",
+                        "def rowsFit(rows, others):"):
+            self.put("if not fits(rows, others) then return false", "if not fits(rows, others): return False")
+            with self.block("for i in 0 ..< len(rows)", "for i in range(len(rows))"):
+                self.put("if not fits(rows[i], others[i]) then return false",
+                         "if not fits(rows[i], others[i]): return False")
+            self.put("return true", "return True", kept=True)
+        with self.block("raised(xs: List[i64], n: i64) -> List[i64] :=", "def raised(xs, n):"):
+            self.put("more: List[i64] = []", "more = []")
+            with self.block("for x in xs"):
+                self.put("more.append(x + n)")
+            self.put("return more", kept=True)
+        with self.block("raisedRows(rows: List[List[i64]], n: i64) -> List[List[i64]] :=", "def raisedRows(rows, n):"):
+            self.put("more: List[List[i64]] = []", "more = []")
+            with self.block("for row in rows"):
+                self.put("more.append(raised(row, n))")
+            self.put("return more", kept=True)
+
+    # Two or three values of one type ordered, each asked only once `fits` says it can be. The other is often the first
+    # with its numbers moved by `raised`, or its copy, as two made apart seldom have one length. `signs` are those the
+    # type has, `tuples` says that a value may go in a tuple beside a number.
+    def order_values(self, measured, places, others, fits, raised, loops=True, signs=("<", "<=", ">", ">="), tuples=True):
+        def moved(value, by):
+            return tuple(f"{raised}({one}, {by})" for one in value)
+
+        def question():
+            place, sign, by = in_both(self.random.choice(places)), self.random.choice(signs), self.random.randint(-1, 2)
+            other = self.random.choice([moved(place, by), moved(place, by), tuple(f"{one}.copy()" for one in place),
+                                        in_both(self.random.choice(others))])
+            asked, python = (f"{fits}({one}, {two})" for one, two in zip(place, other))
+            if self.chance(0.25):
+                before = self.random.choice([one for one in signs if one[0] == sign[0]])
+                first = moved(place, self.random.randint(-2, 1))
+                return (f"{asked} and {first[0]} {before} {place[0]} {sign} {other[0]}",
+                        f"{python} and ordered({first[1]}, '{before}', {place[1]}, '{sign}', {other[1]})")
+            if tuples and self.chance(0.25):
+                # A named list put in a tuple is moved there, so only one made or written here goes in without a copy.
+                (one, one_python), (two, two_python), n, m = place, other, self.digit(), self.digit()
+                kept = "" if two.startswith((raised, "[")) else ".copy()"
+                place = f"({one}.copy(), {n})", f"Pair([{one_python}.copy(), {n}])"
+                other = f"({two}{kept}, {m})", f"Pair([{two_python}{kept}, {m}])"
+            return (f"{asked} and {place[0]} {sign} {other[0]}", f"{python} and ordered({place[1]}, '{sign}', {other[1]})")
+
+        self.use_answer(measured, "ordered", question(), question(), loops)
+
+    def order_numbers(self, x, y, loops=True):
+        n = self.digit()
+        places, others = [x, x, y, f"made({n})"], [x, y, f"made({n})", f"longer({x}, {y})", f"orMade({y}, {n})"]
+        if self.chance(0.3):
+            loops, part = False, self.any_slice(x)
+            self.have(part)
+            places += [(part.caracal, part.python)] * 3
+            others += [(part.caracal, part.python)] * 2
+        else:
+            # Not beside a slice: where both lengths are seen while compiling, two that differ are an error.
+            others += [f"[{n}, {n + 1}]", f"[{n}]"]
+        self.order_values(x, places, others, "fits", "raised", loops)
+
+    def order_rows(self, g, h):
+        n, loops = self.digit(), True
+        places, others = [g, g, h, f"madeRows({n})"], [g, h, f"madeRows({n})", f"longer({g}, {h})"]
+        if self.chance(0.3):
+            loops, count = False, self.random.choice([1, 2])
+            self.fill_up(g, count, self.new_row)
+            places += [self.slice_of(g, 0, count)] * 3
+        else:
+            others += [f"[[{n}, {n + 1}], [{n}]]", f"[[{n}]]"]
+        self.order_values("a", places, others, "rowsFit", "raisedRows", loops)
 
     # Lists of numbers: `x` and `y`, slices of `x`, written ones and ones a function made.
     def compare_numbers(self, x, y, loops=True):
@@ -1237,7 +1316,7 @@ class ListMaker(Maker):
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
              "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step",
              "change_given", "change_given", "use_slice", "use_slice", "use_slice", "use_slice", "name_slice",
-             "name_slice", "name_slice", "name_slice", "compare", "compare", "compare"]
+             "name_slice", "name_slice", "name_slice", "compare", "compare", "compare", "order", "order", "order"]
 
     def make(self):
         self.put_comparing_functions()
@@ -1245,13 +1324,14 @@ class ListMaker(Maker):
         self.put_changing_functions()
         self.put_giving_functions()
         self.put_returning_functions()
+        self.put_ordering_functions()
         self.put_keeping_functions()
         self.put_dropping_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
             self.put("c := [4, 5, 6]")
-            self.statements(11)
+            self.statements(12)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -1284,6 +1364,9 @@ class ListMaker(Maker):
 
     def compare(self):
         self.compare_numbers(*self.two_lists())
+
+    def order(self):
+        self.order_numbers(*self.two_lists())
 
     def new(self):
         n = self.digit()
@@ -1402,7 +1485,7 @@ class GridMaker(Maker):
              "change_given", "change_rows_slice", "change_rows_slice", "change_rows_slice", "change_rows_slice",
              "use_slice", "use_slice", "use_slice", "use_slice", "name_slice", "name_slice", "name_slice",
              "name_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice", "name_rows_slice", "compare",
-             "compare", "compare", "compare", "compare", "compare"]
+             "compare", "compare", "compare", "compare", "compare", "order", "order", "order", "order", "order"]
 
     def make(self):
         self.put_comparing_functions()
@@ -1410,6 +1493,7 @@ class GridMaker(Maker):
         self.put_changing_functions()
         self.put_giving_functions()
         self.put_returning_functions()
+        self.put_ordering_functions()
         self.put_keeping_functions()
         self.put_dropping_functions()
         self.put("trade(mut a: i64, mut b: i64) := a, b = b, a", "pass")
@@ -1418,7 +1502,7 @@ class GridMaker(Maker):
             self.put("h: List[List[i64]] = []", "h = []")
             self.put("a := [4, 5, 6]")
             self.put("b := [7]")
-            self.statements(13)
+            self.statements(14)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -1505,6 +1589,16 @@ class GridMaker(Maker):
         else:
             with self.with_row(g, i):
                 self.compare_numbers(f"{g}[{i}]", self.row(), loops=False)
+
+    def order(self):
+        g, i = self.grid(), self.digit() % 3
+        if self.chance(0.5):
+            self.order_rows(*self.random.sample("gh", 2))
+        elif self.chance(0.3):
+            self.order_numbers(*self.random.sample("ab", 2))
+        else:
+            with self.with_row(g, i):
+                self.order_numbers(f"{g}[{i}]", self.row(), loops=False)
 
     def name_rows_slice(self):
         g, h = self.random.sample("gh", 2)
@@ -1999,7 +2093,8 @@ class HolderMaker(Maker):
              "change_fleet_slice", "change_fleet_slice", "change_fleet_slice", "change_rows_slice", "change_rows_slice",
              "use_slice", "use_slice", "use_slice", "use_slice", "name_slice", "name_slice", "name_slice",
              "name_slice", "name_fleet_slice", "name_fleet_slice", "name_fleet_slice", "name_rows_slice",
-             "name_rows_slice", "name_rows_slice", "compare", "compare", "compare", "compare", "compare", "compare"]
+             "name_rows_slice", "name_rows_slice", "compare", "compare", "compare", "compare", "compare", "compare",
+             "order", "order", "order", "order", "order", "order"]
 
     def make(self):
         self.put_comparing_functions()
@@ -2051,6 +2146,8 @@ class HolderMaker(Maker):
         self.put_holder_giving_functions()
         self.put_returning_functions()
         self.put_holder_returning_functions()
+        self.put_ordering_functions()
+        self.put_holder_ordering_functions()
         self.put_asking_functions()
         self.put_keeping_functions()
         self.put_dropping_functions()
@@ -2066,7 +2163,7 @@ class HolderMaker(Maker):
             self.put("p := ([7], n)", "p = Pair([[7], n])")
             self.put("k: Stack[i64] = Stack()", "k = Stack()")
             self.put("stacks := [Stack([n]), Stack([1, 2])]")
-            self.statements(14)
+            self.statements(15)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -2326,6 +2423,41 @@ class HolderMaker(Maker):
             self.fill_up("fleet", count, self.new_ship)
             places += [self.slice_of("fleet", 0, count)] * 2
         self.compare_values(a, places, others, loops)
+
+    # The tuple's, and a `<` for ships, which has no `<=`: that one would warn, as `==` asks more than it.
+    def put_holder_ordering_functions(self):
+        self.put("pairsFit(p: (List[i64], i64), q: (List[i64], i64)) -> bool := fits(p[0], q[0])",
+                 "def pairsFit(p, q): return fits(p[0], q[0])")
+        self.put("raisedPair(p: (List[i64], i64), n: i64) := (raised(p[0], n), p[1] + n)",
+                 "def raisedPair(p, n): return Pair([raised(p[0], n), p[1] + n])")
+        self.put("(ship: Ship) < (other: Ship) := total(ship.points) < total(other.points)", "pass")
+        with self.block("raisedFleet(ships: List[Ship], n: i64) -> List[Ship] :=", "def raisedFleet(ships, n):"):
+            self.put("more: List[Ship] = []", "more = []")
+            with self.block("for ship in ships"):
+                self.put("more.append(Ship(ship.id, [total(ship.points), n]))")
+            self.put("return more", kept=True)
+
+    # The same as `compare`, but for stacks, which have no `<`.
+    def order(self):
+        (s, u), n, a = self.random.sample("su", 2), self.digit(), self.row()
+        kind = self.random.randrange(5)
+        if kind == 0:
+            self.order_numbers(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+        elif kind == 1:
+            self.order_rows(f"{s}.rows", f"{u}.rows")
+        elif kind == 2:
+            self.order_values(a, ["p", "p", f"madePair({n})"], ["p", f"madePair({n})", f"longerPair(p, madePair({n}))",
+                                                                (f"([{n}], {n})", f"Pair([[{n}], {n}])")],
+                              "pairsFit", "raisedPair", tuples=False)
+        else:
+            self.order_fleet(a, s, n)
+
+    # The fleet is often empty, so it takes a ship first.
+    def order_fleet(self, a, s, n):
+        self.fill_up("fleet", 1, self.new_ship)
+        places = ["fleet", "fleet", f"madeFleet({n})", self.slice_of("fleet", 0, 1)]
+        self.order_values(a, places, [f"madeFleet({n})", f"[{s}.copy()]", "fleet"], "fits", "raisedFleet", loops=False,
+                          signs=("<", ">"))
 
     # A ship's lists, or the ship itself, changed through a function given.
     def step(self):
