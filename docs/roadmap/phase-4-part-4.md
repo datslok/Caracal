@@ -27,3 +27,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Its tests, seen to fail
 - [x] Long lists of numbers timed, and compared many at a time where it helps: `list-order-blocks`
 - [x] The random programs, with `<` on tuples too: `random-order`
+
+**Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step**
+
+- [x] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
+    - [x] The lesson, cheat sheet and README: `lesson-list-order`

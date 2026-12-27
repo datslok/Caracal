@@ -106,6 +106,49 @@ false true
 - **The length counts too.** After `append` the first four answers are still right, but there are five of them. No extra credit for answering a question nobody asked.
 - **`answers != key`** is always the opposite.
 
+## Smaller at every position
+
+Three boxes, and the most each may weigh in kilos. Predict the three lines:
+
+```car
+weights := [21.5, 7.0, 9.8]
+limits := [23.0, 8.0, 10.0]
+print(weights <= limits)
+
+weights[1] = 8.5
+print(weights <= limits, weights > limits)
+
+lowest := [5.0, 1.0, 1.0]
+weights[1] = 6.0
+print(lowest <= weights <= limits)
+```
+
+```output
+true
+false false
+true
+```
+
+- **`weights <= limits`** asks the same of every pair: is this box within its limit? One box too heavy makes it `false`.
+- **Both can be `false`.** With 8.5 kilos in the second box, not every box is within its limit, but not every box is over it either.
+- **`lowest <= weights <= limits`** asks both at once, as in maths.
+
+A fourth box has no limit to be compared with, so the program stops:
+
+```car exit=101
+weights := [21.5, 7.0, 9.8]
+limits := [23.0, 8.0, 10.0]
+weights.append(4.0)
+print(weights <= limits)
+```
+
+```error
+error at run time: `weights` has 4 elements, but `limits` has 3
+ --> program.car:4:15
+```
+
+`==` would say `false` here, since lists of different lengths aren't the same. But "is the fourth box light enough?" has no answer, and Caracal won't make one up. Two empty lists stop the program too: no boxes, no question.
+
 ## One step too far
 
 ```car exit=101
@@ -134,6 +177,7 @@ Three marks sit at positions 0, 1 and 2, so there is no position 3. Write `0 ..<
 - Write `biggest(xs: List[f64])`, which gives back the largest value. What does it do with an empty list?
 - Put `marks.append(mark)` inside `for mark in marks do`. What does the message say, and why?
 - Is `[1, 2] == [2, 1]` true? Predict first.
+- Is `[1, 5] < [2, 5]` true? Predict first. What about `<=`?
 - Write `right(answers: List[i64], key: List[i64])`, which counts how many answers are right. What happens if someone skipped the last question?
 
 **Next:** [The same ship](10-copies.md)

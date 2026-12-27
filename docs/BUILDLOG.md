@@ -270,3 +270,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The ways an answer is used, printed, named, asked by an `if` or a loop, moved to a function `==` and `<` share.
 - Written lists were missing at first, seen only when the compiler's code for them was read to plant a bug.
 - Planted bugs caught: 4 of 5. A list written in a tuple made twice was missed: it prints the same, probably as both are freed.
+
+### `lesson-list-order` (Dec 27 2026)
+
+- `<` on whole lists as a part of lesson 9: boxes and their weight limits, then a fourth box with no limit.
+- The README and the cheat sheet had `<` since `list-order-inside`; each claim was run and holds.
