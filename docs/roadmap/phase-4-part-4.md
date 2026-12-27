@@ -59,3 +59,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Its lines in the random programs and the cheat sheet
 - [x] Several `last`s on one line of `remove`s tested, from the blind reader: `taking-out-of-lists`
 - [x] `f(last)` as a file's first line crashed the compiler: `taking-out-of-lists`
+- [x] Its section in the lists lesson, shown to the user first: `lesson-remove`

@@ -51,6 +51,50 @@ The list has six heights but only five bounces: the first is where you let go.
 
 A list may start empty too, `squares := []`. The first thing you append says what it holds.
 
+## Taking one out
+
+`remove` takes out the value at a position, and gives it to you. Predict all four lines:
+
+```car
+heights := [2.0, 1.4, 0.9, 0.6]
+print(heights.remove(1))
+print(heights[1])
+print(heights)
+
+heights.remove(last)
+print(heights)
+```
+
+```output
+1.4
+0.9
+[2.0, 0.9, 0.6]
+[2.0, 0.9]
+```
+
+The later ones each move one place down, so position 1 now holds what was at 2.
+
+It takes a position, not a value: `heights.remove(1)` is the second height, not the height 1.
+
+To take out several, go by position. Here every burnt fuse, a 1, goes:
+
+```car
+fuses := [3, 1, 4, 1]
+i := 0
+while i < fuses.len() do
+    if fuses[i] == 1 then
+        fuses.remove(i)
+    else
+        i += 1
+print(fuses)
+```
+
+```output
+[3, 4]
+```
+
+`i` only moves on when nothing was taken out. Otherwise the next fuse has just moved into position `i`, and would be skipped.
+
 ## Going through one
 
 `for` takes the values one by one. Predict the three lines:
