@@ -1,5 +1,5 @@
 """Runs random programs in Caracal, on the checked heap, and in Python, and compares what they print, to catch a list
-freed too early, twice or never (docs/architecture/testing.md, "Random programs").
+freed too early, twice or never (docs/architecture/random-programs.md).
 
 Run from the repo root: python -I tools/run.py --name "Random programs" -- python -I tools/random_programs.py
 [--build debug|release] [--first SEED] [--count N]. Builds caracal.exe first. The suite runs it only when the branch
@@ -45,6 +45,7 @@ MOST_CUTS = 400
 # another value, or an aligned grid (docs/design/list-printing.md).
 PRELUDE = r"""
 import builtins
+import operator
 
 def row_text(cells, length):
     if length <= 50:
@@ -104,6 +105,9 @@ class Ship:
     def __eq__(self, other):
         return (self.id, self.points, self.rows) == (other.id, other.points, other.rows)
 
+    def __lt__(self, other):
+        return total(self.points) < total(other.points)
+
     # The methods, which call the program's own functions.
     def weight(self):
         return weigh(self)
@@ -160,6 +164,27 @@ class Stack:
 class Pair(list):
     def copy(self):
         return Pair([self[0].copy(), self[1]])
+
+# Whether two values can be ordered: lists of one length, not empty, and so every list inside them.
+def can_order(one, other):
+    if isinstance(one, Part) or isinstance(other, Part):
+        return can_order(*(x.copy() if isinstance(x, Part) else x for x in [one, other]))
+    if not isinstance(one, list):
+        return True
+    return 0 < len(one) == len(other) and all(can_order(x, y) for x, y in zip(one, other))
+
+def every_part(one, sign, other):
+    if isinstance(one, (list, Part)):
+        return all(every_part(x, sign, y) for x, y in zip(one, other))
+    return {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}[sign](one, other)
+
+# `ordered(a, "<", b, "<=", c)`: Caracal's `a < b <= c` on lists and tuples asks every part, and looks at every length
+# first, where Python's goes by the first difference.
+def ordered(*asked):
+    pairs = [asked[i:i + 3] for i in range(0, len(asked) - 2, 2)]
+    if not all(can_order(one, other) for one, _, other in pairs):
+        raise ValueError(f"can't be ordered: {asked}")
+    return all(every_part(*pair) for pair in pairs)
 
 def inside(value):
     if isinstance(value, Ship):
