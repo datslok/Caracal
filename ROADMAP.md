@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** A rule built narrower than it says is noticed (BLIND_READER.md)
-- **Next:** A trial of the blind reader: the waiting-list rules as before `row-length-waits`; does it foresee both bugs?
-- **Then:** Its skill, run in each step that builds or changes a language rule
+- **Next:** Its skill, run in each step that builds or changes a language rule
+- **Then:** A table for waiting lists: every way to reach a place by everything done to it, expected from the rules
 
 ---
 
@@ -52,7 +52,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] A rule built narrower than it says is noticed (BLIND_READER.md)
-    - [ ] A trial of the blind reader: the waiting-list rules as before `row-length-waits`; does it foresee both bugs?
     - [ ] Its skill, run in each step that builds or changes a language rule
     - [ ] A table for waiting lists: every way to reach a place by everything done to it, expected from the rules
 - [ ] Lists, slices and `last`
@@ -130,6 +129,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [ ] `r: look List[i64] = if c then a else b`, whole names, says "can't be moved", not that they have names
         - [ ] An exchange through a slice written out, `u[0 ..][i].xs, other = other, u[0 ..][i].xs`, is refused; through one named with `mut` it works
     - [ ] `xs := [0, 0]`, `xs[0 ..][1] = 2.5`: a slice settles its list, so a decimal through it is refused (lists.md)
+        - [ ] The same for a slice filled or given a list, `xs[0 .. 1] = 2.5`, `xs[1 ..] = [1.5, 2]`
+        - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
+    - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The compiler's own code
         - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
         - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run

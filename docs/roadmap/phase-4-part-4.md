@@ -40,3 +40,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last`**
 
 - [x] A row's length asked, or a row printed, leaves its list waiting; a slice changed settles it (lists.md): `row-length-waits`
+
+**A rule built narrower than it says is noticed (BLIND_READER.md)**
+
+- [x] A trial of the blind reader, `blind-reader-trial`: it foresaw one of the two bugs (BLIND_READER.md)
