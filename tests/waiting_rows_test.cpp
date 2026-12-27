@@ -347,3 +347,101 @@ print([(0, 1.5, 3), (2.5, 0, 4)])
 [(0.0, 1.5, 3), (2.5, 0.0, 4)]
 )");
 }
+
+// Asking a length needs no type, at any depth (the user's go, docs/design/lists.md), so filling a grid by it works.
+TEST(askingARowItsLengthLeavesTheGridWaiting) {
+    CHECK_EQUAL(cleanOutput("waitingRowLength", R"(grid := [[0, 0], [0, 0]]
+for j in 0 ..< grid[0].len() do grid[0][j] = 2.5
+print(grid, grid[last].len())
+cube := [[[0, 0, 0]], [[0]]]
+print(cube[0].len(), cube[0][0].len(), cube[last][last].len())
+cube[0][0][1] = 0.5
+print(cube)
+rows := []
+rows.append([])
+while rows[0].len() < 2 do
+    rows[0].append(1.5)
+print(rows)
+pairs := [([0, 0], 1)]
+named := [(at := [0, 0], id := 1)]
+print(pairs[0][0].len(), named[0].at.len())
+pairs[0][0][1] = 2.5
+named[0].at[1] = 3.5
+print(pairs, named)
+whole := [[1, 2]]
+print(whole[0].len())
+small: u8 = 7
+whole[0].append(small)
+print(whole[0][2] + 1)
+)"),
+                R"([[2.5, 2.5], [0.0, 0.0]] 2
+1 3 1
+[[[0.0, 0.5, 0.0]], [[0.0]]]
+[[1.5, 1.5]]
+2 2
+[([0.0, 2.5], 1)] [(at := [0.0, 3.5], id := 1)]
+2
+8
+)");
+}
+
+TEST(askingASliceItsLengthLeavesItsListWaiting) {
+    CHECK_EQUAL(cleanOutput("waitingSliceLength", R"(none := []
+print(none[0 ..].len())
+none.append(1.5)
+xs := [0, 0, 0]
+print(xs[1 ..].len(), xs[0 .. 0].len())
+xs[1] = 2.5
+grid := [[0, 0], [0, 0]]
+print(grid[1 ..].len(), grid[0][0 ..].len())
+grid[0][1] = 2.5
+print(none, xs, grid)
+fill(n: i64) :=
+    ys := [0, 0]
+    if n > 1 then
+        print(ys[1 ..].len())
+    ys.append(n * 0.5)
+    print(ys)
+fill(1)
+fill(2)
+)"),
+                R"(0
+2 1
+1 2
+[1.5] [0.0, 2.5, 0.0] [[0.0, 2.5], [0.0, 0.0]]
+[0.0, 0.0, 0.5]
+1
+[0.0, 0.0, 1.0]
+)");
+}
+
+// Printed as what it becomes, as the whole list is.
+TEST(printingARowOrASliceLeavesItsListWaiting) {
+    CHECK_EQUAL(cleanOutput("waitingRowPrinted", R"(grid := [[0, 0], [1]]
+print(grid[0], grid[last], decimals = 1)
+print(grid[0 ..], grid[0][1 ..])
+grid[0][1] = 2.5
+print(grid)
+xs := [1, 2]
+print(xs[1 ..])
+xs.append(0.5)
+rows := [[]]
+print(rows[0])
+rows[0].append(1.5)
+named := [(at := [1], id := 1)]
+print(named[0].at)
+named[0].at[0] = 0.5
+whole := [[1, 2]]
+print(whole[0], whole[0][1 ..])
+print(xs, rows, named)
+)"),
+                R"([0.0, 0.0] [1.0]
+[[0.0, 0.0], [1.0]] [0.0]
+[[0.0, 2.5], [1.0]]
+[2.0]
+[]
+[1.0]
+[1, 2] [2]
+[1.0, 2.0, 0.5] [[1.5]] [(at := [0.5], id := 1)]
+)");
+}

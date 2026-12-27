@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
-- **Then:** Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
+- **In:** Lists, slices and `last`
+- **Next:** A row's length asked, or a row printed, leaves its list waiting; a slice changed settles it (lists.md): `row-length-waits`
+- **Then:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
 
 ---
 
@@ -52,6 +52,7 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
+    - [ ] A row's length asked, or a row printed, leaves its list waiting; a slice changed settles it (lists.md): `row-length-waits`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
         - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)

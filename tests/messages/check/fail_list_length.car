@@ -44,8 +44,8 @@ print((1, 2).len())
 print([].len())
 # message at 7: unknown-name: `len` isn't defined (3)
 print(len)
-# Asking a row its length reads the row, so the grid's type is settled there (docs/design/lists.md).
-grid := [[0, 0]]
-print(grid[0].len())
-# message at 14: mismatched-types: `grid[0][1]` is an i64, but this is a decimal (3)
-grid[0][1] = 2.5
+# Nothing known of the rows, so nothing to ask.
+rows := []
+# message at 7: list-type-unknown: `rows` is given nothing before this, so its type is unknown here (7)
+# help: write its type, as in `rows: List[f64] = []`
+print(rows[0].len())
