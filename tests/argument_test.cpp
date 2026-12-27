@@ -139,3 +139,76 @@ print(1.5, 2)
     CHECK_EQUAL(run.output, "1.50\n1.50 2.50\n1.5 2\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// What settles a blank, or an unnamed function's input, may stand anywhere in the call. The answers in the tests from
+// here on are the blind reader's, from the rule alone (docs/research/BLIND_READER.md).
+TEST(argumentsOutOfPlaceSettleBlanks) {
+    const ProgramRun run = buildAndRun("outOfPlaceBlanks", R"(apply[T](f: T -> T, x: T) := f(x)
+print(apply(f = n => n * 2, 3))
+print(apply(x = 4, f = n => n + 1))
+both[T](a: T, b: T) := print(a, b)
+both(b = 1, a = 2.5)
+both(a = 1, 2.5)
+show(x = 1, y = 2, z = 3) := print(x, y, z)
+show(z = 0.5, 2.5)
+show(z = true, 7)
+)");
+    CHECK_EQUAL(run.output, "6\n5\n2.5 1.0\n1.0 2.5\n1 2.5 0.5\n1 7 true\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A left-out default reads the parameters to its left, wherever the call gave them.
+TEST(aDefaultReadsArgumentsGivenOutOfPlace) {
+    const ProgramRun run = buildAndRun("outOfPlaceDefaults", R"(box(w: i64, h: i64 = w, d: i64 = h) := print(w, h, d)
+box(d = 1, w = 3)
+box(w = 2, 5)
+t(a: i64 = 4, b: i64 = 0, c: i64 = 0, d: i64 = a * b) := print(a, b, c, d)
+t(c = 9, 8)
+)");
+    CHECK_EQUAL(run.output, "3 3 1\n2 5 5\n4 8 9 32\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// What a call changes is found by its parameter: a slice, two structs swapped, and the struct a method changes.
+TEST(argumentsOutOfPlaceAreChanged) {
+    const ProgramRun run = buildAndRun("outOfPlaceChanges", R"(board(mut carriages: slice List[i64], more: i64 = 1) :=
+    for c in mut carriages do
+        c += more
+train := [10, 20, 30]
+board(more = 5, carriages = train[0 .. 1])
+board(carriages = train[1 ..], 100)
+print(train)
+
+Tank := struct
+    fuel: i64
+pour(mut source: Tank, mut target: Tank, amount: i64) :=
+    source.fuel -= amount
+    target.fuel += amount
+a := Tank(10)
+b := Tank(20)
+pour(target = a, source = b, 5)
+print(a.fuel, b.fuel)
+
+Spot := struct
+    x: i64
+    y: i64
+    move(mut self, x: i64 = 1, y: i64 = 0, times: i64 = 1) :=
+        self.x += x * times
+        self.y += y * times
+s := Spot(0, 0)
+s.move(times = 3, 10)
+print(s)
+)");
+    CHECK_EQUAL(run.output, "[15, 125, 130]\n15 15\nSpot(x = 3, y = 30)\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(aCallOfItselfSwapsByName) {
+    const ProgramRun run = buildAndRun("swapsByName", R"(gcd(a: i64, b: i64) :=
+    if b == 0 then return a
+    return gcd(b = a % b, a = b)
+print(gcd(b = 12, a = 18))
+)");
+    CHECK_EQUAL(run.output, "6\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
