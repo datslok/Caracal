@@ -119,4 +119,13 @@ Timed on the laptop, ns a comparison by `<` where every pair is smaller, `clang+
 
 **What the cost grows with:** the elements up to the first pair that fails, and the rows of a list of lists; compiling, the pairs of types compared.
 
-**Left out:** sorting, `each xs < ys`, functions for lists that may be empty (steps of their own); true and false, which have no `<`; `Ordered`, which tuples and lists still aren't.
+**Left out:** sorting, `each xs < ys`, lists that may be empty (below), steps of their own; true and false, which have no `<`; `Ordered`, which tuples and lists still aren't.
+
+## Lists that may be empty (Dec 27 2026)
+
+Decided: no function for them, the line says it ([comparisons](../design/comparisons.md)). Two languages have a function taking a test of two elements:
+
+- **F#'s `Array.forall2`** raises an error for different lengths ([docs](https://fsharp.github.io/fsharp-core-docs/reference/fsharp-collections-arraymodule.html), read through a summary).
+- **OCaml's `List.for_all2`** does too ([docs](https://ocaml.org/manual/5.2/api/List.html)). Neither page says what two empty lists give; OCaml's `for_all`, on one list, gives true.
+
+Run in Caracal: such a function is 5 lines, `allPairs[T](xs: List[T], ys: List[T], holds: (T, T) -> bool) -> bool`, and gives true for two empty lists. `len(xs) == 0 or xs < ys` gives true for `[]` against `[1]` as well, as `or` skips its right side.

@@ -112,7 +112,16 @@ len(xs) > 0 and xs < ys             # false: where empty is normal
 [[1], []] < [[2], []]               # stops at the empty rows
 ```
 
-**Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; other functions can compare those (the user's idea, not decided yet). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
+**Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; written out where it is wanted (the next rule). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
+
+**Rule (the user's, Dec 27 2026): lists that may be empty get no function of their own;** the line says what empty means:
+
+```
+len(xs) == 0 or xs < ys             # an empty `xs` counts as true
+len(xs) > 0 and xs < ys             # an empty `xs` counts as false
+```
+
+**Why:** no need for a special case (the user's reason); what is written today says it, and shows what empty gives. The price: where `xs` is empty the lengths aren't compared, so `[]` against `[1]` doesn't stop either, and a grid with empty rows needs a loop. Weighed: a function given the test, `allPairs(xs, ys, (x, y) => x < y)`, which takes any test but hides that empty gives true; and one named for it, `smallerOrEmpty(xs, ys)`, short for grids too, but four new names ([research](../research/COMPARING_LISTS.md)).
 
 **Rule (the user's, Dec 24 2026): a grid is stopped for by any row that can't be compared,** whatever the numbers before it say. Built Dec 27 2026:
 
