@@ -92,6 +92,8 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::makeRange:
     case Op::inRange:
     case Op::sameNumbers:
+    case Op::lessNumbers:
+    case Op::lessEqualNumbers:
     case Op::checkLengthsMatch:
     case Op::listElement:
     case Op::listWindow:

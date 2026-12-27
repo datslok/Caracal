@@ -380,10 +380,16 @@ llvm::Value* Runtime::compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Valu
     return builder.CreateCall(libraryFunction(name, type), {whole, decimal});
 }
 
-llvm::Value* Runtime::sameNumbers(llvm::IRBuilder<>& builder, llvm::Type* element, llvm::Value* left,
-                                  llvm::Value* right, llvm::Value* count) {
-    const std::string kind = element->isIntegerTy() ? "Whole" : "F";
-    const std::string name = "caracalSame" + kind + std::to_string(element->getPrimitiveSizeInBits().getFixedValue());
+llvm::Value* Runtime::compareNumbers(llvm::IRBuilder<>& builder, program::Op op, program::Type element,
+                                     llvm::Value* left, llvm::Value* right, llvm::Value* count) {
+    const bool isSame = op == program::Op::sameNumbers;
+    const std::string question = isSame ? "Same" : op == program::Op::lessNumbers ? "Less" : "LessEqual";
+    // Equal bits are equal whole numbers whatever their sign, so one function a size does for both.
+    const std::string kind = program::isDecimal(element)               ? "F"
+                             : !isSame && program::isUnsigned(element) ? "Unsigned"
+                                                                       : "Whole";
+    const unsigned bits = element == program::Type::boolean ? 8 : program::bitsOf(element);
+    const std::string name = "caracal" + question + kind + std::to_string(bits);
     llvm::FunctionType* type = llvm::FunctionType::get(
         builder.getInt1Ty(), {builder.getPtrTy(), builder.getPtrTy(), builder.getInt64Ty()}, false);
     llvm::CallInst* call = builder.CreateCall(libraryFunction(name.c_str(), type), {left, right, count});

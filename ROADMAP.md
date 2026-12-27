@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step > `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-- **Next:** Long lists of numbers timed, and compared many at a time where it helps
-- **Then:** The random programs, with `<` on tuples too, the lesson, cheat sheet and README
+- **Next:** The random programs, with `<` on tuples too, the lesson, cheat sheet and README
+- **Then:** Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
 
 ---
 
@@ -54,7 +54,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
-            - [ ] Long lists of numbers timed, and compared many at a time where it helps: `list-order-blocks`
             - [ ] The random programs, with `<` on tuples too, the lesson, cheat sheet and README
         - [ ] Decide first: functions comparing lists that may be empty, where `<` stops (comparisons.md)
         - [ ] Decide first: sorting, and how a sort of tuples is told what to go by (comparisons.md)

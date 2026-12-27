@@ -19,6 +19,10 @@ const char* opName(Op op) {
         return "listLength";
     case Op::sameNumbers:
         return "sameNumbers";
+    case Op::lessNumbers:
+        return "lessNumbers";
+    case Op::lessEqualNumbers:
+        return "lessEqualNumbers";
     case Op::checkLengthsMatch:
         return "checkLengthsMatch";
     case Op::checkRowsMatch:
