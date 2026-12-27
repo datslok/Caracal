@@ -19,6 +19,7 @@ Answer each step in writing before the next. **Nothing but research notes (`docs
    - a real choice as lettered options with examples, pros, cons and a recommendation, one decision at a time, the first under "Decision needed:";
    - **each option's one pro the others lack is written down first;** an option with none is left out in a line, and with one option left it is no choice: show the design and ask for the go (the user's choice, Dec 17 2026, after three such options offered; a Stop hook makes this skill load before any "Decision needed:");
    - **each option's example is run through the compiler first,** the way round it offers too; one that can't run yet is marked "not built yet" (the user's choice, Dec 16 2026, after three claims never run);
+   - **an example marked "not built yet" is worked through by hand,** by its own option's rule, one argument or line at a time, the result written beside it (the user's choice, Dec 27 2026, after `draw(size = 5, x = 1, 10)`, an error under its own rule);
    - **the reason an option is left out is checked like an example,** the program run or the source looked up, and so is what a term from maths or another language means (the user's choice, Dec 24 2026, after `t.copy()` and the product order);
    - **a claim about all the options, "in all three", is run for each of them** (the user's choice, Dec 27 2026, after "different lengths stop the program in all three", which one didn't);
    - the last line asks for the go.

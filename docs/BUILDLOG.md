@@ -208,3 +208,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - With no `--name`, the progress window names a run by its command, "Build" for ninja and cmake (the user's choice). The names are the hooks', now in one file for both, `tools/run_names.py`. A name made up for one run starts a bar that knows nothing of earlier runs, and `build/runs` held 46 names.
 - `ninja --quiet` is refused, not only advised against: it was Claude's own habit that hid the count. The `add-test` skill's lines, which give no name, needed no change: they now get the right one.
 - Planted bugs caught: 8 of 8, one only after its test was made stronger: a script named after Python's `-c` was hidden behind another word.
+
+### `trace-unbuilt-examples` (Dec 27 2026)
+
+- The fix for the mistake "a claim reasoned, not measured", at 8, the user's yes: `plan-change` has each example marked "not built yet" worked through by its own option's rule, as the compiler can't run it. No script can check this one, so it rests on Claude following the skill.
