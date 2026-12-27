@@ -13,6 +13,7 @@
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `last` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
+| [design/arguments.md](design/arguments.md) | A call's arguments: names by name, positions by position, defaults |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
 | [design/returned-lists.md](design/returned-lists.md) | Lists given back by functions: a look at one it was given, or a part of it |
 | [design/slices-as-inputs.md](design/slices-as-inputs.md) | Slices given to functions that change them: `mut xs: slice List[i64]`, a written `mut xs: List[i64]` refusing them, and the body telling where no type is written |
