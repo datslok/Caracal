@@ -458,6 +458,10 @@ bool Parser::holdsPosition(const Pending& bracket) const {
     if (bracket.kind != Pending::Kind::call) {
         return bracket.kind == Pending::Kind::index;
     }
+    // `f(last)` may open the file, with no room for a dot before its name.
+    if (bracket.token.value < 2) {
+        return false;
+    }
     const std::uint32_t name = bracket.token.value - 1;
     return kindAt(name) == lex::TokenKind::name && kindAt(name - 1) == lex::TokenKind::dot &&
            tokenText(lex::TokenIndex{.value = name}) == positionMethod;
