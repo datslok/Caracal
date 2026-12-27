@@ -279,3 +279,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `lists-maybe-empty` (Dec 27 2026)
 
 - Decided, nothing to build: no function for lists that may be empty; `len(xs) == 0 or xs < ys` says it where it is wanted.
+
+### `lesson-empty-lists` (Dec 27 2026)
+
+- Lesson 9 shows the line for lists that may be empty, right where it says that two empty ones stop.

@@ -149,6 +149,20 @@ error at run time: `weights` has 4 elements, but `limits` has 3
 
 `==` would say `false` here, since lists of different lengths aren't the same. But "is the fourth box light enough?" has no answer, and Caracal won't make one up. Two empty lists stop the program too: no boxes, no question.
 
+If having no boxes is fine, say so first:
+
+```car
+weights: List[f64] = []
+limits: List[f64] = []
+print(len(weights) == 0 or weights <= limits)
+```
+
+```output
+true
+```
+
+`or` stops at the first `true`, so with no boxes the weights are never compared.
+
 ## One step too far
 
 ```car exit=101
