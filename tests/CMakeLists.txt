@@ -67,6 +67,7 @@ add_executable(tests
     typed_look_test.cpp
     list_freeing_test.cpp
     list_test.cpp
+    list_length_test.cpp
     waiting_rows_test.cpp
     returned_holder_test.cpp
     returned_list_test.cpp
