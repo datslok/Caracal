@@ -275,3 +275,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - `<` on whole lists as a part of lesson 9: boxes and their weight limits, then a fourth box with no limit.
 - The README and the cheat sheet had `<` since `list-order-inside`; each claim was run and holds.
+
+### `lists-maybe-empty` (Dec 27 2026)
+
+- Decided, nothing to build: no function for lists that may be empty; `len(xs) == 0 or xs < ys` says it where it is wanted.

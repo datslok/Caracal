@@ -32,3 +32,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] `<`, `<=`, `>` and `>=` built on tuples and lists, every part; different lengths and empty lists stop (comparisons.md)
     - [x] The lesson, cheat sheet and README: `lesson-list-order`
+- [x] Decide first: functions comparing lists that may be empty: none (comparisons.md): `lists-maybe-empty`
