@@ -17,7 +17,7 @@ TEST(aMethodUsesUpItsOwnValue) {
         self.points.append(3.5)
         return self.points
     dock(keep self, mut fleet: List[Ship]) := fleet.append(self)
-    burn(keep self) := print(len(self.points))
+    burn(keep self) := print(self.points.len())
     sink(keep self) := self.burn()
 
 ship := Ship(10.0, [1.5, 2.5])
@@ -81,7 +81,7 @@ TEST(anInterfaceAsksForKeepSelf) {
 Ship := struct
     implements Ends
     points: List[f64]
-    end(keep self) -> i64 := len(self.points)
+    end(keep self) -> i64 := self.points.len()
 Raft := struct
     implements Ends
     n: i64

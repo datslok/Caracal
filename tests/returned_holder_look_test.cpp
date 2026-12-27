@@ -22,7 +22,7 @@ s := mut slowest(a, b)
 a.fuel = 5
 a.points[0] = 9
 a.points.append(7)
-print(s, s.fuel, s.points[last], len(s.points))
+print(s, s.fuel, s.points[last], s.points.len())
 b.points.append(4)
 b.fuel = 6
 t := slower(b, Ship(30, [8]))
@@ -49,9 +49,9 @@ TEST(aFunctionGivesBackAStructInputOrANewOne) {
     points: List[i64]
 orNew(ship: Ship) := if ship.fuel > 1 then ship else Ship(1, [0])
 upTo(ship: Ship, n: i64) :=
-    if len(ship.points) >= n then return ship
+    if ship.points.len() >= n then return ship
     more := ship.copy()
-    while len(more.points) < n do more.points.append(n)
+    while more.points.len() < n do more.points.append(n)
     return more
 
 a := Ship(3, [1])
@@ -151,7 +151,7 @@ for i in 0 .. 2 do
         u := Ship(i, [i])
     print(u)
 ships[0].fuel = 6
-v := if len(ships) > 1 then slower(ships[0], ships[2]) else fleet.lead
+v := if ships.len() > 1 then slower(ships[0], ships[2]) else fleet.lead
 print(v, slower(if v.fuel > 1 then ships[2] else ships[1], ships[0]))
 points := slower(ships[0], ships[2]).points
 print(points)
@@ -181,14 +181,14 @@ TEST(everyKindOfFunctionGivesBackAStructInput) {
 
     itself(self) := self
     over(self, other: Ship) := if self.fuel > other.fuel then self else other
-(a: Ship) * (b: Ship) := if len(a.points) > len(b.points) then a else b
+(a: Ship) * (b: Ship) := if a.points.len() > b.points.len() then a else b
 burn(mut ship: Ship, n: i64) :=
     ship.fuel -= n
     ship.points.append(n)
     return ship
 orElse(ship: Ship, other: Ship = Ship(0, [7]), n: i64 = 1) := if ship.fuel > n then ship else other
 same(x) := x
-longer(p, q) := if len(p[0]) > len(q[0]) then p else q
+longer(p, q) := if p[0].len() > q[0].len() then p else q
 chosen(f, a, b) := f(a, b).fuel
 World := struct
     size: (f64, f64, f64, f64, f64)
@@ -202,7 +202,7 @@ added(size: (f64, f64, f64, f64, f64), n: f64) := size[0] + n
 a, b := Ship(5, [1]), Ship(8, [2, 3])
 print(a.itself(), a.over(b), a * b)
 more := burn(a, 1)
-print(more, len(more.points))
+print(more, more.points.len())
 a.points.append(9)
 print(a)
 print(orElse(a), orElse(a, n = 6), orElse(a, b, 6))
@@ -240,7 +240,7 @@ swapped(a, b, n: i64) :=
     if n == 0 then return a
     return swapped(b, a, n - 1)
 grow(ship: Ship, n: i64) :=
-    if len(ship.points) >= n then return ship
+    if ship.points.len() >= n then return ship
     more := ship.copy()
     more.points.append(n)
     return grow(more, n)
@@ -254,7 +254,7 @@ late(a: Ship, b: Ship, n: i64) :=
     if n == 0 then return a
     rest := late(b, a, n - 1).copy()
     rest.points.append(n)
-    if len(rest.points) > 2 then return rest
+    if rest.points.len() > 2 then return rest
     return b
 build(n: i64) :=
     if n == 0 then return Ship(0, [])

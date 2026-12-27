@@ -42,7 +42,7 @@ fleet[0].fuel += 1
 print(s.fuel, s.points, fleet[0].fuel, fleet[0].points)
 own := pick(fleet, 0).copy()
 own.points.append(100)
-print(len(fleet[0].points), len(own.points))
+print(fleet[0].points.len(), own.points.len())
 )"),
                 R"(10
 [7, 2, 3]

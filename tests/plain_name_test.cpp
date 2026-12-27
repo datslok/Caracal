@@ -446,9 +446,9 @@ TEST(aPlainNamesElementBesideAnotherRunsOn) {
 Fleet := struct
     ships: List[Ship]
 ships := [Ship(1, 10, [7, 8]), Ship(2, 20, [9]), Ship(3, 30, [4])]
-for i in 0 ..< len(ships) do
+for i in 0 ..< ships.len() do
     a := ships[i]
-    for j in i + 1 ..< len(ships) do
+    for j in i + 1 ..< ships.len() do
         ships[j].fuel += a.fuel
         ships[j].crew[0] = 0
         print(a.fuel, a.crew[0])
@@ -494,7 +494,7 @@ for i in 0 ..< 2 do
     CHECK(round.errors.starts_with(runtimeError(message + "again on line 7, in the loop's next round", 7, 5)));
     const ProgramRun branch = buildAndRun("nameInBranch", start + R"(    if i == 0 then
         ships[i].fuel = 5
-if len(ships) == 9 then
+if ships.len() == 9 then
     print(lead.fuel)
 )");
     CHECK(branch.errors.starts_with(runtimeError(message + "on line 10", 8, 9)));
@@ -761,7 +761,7 @@ print(some.fuel)
     CHECK_EQUAL(run.output, "2 5\n50\n1\n0\n3\n0\n0\n7\n70 1\n80\n");
 }
 
-const std::string pickers = R"(longest(one: List[i64], two: List[i64]) := if len(one) > len(two) then one else two
+const std::string pickers = R"(longest(one: List[i64], two: List[i64]) := if one.len() > two.len() then one else two
 pick(some: List[Ship], at: i64) := some[at]
 fleetOf(some: List[Fleet], at: i64) := some[at]
 deep(some: List[Fleet], at: i64, inside: i64) := some[at].ships[inside]

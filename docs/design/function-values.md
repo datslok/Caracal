@@ -111,7 +111,7 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 - **The user's choice, Dec 17 2026: a function that only looks fits where `mut` is asked,** as where `keep` is (parameters.md):
 
   ```
-  count(xs: List[f64]) -> i64 := len(xs)
+  count(xs: List[f64]) -> i64 := xs.len()
   run(count, ps)       # fine: count only reads ps
   ```
 

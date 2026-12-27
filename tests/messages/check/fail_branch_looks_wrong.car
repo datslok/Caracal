@@ -8,19 +8,19 @@ both(mut a: f64, mut b: f64) := a, b = b, a
 grid := [[1.5], [2.5]]
 xs := [1.5]
 span := Span(1, 2)
-if len(xs) > 1 then
+if xs.len() > 1 then
     edge := mut span.low
 else
     edge := mut xs[0]
 print(edge)
 both(edge, xs[0])
 pair := (1.5, 2.5)
-if len(xs) > 1 then
+if xs.len() > 1 then
     part := mut pair[0]
 else
     part := mut pair[1]
 both(part, pair[1])
-if len(xs) > 1 then
+if xs.len() > 1 then
     line := grid[0]
 else
     line := mut grid[1]
@@ -33,13 +33,13 @@ line.append(1)
 # fix maybe: 14 (0) ".copy()"
 kept := [line]
 whole := [1, 2]
-if len(xs) > 1 then
+if xs.len() > 1 then
     item := mut whole[0]
 else
     item := mut xs[0]
 # message at 7: defined-in-some-branches: `item` has a different type in each branch of the `if` on line 30, so it doesn't live on after it (4)
 print(item)
-if len(xs) > 1 then
+if xs.len() > 1 then
     looped := mut grid[0]
 else
     looped := mut grid[1]
@@ -49,5 +49,5 @@ for y in looped do
     grid.clear()
     # message at 5: resized-in-loop: `looped` can't change size while the loop on line 39 runs over it (16)
     # help: add the new elements to another list, and append them after the loop
-    # help: to visit the new elements too, loop by position, as in `while i < len(looped)`
+    # help: to visit the new elements too, loop by position, as in `while i < looped.len()`
     looped.append(y)

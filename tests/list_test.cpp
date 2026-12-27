@@ -19,7 +19,7 @@
 
 TEST(aListIsReadByPositionAndLength) {
     const ProgramRun run = buildAndRun("listRead", R"(xs := [1.5, 2.5, 4.0]
-print(len(xs))
+print(xs.len())
 print(xs[0], xs[2])
 ns := [3, 1, 2]
 print(ns[1] + 10)
@@ -74,7 +74,7 @@ TEST(aLongListAndListsMadeInALoop) {
     const ProgramRun run =
         buildAndRun("listLong", R"(xs := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 total := 0
-for i in 0 ..< len(xs) do
+for i in 0 ..< xs.len() do
     total += xs[i]
 print(total)
 sum := 0.0
@@ -179,15 +179,15 @@ TEST(appendAddsAtTheEnd) {
     const ProgramRun run = buildAndRun("listAppend", R"(xs := [1.5]
 for i in 0 ..< 100 do
     xs.append(i)
-print(len(xs), xs[0], xs[1], xs[100], xs[last])
+print(xs.len(), xs[0], xs[1], xs[100], xs[last])
 ns := [1]
 for i in 0 ..< 1000 do
     ns.append(i)
 ns.append(5)
 total := 0
-for i in 0 ..< len(ns) do
+for i in 0 ..< ns.len() do
     total += ns[i]
-print(len(ns), total)
+print(ns.len(), total)
 flags := [true]
 flags.append(false)
 print(flags[1])
@@ -201,7 +201,7 @@ TEST(aGrownListIsReportedWhereItWasMade) {
     const ProgramRun run = buildAndRun("listGrownLeak", R"(xs := [1.5]
 for i in 0 ..< 100 do
     xs.append(i)
-print(len(xs))
+print(xs.len())
 )",
                                        {}, withoutFreeing());
     CHECK_EQUAL(run.output, "101\n");
@@ -213,16 +213,16 @@ print(len(xs))
 // the line that made the list (docs/design/heap.md), and one never given any is never reported.
 TEST(anEmptyListGetsItsTypeAndItsFirstBlockLater) {
     const ProgramRun run = buildAndRun("listEmpty", R"(xs: List[f64] = []
-print(len(xs))
+print(xs.len())
 xs.append(2)
 xs.append(0.5)
-print(len(xs), xs[0], xs[1])
+print(xs.len(), xs[0], xs[1])
 flags: List[bool] = []
 for i in 0 ..< 100 do
     flags.append(i % 2 == 0)
-print(len(flags), flags[98], flags[99])
+print(flags.len(), flags[98], flags[99])
 none: List[i64] = []
-print(len(none))
+print(none.len())
 )",
                                        {}, withoutFreeing());
     CHECK_EQUAL(run.output, "0\n2 2.0 0.5\n100 true false\n0\n");
@@ -237,15 +237,15 @@ print(len(none))
 // element settles it too. Each is reported with the type it took.
 TEST(anEmptyListWaitsForItsType) {
     const ProgramRun run = buildAndRun("listWaiting", R"(results := []
-print(len(results))
+print(results.len())
 results.append(3)
 for i in 1 .. 3 do
     results.append(i * 0.5)
-print(len(results), results[0], results[3])
+print(results.len(), results[0], results[3])
 counts := []
 counts.append(1)
 counts.append(2)
-print(len(counts))
+print(counts.len())
 heights := []
 heights.append(0)
 heights[0] = 2.5
@@ -275,7 +275,7 @@ print(ns[0] // 2)
 TEST(aListOfWrittenWholeNumbersWaitsForItsType) {
     const ProgramRun run = buildAndRun("listWrittenWaiting", R"(v := [0, 0]
 v.append(2.5)
-print(len(v), v[0], v[2])
+print(v.len(), v[0], v[2])
 ws := [1, 2]
 print(ws[0] + ws[1])
 bs := [1, 2]
@@ -283,7 +283,7 @@ b: u8 = 250
 bs.append(b)
 print(bs[2])
 cs := [-1, 3]
-print(len(cs))
+print(cs.len())
 )",
                                        {}, withoutFreeing());
     CHECK_EQUAL(run.output, "3 0.0 2.5\n3\n250\n2\n");
@@ -304,12 +304,12 @@ TEST(aListsRoomIsReservedClearedAndShrunk) {
 xs.reserve(100)
 for i in 0 ..< 3 do
     xs.append(i * 0.5)
-print(len(xs), xs[4])
+print(xs.len(), xs[4])
 xs.clear()
-print(len(xs))
+print(xs.len())
 xs.append(7.5)
 xs.shrinkToFit()
-print(len(xs), xs[0])
+print(xs.len(), xs[0])
 n: u8 = 5
 xs.reserve(n)
 results := []
@@ -319,7 +319,7 @@ print(results[0])
 gone := [3, 4]
 gone.clear()
 gone.shrinkToFit()
-print(len(gone))
+print(gone.len())
 gone.append(9)
 print(gone[0])
 )",
@@ -442,7 +442,7 @@ TEST(aPlainHeapRunsTheSame) {
     CHECK_EQUAL(run.exitCode, 0);
 
     const Built empty =
-        buildWith("listPlainHeapEmpty", "xs: List[f64] = []\nxs.append(1.5)\nprint(xs[0], len(xs))\n", settings);
+        buildWith("listPlainHeapEmpty", "xs: List[f64] = []\nxs.append(1.5)\nprint(xs[0], xs.len())\n", settings);
     REQUIRE_EQUAL(empty.messages, Lines{});
     const ProgramRun emptyRun = runProgram(empty.executable);
     CHECK_EQUAL(emptyRun.output, "1.5 1\n");
@@ -452,10 +452,10 @@ TEST(aPlainHeapRunsTheSame) {
 
 // An empty list asks the heap for nothing: no block is made for it.
 TEST(anEmptyListMakesNoBlock) {
-    const Linked checked = linked("xs: List[f64] = []\nprint(len(xs))\n", true);
+    const Linked checked = linked("xs: List[f64] = []\nprint(xs.len())\n", true);
     CHECK(has(checked.called, "caracalHeapStart"));
     CHECK(!has(checked.called, "caracalAllocateChecked"));
-    const Linked plain = linked("xs: List[f64] = []\nprint(len(xs))\n", false);
+    const Linked plain = linked("xs: List[f64] = []\nprint(xs.len())\n", false);
     CHECK(!has(plain.called, "caracalAllocate"));
 }
 

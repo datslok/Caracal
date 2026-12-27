@@ -163,7 +163,7 @@ rows.append([1.5])
 print(rows)
 typed: List[List[i64]] = [[]]
 typed[0].append(3)
-print(typed, len(typed))
+print(typed, typed.len())
 later := [[]]
 later.append([1])
 later.append([0.5])
@@ -189,7 +189,7 @@ grid.append([3, 4])
 print(grid, aligned = true)
 print(grid[0][0] // 4)
 for row in grid do
-    print(len(row), row[0])
+    print(row.len(), row[0])
 pairs := [(7, 2)]
 print(pairs[0][0] // pairs[0][1])
 other := [[5]]

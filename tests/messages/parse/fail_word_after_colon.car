@@ -11,11 +11,11 @@ second(x: mut, y) := x += y  # old form
 # message at 19: misplaced-keep: `keep` goes before the parameter's name (4)
 # help: move it before `xs`
 # fix sure: 15 (0) "keep ", 19 (5) ""
-third(n: i64, xs: keep List[f64]) := len(xs)  # old form
+third(n: i64, xs: keep List[f64]) := xs.len()  # old form
 # message at 12: misplaced-keep: `keep` goes before the parameter's name (4)
 # help: move it before `xs`
 # fix sure: 8 (0) "keep ", 10 (6) ""
-fourth(xs: keep) := len(xs)  # old form
+fourth(xs: keep) := xs.len()  # old form
 # The default is a mistake of its own.
 # message at 10: misplaced-mut: `mut` goes before the parameter's name (3)
 # help: move it before `x`

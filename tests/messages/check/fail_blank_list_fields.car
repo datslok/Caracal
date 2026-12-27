@@ -21,7 +21,7 @@ Filled[T] := struct
     # message at 22: mismatched-types: `items` is a List[T], but this is a list of whole numbers (3)
     items: List[T] = [1]
 
-size(s: Stack) := len(s.items)
+size(s: Stack) := s.items.len()
 show(x) := print(x)
 
 # Nothing says what `T` is.

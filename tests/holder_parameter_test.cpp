@@ -19,11 +19,11 @@ const std::string ship = R"(Ship := struct
         return sum
     add(mut self, n: i64) -> i64 :=
         self.points.append(n)
-        return len(self.points)
+        return self.points.len()
     join(mut self, other: Ship) :=
         for p in other.points do self.points.append(p)
 
-size(ship: Ship) := len(ship.points)
+size(ship: Ship) := ship.points.len()
 grow(mut ship: Ship, n: i64) :=
     for i in 1 .. n do ship.points.append(i)
 )";
@@ -42,7 +42,7 @@ print(size(fleet[0]), fleet[last].total(), both(fleet[0], fleet[0]))
 for item in fleet do print(name(item), item.total())
 first := fleet[0]
 print(size(first), first.total())
-print(size(if len(fleet) > 5 then fleet[0] else fleet[1]), (if s.id == 1 then s else Ship(8)).total())
+print(size(if fleet.len() > 5 then fleet[0] else fleet[1]), (if s.id == 1 then s else Ship(8)).total())
 )"),
                 R"(2 1 4 9 Ship(id = 1, points = [1, 2])
 3 7 22
@@ -116,7 +116,7 @@ fleet := [Ship(1, [1]), Ship(2)]
 swapShips(fleet[0], fleet[1])
 store(fleet[1], log)
 renew(fleet[0])
-print(fleet, len(log))
+print(fleet, log.len())
 b.points.append(remake(b))
 print(b)
 )"),
@@ -164,7 +164,7 @@ TEST(anyFunctionMayTakeAStructHoldingAList) {
         return total
 Base := struct
     points: List[i64]
-    count(self) := len(self.points)
+    count(self) := self.points.len()
     add(mut self, n: i64) := self.points.append(n)
 Ship := struct
     use base: Base
@@ -185,14 +185,14 @@ fillDown(mut s: Stack[f64], n: i64) -> i64 :=
     return fillDown(s, n - 1)
 sumDown(s: Stack[f64], n: i64) -> i64 := if n == 0 then s.sum() else sumDown(s, n - 1)
 apply(f: Stack[f64] -> i64, s: Stack[f64]) := f(s)
-scaled(s: Stack[f64], by2: bool = true, more: List[i64] = [1, 2]) := (if by2 then 2 else 1) * s.sum() + len(more)
+scaled(s: Stack[f64], by2: bool = true, more: List[i64] = [1, 2]) := (if by2 then 2 else 1) * s.sum() + more.len()
 
 s := Stack(0.5, [1])
 s.push(3)
 fill(s)
 change(s)
 print(s, s.sum(), tagOf(s), larger(s, Stack(true, [100])))
-print(fillDown(s, 5), sumDown(s, 5), apply(t => len(t.rows), s))
+print(fillDown(s, 5), sumDown(s, 5), apply(t => t.rows.len(), s))
 print(scaled(s), scaled(more = [4], s = s, by2 = false))
 ship := Ship(points = [1, 2], id = 3)
 ship.add(4)
@@ -224,7 +224,7 @@ Ship := struct
         self.bigs.clear()
         self.bigs.shrinkToFit()
         other := [Big(9, 9, 9, 9, 9)]
-        return len(other)
+        return other.len()
 
 make() := Big(1, 2, 3, 4, 5)
 show(b: Big, n: i64) := print(b, n)
@@ -233,7 +233,7 @@ replace(mut ship: Ship, kept: Big) :=
     print(kept)
 
 ships := [Ship(1, [make()]), Ship(2, [make()])]
-print(ships[0].wipe(ships[0].bigs[0]), len(ships[0].bigs))
+print(ships[0].wipe(ships[0].bigs[0]), ships[0].bigs.len())
 show(ships[1].bigs[0], ships[1].empty())
 ship := Ship(5, [make()])
 replace(ship, ship.bigs[0])
@@ -257,7 +257,7 @@ Boat := struct
     points: List[i64]
     add(mut self, n: i64) -> i64 :=
         self.points.append(n)
-        return len(self.points)
+        return self.points.len()
 
 boat := Boat(Point(1), [1])
 at := mut boat.at

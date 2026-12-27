@@ -10,7 +10,7 @@ Ship := struct
     points: List[f64]
 Tally := struct
     n: i64
-    add(mut self, xs: List[f64]) := self.n += len(xs)
+    add(mut self, xs: List[f64]) := self.n += xs.len()
 Shelf := struct
     rows: List[List[f64]]
     add(mut self, keep xs: List[f64]) := self.rows.append(xs)

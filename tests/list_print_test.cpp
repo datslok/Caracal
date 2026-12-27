@@ -52,7 +52,7 @@ print(xs)
 xs.append(1000)
 print(xs)
 print(xs, all = true)
-full := len(xs) > 5
+full := xs.len() > 5
 print(xs, all = full)
 print(xs, all = false)
 )");

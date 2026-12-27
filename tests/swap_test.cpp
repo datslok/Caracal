@@ -40,9 +40,9 @@ print(grid, deep)
 // What a program sorting rows writes, each position a sum.
 TEST(swapSortsRowsByLength) {
     const ProgramRun run = buildAndRun("swapSorts", R"(rows := [[1, 1, 1], [2, 2], [], [4]]
-for turn in 1 .. len(rows) do
-    for j in 0 ..< len(rows) - 1 do
-        if len(rows[j]) > len(rows[j + 1]) then
+for turn in 1 .. rows.len() do
+    for j in 0 ..< rows.len() - 1 do
+        if rows[j].len() > rows[j + 1].len() then
             rows[j], rows[j + 1] = rows[j + 1], rows[j]
 print(rows)
 )");
@@ -97,7 +97,7 @@ spare := [0]
 for row in mut grid do
     row, spare = spare, row
 print(grid, spare)
-picked := if len(grid) > 2 then mut grid[0] else mut grid[1]
+picked := if grid.len() > 2 then mut grid[0] else mut grid[1]
 picked, spare = spare, picked
 print(grid, spare)
 picked, grid[0] = grid[0], picked
@@ -179,7 +179,7 @@ i, j := 0, 2
 a[i], a[j], b[i], b[j] = a[j], a[i], b[j], b[i]
 print(a, b)
 n := 0
-a[0], n, a[1] = a[1], len(a[0]) + a[0][0], a[0]
+a[0], n, a[1] = a[1], a[0].len() + a[0][0], a[0]
 print(a, n)
 i, a[i], a[j] = 1, a[j], a[i]
 print(a, i)
@@ -293,7 +293,7 @@ first := mut grid[0]
 first, row, grid[1] = row, grid[1], first
 print(first, grid, row)
 n := 0
-grid[0], n, grid[1], grid[2] = grid[2], len(grid[0]), grid[0], grid[1]
+grid[0], n, grid[1], grid[2] = grid[2], grid[0].len(), grid[0], grid[1]
 print(grid, n)
 empty := []
 other := []
@@ -425,7 +425,7 @@ ships[k].points, a.points, b.points = [3], b.points, a.points
 TEST(swapChecksTheStructsAround) {
     const std::string start = R"(Crew := struct
     names: List[i64]
-    check len(names) < 3
+    check names.len() < 3
 crews := [Crew([1]), Crew([2, 2])]
 )";
     const ProgramRun fine = buildAndRun("swapChecked", start + R"(extra := [3]

@@ -128,7 +128,7 @@ ship.ends()[0] = 50
 m := mut ship.ends()
 m[1] = 60
 print(ship)
-pick := if len(u) > 3 then mut middle(u) else mut v[0 .. 1]
+pick := if u.len() > 3 then mut middle(u) else mut v[0 .. 1]
 pick[0] = 13
 pick = 14
 print(u, v)
@@ -254,7 +254,7 @@ all := [Fleet([Ship([1, 2], 0)], 4), Fleet([Ship([10, 20], 5), Ship([7, 8], 3)],
         {"down(fleet, 1, 3)[0] = 3\n", ship},
         {"found(fleet, 5)[0] = 3\n", ship},
         {"picked(fleet, false)[0] = 3\n", ship},
-        {"p := if len(fleet) > 5 then mut head(fleet, 0) else mut head(fleet, 1)\np[0] = 3\n", ship},
+        {"p := if fleet.len() > 5 then mut head(fleet, 0) else mut head(fleet, 1)\np[0] = 3\n", ship},
         {"all[1].start(0)[0] = 3\n", ship},
         {"all[1].start(0)[0] = 60\n", whole},
         {"inner(all, 1, 0)[0] = 3\n", ship},
@@ -380,7 +380,7 @@ print(add(ps[1], bump(tail(ps))), ps[1].a)
 TEST(windowsGivenBackAreComparedWhileRunning) {
     const std::string source = R"(after(mut u: List[i64], i: i64, j: i64) := u[i .. j]
 addTo(mut a: slice List[i64], b: List[i64]) :=
-    for i in 0 ..< len(a) do a[i] += b[i]
+    for i in 0 ..< a.len() do a[i] += b[i]
 u := [1, 2, 3, 4, 5]
 m := mut after(u, 0, 1)
 )";

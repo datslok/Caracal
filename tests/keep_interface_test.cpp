@@ -22,7 +22,7 @@ Longer := struct
 Tally := struct
     implements Holder
     n: i64
-    add(mut self, xs: List[f64]) := self.n += len(xs)
+    add(mut self, xs: List[f64]) := self.n += xs.len()
 fill(mut h: Holder) :=
     row := [1.5, 2.5]
     h.add(row)
@@ -61,7 +61,7 @@ Appends := struct
 Counts := struct
     id: i64
     joined(self, xs: List[f64], ys: List[f64]) -> List[f64] := [xs[0] + ys[0]]
-    renamed(self, ship: Ship) -> Ship := Ship(self.id + len(ship.points), [0.5])
+    renamed(self, ship: Ship) -> Ship := Ship(self.id + ship.points.len(), [0.5])
 both(c: Changes, keep xs: List[f64]) -> List[f64] :=
     ys := [7.5]
     zs := c.joined(xs, ys)
@@ -99,7 +99,7 @@ Shelf := struct
     add(mut self, keep xs: List[i64]) := self.rows.append(xs)
 Tally := struct
     n: i64
-    add(mut self, xs: List[i64]) := self.n += len(xs)
+    add(mut self, xs: List[i64]) := self.n += xs.len()
 fill(mut h: Holder, n: i64) :=
     for i in 0 ..< n do
         row := [i]
@@ -141,7 +141,7 @@ Row := struct
     implements Joins
     items: List[i64]
     joined(self, keep other: Row) -> Row :=
-        other.items.append(len(self.items))
+        other.items.append(self.items.len())
         return other
 Count := struct
     implements Joins

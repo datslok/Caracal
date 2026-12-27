@@ -95,7 +95,7 @@ std::optional<ErrorCause> BodyChecker::refuseUnmatched(base::Span opSpan, const 
         if (lengths[side] == 0) {
             return context.reportError(diagnostics::Kind::nothingToCompare, opSpan,
                                        nothingToCompare(names[side]->whole() + " is", context.textOf(opSpan)),
-                                       {{.text = "to ask whether a list is empty, write `len(xs) == 0`"}});
+                                       {{.text = "to ask whether a list is empty, write `xs.len() == 0`"}});
         }
         if (isTuple || value.kind == OperandKind::writtenList) {
             inside = std::max(inside, value.writtenParts.size());

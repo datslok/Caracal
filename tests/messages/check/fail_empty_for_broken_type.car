@@ -2,10 +2,10 @@
 Stack[T] := struct
     items: List[T] = []
 # message at 23: unknown-name: `Shp` isn't defined (3)
-byDefault(ships: List[Shp] = []) := len(ships)
+byDefault(ships: List[Shp] = []) := ships.len()
 print(byDefault(), byDefault([]))
 # message at 30: unknown-name: `Shp` isn't defined (3)
-structByDefault(ships: Stack[Shp] = Stack()) := len(ships.items)
+structByDefault(ships: Stack[Shp] = Stack()) := ships.items.len()
 print(structByDefault(), structByDefault(Stack()))
 # message at 19: unknown-name: `Shp` isn't defined (3)
 oneLine() -> List[Shp] := []
@@ -27,5 +27,5 @@ fleet.ships = []
 waiting := []
 print(byDefault(waiting))
 # With no type written there is nothing else to tell.
-# message at 11: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
-print(len([]))
+# message at 7: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+print([].len())

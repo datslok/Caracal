@@ -12,7 +12,7 @@ circle.area()                            # a struct's own
 sqrt(x)   print(x)   myFunction(x)       # functions on their own
 ```
 
-- **`xs.len()`, not `len(xs)`.** Not built yet.
+- **`xs.len()`, not `len(xs)`.** Built Dec 27 2026; `len(xs)` is an error with its fix, and `len` is free as a name.
 - **A maths function goes around,** as on paper: `sqrt(x)`, and `sum(xs)` and `max(xs)` once built.
 
 **Why:** a list then works as a struct you write yourself, where `s.size()` has a dot, and `len` was the one exception; nothing had decided it, it came along from Python. Weighed: `len(xs)`, read as maths' |A| beside `max(xs)`, with the rule "a question with a number as its answer goes around", but `circle.area()` gives a number too, and `max` need not. The many tests and lessons using `len(xs)` were no reason ([the rule](../DESIGN.md)).

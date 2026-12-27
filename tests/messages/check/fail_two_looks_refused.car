@@ -15,7 +15,7 @@ for c in mut ships do
     for d in mut ships do
         # message at 9: resized-in-loop: `ships` can't change size while the loop on line 12 runs over it (13)
         # help: add the new elements to another list, and append them after the loop
-        # help: to visit the new elements too, loop by position, as in `while i < len(ships)`
+        # help: to visit the new elements too, loop by position, as in `while i < ships.len()`
         ships.clear()
         d.name = c.name
 ball := (mass := 1.5, size := 2.5)

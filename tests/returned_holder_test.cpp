@@ -36,7 +36,7 @@ large.append(0)
 print(small, large, counted(7))
 pair := counted(2)
 pair[0].append(5)
-print(pair, makeShip(2).points, len(makeShip(4).points), makeShip(3).points[1], makeShip(6).id)
+print(pair, makeShip(2).points, makeShip(4).points.len(), makeShip(3).points[1], makeShip(6).id)
 points := makeShip(2).points
 points.append(3)
 print(points)
@@ -286,7 +286,7 @@ Poly := struct
 
 (a: Poly) + (b: Poly) :=
     sum := a.copy()
-    for i in 0 ..< len(b.terms) do sum.terms[i] += b.terms[i]
+    for i in 0 ..< b.terms.len() do sum.terms[i] += b.terms[i]
     return sum
 HasTwin := interface
     twin(self) -> Ship

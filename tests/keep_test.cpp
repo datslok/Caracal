@@ -125,7 +125,7 @@ withZero(keep xs: List[f64]) -> List[f64] :=
 same(keep xs) := xs
 grow(keep xs: List[f64], n: i64) -> List[f64] := if n == 0 then xs else grow(withZero(xs), n - 1)
 pointsOf(keep ship: Ship) := ship.points
-pick(keep a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
+pick(keep a: List[f64], b: List[f64]) := if a.len() > b.len() then a else b
 
 a := [1.0]
 for i in 0 .. 1 do

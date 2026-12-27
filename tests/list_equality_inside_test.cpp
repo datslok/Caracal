@@ -173,9 +173,9 @@ print(f.paths[1] == Path([3, 9], 4))
 print((if found == 1 then f.paths else [Path([5], 0)]) == f.paths[0 .. 1])
 grid := rows(2)
 while grid != rows(5) do
-    n := len(grid) + 1
+    n := grid.len() + 1
     grid.append([n, n * n])
-print(len(grid), grid == rows(5) == rows(5), false and grid == rows(5))
+print(grid.len(), grid == rows(5) == rows(5), false and grid == rows(5))
 first := f.paths[0]
 print(first == f.paths[0], first == f.paths[1])
 )");
@@ -220,7 +220,7 @@ true false
 TEST(orEqualComparesTheListsOfAStruct) {
     const ProgramRun run =
         buildAndRun("listEqualityOrder",
-                    path + R"((a: Path) < (b: Path) := a.id < b.id or (a.id == b.id and len(a.points) < len(b.points))
+                    path + R"((a: Path) < (b: Path) := a.id < b.id or (a.id == b.id and a.points.len() < b.points.len())
 print(Path([1], 2) <= Path([1], 2), Path([1], 2) <= Path([9], 2), Path([1], 2) <= Path([9], 3))
 )");
     CHECK_EQUAL(run.output, "true false true\n");

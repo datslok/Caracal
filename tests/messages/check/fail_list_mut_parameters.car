@@ -6,7 +6,7 @@ Ship := struct
 
 grow(mut xs: List[i64]) -> i64 :=
     xs.append(1)
-    return len(xs)
+    return xs.len()
 
 grid := [[1], [2, 3]]
 xs := [1, 2]
@@ -28,7 +28,7 @@ for x in mut xs do
 
 widen(mut rows: List[List[i64]]) -> i64 :=
     rows.append([1])
-    return len(rows)
+    return rows.len()
 
 for row in grid do
     # message at 11: resized-in-loop: `widen` may change the size of `grid`, but the loop on line 27 runs over it (4)
@@ -47,11 +47,11 @@ addAll(mut a: List[i64], b: List[i64]) := a.append(b[0])
 
 addRow(mut rows: List[List[i64]], row: List[i64]) := rows.append(row.copy())
 
-setRow(mut row: List[i64], rows: List[List[i64]]) := row.append(len(rows))
+setRow(mut row: List[i64], rows: List[List[i64]]) := row.append(rows.len())
 
-changeRow(mut rows: List[List[i64]], mut row: List[i64]) := row.append(len(rows))
+changeRow(mut rows: List[List[i64]], mut row: List[i64]) := row.append(rows.len())
 
-setOne(mut row: List[i64], mut n: i64) := n = len(row)
+setOne(mut row: List[i64], mut n: i64) := n = row.len()
 
 # message at 10: mut-overlap: `both` changes both `a` and `b`, but here both are `xs` (2)
 both(xs, xs)
@@ -134,7 +134,7 @@ seen.append(widen(grid))
 ships := [Ship(1)]
 launch(mut all: List[Ship]) -> i64 :=
     all.append(Ship(2))
-    return len(all)
+    return all.len()
 
 # message at 24: mut-overlap: this may change the size of `ships` after `ships[0]` was looked up, earlier on this line (5)
 # help: make the change on a line of its own first

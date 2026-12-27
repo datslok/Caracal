@@ -1,6 +1,6 @@
 # `-> look` in a function's type: the type is the promise, as in an interface (docs/design/returned-lists.md).
 same(xs: List[i64]) -> look List[i64] := xs
-worked(xs: List[i64]) := if len(xs) > 1 then xs else [0]
+worked(xs: List[i64]) := if xs.len() > 1 then xs else [0]
 owns(f: List[i64] -> List[i64], a: List[i64]) := f(a)
 apply(f: List[i64] -> look List[i64], a: List[i64]) := f(a)
 

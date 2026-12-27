@@ -18,7 +18,7 @@ TEST(anEmptyListTakesAnotherBranchsType) {
     else
         w := []
         w.append(2)
-    print(w, len(w))
+    print(w, w.len())
     w.append(n)
     print(w)
 for n in 0 ..< 2 do
@@ -190,7 +190,7 @@ for n in 0 ..< 4 do
     else
         row := mut grid[1]
         row.append(5)
-    print(row, len(row))
+    print(row, row.len())
 )"),
                 R"([1.5] 1
 [] 0

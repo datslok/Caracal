@@ -1006,7 +1006,7 @@ std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& lis
     // A look an `if` picked may be looped over instead, where no position of this list is one.
     if (!loop->loopedList->inList() && loop->loopedList->variable == list.variable) {
         help.push_back(
-            {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)});
+            {.text = std::format("to visit the new elements too, loop by position, as in `while i < {}.len()`", name)});
     }
     return std::unexpected(
         context.reportError(diagnostics::Kind::resizedInLoop, span,

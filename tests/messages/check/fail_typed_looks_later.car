@@ -2,7 +2,7 @@
 # `look` out, as it would be wrong there.
 xs := [1, 2, 3]
 grid := [[1], [2]]
-longest(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+longest(a: List[i64], b: List[i64]) := if a.len() > b.len() then a else b
 item(mut rows: List[List[i64]], i: i64) := rows[i]
 middle(mut u: List[i64]) := u[1 .. 2]
 best: look List[i64] = longest(xs, grid[0])
@@ -22,22 +22,22 @@ cut: look List[i64] = middle(xs)
 # fix maybe: 12:6 (5) "slice ", 12:23 (0) "mut "
 # help: for a list of your own, copy it: `cut := middle(xs).copy()`
 cut[0] = 1
-picked: look List[i64] = if len(xs) == 2 then grid[0] else grid[1]
+picked: look List[i64] = if xs.len() == 2 then grid[0] else grid[1]
 # message at 1: look-cant-change: `picked` can't change after the `if` on line 14: on one side it only looks at `grid[0]` (6)
 # help: to change the one picked, write `mut` on each side: `mut grid[0]`
-# fix maybe: 14:9 (5) "", 14:47 (0) "mut "
+# fix maybe: 14:9 (5) "", 14:48 (0) "mut "
 picked.append(1)
-mixed: look List[i64] = if len(xs) == 2 then [1] else grid[1]
+mixed: look List[i64] = if xs.len() == 2 then [1] else grid[1]
 # message at 1: look-cant-change: `mixed` can't change after the `if` on line 16: on one side it only looks at `grid[1]` (5)
 # help: for a list of your own, copy it there: `grid[1].copy()`
-# fix maybe: 16:8 (5) "", 16:62 (0) ".copy()"
+# fix maybe: 16:8 (5) "", 16:63 (0) ".copy()"
 mixed.append(1)
-several: look List[i64] = if len(xs) == 2 then [1] else if len(xs) == 1 then grid[0] else grid[1]
+several: look List[i64] = if xs.len() == 2 then [1] else if xs.len() == 1 then grid[0] else grid[1]
 # message at 1: look-cant-change: `several` can't change after the `if` on line 18: on one side it only looks at `grid[0]` (7)
 # help: for a list of your own, copy it there: `grid[0].copy()`
-# fix maybe: 18:85 (0) ".copy()"
+# fix maybe: 18:87 (0) ".copy()"
 several.append(1)
-if len(xs) == 2 then
+if xs.len() == 2 then
     long: look List[i64] = grid[0]
 else
     long: look List[i64] = xs[1 .. 2]

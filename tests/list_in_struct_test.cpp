@@ -78,7 +78,7 @@ ship.points[0] = 9
 ship.points[1] += 1
 ship.id = 4
 print(ship)
-print(ship.points, len(ship.points), ship.points[last], ship.id)
+print(ship.points, ship.points.len(), ship.points[last], ship.id)
 ship.points.reserve(100)
 ship.points.shrinkToFit()
 total := 0.0
@@ -96,7 +96,7 @@ two := Two(high = [1, 2], low = [0.5])
 two.high.append(3)
 two.low.append(two.high[0] -> f64)
 print(two)
-print(Mesh(5, [1.5]), len(Mesh(6, [1, 2]).points))
+print(Mesh(5, [1.5]), Mesh(6, [1, 2]).points.len())
 never := Mesh(7, [1.5])
 )"),
                 R"(Mesh(id = 4, points = [9.0, 3.0, 3.5])
@@ -115,7 +115,7 @@ TEST(aDefaultListIsEachStructsOwn) {
     CHECK_EQUAL(outputAtEveryLimit("structListDefault", mesh + R"(Pile := struct
     sizes: List[i64] = [1, 2]
     again: List[i64] = sizes.copy()
-    count: i64 = len(sizes)
+    count: i64 = sizes.len()
 
 a := Mesh(1)
 b := Mesh(2)
@@ -336,7 +336,7 @@ TEST(aTupleHoldsAList) {
     CHECK_EQUAL(outputAtEveryLimit("tupleList", R"(xs := [1, 2]
 pair := (xs, 1.5)
 pair[0].append(3)
-print(pair, len(pair[0]), pair[0][last], pair[1])
+print(pair, pair[0].len(), pair[0][last], pair[1])
 named := (low := [0.5], high := 7)
 named.low = [1, 2]
 named.high += 1
@@ -358,7 +358,7 @@ wider: (List[i64], f64) = u
 print(wide, wider)
 rows, count := ([7, 8], 2)
 rows, count = ([9], 3)
-print(rows, count, len(([1, 2], 1)[0]))
+print(rows, count, ([1, 2], 1)[0].len())
 )"),
                 R"(([1, 2, 3], 1.5) 3 3 1.5
 (low := [1.0, 2.0], high := 8)
@@ -380,7 +380,7 @@ ships[1].points.append(2)
 ships[1].points[0] += 0.5
 ships[0].points = [7]
 ships[2].id = 9
-print(ships[1], ships[1].points[0], len(ships[0].points))
+print(ships[1], ships[1].points[0], ships[0].points.len())
 ships[0] = Mesh(4, [4])
 for ship in ships do
     print(ship.id, ship.points)
@@ -400,7 +400,7 @@ copied := ships.copy()
 copied[0].points[0] = 0
 alone := ships[1].copy()
 ships.clear()
-print(len(ships), copied[0], alone)
+print(ships.len(), copied[0], alone)
 for n in 0 ..< 20 do
     ships.append(Mesh(n, [n -> f64]))
 print(ships[19])
@@ -430,11 +430,11 @@ TEST(aCheckReadsAStructsList) {
     const std::string curve = R"(Curve := struct
     xs: List[f64]
     ys: List[f64]
-    check len(xs) == len(ys)
+    check xs.len() == ys.len()
 
 World := struct
     curves: List[Curve]
-    check len(curves) < 3
+    check curves.len() < 3
 
 world := World([Curve([1], [2]), Curve([], [])])
 )";
@@ -446,13 +446,13 @@ print(world)
 )");
     for (const auto& [name, change, line] :
          {std::tuple("structListCheckInside", "world.curves[0].xs.append(1)",
-                     "error at run time: check failed: len(xs) == len(ys)"),
+                     "error at run time: check failed: xs.len() == ys.len()"),
           std::tuple("structListCheckOuter", "world.curves.append(Curve([], []))",
-                     "error at run time: check failed: len(curves) < 3"),
+                     "error at run time: check failed: curves.len() < 3"),
           std::tuple("structListCheckLook", "xs := mut world.curves[1].xs\nxs.append(1)",
-                     "error at run time: check failed: len(xs) == len(ys)"),
+                     "error at run time: check failed: xs.len() == ys.len()"),
           std::tuple("structListCheckField", "world.curves[0].xs = [1, 2]",
-                     "error at run time: check failed: len(xs) == len(ys)")}) {
+                     "error at run time: check failed: xs.len() == ys.len()")}) {
         const ProgramRun run = buildAndRun(name, curve + change + "\nprint(7)\n");
         CHECK_EQUAL(run.output, "");
         CHECK_EQUAL(run.errors.substr(0, run.errors.find('\n')), line);

@@ -193,6 +193,6 @@ addTo(u, u[3 .. 5])           # error: `u[3 .. 5]` is part of `u`
 
 **A slice given to a function that changes its input:** [slices as inputs](slices-as-inputs.md).
 
-**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< t.len()`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 **Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).

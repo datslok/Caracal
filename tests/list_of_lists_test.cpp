@@ -21,23 +21,23 @@ std::string cleanOutput(const std::string& testName, const std::string& source) 
 
 TEST(aListOfListsIsMadeAndRead) {
     CHECK_EQUAL(cleanOutput("gridMade", R"(grid := [[1, 2], [3, 4, 5]]
-print(grid[1][2], len(grid), len(grid[1]), grid[last][last], grid[0][0] + grid[1][0])
+print(grid[1][2], grid.len(), grid[1].len(), grid[last][last], grid[0][0] + grid[1][0])
 halves: List[List[f64]] = [[1, 2], [], [0.5]]
-print(halves[0][1], len(halves[1]))
+print(halves[0][1], halves[1].len())
 mixed := [[1, 2], [2.5]]
 print(mixed[0][0])
 n := 7
 print([[n, 1], [2, n]][1][1])
-print(len([[n]]))
+print([[n]].len())
 for row in grid do
     for x in row do
         print(x)
 for x in grid[1] do
     print(x * 10)
 for row in [[n], [n, n]] do
-    print(len(row))
+    print(row.len())
 deep := [[[1], [2, 3]], [[4]]]
-print(deep[0][1][1], len(deep[1]))
+print(deep[0][1][1], deep[1].len())
 )"),
                 "5 2 3 5 4\n2.0 0\n1.0\n7\n1\n1\n2\n3\n4\n5\n30\n40\n50\n1\n2\n3 1\n");
 }
@@ -134,7 +134,7 @@ both.append([3, 4])
 print(both)
 a = [9.5]
 both.append(a)
-print(len(both))
+print(both.len())
 waits := []
 waits.append(7)
 decimals: List[List[f64]] = []
@@ -172,7 +172,7 @@ grid.append([4])
 print(grid)
 grid.clear()
 grid.shrinkToFit()
-print(grid, len(grid))
+print(grid, grid.len())
 grid = [[1]]
 grid = [grid[0].copy(), [2]]
 print(grid)
@@ -189,7 +189,7 @@ print(deep)
 TEST(aNamedRowIsALook) {
     CHECK_EQUAL(cleanOutput("gridLook", R"(grid := [[1, 2], [3]]
 row := mut grid[0]
-print(row[1], len(row), row)
+print(row[1], row.len(), row)
 grid[0][1] = 5
 print(row)
 other := grid[1]
@@ -212,7 +212,7 @@ for item in mut grid do
         x += 1
 print(grid)
 for item in mut grid do
-    item = [len(item)]
+    item = [item.len()]
 print(grid)
 second := [[8], [9, 10]][1]
 print(second)
@@ -236,7 +236,7 @@ TEST(aRowChangesInItsList) {
     CHECK_EQUAL(cleanOutput("gridRowMethods", R"(grid := [[1], [2]]
 for i in 0 ..< 100 do
     grid[0].append(i)
-print(len(grid[0]), grid[0][last], grid[1])
+print(grid[0].len(), grid[0][last], grid[1])
 grid[0].clear()
 grid[0].shrinkToFit()
 grid[1].reserve(50)
@@ -279,7 +279,7 @@ deep := [[[1], [2]], [[3]]]
 same := deep.copy()
 same[0][1][0] = 7
 print(deep, same)
-print(len([[1], [2]].copy()))
+print([[1], [2]].copy().len())
 )"),
                 R"([[1, 2], [], [3, 5]] [[9, 2], [4], [3]]
 [1, 2] [1, 2, 6]

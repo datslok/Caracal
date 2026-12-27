@@ -5,11 +5,11 @@ looked(u: List[i64]) := u[1 .. 3]
 named(mut u: List[i64]) :=
     part := u[1 .. 3]
     return part
-orNew(mut u: List[i64]) := if len(u) > 3 then u[1 .. 3] else [0]
-orLooked(mut u: List[i64], v: List[i64]) := if len(u) > 3 then u[1 .. 3] else v[0 .. 0]
+orNew(mut u: List[i64]) := if u.len() > 3 then u[1 .. 3] else [0]
+orLooked(mut u: List[i64], v: List[i64]) := if u.len() > 3 then u[1 .. 3] else v[0 .. 0]
 written(mut u: List[i64]) -> look List[i64] := u[1 .. 3]
 row(mut grid: List[List[i64]]) := grid[1]
-either(mut a: List[i64], mut b: List[i64]) := if len(a) > 3 then a[0 .. 1] else b[0 .. 1]
+either(mut a: List[i64], mut b: List[i64]) := if a.len() > 3 then a[0 .. 1] else b[0 .. 1]
 made() := [1, 2]
 Ship := struct
     fuel: i64

@@ -29,7 +29,7 @@ Sometimes := struct
     # help: `Gives` asks for `track(self) -> List[i64]`
     implements Gives, Looks
     points: List[i64]
-    track(self) := if len(self.points) > 0 then self.points else [1]
+    track(self) := if self.points.len() > 0 then self.points else [1]
 New := struct
     implements Gives, Looks
     points: List[i64]
@@ -51,7 +51,7 @@ Sum := struct
     # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
     implements Adds
     items: List[i64]
-(a: Sum) + (b: Sum) := if len(a.items) > 0 then a else b
+(a: Sum) + (b: Sum) := if a.items.len() > 0 then a else b
 Decimals := struct
     # message at 16: doesnt-implement: `Decimals` implements `Looks`, but its `track` gives a List[f64], not a List[i64] (5)
     # help: `Looks` asks for `track(self) -> look List[i64]`

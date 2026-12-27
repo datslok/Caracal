@@ -1,7 +1,7 @@
 # A look named in every branch of an `if`: each list it may look into stays as it is until its last use.
 other := [[7.5]]
 grid := [[1.5], [2.5]]
-if len(grid) > 1 then
+if grid.len() > 1 then
     picked := mut grid[0]
 else
     picked := mut other[0]
@@ -13,7 +13,7 @@ grid.append([1])
 other = [[1]]
 print(picked)
 grid.append([1])
-if len(grid) > 1 then
+if grid.len() > 1 then
     row := mut grid[0]
 else
     row := mut other[0]
@@ -28,7 +28,7 @@ grid.append([2])
 row.append(2)
 x += 1
 ball := (1.5, (2.5, 3.5))
-if len(grid) > 1 then
+if grid.len() > 1 then
     part := mut ball[1]
 else
     part := mut ball[1]
@@ -36,7 +36,7 @@ else
 # help: do this after the last use of `part`
 ball = (1.5, (2.5, 3.5))
 part[0] = 1
-if len(grid) > 1 then
+if grid.len() > 1 then
     late := mut other[0]
     # message at 5: looked-into: `late` still looks into `other`, so `other` can't change size here; `late` is used on line 32 (17)
     # help: do this after the last use of `late`
@@ -44,7 +44,7 @@ if len(grid) > 1 then
 else
     late := mut grid[0]
 print(late)
-if len(grid) > 1 then
+if grid.len() > 1 then
     given := [4.5]
     other.append(given)
 else
@@ -54,7 +54,7 @@ else
 # fix maybe: 35:23 (0) ".copy()"
 print(given)
 written := [[0.5]]
-if len(written) > 1 then
+if written.len() > 1 then
     halves := [1, 2]
 else
     halves := written[0]
@@ -64,7 +64,7 @@ written.clear()
 print(halves)
 us := [10, 20, 30]
 ws := [[1, 2, 3]]
-held := if len(us) > 1 then mut us[0 .. 1] else mut ws[0][1 ..]
+held := if us.len() > 1 then mut us[0 .. 1] else mut ws[0][1 ..]
 # message at 1: looked-into: `held` still looks into `us`, so `us` can't change size here; `held` is used on line 51 (13)
 # help: do this after the last use of `held`
 us.append(60)

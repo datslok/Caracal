@@ -63,7 +63,7 @@ TEST(aListIsFreedRightAfterItsLastUse) {
     // Never used: freed as soon as it is made.
     CHECK_EQUAL(frees("xs := [1.5]\nprint(7)\n"), (Lines{"2: writeLocal L0 %1 | L0"}));
     // With no name: after the value that takes it.
-    CHECK_EQUAL(frees("print(len([1.5, 2.5]))\nprint(7)\n"), (Lines{"3: listLength i64 %2 | %2"}));
+    CHECK_EQUAL(frees("print([1.5, 2.5].len())\nprint(7)\n"), (Lines{"3: listLength i64 %2 | %2"}));
 }
 
 // A struct read from a list may be its place there, so the list outlives what uses it; a number read from it is out.
@@ -81,7 +81,7 @@ TEST(aMovedListIsFreedByItsNewVariable) {
                 (Lines{"3: takeLocal List[f64] L0 | L0", "7: listElement f64 %5 | L1"}));
     CHECK_EQUAL(frees("xs := [1.5]\nys := xs.copy()\nprint(ys[0])\n"),
                 (Lines{"4: copyList List[f64] %3 | L0", "8: listElement f64 %6 | L1"}));
-    CHECK_EQUAL(frees("xs := [1.5]\nprint(len(xs.copy()))\n"),
+    CHECK_EQUAL(frees("xs := [1.5]\nprint(xs.copy().len())\n"),
                 (Lines{"4: copyList List[f64] %3 | L0", "5: listLength i64 %4 | %4"}));
 }
 
@@ -217,7 +217,7 @@ TEST(everyPathFreesItsListsOnce) {
     elif xs[1] > 100 then
         return 0.0
     both := [1, 2]
-    if len(both) == 2 then
+    if both.len() == 2 then
         print(both[1])
     print(windy or xs[1] > 2)
     print(if not windy then xs[0] else 3.5)
@@ -234,7 +234,7 @@ h(a: bool) :=
         xs := [1, 2]
     else
         xs := [3, 4, 5]
-    print(len(xs))
+    print(xs.len())
 h(true)
 h(false)
 )"),
@@ -253,11 +253,11 @@ TEST(everyLoopFreesItsListsOnce) {
             if x == 2 then continue
             if x == 3 then break
             place += x
-    return -len(heights)
+    return -heights.len()
 print(find(1.5), find(4.0), find(7.0))
 xs := [0]
 n := 0
-while len(xs) < 50 do
+while xs.len() < 50 do
     xs.append(n)
     row := []
     for k in 0 ..< 20 do
@@ -301,7 +301,7 @@ print(total)
 // A list made in one branch is freed once, after the `if`; the other branch leaves it empty, and only that one.
 TEST(aListMadeInOneBranchIsLeftEmptyInTheOther) {
     CHECK_EQUAL(frees(R"(grid := [[1.5]]
-if len(grid) > 1 then
+if grid.len() > 1 then
     row := grid[0]
 else
     row := [2.5]

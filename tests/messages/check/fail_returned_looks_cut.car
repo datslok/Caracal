@@ -1,5 +1,5 @@
 # The lists a function may have given back can't change size while what it gave is used (docs/design/returned-lists.md).
-longest(a, b) := if len(a) > len(b) then a else b
+longest(a, b) := if a.len() > b.len() then a else b
 grow(mut xs: List[f64]) := xs.append(0.0)
 
 monday := [1.0]
@@ -32,7 +32,7 @@ row := longest(grid[0], tuesday)
 # help: do this after the last use of `row`
 grid[1].append(1.0)
 print(row)
-row2 := if len(grid) > 1 then longest(grid[0], tuesday) else [1.0]
+row2 := if grid.len() > 1 then longest(grid[0], tuesday) else [1.0]
 # message at 1: looked-into: `row2` still looks into `grid`, so `grid` can't change size here; `row2` is used on line 27 (18)
 # help: do this after the last use of `row2`
 grid.append([1.0])

@@ -15,7 +15,7 @@ namespace {
 
 const std::string functions = R"(grow(mut row: List[f64]) -> i64 :=
     row.append(1.0)
-    return len(row)
+    return row.len()
 outer(row: List[f64], n: i64) := print(row, n)
 bump(mut x: f64) -> f64 :=
     x += 1.0
@@ -35,7 +35,7 @@ outer(grid[0], grow(grid[i]))
 grid[0][0] = 1.0 * grow(grid[i])
 k := 0
 grid[0][0], k = 5.0, grow(grid[i])
-for m in 1 ..< len(grid) do outer(grid[0], grow(grid[m]))
+for m in 1 ..< grid.len() do outer(grid[0], grow(grid[m]))
 if i > 0 then outer(grid[0], grow(grid[i]))
 print(grid, k)
 part := other[0 .. 1]
@@ -59,14 +59,14 @@ TEST(aWindowChangedBesideALookARowOrANumberRuns) {
     CHECK_EQUAL(
         outputAtEveryLimit("windowChangedBeside", functions + R"(writeRows(mut rows: slice List[List[f64]]) -> i64 :=
     rows[0][0] += 1.0
-    return len(rows)
+    return rows.len()
 writeFirst(mut xs: slice List[f64]) -> i64 :=
     xs[0] += 1.0
-    return len(xs)
+    return xs.len()
 add(mut row: List[f64], n: i64) := row.append(n * 1.0)
 addTo(mut x: f64, n: i64) := x += n * 1.0
 row := mut grid[0]
-print(writeRows(grid[0 .. 1]) * 10 + len(row), row)
+print(writeRows(grid[0 .. 1]) * 10 + row.len(), row)
 add(grid[1], writeRows(grid[0 .. 1]))
 addTo(other[1], writeFirst(other[0 .. 1]))
 print(other[writeFirst(other[0 .. 1])], grid[writeRows(grid[0 .. 1]) - 1])
@@ -86,9 +86,9 @@ TEST(aReadThenAChangeSkipsAnEarlierLinesTargets) {
 f(n: i64) :=
     g := [[n, 2], [3]]
     h := [[4], [5]]
-    if len(h) > 1 then
+    if h.len() > 1 then
         g[1], h[0] = h[0], g[1]
-    if len(h) > 1 then
+    if h.len() > 1 then
         at := 1
         row := mut h[at]
         take(row, h[0][0])
@@ -103,7 +103,7 @@ print(f(1))
 // tests/messages/check/fail_changed_before_function_value.car.
 TEST(aReadThenAChangeThroughAFunctionValue) {
     const std::string through = functions + R"(first(row: List[f64], n: i64) -> f64 := row[0] + n
-size(n: i64, row: List[f64]) -> i64 := n * 10 + len(row)
+size(n: i64, row: List[f64]) -> i64 := n * 10 + row.len()
 twice(x: f64, n: i64) -> f64 := x * 2 + n
 put(mut row: List[f64], n: i64) -> f64 :=
     row[0] = 7.0 + n

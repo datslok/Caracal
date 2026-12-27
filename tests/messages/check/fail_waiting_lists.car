@@ -11,7 +11,7 @@ weights.append(true)
 # message at 1: list-type-unknown: `unused` is never given anything, so its type is unknown (6)
 # help: write its type, as in `unused: List[f64] = []`
 unused := []
-print(len(unused))
+print(unused.len())
 empty := []
 # message at 6: list-type-unknown: `empty` is given nothing before this, so its type is unknown here (8)
 # help: write its type, as in `empty: List[f64] = []`

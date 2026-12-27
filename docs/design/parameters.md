@@ -126,7 +126,7 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
 - **A function that only looks fits where `keep` is asked (the user's choice, Dec 15 2026):**
 
   ```
-  count(xs: List[f64]) -> i64 := len(xs)
+  count(xs: List[f64]) -> i64 := xs.len()
   measure(f: keep List[f64] -> i64) :=
       row := [1.0, 2.0]
       print(f(row))          # row is handed over; count reads it, and it is freed after the call

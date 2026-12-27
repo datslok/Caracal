@@ -5,7 +5,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 - **Rule (the user's, Dec 14 2026): a function may give back one of the big values it was given, as a look.** Nothing is copied:
 
   ```
-  longest(a, b) := if len(a) > len(b) then a else b
+  longest(a, b) := if a.len() > b.len() then a else b
 
   best := longest(monday, tuesday)     # looks at one of them
   print(best)                          # fine
@@ -17,7 +17,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 - **An input on one path and a new list on another is a look too (the user's choice, Dec 14 2026):**
 
   ```
-  orZero(xs) := if len(xs) > 0 then xs else [0.0]
+  orZero(xs) := if xs.len() > 0 then xs else [0.0]
 
   best := orZero(speeds)      # speeds itself, or a new [0.0]
   print(best)                 # fine
@@ -28,8 +28,8 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 - **Rule (the user's, Dec 14 2026): a written return type says when the result is a look,** `-> look List[f64]`; with no type written, the compiler works it out:
 
   ```
-  longest(a, b) := if len(a) > len(b) then a else b                                      # worked out
-  longest(a: List[f64], b: List[f64]) -> look List[f64] := if len(a) > len(b) then a else b
+  longest(a, b) := if a.len() > b.len() then a else b                                      # worked out
+  longest(a: List[f64], b: List[f64]) -> look List[f64] := if a.len() > b.len() then a else b
   doubled(a: List[f64]) -> List[f64] := ...                # always a list of the caller's own
   ```
 

@@ -469,6 +469,11 @@ std::string Context::describe(program::Type type) const {
 }
 
 std::optional<diagnostics::Help> Context::closeName(base::NameId name, base::Span span) const {
+    if (names.text(name) == "len") {
+        if (std::optional<diagnostics::Help> dotted = lengthWithADot(span)) {
+            return dotted;
+        }
+    }
     std::vector<std::string_view> candidates;
     std::vector<std::string> where;
     for (const BuiltIn& builtIn : builtIns()) {
@@ -550,7 +555,6 @@ std::vector<BuiltIn> builtIns() {
     std::vector<BuiltIn> words = {
         {.text = "print", .kind = BindingKind::print},
         {.text = "wrap", .kind = BindingKind::wrap},
-        {.text = "len", .kind = BindingKind::length},
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
         {.text = "pi", .kind = BindingKind::pi},

@@ -121,7 +121,7 @@ print(b.values, b.values[1])
 TEST(valuesOfATupleHoldingAListLooksAtIt) {
     CHECK_EQUAL(outputAtEveryLimit("valuesLook", R"(b := (pts := [(low := 1, high := 2)], id := 3)
 c := b.values()
-print(c, c[1], len(c[0]))
+print(c, c[1], c[0].len())
 seen: look (List[(i64, i64)], i64) = b.values()
 print(seen == b)
 d := b.values().copy()
@@ -179,7 +179,7 @@ total(t: (List[(i64, i64)], i64)) :=
 change(mut t: (pts: List[(x: i64, y: i64)], id: i64)) :=
     print(t.values())
     t.pts.append((x := 9, y := 9))
-    t.id = len(t.values()[0])
+    t.id = t.values()[0].len()
 
 bs := [(pts := [(x := 1, y := 2)], id := 3), (pts := [(x := 4, y := 5)], id := 6)]
 box := Box((pts := [(x := 2, y := 2)], id := 1))
@@ -187,7 +187,7 @@ print(bs[1].values(), box.held.values())
 print(total(bs[0].values()), total(box.held.values()))
 for b in bs do
     print(b.values(), total(b.values()))
-first := len(bs) == 2
+first := bs.len() == 2
 picked := if first then bs[0].values() else bs[1].values()
 print(picked)
 print((if first then bs[1] else bs[0]).values())

@@ -79,8 +79,8 @@ bare(mut xs) := double(xs)
 both(mut xs: slice List[i64]) :=
     bare(xs)
     double(xs[1 .. 1])
-    if len(xs) > 2 then double(xs)
-    if len(xs) == 2 then xs[0] = 0
+    if xs.len() > 2 then double(xs)
+    if xs.len() == 2 then xs[0] = 0
 down(mut xs: slice List[i64], n: i64) -> nothing :=
     if n == 0 then return
     xs[n] = n
@@ -199,12 +199,12 @@ apply(f, mut u) := f(u)
 two(mut a: slice List[i64], mut b: slice List[i64]) :=
     a[0], b[0] = b[0], a[0]
 add(mut a: slice List[i64], b: List[i64]) :=
-    for i in 0 ..< len(a) do a[i] += b[i]
+    for i in 0 ..< a.len() do a[i] += b[i]
 sort(mut xs: slice List[i64]) -> nothing :=
-    if len(xs) < 2 then return
+    if xs.len() < 2 then return
     pivot := xs[last]
     k := 0
-    for i in 0 ..< len(xs) do
+    for i in 0 ..< xs.len() do
         if xs[i] < pivot then
             xs[i], xs[k] = xs[k], xs[i]
             k += 1
@@ -559,7 +559,7 @@ Runner := interface
 Said := struct
     n: i64
     paint(self, mut xs) :=
-        if len(xs) > 1 then self.paint(xs[1 ..])
+        if xs.len() > 1 then self.paint(xs[1 ..])
         xs[0] += self.n
 Mixed := struct
     implements Painter, Runner

@@ -4,7 +4,7 @@ Ship := struct
     fuel: i64
 
     avoid(mut self, others: List[Ship]) :=
-        self.fuel += len(others)
+        self.fuel += others.len()
 
 grow(xs: List[f64]) :=
     # message at 5: parameter-cant-change: `xs` is a parameter, which can't change (2)
@@ -58,10 +58,10 @@ giveBack(xs: List[f64]) := xs
 
 makes(n: i64) -> List[f64] := [1.0]
 
-blank[T](xs: List[T]) := len(xs)
+blank[T](xs: List[T]) := xs.len()
 
 refuel(mut ship: Ship, others: List[Ship]) :=
-    ship.fuel += len(others)
+    ship.fuel += others.len()
 
 bump(mut ship: Ship) -> i64 :=
     ship.fuel += 1
@@ -72,7 +72,7 @@ show(ships: List[Ship], n: i64) := print(ships, n)
 sum(xs: List[f64]) := xs[0]
 
 sumRow(mut ship: Ship, row: List[Ship]) :=
-    ship.fuel += len(row)
+    ship.fuel += row.len()
 
 ships := [Ship(1), Ship(2)]
 # message at 18: mut-overlap: `refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships` (5)
@@ -109,11 +109,11 @@ show(ships, 2 * bump(picked))
 # fix maybe: 12 (0) ".copy()"
 print(ships, bump(ships[0]))
 others := [Ship(3)]
-# message at 53: mut-overlap: this changes `others[0]` after `if len(ships) > 5 then ships else others` was read, earlier on the same line (9)
+# message at 54: mut-overlap: this changes `others[0]` after `if ships.len() > 5 then ships else others` was read, earlier on the same line (9)
 # help: for the changed list, make the change on a line of its own first
-# help: for the list as it was, copy it: `(if len(ships) > 5 then ships else others).copy()`
-# fix maybe: 6 (0) "(", 46 (0) ").copy()"
-show(if len(ships) > 5 then ships else others, bump(others[0]))
+# help: for the list as it was, copy it: `(if ships.len() > 5 then ships else others).copy()`
+# fix maybe: 6 (0) "(", 47 (0) ").copy()"
+show(if ships.len() > 5 then ships else others, bump(others[0]))
 fleets := [[Ship(1)], [Ship(2)]]
 # message at 22: mut-overlap: `refuel` changes `ship` and looks at `others`, but here `fleets[0][0]` is part of `fleets[0]` (9)
 # help: to look at it as it is before the call, copy it: `fleets[0].copy()`

@@ -11,7 +11,7 @@ TEST(aFunctionLooksAtAList) {
     total := 0.0
     for x in xs do
         total += x
-    return total / len(xs)
+    return total / xs.len()
 
 ends(xs: List[f64]) := (xs[0], xs[last])
 
@@ -34,7 +34,7 @@ print(mean(moved))
 TEST(aFunctionWithNoTypesLooksAtAList) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterUntyped", R"(total(xs) :=
     sum := xs[0]
-    for i in 1 ..< len(xs) do
+    for i in 1 ..< xs.len() do
         sum += xs[i]
     return sum
 
@@ -55,7 +55,7 @@ show([[1], [2, 3]], 2)
 // Handed on from one function to the next, and to itself.
 TEST(aListLookedAtIsHandedOn) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterHandedOn", R"(sumFrom(xs: List[i64], start: i64) -> i64 :=
-    if start == len(xs) then
+    if start == xs.len() then
         return 0
     return xs[start] + sumFrom(xs, start + 1)
 
@@ -74,7 +74,7 @@ print(twice(xs), xs)
 TEST(aListMadeForACallIsFreedAfterIt) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterMade", R"(scaled(xs: List[f64], factor: f64 = 2.0) := xs[0] * factor
 
-counted(n: i64, xs: List[i64] = [7, 8, 9]) := n + len(xs)
+counted(n: i64, xs: List[i64] = [7, 8, 9]) := n + xs.len()
 
 xs := [1.5, 2.5]
 for turn in 1 .. 3 do
@@ -92,7 +92,7 @@ print(xs)
 
 // A variable waiting for its type takes the parameter's; with none written it is settled as by any read.
 TEST(aWaitingListTakesTheParametersType) {
-    CHECK_EQUAL(outputAtEveryLimit("listParameterWaiting", R"(count(xs: List[f64]) := len(xs)
+    CHECK_EQUAL(outputAtEveryLimit("listParameterWaiting", R"(count(xs: List[f64]) := xs.len()
 
 first(xs) := xs[0]
 
@@ -133,7 +133,7 @@ print(sum(grid[0]), sum(grid[last]))
 for row in grid do
     print(sum(row))
 row := grid[0]
-print(sum(row), sum(if len(grid) > 5 then grid[0] else grid[1]))
+print(sum(row), sum(if grid.len() > 5 then grid[0] else grid[1]))
 ships := [Ship(1, [1.5, 2]), Ship(2, [4])]
 print(sum(ships[0].points), ids(ships))
 ship := Ship(3, [5, 6])
@@ -153,14 +153,14 @@ TEST(aParameterListIsReadAsAVariableIs) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterInside", R"(longest(grid: List[List[i64]]) -> i64 :=
     most := 0
     for row in grid do
-        if len(row) > most then
-            most = len(row)
+        if row.len() > most then
+            most = row.len()
     return most
 
 widest(grid: List[List[i64]]) :=
     row := grid[0]
-    other := if len(row) > 1 then grid[0] else grid[1]
-    print(row, other, if len(row) > 5 then row else grid[last])
+    other := if row.len() > 1 then grid[0] else grid[1]
+    print(row, other, if row.len() > 5 then row else grid[last])
 
 grown(xs: List[i64]) :=
     ys := xs.copy()

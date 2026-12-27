@@ -495,7 +495,8 @@ std::optional<program::InstructionId> BodyChecker::listForElement(const Operand&
 namespace {
 
 // Each ListMethod's name, in its order.
-constexpr std::array<std::string_view, 5> listMethodNames = {"append", "reserve", "clear", "shrinkToFit", "copy"};
+constexpr std::array<std::string_view, 6> listMethodNames = {"append",      "reserve", "clear",
+                                                             "shrinkToFit", "copy",    "len"};
 
 std::string_view nameOf(ListMethod method) {
     return listMethodNames[static_cast<std::size_t>(method)];
@@ -508,7 +509,7 @@ bool isListMethod(std::string_view name) {
 }
 
 bool changesItsList(std::string_view method) {
-    return method != nameOf(ListMethod::copy) && isListMethod(method);
+    return method != nameOf(ListMethod::copy) && method != nameOf(ListMethod::len) && isListMethod(method);
 }
 
 // `xs.append`: a list's method by its name; a misspelt one gets the closest as a fix. A list has no fields.
@@ -527,13 +528,11 @@ Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, ba
             {.text = std::format("did you mean `{}`?", listMethodNames[*closest]),
              .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(listMethodNames[*closest])}}}});
     }
-    return Operand::broken(
-        context.reportError(
-            diagnostics::Kind::noSuchField, nameSpan,
-            std::format("a list has no method `{}`; it has `append`, `reserve`, `clear`, `shrinkToFit` and `copy`",
-                        wanted),
-            std::move(help)),
-        span);
+    return Operand::broken(context.reportError(diagnostics::Kind::noSuchField, nameSpan,
+                                               std::format("a list has no method `{}`; it has {}", wanted,
+                                                           listed({listMethodNames.begin(), listMethodNames.end()})),
+                                               std::move(help)),
+                           span);
 }
 
 Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
@@ -547,6 +546,8 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
         return callRoomMethod(callee, arguments, span);
     case ListMethod::copy:
         return callCopy(callee, arguments, span);
+    case ListMethod::len:
+        return callLength(callee, arguments, span);
     case ListMethod::values:
         return callValues(callee, arguments, span);
     }
@@ -723,18 +724,12 @@ program::InstructionId BodyChecker::listLength(const Operand& list) {
     return emit({.op = Op::listLength, .type = Type::i64, .first = listValue.value});
 }
 
-// `len(xs)`, an i64.
+// `xs.len()`, an i64.
 Operand BodyChecker::callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
-    if (const std::expected<void, ErrorCause> fine = unnamedArguments("len", callee, arguments, 1); !fine) {
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("len", callee, arguments, 0); !fine) {
         return Operand::broken(fine.error());
     }
-    const Operand& list = arguments.front();
-    if (!typeOf(list) || !context.program.types.isList(list.type)) {
-        return Operand::broken(
-            context.reportError(diagnostics::Kind::mismatchedTypes, list.span,
-                                std::format("`len` takes a list, but this is {}", describeOperand(list))));
-    }
-    return valueOperand(listLength(list), Type::i64, callSpan);
+    return valueOperand(listLength(callee.writtenParts.front()), Type::i64, callSpan);
 }
 
 // A list, or a value holding one, met where that isn't built yet: told, the two texts going round what it is, as in

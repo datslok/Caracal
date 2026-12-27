@@ -9,8 +9,8 @@
 // Named and with no name; the lists are the caller's as before, and a change of an element shows through a look with
 // `mut`.
 TEST(aFunctionGivesBackAListItWasGiven) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLook", R"(longest(a, b) := if len(a) > len(b) then a else b
-longer(mut a: List[f64], mut b: List[f64]) := if len(a) > len(b) then a else b
+    CHECK_EQUAL(outputAtEveryLimit("returnedLook", R"(longest(a, b) := if a.len() > b.len() then a else b
+longer(mut a: List[f64], mut b: List[f64]) := if a.len() > b.len() then a else b
 same[T](x: T) := x
 pick(a: List[i64], b: List[i64], first: bool) :=
     if first then return a
@@ -20,7 +20,7 @@ monday := [1.5, 2.5]
 tuesday := [3.5, 4.5, 5.5]
 best := mut longer(monday, tuesday)
 tuesday[0] = 9.0
-print(best, best[last], len(best))
+print(best, best[last], best.len())
 monday.append(0.5)
 tuesday.append(6.5)
 print(monday, tuesday)
@@ -42,11 +42,11 @@ print(pick([1], [2, 3], true), pick([1], [2, 3], false), same([4]), same(same(mo
 
 // The same function gives one it was given or a new one, which is freed after its last use.
 TEST(aFunctionGivesBackAnInputOrANewList) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLookOrNew", R"(orZero(xs) := if len(xs) > 0 then xs else [0.0]
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookOrNew", R"(orZero(xs) := if xs.len() > 0 then xs else [0.0]
 upTo(xs: List[i64], n: i64) :=
-    if len(xs) >= n then return xs
+    if xs.len() >= n then return xs
     found := xs.copy()
-    while len(found) < n do found.append(len(found))
+    while found.len() < n do found.append(found.len())
     return found
 orEmpty(xs: List[u8], empty: bool) :=
     if empty then return []
@@ -54,7 +54,7 @@ orEmpty(xs: List[u8], empty: bool) :=
 
 speeds := [1.0, 2.0]
 none: List[f64] = []
-first, second := len(orZero(speeds)), len(orZero(none))
+first, second := orZero(speeds).len(), orZero(none).len()
 kept := orZero(speeds)
 new := orZero(none)
 print(kept, new, first, second)
@@ -75,7 +75,7 @@ print(orEmpty(bytes, true), orEmpty(bytes, false))
 
 // A list made for the call lasts as long as what may be it; a function's own list is handed over, whichever it was.
 TEST(aReturnedLookKeepsItsListsAlive) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLookLists", R"(longest(a, b) := if len(a) > len(b) then a else b
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookLists", R"(longest(a, b) := if a.len() > b.len() then a else b
 evens(n) :=
     found := []
     for i in 1 .. n do found.append(2 * i)
@@ -85,7 +85,7 @@ orTens(xs: List[i64], n: i64) :=
     tens := [10]
     for i in 2 .. n do tens.append(10 * i)
     best := longest(tens, xs)
-    print(len(best))
+    print(best.len())
     return best
 orEvens(xs, n) := longest(evens(n), xs)
 either(xs, n) :=
@@ -118,7 +118,7 @@ print(xs)
 
 // In branches, loops and choices, beside lists and looks of other kinds.
 TEST(aReturnedLookIsPickedByAnIf) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLookPicked", R"(longest(a, b) := if len(a) > len(b) then a else b
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookPicked", R"(longest(a, b) := if a.len() > b.len() then a else b
 grid := [[1], [2, 3], [4, 5, 6]]
 xs := [7, 8]
 for n in 0 .. 3 do
@@ -143,7 +143,7 @@ print(kept(xs, [1], 1), kept(xs, [1], 0), xs)
 rows := longest(grid, [[1]])
 one := rows[1]
 print(one, rows)
-for row in longest(grid, [[0]]) do print(len(row))
+for row in longest(grid, [[0]]) do print(row.len())
 )"),
                 R"([7, 8]
 [1, 1]
@@ -164,18 +164,18 @@ TEST(everyKindOfFunctionGivesBackAnInput) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLookKinds", R"(grown(mut xs: List[i64], n: i64) :=
     xs.append(n)
     return xs
-orElse(xs: List[f64], other: List[f64] = [0.5, 1.5]) := if len(xs) > 0 then xs else other
+orElse(xs: List[f64], other: List[f64] = [0.5, 1.5]) := if xs.len() > 0 then xs else other
 Limit := struct
     most: i64
 
-    within(self, a: List[i64], b: List[i64]) := if len(a) > self.most then b else a
-(limit: Limit) * (xs: List[i64]) := if len(xs) > limit.most then [0] else xs
-chosen(f, a, b) := len(f(a, b))
+    within(self, a: List[i64], b: List[i64]) := if a.len() > self.most then b else a
+(limit: Limit) * (xs: List[i64]) := if xs.len() > limit.most then [0] else xs
+chosen(f, a, b) := f(a, b).len()
 
 xs := [1, 2]
 print(grown(xs, 3))
 more := grown(xs, 4)
-print(more, len(more))
+print(more, more.len())
 xs.append(5)
 print(xs)
 none: List[f64] = []
@@ -184,7 +184,7 @@ other := orElse(none)
 print(other)
 limit := Limit(2)
 print(limit.within(xs, [1]), limit.within([2], xs), limit * xs, limit * [6, 7])
-print(chosen((a, b) => if len(a) > len(b) then a else b, xs, [1]))
+print(chosen((a, b) => if a.len() > b.len() then a else b, xs, [1]))
 )"),
                 R"([1, 2, 3]
 [1, 2, 3, 4] 4
@@ -202,7 +202,7 @@ TEST(aReturnedLookComesFromAFunctionCallingItself) {
     if n == 0 then return a
     return swapped(b, a, n - 1)
 grow(xs: List[i64], n: i64) :=
-    if len(xs) >= n then return xs
+    if xs.len() >= n then return xs
     more := xs.copy()
     more.append(n)
     return grow(more, n)
@@ -213,7 +213,7 @@ late(a: List[i64], b: List[i64], n: i64) :=
     if n == 0 then return a
     rest := late(b, a, n - 1).copy()
     rest.append(n)
-    if len(rest) > 2 then return rest
+    if rest.len() > 2 then return rest
     return b
 
 a, b := [1], [2, 2]
@@ -235,8 +235,8 @@ print(a, b)
 
 // Lists of lists: the lists inside are the caller's too, freed once.
 TEST(aReturnedLookAtAListOfLists) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLookRows", R"(longest(a, b) := if len(a) > len(b) then a else b
-orOne(grid: List[List[i64]]) := if len(grid) > 0 then grid else [[1]]
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookRows", R"(longest(a, b) := if a.len() > b.len() then a else b
+orOne(grid: List[List[i64]]) := if grid.len() > 0 then grid else [[1]]
 grid := [[1, 2], [3]]
 none: List[List[i64]] = []
 best := longest(grid, none)
@@ -253,7 +253,7 @@ print(grid)
 // Parts of structs and rows as inputs, a struct still waiting for its type, defaults left out by the function itself,
 // and returns inside loops.
 TEST(aReturnedLookMeetsWhatElseHoldsLists) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLookMeets", R"(longest(a, b) := if len(a) > len(b) then a else b
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookMeets", R"(longest(a, b) := if a.len() > b.len() then a else b
 Ship := struct
     id: i64
     points: List[i64]
@@ -274,7 +274,7 @@ isOdd(a: List[i64], b: List[i64], n: i64) :=
 loops(a: List[i64], b: List[i64]) :=
     for i in 0 .. 3 do
         both := longest(a, b)
-        if len(both) > 2 then return both
+        if both.len() > 2 then return both
         for x in both do
             if x == 7 then return [x, i]
     return longest([0], longest(a, [0, 0, 0]))
@@ -284,7 +284,7 @@ best := longest(ship.points, [5])
 ship.id = 4
 print(best, ship)
 ship.points.append(4)
-print(if len(ship.points) > 0 then len(longest([1], [2, 3])) else 0, ship.id > 0 and len(longest([1], [2, 3])) > 1)
+print(if ship.points.len() > 0 then longest([1], [2, 3]).len() else 0, ship.id > 0 and longest([1], [2, 3]).len() > 1)
 s := Stack()
 t := second(s, ship.points)
 print(t)

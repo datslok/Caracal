@@ -81,7 +81,7 @@ around[T](f: () -> T, after: () -> nothing, again: bool) -> T :=
     if again then after() else print(7)
     return result
 run(3, n => print(n + 1))
-run([1.5, 2.5], xs => print(len(xs)))
+run([1.5, 2.5], xs => print(xs.len()))
 passOn(greet)
 around(greet, greet, true)
 around(greet, () => print(1), false)
@@ -109,8 +109,8 @@ World := struct
 addMesh(world: World, keep mesh: Mesh) :=
     mesh.points.append(9.5)
     all := [mesh]
-    print(len(world.meshes), len(all[0].points))
-count(world: World, mesh: Mesh) := print(len(world.meshes) + len(mesh.points))
+    print(world.meshes.len(), all[0].points.len())
+count(world: World, mesh: Mesh) := print(world.meshes.len() + mesh.points.len())
 fill(world: World, f: (World, keep Mesh) -> nothing) :=
     for i in 0 ..< 2 do
         mesh := Mesh([1.5, 2.5])
@@ -118,7 +118,7 @@ fill(world: World, f: (World, keep Mesh) -> nothing) :=
 world := World([Mesh([0.5])])
 fill(world, addMesh)
 fill(world, count)
-fill(world, (w, mesh) => print(len(mesh.points)))
+fill(world, (w, mesh) => print(mesh.points.len()))
 )"),
                 R"(1 3
 1 3
@@ -178,7 +178,7 @@ same(xs: List[f64]) := xs
 curve(xs: List[f64]) := Curve([xs[0], 0.5])
 grown(keep xs: List[f64]) -> List[f64] :=
     xs.append(9.5)
-    print(len(xs))
+    print(xs.len())
     return xs
 view(f: List[f64] -> nothing) :=
     xs := [1.5, 2.5]
@@ -385,7 +385,7 @@ row(grid: List[List[f64]]) := grid[0]
 curve(xs: List[f64]) := Curve([xs[0], 0.5])
 grown(keep xs: List[f64]) -> List[f64] :=
     xs.append(9.5)
-    print(len(xs))
+    print(xs.len())
     return xs
 dropCopy(xs: List[f64]) -> nothing := copied(xs)
 dropLook(xs: List[f64]) -> nothing := same(xs)
@@ -441,7 +441,7 @@ unused(act: () -> nothing) := print(1)
 fleet() := Ship(6, [6], [[6]])
 often(() => partOf(fleet()))
 unused(() => partOf(fleet()))
-size := ship => len(partOf(ship))
+size := ship => partOf(ship).len()
 ask(s, size)
 visit(s, size)
 print(s)

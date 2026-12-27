@@ -21,4 +21,4 @@ insideMut(f: List[mut f64] -> nothing) := 1
 keptMut(f: keep mut List[f64] -> i64) := 1
 # An unnamed function never says it.
 # message at 16: misplaced-keep: an unnamed function never says `keep`: the type of the parameter taking it does, as in `f: keep List[f64] -> i64` (4)
-print(brackets(keep xs => len(xs)))
+print(brackets(keep xs => xs.len()))

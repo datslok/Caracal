@@ -15,7 +15,7 @@ longer(keep xs: List[f64]) -> Curve :=
     xs.append(9.5)
     return Curve(xs)
 rebuilt(xs: List[f64]) -> Curve := Curve([xs[0]])
-count(xs: List[f64]) -> i64 := len(xs)
+count(xs: List[f64]) -> i64 := xs.len()
 build(f: keep List[f64] -> Curve) -> Curve :=
     xs := [1.5, 2.5]
     return f(xs)
@@ -28,7 +28,7 @@ print(build(longer))
 print(build(rebuilt))
 print(build(xs => Curve(xs)))
 print(measure(count))
-print(measure(xs => len(xs)))
+print(measure(xs => xs.len()))
 k := 2.5
 print(build(xs => Curve([xs[1] * k])))
 )"),
@@ -67,13 +67,13 @@ onPart(f: keep List[f64] -> i64) -> i64 :=
     ship := Ship(3, [1.5, 2.5])
     n := f(ship.points)
     ship.points = [0.5]
-    return n + len(ship.points)
+    return n + ship.points.len()
 
 print(both(joined, [1.5]))
 print(other(second))
 print(rename(renamed, Ship(1, [4.5])))
 print(rename((ship, id) => Ship(id + 1, ship.points), Ship(1, [4.5])))
-print(onPart(xs => len(xs)))
+print(onPart(xs => xs.len()))
 )"),
                 R"(15.0
 [2.5, 1.5]
@@ -101,17 +101,17 @@ again(f: keep List[i64] -> List[i64], keep xs: List[i64], n: i64) -> List[i64] :
     if n == 0 then return xs
     return again(f, f(xs), n - 1)
 grown(keep xs: List[i64]) -> List[i64] :=
-    xs.append(len(xs))
+    xs.append(xs.len())
     return xs
 same(keep xs: List[i64]) -> List[i64] := xs
 
 rows: List[List[i64]] = []
 add(rows, grown, 3)
-add(rows, xs => [len(xs), 8], 1)
+add(rows, xs => [xs.len(), 8], 1)
 print(rows)
 print(twice(same, [4]))
 print(relay(grown))
-print(lent(xs => len(xs)))
+print(lent(xs => xs.len()))
 print(again(grown, [6], 3))
 )"),
         R"([1]
@@ -132,7 +132,7 @@ boxed(keep xs: List[f64]) -> Box[List[f64]] := Box(xs)
 print(apply(boxed, [1.5]))
 print(apply(xs => Box(xs), [2.5]))
 print(apply(x => x * 2, 4))
-print(apply(xs => len(xs), [1, 2, 3]))
+print(apply(xs => xs.len(), [1, 2, 3]))
 )"),
                 R"(Box(inside = [1.5])
 Box(inside = [2.5])
@@ -145,12 +145,12 @@ Box(inside = [2.5])
 TEST(anUnnamedFunctionIsKeptOnlyWhereItsTypeSays) {
     CHECK_EQUAL(outputAtEveryLimit("keepTypeBothWays", R"(lent(f: List[i64] -> i64) -> i64 :=
     xs := [1, 2]
-    return f(xs) + len(xs)
+    return f(xs) + xs.len()
 handed(f: keep List[i64] -> i64) -> i64 :=
     xs := [1, 2, 3]
     return f(xs)
 k := 10
-size := xs => len(xs) * k
+size := xs => xs.len() * k
 print(lent(size))
 print(handed(size))
 print(handed(size) + lent(size))

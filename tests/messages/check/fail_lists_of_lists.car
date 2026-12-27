@@ -55,7 +55,7 @@ for item in grid do
     kept := item
     # message at 5: resized-in-loop: `grid` can't change size while the loop on line 13 runs over it (16)
     # help: add the new elements to another list, and append them after the loop
-    # help: to visit the new elements too, loop by position, as in `while i < len(grid)`
+    # help: to visit the new elements too, loop by position, as in `while i < grid.len()`
     grid.append([1])
 for x in grid[0] do
     # message at 5: resized-in-loop: a list inside `grid` can't change size while the loop on line 18 runs over one (17)

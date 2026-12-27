@@ -126,11 +126,11 @@ damping := 0.3
 dt := 0.001
 
 t := linspace(0, 20, 20_000)
-θ := zeros(len(t))
+θ := zeros(t.len())
 θ[0] = 1.2
 ω := 0.0
 
-for i in 1 ..< len(t) do
+for i in 1 ..< t.len() do
     α := -(g / length) * sin(θ[i - 1]) - damping * ω
     ω += α * dt
     θ[i] = θ[i - 1] + ω * dt

@@ -40,7 +40,7 @@ double(mut value: f64) := value *= 2
 
 TEST(aListOfStructsIsReadByPosition) {
     const std::string source = particles + R"(ps := [at(1, 2), Particle(Vec2(3, 4), 5, false), at(6, 7)]
-print(len(ps), ps[0].position.x, ps[1].position.y, ps[last].mass)
+print(ps.len(), ps[0].position.x, ps[1].position.y, ps[last].mass)
 print(ps[1])
 print(ps[1].alive, ps[2].alive, ps[1].kind)
 second := ps[1]
@@ -68,7 +68,7 @@ ps[1].alive = not ps[1].alive
 ps[0].position = Vec2(7, 8)
 double(ps[0].mass)
 print(ps[1].move(Vec2(1, 1)))
-for i in 0 ..< len(ps) do
+for i in 0 ..< ps.len() do
     ps[i].kind += 1
     ps[i].move(Vec2(0, 2))
 for p in ps do
@@ -92,12 +92,12 @@ TEST(aListOfStructsGrows) {
     const std::string source = particles + R"(ps := []
 for i in 0 ..< 100 do
     ps.append(at(i, 1))
-print(len(ps), ps[0].position.x, ps[99].position.x)
+print(ps.len(), ps[0].position.x, ps[99].position.x)
 again := [at(8, 2)]
 for i in 0 ..< 10 do
     again.append(again[0])
     again[0].mass += 1
-print(len(again), again[0].mass, again[1].mass, again[last].mass, again[last].position.x)
+print(again.len(), again[0].mass, again[1].mass, again[last].mass, again[last].position.x)
 mass := 0.0
 position := 0.0
 for p in again do
@@ -163,7 +163,7 @@ TEST(aListOfTuplesWorksAsOneOfStructs) {
     const std::string source = R"(pairs := [(1, 2.5), (3, 4)]
 pairs.append((5, 6))
 pairs[0][1] += 1
-print(pairs[0], pairs[last][1], len(pairs))
+print(pairs[0], pairs[last][1], pairs.len())
 named: List[(low: f64, high: f64)] = [(low := 1, high := 2)]
 named[0].high = 9
 low, high := named[0]

@@ -25,7 +25,7 @@ total(xs: List[f64]) :=
 heights := makeRow(4)
 heights.append(9.0)
 print(heights)
-print(squares(3), len(squares(5)), squares(2)[last], total(makeRow(5)))
+print(squares(3), squares(5).len(), squares(2)[last], total(makeRow(5)))
 for x in squares(2) do print(x)
 makeRow(3)
 twice := squares(1).copy()
@@ -64,10 +64,10 @@ print(grid)
 ship := Ship(1, upTo(2))
 ship.points = upTo(3)
 print(ship)
-row := if len(xs) > 9 then upTo(1) else upTo(2)
+row := if xs.len() > 9 then upTo(1) else upTo(2)
 a, b := upTo(1), upTo(2)
 a, b = b, a
-print(row, a, b, if len(xs) > 2 then upTo(3) else xs)
+print(row, a, b, if xs.len() > 2 then upTo(3) else xs)
 )"),
                 R"([1, 2, 3, 0]
 [[1, 2, 3, 4], [1, 2], [1, 2, 3]]
@@ -96,7 +96,7 @@ pick(n: i64) -> List[i64] :=
         return zs
     ship := Ship(1, [4, 5])
     if n == 60 then return ship.points
-    if n == 70 then return if len(xs) > 2 then ys else xs
+    if n == 70 then return if xs.len() > 2 then ys else xs
     if n == 80 then return ([6, 7], 8)[0]
     return xs.copy()
 
@@ -190,8 +190,8 @@ made(n: i64) -> List[i64] := [n]
 Box := struct
     xs: List[i64] = made(4)
 show(x: HasRow) := print(x.row(), x.row()[0])
-twice(rule: i64 -> List[i64], n: i64) := len(rule(n)) + rule(n)[0]
-size(xs: List[i64] = made(3)) := len(xs)
+twice(rule: i64 -> List[i64], n: i64) := rule(n).len() + rule(n)[0]
+size(xs: List[i64] = made(3)) := xs.len()
 fleet(n: i64) -> List[Ship] :=
     ships := []
     for i in 1 .. n do ships.append(Ship(i, [i]))
@@ -201,7 +201,7 @@ show(Ship(3))
 print(twice(made, 2), twice(n => [n, 1], 5), size(), Box(), Box([1]))
 ships := fleet(2)
 ships[0].points.append(7)
-print(ships, len(fleet(3)))
+print(ships, fleet(3).len())
 )"),
                 R"([3, 3] 3
 3 7 1 Box(xs = [4]) Box(xs = [1])

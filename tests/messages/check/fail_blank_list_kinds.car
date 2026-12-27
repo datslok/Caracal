@@ -12,7 +12,7 @@ Queue[T] := struct
     first: T
     rest: List[T] = []
 
-join[T](a: Stack[T], b: Stack[T]) := len(a.items) + len(b.items)
+join[T](a: Stack[T], b: Stack[T]) := a.items.len() + b.items.len()
 
 # One type for each `T`, and a list that never changes its own.
 wholes := [1, 2]

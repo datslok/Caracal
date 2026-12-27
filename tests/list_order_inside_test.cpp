@@ -258,7 +258,7 @@ print((1, single.copy()) <= (1, [0.1]) <= (1, double.copy()), (1, double.copy())
 TEST(aStructsOwnOrderIsAskedNotItsLists) {
     CHECK_EQUAL(outputAtEveryLimit("structOrderLists", R"(Bag := struct
     items: List[i64]
-(a: Bag) < (b: Bag) := len(a.items) < len(b.items)
+(a: Bag) < (b: Bag) := a.items.len() < b.items.len()
 none: List[i64] = []
 bags := [Bag([7]), Bag(none.copy())]
 print(bags < [Bag([1, 2]), Bag([1])], bags < [Bag([1]), Bag([1])])

@@ -2,7 +2,7 @@
 other := [[7.5]]
 grid := [[1.5], [2.5]]
 xs := [1.5, 2.5]
-if len(xs) > 1 then
+if xs.len() > 1 then
     row := grid[0]
 else
     row := [0.5]
@@ -18,7 +18,7 @@ row = [1]
 # help: copy it: `row.copy()`
 # fix maybe: 17 (0) ".copy()"
 other.append(row)
-if len(xs) > 1 then
+if xs.len() > 1 then
     x := mut xs[0]
 else
     x := xs[1]
@@ -26,7 +26,7 @@ else
 # help: to change the one picked, write `mut` in every branch: `x := mut xs[1]`
 # fix maybe: 15:10 (0) "mut "
 x = 3
-if len(xs) > 1 then
+if xs.len() > 1 then
     y := mut xs[0]
 else
     y := 0.5

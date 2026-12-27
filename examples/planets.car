@@ -39,7 +39,7 @@ System := struct
     add(mut self, keep body: Body) := self.bodies.append(body)
 
     step(mut self, dt: f64) :=
-        n := len(self.bodies)
+        n := self.bodies.len()
         for i in 0 ..< n do
             for j in i + 1 ..< n do
                 pull(self.bodies[i], self.bodies[j], dt)
@@ -53,7 +53,7 @@ planet(mass: f64, distance: f64) := Body(mass, Vec2(distance, 0), Vec2(0, sqrt(G
 # The thing in a list that scores highest: a look at it where it lies, not a copy.
 most[T](things: List[T], score: T -> f64) -> look T :=
     best := 0
-    for i in 1 ..< len(things) do
+    for i in 1 ..< things.len() do
         if score(things[i]) > score(things[best]) then best = i
     return things[best]
 
@@ -61,7 +61,7 @@ system := System()
 system.add(Body(1, Vec2(0, 0), Vec2(0, 0)))       # the Sun
 distances := [0.387, 0.723, 1.0, 1.524, 5.203]    # Mercury, Venus, Earth, Mars, Jupiter
 masses := [1.7e-7, 2.4e-6, 3.0e-6, 3.2e-7, 9.5e-4]
-for i in 0 ..< len(distances) do
+for i in 0 ..< distances.len() do
     system.add(planet(masses[i], distances[i]))
 
 while system.time < 12 do
@@ -70,10 +70,10 @@ while system.time < 12 do
 # Each planet's distance, the length of its year as it flew it, and as Kepler says: T² = a³.
 # Jupiter comes in a little early: at a thousandth of the Sun's mass, it makes the Sun itself move.
 table := []
-for i in 0 ..< len(distances) do
+for i in 0 ..< distances.len() do
     year := system.bodies[i + 1].laps[0]
     table.append([distances[i], year, sqrt(distances[i]^3)])
 print(table, decimals = 2, aligned = true)
 
 fastest := most(system.bodies, b => b.velocity.length())
-print(fastest.mass, len(fastest.laps))            # Mercury, and its laps in 12 years
+print(fastest.mass, fastest.laps.len())           # Mercury, and its laps in 12 years

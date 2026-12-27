@@ -288,3 +288,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Decided, not built: `xs.sort()` and `xs.sorted()`. Why one had a dot and the other not, the user's question, showed `len(xs)` had no reason either, so it becomes `xs.len()`.
 - The rules on dots and brackets moved from structs.md, which was full, to calls.md, with the user's rule on what is a field.
+
+### `len-method` (Dec 27 2026)
+
+- `xs.len()`, a list's method beside `append` and `copy`; `len` is no built-in name any more, so a variable or a function may have it.
+- `print(len)` crashed the compiler, the one built-in function `isValue` had forgotten; gone with the name.
+- `len(xs)` is an unknown name with the fix written out, brackets kept round an `if` or an operator: `(if c then xs else ys).len()`.
+- About 130 files respelled by a script, tests, lessons, examples and docs; research and older logs keep what they said then. The messages were compared before and after, spelling and columns aside: only `lenn` changed, now asking "did you mean `len`?".
+- The random programs write `xs.len()` and work Python's `len(xs)` out from it (`python_lengths`); 1000 agreed.
+- Planted bugs caught: 8 of 8, one only after a test was added: that asking a row's length reads it, so a waiting grid's type is settled.

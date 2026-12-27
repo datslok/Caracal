@@ -50,7 +50,7 @@ ship.start()[0] = 11
 print(ship)
 own := row(grid, 1).copy()
 own.append(1)
-print(len(own), len(grid[1]))
+print(own.len(), grid[1].len())
 )"),
                 R"([[1, 2], [30, 4, 5]]
 [[7, 8, 9, 10], [60, 8, 10]]
@@ -122,7 +122,7 @@ named(mut u: List[i64]) -> mut slice List[i64] :=
     return part
 found(mut grid: List[List[i64]], above: i64) -> mut List[i64] :=
     for r in mut grid do
-        if len(r) > above then return r
+        if r.len() > above then return r
     return grid[0]
 inner(mut u: List[i64]) -> mut slice List[i64] := tail(u)[1 ..]
 rows(mut grid: List[List[i64]]) -> mut slice List[List[i64]] := grid[1 ..]
@@ -152,7 +152,7 @@ some(v, false)[0] = 60
 named(u)[1] = 70
 inner(v)[0] = 80
 print(u, v)
-picked := if len(u) > 1 then mut row(grid, 0) else mut grid[1]
+picked := if u.len() > 1 then mut row(grid, 0) else mut grid[1]
 picked.append(90)
 rowOf := row
 rowOf(grid, 0).append(91)

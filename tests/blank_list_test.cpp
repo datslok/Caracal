@@ -29,9 +29,9 @@ TEST(blankListTakesAListOfAnything) {
 
 mean[T: Averages](xs: List[T]) -> T :=
     total := xs[0]
-    for i in 1 ..< len(xs) do
+    for i in 1 ..< xs.len() do
         total = total + xs[i]
-    return total / len(xs)
+    return total / xs.len()
 
 ends[T](xs: List[T]) := (xs[0], xs[last])
 
@@ -51,7 +51,7 @@ print(mean(heights), ends(heights), heights)
 // A list written in the call joins the others' type, as a written number does; a variable's list stays what it is.
 TEST(blankListSharesTWithTheOthers) {
     CHECK_EQUAL(outputAtEveryLimit("blankListShared", R"(with[T](xs: List[T], x: T) := (xs[0], x)
-both[T](xs: List[T], ys: List[T]) := (xs[0], ys[last], len(xs) + len(ys))
+both[T](xs: List[T], ys: List[T]) := (xs[0], ys[last], xs.len() + ys.len())
 tiny: List[u8] = [200, 1]
 halves := [0.5, 1.5]
 single: List[f32] = [0.1]
@@ -93,7 +93,7 @@ TEST(blankListChangedByTheFunction) {
     xs.append(x)
 
 turn[T](mut xs: List[T]) :=
-    for i in 0 ..< len(xs) // 2 do
+    for i in 0 ..< xs.len() // 2 do
         xs[i], xs[last - i] = xs[last - i], xs[i]
 
 restart[T](mut xs: List[T], x: T) :=
@@ -123,7 +123,7 @@ print(grid)
 // A list waiting for its type takes the one the call gives `T`; with nothing else to go on, it is read as it is.
 TEST(blankListSettlesAWaitingList) {
     CHECK_EQUAL(outputAtEveryLimit("blankListWaiting", R"(add[T](mut xs: List[T], x: T) := xs.append(x)
-size[T](xs: List[T]) := len(xs)
+size[T](xs: List[T]) := xs.len()
 both[T](xs: List[T], ys: List[T]) := (xs[0], ys[0])
 addRow[T](mut rows: List[List[T]], x: T) := rows.append([x])
 
@@ -161,9 +161,9 @@ TEST(blankListMayBeEmpty) {
     CHECK_EQUAL(outputAtEveryLimit("blankListEmpty", R"(with[T](xs: List[T], x: T) :=
     own: List[T] = [x]
     own.append(x)
-    return len(xs) + len(own)
-count[T](xs: List[T], x: T) := len(xs)
-longest[T](xs: List[T], ys: List[T] = []) := if len(xs) > len(ys) then len(xs) else len(ys)
+    return xs.len() + own.len()
+count[T](xs: List[T], x: T) := xs.len()
+longest[T](xs: List[T], ys: List[T] = []) := if xs.len() > ys.len() then xs.len() else ys.len()
 map[T, U](xs: List[T], f: T -> U) :=
     made: List[U] = []
     for x in xs do
@@ -197,7 +197,7 @@ TEST(blankListHandedOn) {
 [T: Adds](p: Pair[T]) + (xs: List[T]) := Pair(p.first + xs[0], p.second + xs[last])
 
 totalFrom[T: Adds](xs: List[T], start: i64, sum: T) -> T :=
-    if start == len(xs) then
+    if start == xs.len() then
         return sum
     return totalFrom(xs, start + 1, sum + xs[start])
 

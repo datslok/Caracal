@@ -2,7 +2,7 @@
 Stack[T] := struct
     items: List[T] = []
 
-size(s: Stack) := len(s.items)
+size(s: Stack) := s.items.len()
 
 # Given to a list that waits itself.
 waits := []

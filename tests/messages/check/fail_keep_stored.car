@@ -5,7 +5,7 @@ Mesh := struct
     points: List[f64]
 
     moveTo(keep self, mut world: World) := world.meshes.append(self)
-    scrap(keep self) -> i64 := len(self.points)
+    scrap(keep self) -> i64 := self.points.len()
     # A method storing `self` keeps it too, said as on any parameter.
     # message at 57: needs-keep: `dock` stores `self`, so write `keep self` (4)
     # help: hand it over: `keep self`
@@ -16,7 +16,7 @@ Mesh := struct
 World := struct
     meshes: List[Mesh] = []
 addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
-size(keep xs: List[f64]) -> i64 := len(xs)
+size(keep xs: List[f64]) -> i64 := xs.len()
 count(f: List[f64] -> i64, xs: List[f64]) -> i64 := f(xs)
 
 # Storing what the caller still has.

@@ -34,3 +34,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] The lesson, cheat sheet and README: `lesson-list-order`
 - [x] Decide first: functions comparing lists that may be empty: none (comparisons.md): `lists-maybe-empty`
 - [x] Decide first: sorting in place, or a new list too: both, `xs.sort()`, `xs.sorted()` (sorting.md): `decide-sorting`
+- [x] `xs.len()` instead of `len(xs)`, the old way an error with its fix (calls.md): `len-method`
+    - [x] Its tests, seen to fail

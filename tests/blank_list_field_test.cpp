@@ -19,11 +19,11 @@ Stack[T] := struct
     items: List[T] = []
 
     push(mut self, x: T) := self.items.append(x)
-    size(self) := len(self.items)
+    size(self) := self.items.len()
     top(self) := self.items[last]
     total(self) -> T where T: Adds :=
         sum := self.items[0]
-        for i in 1 ..< len(self.items) do
+        for i in 1 ..< self.items.len() do
             sum = sum + self.items[i]
         return sum
 
@@ -170,7 +170,7 @@ for one in mut many do
     one.push(0)
 print(many)
 list := many[0].copy().items
-picked := if len(many) > 3 then many[1] else many[0]
+picked := if many.len() > 3 then many[1] else many[0]
 print(list, picked.size())
 s.items = [4]
 print(s)
@@ -197,9 +197,9 @@ Few[T] := struct
     implements Sized
     items: List[T] = []
     most: i64 = 3
-    check len(items) <= most
+    check items.len() <= most
 
-    size(self) -> i64 := len(self.items)
+    size(self) -> i64 := self.items.len()
 
 tell(s: Sized) := print(s.size())
 

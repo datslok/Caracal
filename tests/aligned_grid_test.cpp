@@ -95,7 +95,7 @@ print(empty, aligned = true)
 // Known only when running, off, and beside other values, which print as ever.
 TEST(alignedTakesAnyBool) {
     CHECK_EQUAL(printed("alignedBool", R"(grid := [[1, 20], [300, 4]]
-yes := len(grid) > 1
+yes := grid.len() > 1
 print(grid, aligned = yes)
 print(grid, aligned = not yes)
 print(7, grid, [8, 900], aligned = true)
