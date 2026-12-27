@@ -1,6 +1,6 @@
 # A blind reader for design rules
 
-How to notice that a rule was built narrower than it says. The user's go, Dec 27 2026; nothing built yet.
+How to notice that a rule was built narrower than it says. The user's go, Dec 27 2026; [tried](#the-trial) the same day, its skill not written yet.
 
 ## Why
 
@@ -25,8 +25,43 @@ How to notice that a rule was built narrower than it says. The user's go, Dec 27
 
 ## In order
 
-- **A trial of the reader:** the waiting-list rules as they stood before `row-length-waits` (`git show 6084d97:docs/design/lists.md`), with the "As built" notes cut. Does it foresee `grid[0].len()`, and a whole number written through a slice, `xs[0 ..][1] = 3`, before `xs[0] = 2.5`? What a run costs is noted too.
+- **A trial of the reader,** done, below: the waiting-list rules as they stood before `row-length-waits` (`git show 6084d97:docs/design/lists.md`), with the "As built" notes cut. Does it foresee `grid[0].len()`, and a whole number written through a slice, `xs[0 ..][1] = 3`, before `xs[0] = 2.5`? What a run costs is noted too.
 - **Its skill,** shaped by what the trial shows.
 - **A table for waiting lists:** every way to reach a place (the list, a row, a deeper row, a slice, a tuple's part) by everything done to it (length, print, read, change, name, loop), then a decimal written there. What it expects comes from the rules, never from the compiler.
 
 Left out: a list Claude writes itself of where else a rule applies, the first idea, as the reader does the same without having built it.
+
+## The trial
+
+Dec 27 2026. The reader wrote 60 programs from the rules as they stood before `row-length-waits`, saved before any ran. They then ran on the compiler of that time and on today's.
+
+| It foresaw | Answer |
+|---|---|
+| `grid[0].len()` settling the grid | Yes: its program 29 asks a row its length, and the old compiler refused it |
+| `xs[0 ..][1] = 3` stored as a whole number in a list of decimals | No |
+
+- **Why it missed the second:** it changed slices in four programs, always writing a decimal, which was an honest error. The bug needed a whole number written through the slice, then a decimal written elsewhere. It did just that for a plain element (`v[0] = 3`, then `v.append(2.5)`), and never joined the two.
+- **So the table is needed too:** every way to reach a place by everything done to it is what one reader doesn't cover.
+
+**The 60 on today's compiler:** 36 as predicted, 22 printing and 14 errors; 11 not; 13 where it said the rule doesn't say. None gave a silent wrong number.
+
+**The 11 not as predicted,** all refused with an error:
+
+- **A row or slice changed through a name or a loop** (5), `row := mut grid[0]`, `for row in mut grid`, `part := mut v[1 .. 2]`: they settle the list. The reader took "one rule at every depth" to reach them.
+- **A slice changed where it stands** (3), `v[0 .. 1] = 2.5`, `v[1 ..] = [1.5, 2]`, `grid[0][1 ..] = 2.5`: known for `xs[0 ..][1] = 2.5` only, in the bug round.
+- **A row named only to be looked at** (1), `row := grid[0]`: decided since, it settles.
+- **Something empty inside something else** (2), `stacks.append(Stack())` and `p := (xs := [], id := 7)`: "one rule for everything empty" says they wait. Written down as not working so far, but on no roadmap line.
+
+**The 13 where the rule doesn't say,** and what the compiler does:
+
+- **Settles the list:** `v[0] += 2.5`, `for x in mut v`, `p := mut v[0]`, `v == [0, 0]`, `v[0], v[1] = v[1], v[0]`, `y: f64 = v[0]` (as whole numbers), a parameter without a type, a list moved to a new name, a list a function gave back, `s.items.append(0)` on a waiting struct.
+- **Leaves it waiting:** `print(v)`, a `const` appended, the written part beside a typed one in `(n, 0)`.
+
+**What a run costs:** 84,000 tokens and 2 min 8 s for the reader; its 60 programs run in under 5 minutes.
+
+**For the skill:**
+
+- **What it is shown:** cut by a script, every "As built" section and every bullet marked "told to the user, not reviewed".
+- **Who reads:** an agent of the read-only kind, which isn't given the project's notes or history. A usual one would be, and the latest commits can name the answer. It is asked to say so if it sees any.
+- **Two steps a program:** besides one thing each, it should join each way to reach a place with each thing done there, then try the list from elsewhere.
+- **Its report is taken from its transcript by a script,** never copied by hand, so a prediction can't change on the way.

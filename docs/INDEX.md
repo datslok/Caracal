@@ -127,7 +127,7 @@
 | [research/COMBINATION_GROWTH.md](research/COMBINATION_GROWTH.md) | Keeping a table of every combination affordable: NIST's covering arrays, grouping cases, running only when the code changed |
 | [research/RANDOM_PROGRAMS.md](research/RANDOM_PROGRAMS.md) | Random programs compared with another language's: Csmith, YARPGen, Rustlantis, Dafny's and Wasmtime's runs before a merge |
 | [research/HOOK_COUNTS.md](research/HOOK_COUNTS.md) | Counting what the hooks block: what Claude Code offers, the first look at the numbers, the plan |
-| [research/BLIND_READER.md](research/BLIND_READER.md) | A fresh agent predicts from a design rule alone, then the compiler is compared: why, the plan, and the table for waiting lists |
+| [research/BLIND_READER.md](research/BLIND_READER.md) | A fresh agent predicts from a design rule alone, then the compiler is compared: why, the plan, its trial, and the table for waiting lists |
 | [research/RECORDED_PASS.md](research/RECORDED_PASS.md) | A merge needs a recorded pass of the very files it brings: how git's own project, bors and GitHub do it, and what git's hooks see |
 | [research/MATHS_FUNCTIONS.md](research/MATHS_FUNCTIONS.md) | Maths functions: rounding ties, decimals to whole numbers, `sqrt` of negatives, `sin` and `cos` correctly rounded and measured, `clamp`, the fast power, imports |
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |

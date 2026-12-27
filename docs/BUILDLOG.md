@@ -314,3 +314,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Planned, not built: a fresh agent predicts from a design rule alone, then the compiler is compared ([plan](research/BLIND_READER.md)). From the user's MathBook, whose chapters get a newcomer's reading; made blind on ChatGPT's idea.
 - A table for waiting lists beside it, as the reader may share the builder's blind spots.
+
+### `blind-reader-trial` (Dec 27 2026)
+
+- One of the two bugs foreseen, a row's length; the silent one through a slice missed ([the trial](research/BLIND_READER.md#the-trial)). So both the reader's skill and the table are worth making.
+- Judged by running, not by reading its programs: the build log said every change through a slice had been silently wrong, which would have made its four slice programs catch the bug. On the old compiler, rebuilt for it, each was a plain error.
+- Found beside it: an empty list or struct inside a tuple or a list doesn't wait, though the rule says "everything empty"; in the bug round.
