@@ -216,7 +216,8 @@ class OutsideTheWindow(unittest.TestCase):
     HEAVY = ["ninja -C build/release -j 4", "cmake --build build/release", "g++ -c a.cpp",
              "build/release/tests.exe npacking", "build/release/compile_speed.exe", "build/release/front_speed.exe",
              "build/release/every_f32.exe", "python -I tools/plant.py p.txt", "python -I tools/update_messages.py",
-             "python -I tools/random_programs.py --count 300", "python -I -X utf8 tools/run_checks.py"]
+             "python -I tools/random_programs.py --count 300", "python -I -X utf8 tools/run_checks.py",
+             "python -I tools/blind_reader.py run lists abc"]
 
     def test_runs_in_the_window_pass(self):
         for command in self.HEAVY:
@@ -265,6 +266,7 @@ class OutsideTheWindow(unittest.TestCase):
                 ("python -I tools/random_programs.py", '--name "Random programs" -- python'),
                 ("python -I tools/update_messages.py", '--name "Messages" -- python'),
                 ("python -I tools/run_checks.py", '--name "Checks" -- python'),
+                ("python -I tools/blind_reader.py run lists abc", '--name "Blind reader" -- python'),
                 ("build/release/compile_speed.exe", '--name "compile_speed" -- build')]:
             self.assertIn(f"python -I tools/run.py {wanted}", claude_hooks.outside_the_window(line), line)
 

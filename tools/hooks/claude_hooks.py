@@ -63,7 +63,7 @@ FOREGROUND_SCRIPTS = {"plant.py", "random_programs.py"}
 HEAVY_PROGRAMS = BUILDERS | {"cc1plus"} | (TEST_PROGRAMS - {"caracal"})
 # The heavy scripts, each with its row's name in the progress window, whose bar goes by that name's last run.
 HEAVY_SCRIPTS = {"plant.py": "Planted bugs", "random_programs.py": "Random programs", "run_checks.py": "Checks",
-                 "update_messages.py": "Messages"}
+                 "update_messages.py": "Messages", "blind_reader.py": "Blind reader"}
 # Written in a command, as a comment, once the user has agreed to that very case.
 TWO_AGREED = "two at once agreed:"
 # Written, under the project's root, as a heavy run is let through: one sent beside it in the same message is asked
