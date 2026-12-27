@@ -105,10 +105,6 @@ Op comparisonOp(lex::TokenKind op) {
     }
 }
 
-bool isEquality(lex::TokenKind op) {
-    return op == lex::TokenKind::equalEqual || op == lex::TokenKind::notEqual;
-}
-
 // `/`, `//` and `%`, and their `=` forms.
 bool isDivision(lex::TokenKind op) {
     const Op operation = arithmeticOp(op);
@@ -1098,11 +1094,13 @@ void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> 
                                              .edits = {{.span = division, .text = std::string(word)}}}}});
 }
 
-Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+// `chainSoFar`, only where the left side has lengths to look at (hasLengths): as listComparison takes it.
+Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right,
+                                std::optional<program::InstructionId> chainSoFar) {
     const base::Span span = joined(left.span, right.span);
     const auto isList = [&](const Operand& side) { return typeOf(side) && context.program.types.isList(side.type); };
     if (isList(left) || isList(right)) {
-        return listComparison(op, opSpan, left, right);
+        return listComparison(op, opSpan, left, right, chainSoFar);
     }
     if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
         return Operand::broken(values.error(), span);
@@ -1115,7 +1113,7 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     }
     for (const Operand* side : {&left, &right}) {
         if (typeOf(*side) && context.program.types.isTuple(side->type)) {
-            return tupleComparison(op, opSpan, left, right);
+            return tupleComparison(op, opSpan, left, right, chainSoFar);
         }
     }
     const Operand first = metBy(left, right);
@@ -1367,7 +1365,8 @@ bool BodyChecker::chainGoesOn(std::uint32_t node) const {
 }
 
 // `a < b < c < d` is `a < b and (b < c and c < d)`, each side worked out once: the left side is the shortCircuit
-// already started. Lists by `<` start it only once `c` is worked out and its length looked at.
+// already started. Lists by `<`, and tuples holding them, start it only once `c` is worked out and its length looked
+// at.
 Operand BodyChecker::chainedComparison(std::uint32_t node, const Operand& left, const Operand& right) {
     const lex::TokenKind op = context.tokenKind(node);
     const base::Span opSpan = context.nodeSpan(node);
@@ -1390,7 +1389,7 @@ Operand BodyChecker::chainedComparison(std::uint32_t node, const Operand& left, 
                   .writtenParts = left.chainParts};
     }
     if (left.startsLater) {
-        Operand whole = listComparison(op, opSpan, middle, right, program::InstructionId{.value = left.id});
+        Operand whole = comparison(op, opSpan, middle, right, program::InstructionId{.value = left.id});
         whole.span = joined(left.span, right.span);
         return whole;
     }
@@ -1594,7 +1593,7 @@ void BodyChecker::startShortCircuit(std::uint32_t logicNode) {
     Operand started = left;
     started.kind = OperandKind::shortCircuit;
     started.startsLater = kind == parse::NodeKind::chainedComparison && !isEquality(context.tokenKind(logicNode)) &&
-                          context.program.types.isList(left.chainType);
+                          hasLengths(left.chainType);
     if (!started.startsLater) {
         if (context.anyMut) {
             readWaitingVariables();

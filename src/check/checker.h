@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <deque>
 #include <expected>
+#include <functional>
 #include <initializer_list>
 #include <limits>
 #include <map>
@@ -558,6 +559,32 @@ struct UnorderedPart {
     program::Type right = program::Type::nothing;
 };
 
+// `==` or `!=`.
+inline bool isEquality(lex::TokenKind op) {
+    return op == lex::TokenKind::equalEqual || op == lex::TokenKind::notEqual;
+}
+
+// How a message about lengths names a list: as written, or by its place if that is too long, then the steps into it,
+// `[1][0]`. `beforeStep` and `afterStep` stand round one more step.
+struct SideName {
+    std::string written;
+    std::string place;
+    std::string path = {};
+
+    std::string whole() const;
+    std::string beforeStep() const;
+    std::string afterStep() const;
+};
+
+// One step to a row, found while running: a position in a list, held in a variable, or a tuple's part.
+struct RowStep {
+    std::optional<program::LocalId> position = {};
+    std::uint32_t part = 0;
+};
+
+// What is written, ready for a method or a `[1]` after it: `(s + s)`.
+std::string readyForMethod(std::string_view written);
+
 // The runtime's functions for a decimal to a whole power, by the exponent's signedness and the decimal type.
 struct WholeExponentPowers {
     double (*whole)(double, long long);
@@ -1043,6 +1070,8 @@ struct Context {
     // (list_equality.cpp).
     std::map<std::tuple<lex::TokenKind, program::Type, program::Type>, std::expected<program::FunctionId, ErrorCause>>
         listComparers = {};
+    // The function finding rows `<` can't compare, by the two lists' types; only looked up (list_lengths.cpp).
+    std::map<std::pair<program::Type, program::Type>, program::FunctionId> rowFinders = {};
     // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
     bool anyMut = false;
     // The operators defined, by symbol, how many sides, and a struct on some side, each in file order. The symbols
@@ -1385,6 +1414,8 @@ private:
     enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, look, kept, broken };
     // How many `wrap(...)` brackets the node being checked is inside.
     std::uint32_t wrapDepth = 0;
+    // How many comparisons the one being checked is inside whose lengths, the inner ones' too, were looked at first.
+    std::uint32_t lengthsLookedAt = 0;
     struct PendingReturn {
         Operand constant;
         program::InstructionId value;
@@ -1736,7 +1767,8 @@ private:
     Operand convert(base::Span arrowSpan, const Operand& value, const Operand& target);
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
     void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);
-    Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right,
+                       std::optional<program::InstructionId> chainSoFar = std::nullopt);
     program::Type comparedType(const Operand& side, const Operand& other) const;
     // A comparison against a written number, made exact: `typed operation bound`, or its answer for every value.
     struct ExactComparison {
@@ -1756,22 +1788,44 @@ private:
     bool holdsNumber(program::Type type, const Operand& number);
     program::Type meetingType(const std::vector<const Operand*>& written, program::Type own, program::Type other);
     program::Type comparedListType(const Operand& side, program::Type other);
-    std::optional<std::pair<program::Type, program::Type>> uncomparable(program::Type left, program::Type right);
-    std::optional<ErrorCause> elementsTold(std::pair<program::Type, program::Type> elements, base::Span opSpan,
-                                           const Operand& left, const Operand& right);
+    std::optional<std::pair<program::Type, program::Type>> uncomparable(lex::TokenKind op, program::Type left,
+                                                                        program::Type right);
+    std::optional<ErrorCause> elementsTold(lex::TokenKind op, std::pair<program::Type, program::Type> elements,
+                                           base::Span opSpan, const Operand& left, const Operand& right);
     Operand listComparison(lex::TokenKind op, base::Span opSpan, Operand left, Operand right,
-                           std::optional<program::InstructionId> chainSoFar = std::nullopt);
+                           std::optional<program::InstructionId> chainSoFar);
     Operand* chainedSide(Operand& chain);
     std::expected<program::FunctionId, ErrorCause> listComparer(lex::TokenKind op, program::Type left,
                                                                 program::Type right, base::Span at);
     std::optional<ErrorCause> compareElements(lex::TokenKind op, program::Type left, program::Type right,
                                               base::Span at);
-    // list_order.cpp: what `<` and the like need of two lists first.
+    program::InstructionId wholeNumber(std::int64_t number);
+    Operand hiddenParameter(program::Type type, base::Span at);
+    Operand elementAt(const Operand& list, program::LocalId position, base::Span at);
+    void eachPosition(program::InstructionId count, base::Span at, const std::function<void(program::LocalId)>& body);
+    // list_order.cpp: which lists `<` and the like compare.
+    bool neverOrdered(program::Type type) const;
     std::optional<ErrorCause> refuseUnorderedLists(base::Span opSpan, const Operand& left, program::Type leftType,
                                                    const Operand& right, program::Type rightType);
-    std::optional<ErrorCause> refuseUnmatched(base::Span opSpan, const Operand& left, const Operand& right);
-    void checkLengthsMatch(base::Span opSpan, const Operand& left, program::InstructionId leftValue,
-                           const Operand& right, program::InstructionId rightValue);
+    // list_lengths.cpp: the lengths they look at first.
+    SideName sideName(const Operand& side, std::string_view place) const;
+    SideName insideName(const SideName& name, const Operand* side, std::size_t position) const;
+    bool hasLengths(program::Type type) const;
+    std::optional<ErrorCause> refuseUnmatched(base::Span opSpan, const Operand* left, const SideName& leftName,
+                                              const Operand* right, const SideName& rightName);
+    void checkLengths(base::Span opSpan, Operand& left, const SideName& leftName, Operand& right,
+                      const SideName& rightName);
+    void checkLengthsMatch(base::Span opSpan, const Operand& left, const SideName& leftName, const Operand& right,
+                           const SideName& rightName);
+    void checkRowsMatch(base::Span opSpan, const Operand& left, const SideName& leftName, const Operand& right,
+                        const SideName& rightName);
+    std::uint32_t stepsInside(program::Type type) const;
+    program::Type rowFound(program::Type list);
+    program::FunctionId rowFinder(program::Type left, program::Type right, base::Span at);
+    void findInElements(const Operand& left, const Operand& right, base::Span at, std::vector<RowStep>& steps,
+                        program::Type gives);
+    void findInside(const Operand& left, const Operand& right, base::Span at, std::vector<RowStep>& steps,
+                    program::Type gives);
     Operand chainedComparison(std::uint32_t node, const Operand& left, const Operand& right);
     bool chainGoesOn(std::uint32_t node) const;
     Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
@@ -2039,7 +2093,8 @@ private:
     program::InstructionId makeTupleOf(const std::vector<program::InstructionId>& values, program::Type type);
     Operand tupleType(const std::vector<Operand>& parts, base::Span span);
     static std::vector<PartName> partNames(const std::vector<Operand>& parts);
-    Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right,
+                            std::optional<program::InstructionId> chainSoFar);
     std::optional<ErrorCause> refuseUnordered(lex::TokenKind op, const Operand& left, const Operand& right);
     // A value that doesn't fit `type`: clashing tuple names said as such, else `otherwise`; `target` is what takes it.
     diagnostics::Reported reportMisfit(const Operand& value, program::Type type, base::Span target,
@@ -2047,7 +2102,8 @@ private:
     Operand held(const Operand& part);
     static bool isAllNumbers(const Operand& operand);
     Operand besideParts(const Operand& side, const Operand& other);
-    Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right,
+                            std::optional<program::InstructionId> chainSoFar = std::nullopt);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPlaceAt(Place place, program::Type type, base::Span span);

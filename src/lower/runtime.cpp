@@ -878,6 +878,18 @@ void Runtime::windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* wind
     callError(builder, windowLengthError, {windowLength, givenLength}, place);
 }
 
+// "2 elements", "1 element".
+void Runtime::writeElementCount(llvm::IRBuilder<>& builder, llvm::Value* count) {
+    builder.CreateCall(writeInteger(),
+                       {windows.streamNumber(builder, Stream::error), count, builder.getFalse(), builder.getTrue()});
+    // One element is written without its last letter.
+    constexpr std::string_view counted = " elements";
+    const auto length = static_cast<std::uint32_t>(counted.size());
+    llvm::Value* isOne = builder.CreateICmpEQ(count, builder.getInt64(1));
+    writeText(builder, text(counted),
+              builder.CreateSelect(isOne, builder.getInt32(length - 1), builder.getInt32(length)));
+}
+
 // caracal.lengthsDiffer(before, beforeLength, left, between, betweenLength, right, place, placeLength).
 void Runtime::lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before, llvm::Value* left,
                             std::string_view between, llvm::Value* right, std::string_view place) {
@@ -890,12 +902,7 @@ void Runtime::lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before,
         llvm::Value* stream = windows.streamNumber(body, Stream::error);
         writeText(body, errorStart);
         writeText(body, lengthsError->getArg(0), lengthsError->getArg(1));
-        body.CreateCall(writeInteger(), {stream, lengthsError->getArg(2), body.getFalse(), body.getTrue()});
-        // One element is written without its last letter.
-        constexpr std::string_view counted = " elements";
-        const auto length = static_cast<std::uint32_t>(counted.size());
-        llvm::Value* isOne = body.CreateICmpEQ(lengthsError->getArg(2), body.getInt64(1));
-        writeText(body, text(counted), body.CreateSelect(isOne, body.getInt32(length - 1), body.getInt32(length)));
+        writeElementCount(body, lengthsError->getArg(2));
         writeText(body, lengthsError->getArg(3), lengthsError->getArg(4));
         body.CreateCall(writeInteger(), {stream, lengthsError->getArg(5), body.getFalse(), body.getTrue()});
         writeText(body, "\n");
@@ -911,6 +918,83 @@ void Runtime::lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before,
 
 void Runtime::nothingToCompare(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place) {
     textError(builder, emptyError, "caracal.nothingToCompare", "", message, place);
+}
+
+// `before`, then the steps: `a[1][0]`. caracal.writeStep(step) writes one, nothing for -1.
+void Runtime::writeSteps(llvm::IRBuilder<>& builder, std::string_view before, const std::vector<llvm::Value*>& steps) {
+    if (!stepWriter) {
+        llvm::LLVMContext& context = module.getContext();
+        stepWriter = llvm::Function::Create(llvm::FunctionType::get(builder.getVoidTy(), {builder.getInt64Ty()}, false),
+                                            llvm::Function::InternalLinkage, "caracal.writeStep", module);
+        stepWriter->addFnAttr(llvm::Attribute::Cold);
+        stepWriter->addFnAttr(llvm::Attribute::NoInline);
+        auto* write = llvm::BasicBlock::Create(context, "write", stepWriter);
+        auto* done = llvm::BasicBlock::Create(context, "done", stepWriter);
+        llvm::IRBuilder<> body(llvm::BasicBlock::Create(context, "entry", stepWriter, write));
+        body.CreateCondBr(body.CreateICmpSLT(stepWriter->getArg(0), body.getInt64(0)), done, write);
+        body.SetInsertPoint(write);
+        writeText(body, "[");
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), stepWriter->getArg(0),
+                                         body.getFalse(), body.getTrue()});
+        writeText(body, "]");
+        body.CreateBr(done);
+        body.SetInsertPoint(done);
+        body.CreateRetVoid();
+    }
+    builder.CreateCall(errorWriter(), {text(before), builder.getInt32(static_cast<std::uint32_t>(before.size()))});
+    for (llvm::Value* step : steps) {
+        builder.CreateCall(stepWriter, {step});
+    }
+}
+
+/*
+ * The message up to its last steps is written where it stops, as how many steps there are is the types' to say; its end
+ * by caracal.rowLengthsDiffer(leftCount, leftCountLength, left, ...), which never returns.
+ */
+void Runtime::rowLengthsDiffer(llvm::IRBuilder<>& builder, const program::RowCheck& told,
+                               const std::vector<llvm::Value*>& steps, llvm::Value* left, llvm::Value* right,
+                               std::string_view place) {
+    if (!rowLengthsEnd) {
+        llvm::Type* i32 = builder.getInt32Ty();
+        llvm::Type* pointer = builder.getPtrTy();
+        rowLengthsEnd = errorFunction("caracal.rowLengthsDiffer", {pointer, i32, builder.getInt64Ty(), pointer, i32});
+        llvm::IRBuilder<> body(&rowLengthsEnd->getEntryBlock());
+        writeText(body, rowLengthsEnd->getArg(0), rowLengthsEnd->getArg(1));
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), rowLengthsEnd->getArg(2),
+                                         body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, rowLengthsEnd->getArg(3), rowLengthsEnd->getArg(4));
+        stop(body);
+    }
+    const auto length = [&](std::string_view bytes) {
+        return builder.getInt32(static_cast<std::uint32_t>(bytes.size()));
+    };
+    writeSteps(builder, std::string(errorStart) + told.before, steps);
+    builder.CreateCall(errorWriter(), {text(told.leftCount), length(told.leftCount)});
+    writeElementCount(builder, left);
+    writeSteps(builder, told.between, steps);
+    callError(builder, rowLengthsEnd, {text(told.rightCount), length(told.rightCount), right}, place);
+}
+
+void Runtime::rowsEmpty(llvm::IRBuilder<>& builder, const program::RowCheck& told,
+                        const std::vector<llvm::Value*>& steps, std::string_view place) {
+    if (!rowsEmptyEnd) {
+        llvm::Type* i32 = builder.getInt32Ty();
+        llvm::Type* pointer = builder.getPtrTy();
+        rowsEmptyEnd = errorFunction("caracal.rowsEmpty", {pointer, i32, pointer, i32});
+        llvm::IRBuilder<> body(&rowsEmptyEnd->getEntryBlock());
+        writeText(body, rowsEmptyEnd->getArg(0), rowsEmptyEnd->getArg(1));
+        writeText(body, "\n");
+        printStack(body, rowsEmptyEnd->getArg(2), rowsEmptyEnd->getArg(3));
+        stop(body);
+    }
+    writeSteps(builder, std::string(errorStart) + told.before, steps);
+    std::string_view last = told.emptyBetween;
+    if (!told.emptyAfter.empty()) {
+        writeSteps(builder, told.emptyBetween, steps);
+        last = told.emptyAfter;
+    }
+    callError(builder, rowsEmptyEnd, {text(last), builder.getInt32(static_cast<std::uint32_t>(last.size()))}, place);
 }
 
 // name(place, placeLength).

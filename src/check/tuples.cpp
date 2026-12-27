@@ -267,8 +267,8 @@ diagnostics::Reported BodyChecker::reportMisfit(const Operand& value, Type type,
     return context.reportError(diagnostics::Kind::mismatchedTypes, value.span, std::move(otherwise));
 }
 
-// What is written, ready for a method after it: `(s + s)`, as `s + s.values()` would ask only the last `s`.
-static std::string readyForMethod(std::string_view written) {
+// Brackets round what an operator or a space splits, as `s + s.values()` would ask only the last `s`.
+std::string readyForMethod(std::string_view written) {
     int depth = 0;
     for (const char character : written) {
         if (character == '(' || character == '[') {
@@ -304,19 +304,15 @@ static std::vector<diagnostics::Help> compareValuesHelp(const Context& context, 
                                  rightText)}};
 }
 
-// A part that has no order whatever it is compared with, as true, or is a list, whose order inside a tuple isn't built
-// yet, told by its name; none for two that only don't go together, told as they are alone.
+// A part that has no order whatever it is compared with, as true, told by its name; none for two that only don't go
+// together, told as they are alone.
 std::optional<ErrorCause> BodyChecker::refuseUnordered(lex::TokenKind op, const Operand& left, const Operand& right) {
     const std::optional<UnorderedPart> found = unorderedPart(op, left.type, right.type);
     if (!found) {
         return std::nullopt;
     }
-    const program::TypeTable& types = context.program.types;
-    const auto hasNoOrder = [&](Type type) {
-        return type == Type::boolean || (program::isBuilt(type) && !types.isTuple(type) && !types.isStruct(type));
-    };
     for (const auto& [side, type] : {std::pair(&left, found->left), std::pair(&right, found->right)}) {
-        if (!hasNoOrder(type)) {
+        if (context.program.types.isTuple(type) || !neverOrdered(type)) {
             continue;
         }
         // As far in as the tuple is written, the part itself is shown.
@@ -333,11 +329,6 @@ std::optional<ErrorCause> BodyChecker::refuseUnordered(lex::TokenKind op, const 
             }
             part = std::format("`{}`", part);
         }
-        if (types.isList(type)) {
-            return context.reportError(
-                diagnostics::Kind::notBuiltYet, shown->span,
-                std::format("comparing {}, a list inside a tuple, by `{}` isn't built yet", part, lex::spelling(op)));
-        }
         return context.reportError(
             diagnostics::Kind::mismatchedTypes, shown->span,
             std::format("`{}` takes numbers, but {} is {}", lex::spelling(op), part, describe(type)));
@@ -350,9 +341,10 @@ std::optional<ErrorCause> BodyChecker::refuseUnordered(lex::TokenKind op, const 
  * of order ask every pair, stopping at the first that fails, as `and` would; `!=` stops at the first that differs, as
  * `or` would.
  */
-Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right,
+                                     std::optional<program::InstructionId> chainSoFar) {
     const base::Span span = joined(left.span, right.span);
-    const bool isOrder = op != lex::TokenKind::equalEqual && op != lex::TokenKind::notEqual;
+    const bool isOrder = !isEquality(op);
     const bool bothTuples = typeOf(left) && typeOf(right) && context.program.types.isTuple(left.type) &&
                             context.program.types.isTuple(right.type);
     if (bothTuples) {
@@ -380,7 +372,13 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
     if (const std::optional<ErrorCause> told = isOrder ? refuseUnordered(op, left, right) : std::nullopt) {
         return Operand::broken(*told, span);
     }
-    return partsComparison(op, opSpan, left, right);
+    if (isOrder && lengthsLookedAt == 0) {
+        if (const std::optional<ErrorCause> told =
+                refuseUnmatched(opSpan, &left, sideName(left, "left"), &right, sideName(right, "right"))) {
+            return Operand::broken(*told, span);
+        }
+    }
+    return partsComparison(op, opSpan, left, right, chainSoFar);
 }
 
 // A written number, or a written list of nothing else, however deep.
@@ -431,11 +429,21 @@ Operand BodyChecker::besideParts(const Operand& side, const Operand& other) {
 }
 
 // Two tuples with as many parts each, by any of the six, or two values of one struct, by `==` or `!=`.
-Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+// By the four of order every length in them is looked at first, then `chainSoFar` asked, as in listComparison.
+Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right,
+                                     std::optional<program::InstructionId> chainSoFar) {
     const base::Span span = joined(left.span, right.span);
     const std::size_t count = context.program.types.shape(left.type).parts.size();
-    const Operand leftSide = besideParts(left, right);
-    const Operand rightSide = besideParts(right, leftSide);
+    Operand leftSide = besideParts(left, right);
+    Operand rightSide = besideParts(right, leftSide);
+    // A chain's next side meets the written lists as written, not as made for this one.
+    const Operand chainSide = rightSide;
+    if (!isEquality(op) && lengthsLookedAt == 0 && hasLengths(left.type) && !unorderedPart(op, left.type, right.type)) {
+        checkLengths(opSpan, leftSide, sideName(left, "left"), rightSide, sideName(right, "right"));
+    }
+    if (chainSoFar) {
+        emit({.op = Op::andStart, .first = chainSoFar->value});
+    }
     const auto partOf = [&](const Operand& side, std::uint32_t part) {
         if (side.kind == OperandKind::writtenTuple) {
             return side.writtenParts[part];
@@ -455,7 +463,9 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
         // After one mistake the other pairs are left out, as they would mostly tell it again.
         std::uint32_t answer = 0;
         if (!broken) {
+            ++lengthsLookedAt;
             const Operand compared = comparison(op, opSpan, partOf(leftSide, part), partOf(rightSide, part));
+            --lengthsLookedAt;
             if (compared.kind == OperandKind::value) {
                 answer = compared.id;
             } else {
@@ -466,6 +476,9 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     }
     program::InstructionId answer = answers.back();
     for (std::size_t start = count - 1; start > 0; --start) {
+        answer = emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = answer.value});
+    }
+    if (chainSoFar) {
         answer = emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = answer.value});
     }
     if (broken) {
@@ -480,7 +493,7 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     // A list may move before the chain reads it again, so it goes on from the side itself.
     const bool goesOnWhole = rightSide.kind != OperandKind::writtenTuple && holdsList(right);
     result.chainParts =
-        goesOnWhole ? std::vector{right.kind == OperandKind::writtenTuple ? rightSide : right} : rightSide.writtenParts;
+        goesOnWhole ? std::vector{right.kind == OperandKind::writtenTuple ? chainSide : right} : chainSide.writtenParts;
     return result;
 }
 

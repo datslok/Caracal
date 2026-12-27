@@ -357,6 +357,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::checkLengthsMatch:
         checkLengthsMatch(instruction);
         return nullptr;
+    case Op::checkRowsMatch:
+        checkRowsMatch(instruction);
+        return nullptr;
     case Op::listElement:
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::listWindow:
@@ -1562,6 +1565,25 @@ void BodyLowerer::checkLengthsMatch(const program::Instruction& instruction) {
     enter(match);
     llvm::BasicBlock* fine = startFailure(builder.CreateIsNull(left));
     parts.runtime.nothingToCompare(builder, told.empty, place(instruction.at));
+    enter(fine);
+}
+
+void BodyLowerer::checkRowsMatch(const program::Instruction& instruction) {
+    const program::RowCheck& told = parts.program.rowChecks[instruction.third];
+    const auto given = [&](std::uint32_t which) {
+        return valueOf(parts.program.arguments[instruction.first + which].value);
+    };
+    llvm::Value* left = given(1);
+    llvm::Value* right = given(2);
+    std::vector<llvm::Value*> steps;
+    for (std::uint32_t which = 3; which < instruction.second; ++which) {
+        steps.push_back(given(which));
+    }
+    llvm::BasicBlock* fine = startFailure(given(0));
+    llvm::BasicBlock* empty = startFailure(builder.CreateICmpNE(left, right));
+    parts.runtime.rowLengthsDiffer(builder, told, steps, left, right, place(instruction.at));
+    enter(empty);
+    parts.runtime.rowsEmpty(builder, told, steps, place(instruction.at));
     enter(fine);
 }
 

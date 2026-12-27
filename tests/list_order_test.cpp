@@ -7,19 +7,6 @@
 // and two empty ones stop the program (the user's rules, docs/design/comparisons.md, "Every part").
 // Messages: tests/messages/check/fail_list_order.car.
 
-namespace {
-
-// That the program prints `output`, then stops at that place with that message.
-void checkStops(const std::string& testName, const std::string& source, const std::string& output,
-                const std::string& message, int line, int column) {
-    const ProgramRun run = buildAndRun(testName, source);
-    CHECK_EQUAL(run.output, output);
-    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK_EQUAL(run.errors, runtimeError(message, line, column));
-}
-
-} // namespace
-
 TEST(aListIsSmallerWhereEveryElementIs) {
     CHECK_EQUAL(outputAtEveryLimit("listOrder", R"(xs := [1, 5, 3]
 ys := [2, 7, 4]

@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace lower {
 
@@ -162,6 +163,13 @@ public:
                        llvm::Value* right, std::string_view place);
     // "… `xs` and `ys` are both empty, so `<` has nothing to compare".
     void nothingToCompare(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place);
+    // "… `a[1]` has 2 elements, but `b[1]` has 1", and "… `a[1]` and `b[1]` are both empty, so `<` has nothing to
+    // compare": the steps to the rows and the lengths, each an i64, -1 a step past the last.
+    void rowLengthsDiffer(llvm::IRBuilder<>& builder, const program::RowCheck& told,
+                          const std::vector<llvm::Value*>& steps, llvm::Value* left, llvm::Value* right,
+                          std::string_view place);
+    void rowsEmpty(llvm::IRBuilder<>& builder, const program::RowCheck& told, const std::vector<llvm::Value*>& steps,
+                   std::string_view place);
     // "… `reserve` takes how many elements, 0 or more, but this is -3", the count an i64.
     void negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
@@ -256,6 +264,8 @@ private:
     llvm::Function* defineStackOverflowHandler();
     // caracal.writeError(bytes, length): to standard error, for the runtime's C++ to call.
     llvm::Function* errorWriter();
+    void writeSteps(llvm::IRBuilder<>& builder, std::string_view before, const std::vector<llvm::Value*>& steps);
+    void writeElementCount(llvm::IRBuilder<>& builder, llvm::Value* count);
     // caracal.writeOutput(bytes, length): to standard output, for the runtime's C++ to call.
     llvm::Function* outputWriter();
     void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
@@ -302,6 +312,9 @@ private:
     llvm::Function* windowLengthError = nullptr;
     llvm::Function* lengthsError = nullptr;
     llvm::Function* emptyError = nullptr;
+    llvm::Function* stepWriter = nullptr;
+    llvm::Function* rowLengthsEnd = nullptr;
+    llvm::Function* rowsEmptyEnd = nullptr;
     llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     llvm::Function* outputTextWriter = nullptr;

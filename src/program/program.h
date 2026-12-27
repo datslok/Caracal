@@ -63,6 +63,19 @@ struct LengthCheck {
     std::string empty;
 };
 
+// What an Op::checkRowsMatch says when it stops the program, its texts standing round the steps to the two rows,
+// `[1][0]`: `before` steps `leftCount` length `between` steps `rightCount` length; or, where both rows are empty,
+// `before` steps `emptyBetween` steps `emptyAfter`, the second steps left out with an empty `emptyAfter`: a list beside
+// itself.
+struct RowCheck {
+    std::string before;
+    std::string leftCount;
+    std::string between;
+    std::string rightCount;
+    std::string emptyBetween;
+    std::string emptyAfter;
+};
+
 // That a look an `if` picked lies where this side put it: both by their local's number.
 struct SideRan {
     std::uint32_t picked;
@@ -293,6 +306,10 @@ enum class Op : std::uint8_t {
     // Stops the program at `at` if the lists `first` and `second` have different lengths, or are both empty; `third` is
     // the message in Program::lengthChecks. Gives nothing.
     checkLengthsMatch,
+    // Stops the program at `at` if two rows inside two lists can't be compared: Program::arguments holds, from `first`,
+    // `second` values: a bool, whether there are such rows, their two lengths, and the steps to them, each an i64, -1
+    // past the last. `third` is the message in Program::rowChecks. Gives nothing.
+    checkRowsMatch,
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
     // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
     listElement,
@@ -475,6 +492,7 @@ struct Program {
     // Each struct check's condition as written, `low <= high`, which a failed one shows.
     std::vector<std::string> checkTexts;
     std::vector<LengthCheck> lengthChecks;
+    std::vector<RowCheck> rowChecks;
     std::vector<ApartCheck> apartChecks;
     std::vector<NameCheck> nameChecks;
     std::vector<Trade> trades;

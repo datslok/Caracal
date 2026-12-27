@@ -19,6 +19,9 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         }
     };
     switch (instruction.op) {
+    case Op::checkRowsMatch:
+        arguments(instruction.first, instruction.second);
+        return;
     case Op::integer:
     case Op::decimal:
     case Op::readLocal:

@@ -29,20 +29,17 @@ h := xs[1 ..< 1] < xs
 # message at 18: lengths-differ: `xs[0 .. 1]` has 2 elements, but the list on the right has 13 (1)
 print(xs[0 .. 1] < [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
 
-# Elements with no order, and those not built yet.
+# Elements with no order; more in fail_list_order_inside.car.
 flags := [true, false]
 # message at 6: mismatched-types: `<` takes lists of numbers, but this is a List[bool] (5)
 i := flags < flags
 # message at 11: mismatched-types: `<` takes lists of numbers, but this is a List[bool] (6)
 j := xs < [true]
 grid := [[1], [2]]
-# message at 11: not-built-yet: comparing a List[List[i64]] by `<` isn't built yet (1)
 k := grid < grid
 # message at 9: mismatched-types: `<` can't mix a List[i64] and a List[List[i64]] (1)
 l := xs < grid
-# message at 15: not-built-yet: comparing a List[(i64, i64)] by `<=` isn't built yet (2)
 m := [(1, 2)] <= [(2, 3)]
-# message at 50: not-built-yet: comparing a List[T] by `<` isn't built yet (1)
 isBelow[T: Ordered](x: List[T], y: List[T]) := x < y
 
 # message at 16: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)

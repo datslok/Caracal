@@ -115,3 +115,11 @@ std::string runtimeError(const std::string& message, int line, int column) {
     return "error at run time: " + message + "\n --> program.car:" + std::to_string(line) + ":" +
            std::to_string(column) + "\n";
 }
+
+void checkStops(const std::string& testName, const std::string& source, const std::string& output,
+                const std::string& message, int line, int column) {
+    const ProgramRun run = buildAndRun(testName, source);
+    CHECK_EQUAL(run.output, output);
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.errors, runtimeError(message, line, column));
+}
