@@ -20,8 +20,38 @@ MOST_ROWS = 7
 HEADER_ENDS = {"if": " then", "elif": " then", "else": "", "for": " do", "while": " do"}
 
 
-# An expression or a statement in Python: `mut` dropped, an `if` line's `then` a `:`, and an unnamed function a lambda.
+# Where the value ending just before `end` begins: names, dots, and brackets with all they hold.
+def value_start(text, end):
+    at = end
+    while at > 0:
+        if text[at - 1] in ")]":
+            depth = 0
+            while True:
+                at -= 1
+                depth += (text[at] in ")]") - (text[at] in "([")
+                if depth == 0:
+                    break
+            if at == 0 or not (text[at - 1].isalnum() or text[at - 1] in "_)]"):
+                break
+        elif text[at - 1].isalnum() or text[at - 1] in "_.":
+            at -= 1
+        else:
+            break
+    return at
+
+
+# `xs.len()` as Python's `len(xs)`.
+def python_lengths(caracal):
+    while (dot := caracal.find(".len()")) >= 0:
+        start = value_start(caracal, dot)
+        caracal = f"{caracal[:start]}len({caracal[start:dot]}){caracal[dot + len('.len()'):]}"
+    return caracal
+
+
+# An expression or a statement in Python: `mut` dropped, an `if` line's `then` a `:`, an unnamed function a lambda, and
+# a length `len(xs)`.
 def in_python(caracal):
+    caracal = python_lengths(caracal)
     caracal = re.sub(r"^(\s*(?:el)?if .*?) then ", r"\1: ", caracal)
     caracal = re.sub(r"\(((?:\w+, \w+)?)\) => ", r"lambda \1: ", caracal.replace("mut ", "")).replace("lambda :", "lambda:")
     return re.sub(r"(\w+) => ", r"lambda \1: ", caracal)
@@ -120,7 +150,7 @@ class Maker:
         with self.block("totals(rows) -> i64 :=", "def totals(rows):"):
             self.put("added := 0")
             with self.block("for row in rows"):
-                self.put("added += total(row) + total(row, len(rows))")
+                self.put("added += total(row) + total(row, rows.len())")
             self.put("return added")
 
     # Functions that change the caller's list, in size too, give it a new one, trade it
@@ -130,21 +160,21 @@ class Maker:
             with self.block("if n == 5"):
                 self.put("xs.clear()")
             self.put("xs.append(n)")
-            with self.block("if len(xs) > 1"):
+            with self.block("if xs.len() > 1"):
                 self.put("xs[0] += xs[1]")
             with self.block("if n == 3"):
                 self.put("xs = [n, xs[0]]", "xs[:] = [n, xs[0]]")
             with self.block("if n % 4 == 2"):
                 self.put("own := [n]")
                 self.put("own, xs = xs, own", "own[:], xs[:] = xs[:], own[:]")
-                self.put("xs.append(len(own))")
+                self.put("xs.append(own.len())")
             with self.block("if n == 7"):
                 self.put("own := xs", "own = xs[:]")
-                self.put("xs = [len(own)]", "xs[:] = [len(own)]")
+                self.put("xs = [own.len()]", "xs[:] = [len(own)]")
                 self.put("xs.append(own[0])")
             with self.block("if n == 4"):
                 self.put("return grow(xs, n + 2)")
-            self.put("return len(xs)")
+            self.put("return xs.len()")
         with self.block("addAll[T](mut xs: List[T], ys: List[T]) :=", "def addAll(xs, ys):"):
             with self.block("for y in ys"):
                 self.put("xs.append(y)")
@@ -155,23 +185,23 @@ class Maker:
         with self.block("widen(mut rows: List[List[i64]], n: i64) :=", "def widen(rows, n):"):
             with self.block("if n == 5"):
                 self.put("rows.clear()")
-            with self.block(f"if len(rows) < {MOST_ROWS}"):
+            with self.block(f"if rows.len() < {MOST_ROWS}"):
                 self.put("rows.append([n, 1])")
             self.put("grow(rows[last], n)", "grow(rows[-1], n)")
             with self.block("if n % 3 == 1"):
                 self.put("kept: List[List[i64]] = []", "kept = []")
                 with self.block("for row in rows"):
-                    self.put("kept.append([len(row), n])")
+                    self.put("kept.append([row.len(), n])")
                 self.put("rows = kept", "rows[:] = kept")
             with self.block("if n % 4 == 3"):
                 self.put("whole := rows", "whole = rows[:]")
-                self.put("rows = [[len(whole)]]", "rows[:] = [[len(whole)]]")
+                self.put("rows = [[whole.len()]]", "rows[:] = [[len(whole)]]")
                 self.put("rows.append(whole[0].copy())", "rows.append(whole[0][:])")
             with self.block("if n % 2 == 0"):
                 self.put("rows[0] = [n]")
             self.put("rows[0], rows[last] = rows[last], rows[0]", "rows[0], rows[-1] = rows[-1], rows[0]")
             with self.block("for row in mut rows"):
-                self.put("row.append(len(rows))")
+                self.put("row.append(rows.len())")
         self.put_slice_functions()
 
     # Functions changing a slice they are given, saying `slice` or worked out: one calling itself with the rest of it, one
@@ -179,21 +209,21 @@ class Maker:
     def put_slice_functions(self):
         with self.block(self.first_line("climb(mut xs, n: i64)", "climb(mut xs: slice List[i64], n: i64)"),
                         "def climb(xs, n):"):
-            with self.block("if len(xs) > 0"):
+            with self.block("if xs.len() > 0"):
                 self.put("xs[0] += n")
                 self.put("climb(xs[1 ..], n + 1)", "climb(Part(xs, 1), n + 1)")
         with self.block(self.first_line("addTo(mut xs, ys)", "addTo(mut xs: slice List[i64], ys: List[i64])"),
                         "def addTo(xs, ys):"):
             with self.block("for y in ys"):
-                self.put("if len(xs) > 0 then xs[last] += y", "if len(xs) > 0: xs[-1] += y")
+                self.put("if xs.len() > 0 then xs[last] += y", "if len(xs) > 0: xs[-1] += y")
         self.put("setAll(mut xs: slice List[i64], n: i64) := xs = n", "def setAll(xs, n): fill(xs, n)")
         with self.block(self.first_line("turnEnds(mut xs)", "turnEnds[T](mut xs: slice List[T])"), "def turnEnds(xs):"):
-            with self.block("if len(xs) > 0"):
+            with self.block("if xs.len() > 0"):
                 self.put("xs[0], xs[last] = xs[last], xs[0]", "xs[0], xs[-1] = xs[-1], xs[0]")
         with self.block(self.first_line("swapFirsts(mut xs, mut ys)",
                                         "swapFirsts[T](mut xs: slice List[T], mut ys: slice List[T])"),
                         "def swapFirsts(xs, ys):"):
-            with self.block("if len(xs) > 0 and len(ys) > 0"):
+            with self.block("if xs.len() > 0 and ys.len() > 0"):
                 self.put("xs[0], ys[0] = ys[0], xs[0]")
 
     # Functions that give back a new list, left early from a loop over it, calling itself, and a list of such.
@@ -219,7 +249,7 @@ class Maker:
     # its own handed over, changed first, and a row found by a loop. Those taking any type stay worked out, as does one
     # giving back what it gives for a list of its own: said `look`, that may be the list, which ends there.
     def put_returning_functions(self):
-        self.put("longer(xs, ys) := if len(xs) > len(ys) then xs else ys",
+        self.put("longer(xs, ys) := if xs.len() > ys.len() then xs else ys",
                  "def longer(xs, ys): return xs if len(xs) > len(ys) else ys")
         with self.block("turned(xs, ys, n: i64) :=", "def turned(xs, ys, n):"):
             with self.block("if n <= 0"):
@@ -227,7 +257,7 @@ class Maker:
             self.put("return turned(ys, xs, n - 1)", kept=True)
         with self.block(self.first_line("orMade(xs: List[i64], n: i64)", "orMade(xs: List[i64], n: i64) -> look List[i64]"),
                         "def orMade(xs, n):"):
-            with self.block("if len(xs) > n"):
+            with self.block("if xs.len() > n"):
                 self.put("return xs", kept=True)
             self.put("own := made(n)")
             with self.block("for x in own"):
@@ -256,7 +286,7 @@ class Maker:
                                         "firstLong(rows: List[List[i64]], n: i64) -> look List[i64]"),
                         "def firstLong(rows, n):"):
             with self.block("for row in rows"):
-                with self.block("if len(row) >= n"):
+                with self.block("if row.len() >= n"):
                     self.put("return row")
             self.put("return [n]", kept=True)
         self.put_giving_to_change_functions()
@@ -278,7 +308,7 @@ class Maker:
             self.put("return deepRow(rows, i, n - 3)", kept=True)
         self.put(self.first_line("partIn(mut xs: List[i64], n: i64)",
                                  "partIn(mut xs: List[i64], n: i64) -> mut slice List[i64]")
-                 + " xs[n % (len(xs) + 1) ..]", "def partIn(xs, n): return Part(xs, n % (len(xs) + 1))")
+                 + " xs[n % (xs.len() + 1) ..]", "def partIn(xs, n): return Part(xs, n % (len(xs) + 1))")
         with self.block(self.first_line("partOrAll(mut xs: List[i64], n: i64)",
                                         "partOrAll(mut xs: List[i64], n: i64) -> mut slice List[i64]"),
                         "def partOrAll(xs, n):"):
@@ -298,22 +328,22 @@ class Maker:
                         "def growBy(rows, i, pick):"):
             self.put("pick(rows, i).append(i)")
             self.put("pick(rows, i)[0] += 1")
-            with self.block("if len(rows) % 2 == 0"):
+            with self.block("if rows.len() % 2 == 0"):
                 self.put("kept := mut pick(rows, i)")
-                self.put("kept = [len(kept), i]", "kept[:] = [len(kept), i]")
+                self.put("kept = [kept.len(), i]", "kept[:] = [len(kept), i]")
         with self.block(self.may_say_nothing("fillBy(mut xs: List[i64], n: i64, "
                                              "pick: (mut List[i64], i64) -> mut slice List[i64])"),
                         "def fillBy(xs, n, pick):"):
             with self.block("for x in mut pick(xs, n)", "for i in range(len(pick(xs, n)))"):
                 self.put("x += n", "pick(xs, n)[i] += n")
             self.put("part := mut pick(xs, n)")
-            with self.block("if len(part) > 0"):
+            with self.block("if part.len() > 0"):
                 self.put("part[0] = n")
         # Python can't change a number where it lies, so there `pick` gives its position.
         with self.block(self.may_say_nothing("setBy(mut xs: List[i64], i: i64, "
                                              "pick: (mut List[i64], i64) -> mut i64)"), "def setBy(xs, i, pick):"):
             self.put("pick(xs, i) = i", "xs[pick(xs, i)] = i")
-            self.put("pick(xs, i) += len(xs)", "xs[pick(xs, i)] += len(xs)")
+            self.put("pick(xs, i) += xs.len()", "xs[pick(xs, i)] += len(xs)")
 
     # What may be given where a function's type says `-> mut`, in both languages.
     def row_picker(self):
@@ -324,7 +354,7 @@ class Maker:
         return self.random.choice([
             ("partIn", "partIn"), ("partOrAll", "partOrAll"), ("(xs, m) => xs", "lambda xs, m: xs"),
             ("(xs, m) => partIn(xs, m + 1)", "lambda xs, m: partIn(xs, m + 1)"),
-            ("(xs, m) => xs[m % (len(xs) + 1) ..]", "lambda xs, m: Part(xs, m % (len(xs) + 1))")])
+            ("(xs, m) => xs[m % (xs.len() + 1) ..]", "lambda xs, m: Part(xs, m % (len(xs) + 1))")])
 
     def cell_picker(self):
         return self.random.choice([
@@ -339,14 +369,14 @@ class Maker:
             self.put(f"partIn({x}, {n}) = {m}", f"fill(partIn({x}, {n}), {m})")
         elif kind == 1:
             # From 0, as 3 goes evenly into len + 1.
-            with self.block(f"if len({x}) == 2"):
+            with self.block(f"if {x}.len() == 2"):
                 self.put(f"partIn({x}, 3) = [{n}, {m}]", f"partIn({x}, 3)[:] = [{n}, {m}]")
         elif kind == 2:
             part = self.new_name("part")
             self.name_live(part, f"{self.random.choice(['partOrAll', 'partIn'])}({x}, {n})", "slice ")
-            self.put(f"if len({x}) > 0 then {x}[0] = {m}")
-            self.put(f"if len({part}) > 0 then {part}[0] += {n}")
-            self.put(f"{y}.append(len({part}))")
+            self.put(f"if {x}.len() > 0 then {x}[0] = {m}")
+            self.put(f"if {part}.len() > 0 then {part}[0] += {n}")
+            self.put(f"{y}.append({part}.len())")
             self.put(f"print({part})")
         elif kind == 3:
             each, at = self.new_name("each"), self.new_name("at")
@@ -357,13 +387,13 @@ class Maker:
             part = self.new_name("part")
             self.name_look(part, f"{self.random.choice(['partOrAll', 'partIn'])}({x}, {n})")
             self.put(f"{y}.append({m})")
-            self.put(f"print({part}, len({part}))")
+            self.put(f"print({part}, {part}.len())")
         elif kind == 5:
             caracal, python = self.part_picker()
             self.put(f"fillBy({x}, {n}, {caracal})", f"fillBy({x}, {n}, {python})")
         elif kind == 6:
             caracal, python = self.cell_picker()
-            with self.block(f"if len({x}) > {i}"):
+            with self.block(f"if {x}.len() > {i}"):
                 self.put(f"setBy({x}, {i}, {caracal})", f"setBy({x}, {i}, {python})")
         else:
             self.change_cell_given(x, i)
@@ -372,7 +402,7 @@ class Maker:
     # A number of `x`: set, changed, named to change, or a copy that lets the list grow.
     def change_cell_given(self, x, i):
         n, cell, kind = self.digit(), self.new_name("cell"), self.random.randrange(3)
-        with self.block(f"if len({x}) > {i}"):
+        with self.block(f"if {x}.len() > {i}"):
             if kind == 0:
                 sign = self.random.choice(["=", "+="])
                 self.put(f"{self.random.choice(['cellIn', 'itemIn'])}({x}, {i}) {sign} {n}", f"{x}[{i}] {sign} {n}")
@@ -435,7 +465,7 @@ class Maker:
     # The position `back` before the last of `x`.
     def from_last(self, x, back):
         if self.chance(0.3):
-            return f"len({x}) - {back + 1}"
+            return f"{x}.len() - {back + 1}"
         return f"last - {back}" if back else "last"
 
     # `count` numbers of `x`, counted from its front, in a slice of a slice too, or from its back.
@@ -493,7 +523,7 @@ class Maker:
     def slice_read(self, x, y):
         part = self.any_slice(x)
         self.have(part)
-        self.put(f"print({part.caracal}, len({part.caracal}), total({part.caracal}))",
+        self.put(f"print({part.caracal}, {part.caracal}.len(), total({part.caracal}))",
                  f"print({part.python}, len({part.python}), total({part.python}))")
 
     def slice_looped(self, x, y):
@@ -609,7 +639,7 @@ class Maker:
                      f"{inner} = Part({name}, {first}, {count})")
             self.change_named(inner, count - first, x, y)
             self.put(f"print({inner})")
-        self.put(f"{y}.append(len({name}))")
+        self.put(f"{y}.append({name}.len())")
         self.put(f"print({name}, {x})")
 
     # `count` numbers of a list with a name, changed through it; None where only the run tells how many. `copy` is
@@ -649,7 +679,7 @@ class Maker:
         part, name, n = self.any_slice(x), self.new_name("part"), self.digit()
         self.put(f"{name}{self.slice_type('look')} {part.caracal}", f"{name} = {part.live}")
         self.put(f"{y}.append({n})" if part.start == "0" or not part.start.isdigit() else f"{x}[0] = {n}")
-        self.put(f"print({name}, len({name}), total({name}))")
+        self.put(f"print({name}, {name}.len(), total({name}))")
         self.put(f"{x}.append({n})")
 
     # Slices of either list, all as long, or whole lists too, which only a name saying `slice` may overwrite. A whole
@@ -681,7 +711,7 @@ class Maker:
             return part.caracal, part.live
 
         self.name_picked(y, name, side, given)
-        self.put(f"print({name}, len({name}), total({name}))")
+        self.put(f"print({name}, {name}.len(), total({name}))")
         self.put(f"{x}.append({n})")
 
     def give_slice(self, x, y):
@@ -720,7 +750,7 @@ class Maker:
         elif way == "look":
             self.put(f"{name}{self.slice_type('look', kind)} {part.caracal}", f"{name} = {part.live}")
             self.put(grow(f"{x}[{0 if first else count}]"))
-            self.put(f"print({name}, len({name}))")
+            self.put(f"print({name}, {name}.len())")
         else:
             given = self.slice_type("slice", kind)
             if way == "picked":
@@ -792,7 +822,7 @@ class Maker:
 
     # New ones added until `x` holds `needed`, a number or how many another list holds.
     def fill_up(self, x, needed, new):
-        with self.block(f"while len({x}) < {needed}"):
+        with self.block(f"while {x}.len() < {needed}"):
             self.put(f"{x}.append({new()})", kept=True)
 
     # A whole list moved in, one made for it or the other one, which then starts anew.
@@ -806,8 +836,8 @@ class Maker:
             self.move_other_into_slice(x, first, new, other)
 
     def move_other_into_slice(self, x, first, new, other):
-        self.fill_up(x, f"{first} + len({other})", new)
-        self.put(f"{x}[{first} ..< {first} + len({other})] = {other}", f"{x}[{first}:{first} + len({other})] = {other}")
+        self.fill_up(x, f"{first} + {other}.len()", new)
+        self.put(f"{x}[{first} ..< {first} + {other}.len()] = {other}", f"{x}[{first}:{first} + len({other})] = {other}")
         self.put(f"{other} = [{new()}]")
 
     # With a slice of the other list, or with the element after it in its own, of which there is one.
@@ -860,7 +890,7 @@ class Maker:
         with self.block(self.may_say_nothing("forEach(rows: List[List[i64]], act: List[i64] -> nothing)"),
                         "def forEach(rows, act):"):
             with self.block("for row in rows"):
-                with self.block("if len(row) == 4"):
+                with self.block("if row.len() == 4"):
                     self.put("return")
                 self.put("act(row)")
         self.put(self.may_say_nothing("visit[T](x: T, act: T -> nothing)") + " act(x)", "def visit(x, act): act(x)")
@@ -878,7 +908,7 @@ class Maker:
                 self.put("own := made(i)")
                 self.put("own.append(n)")
                 self.put("act(own, i)")
-        self.put(self.may_say_nothing("tell(xs: List[i64])") + " print(len(xs), xs)", "def tell(xs): print(len(xs), xs)")
+        self.put(self.may_say_nothing("tell(xs: List[i64])") + " print(xs.len(), xs)", "def tell(xs): print(len(xs), xs)")
         for start, call in [("tossMade(n: i64)", "madeRows(n)"),
                             ("tossLonger(xs: List[i64], ys: List[i64])", "longer(xs, ys)"),
                             ("tossOr(xs: List[i64], n: i64)", "orMade(xs, n)"),
@@ -1078,12 +1108,12 @@ class Maker:
     # What asks whether two lists can be ordered, as `<` stops the program for two lengths or two empty lists
     # (docs/design/comparisons.md), and gives a list with every number moved, so that both answers come.
     def put_ordering_functions(self):
-        self.put("fits(xs, ys) -> bool := len(xs) > 0 and len(xs) == len(ys)",
+        self.put("fits(xs, ys) -> bool := xs.len() > 0 and xs.len() == ys.len()",
                  "def fits(xs, ys): return len(xs) > 0 and len(xs) == len(ys)")
         with self.block("rowsFit(rows: List[List[i64]], others: List[List[i64]]) -> bool :=",
                         "def rowsFit(rows, others):"):
             self.put("if not fits(rows, others) then return false", "if not fits(rows, others): return False")
-            with self.block("for i in 0 ..< len(rows)", "for i in range(len(rows))"):
+            with self.block("for i in 0 ..< rows.len()", "for i in range(len(rows))"):
                 self.put("if not fits(rows[i], others[i]) then return false",
                          "if not fits(rows[i], others[i]): return False")
             self.put("return true", "return True", kept=True)
@@ -1202,7 +1232,7 @@ class Maker:
         if self.depth >= DEEPEST_BLOCK:
             self.put(f"print({self.digit()})")
             return
-        with self.block(f"if len({measured}) % 2 == {self.digit() % 2}"):
+        with self.block(f"if {measured}.len() % 2 == {self.digit() % 2}"):
             self.some_statements(3)
         if self.chance(0.5):
             with self.block("else"):
@@ -1216,10 +1246,10 @@ class Maker:
             else:
                 name_one()
 
-        with self.block(f"if len({measured}) % 2 == {self.digit() % 2}"):
+        with self.block(f"if {measured}.len() % 2 == {self.digit() % 2}"):
             branch()
         if self.chance(0.3):
-            with self.block(f"elif len({measured}) > {self.digit() % 5}"):
+            with self.block(f"elif {measured}.len() > {self.digit() % 5}"):
                 branch()
         with self.block("else"):
             branch()
@@ -1233,8 +1263,9 @@ class Maker:
             return in_both(value())
 
         (first, python_first), (second, python_second) = side(), side()
-        asked = f"len({measured}) % 2 == {self.digit() % 2}"
-        return f"if {asked} then {first} else {second}", f"{python_first} if {asked} else {python_second}"
+        asked = f"{measured}.len() % 2 == {self.digit() % 2}"
+        return (f"if {asked} then {first} else {second}",
+                f"{python_first} if {in_python(asked)} else {python_second}")
 
     # The name given one of what `value` gives, on one line or by an `if`'s branches; `given` holds its type, if written.
     def name_picked(self, measured, name, value, given=" :="):
@@ -1253,7 +1284,7 @@ class Maker:
         if kind == "print":
             self.put(f"print({caracal})", f"print({python})")
         elif kind == "len":
-            self.put(f"print(len({caracal}))", f"print(len({python}))")
+            self.put(f"print(({caracal}).len())", f"print(len({python}))")
         elif kind == "copy":
             self.put(f"print(({caracal}).copy())", f"print(({python}).copy())")
         else:
@@ -1286,7 +1317,7 @@ class Maker:
             return
         k = self.new_name("k")
         self.put(f"{k} := 0")
-        with self.loop(f"while {k} < 3 and len({measured}) < 5"):
+        with self.loop(f"while {k} < 3 and {measured}.len() < 5"):
             self.put(f"{k} += 1", kept=True)
             self.some_statements(4)
 
@@ -1298,7 +1329,7 @@ class Maker:
         self.loops -= 1
 
     def leave_on(self, measured):
-        with self.block(f"if len({measured}) == {self.digit() % 4}"):
+        with self.block(f"if {measured}.len() == {self.digit() % 4}"):
             self.put(self.random.choice(["break", "continue", self.give()]) if self.loops else self.give())
 
     # What the program's function gives back, here or at its end: one of its lists, emptied where it was, or a new one.
@@ -1343,7 +1374,7 @@ class ListMaker(Maker):
         x, y = self.two_lists()
         self.put(self.random.choice([
             f"grow({x}, {self.digit()})",
-            f"if len({x}) > 0 then print({x}[0] + grow({x}, {self.digit()}), {x})",
+            f"if {x}.len() > 0 then print({x}[0] + grow({x}, {self.digit()}), {x})",
             f"{x}.append(grow({x}, {self.digit()}) + grow({y}, 1))",
         ]))
 
@@ -1397,7 +1428,7 @@ class ListMaker(Maker):
     # Any list may be empty: a stepper may have cleared it (`xs => xs.clear()`).
     def read(self):
         x = self.any_list()
-        self.put(f"if len({x}) > 0 then print(len({x}) + {x}[0])")
+        self.put(f"if {x}.len() > 0 then print({x}.len() + {x}[0])")
 
     # Given to a function that only looks: a variable, a list with no name, and several at once.
     def pass_on(self):
@@ -1405,7 +1436,7 @@ class ListMaker(Maker):
         self.put(self.random.choice([
             f"print(total({x}), {x})",
             f"print(total({x}.copy(), {n}), total([{n}, 1]))",
-            f"print(total(made({n})), made({n}), len(madeRows({n})))",
+            f"print(total(made({n})), made({n}), madeRows({n}).len())",
             f"print(totals([{x}.copy(), {y}.copy()]), total({y}, total({x})))",
             f"{y} = [total({x}), total({x}, {n})]",
         ]))
@@ -1414,7 +1445,7 @@ class ListMaker(Maker):
     def returned(self):
         x, y, z = self.random.sample("abc", 3)
         n = self.digit()
-        changes = [f"if len({x}) > 0 then {x}[0] = {n}", f"if len({y}) > 0 then {y}[0] += 1", f"{z}.append({n})",
+        changes = [f"if {x}.len() > 0 then {x}[0] = {n}", f"if {y}.len() > 0 then {y}[0] += 1", f"{z}.append({n})",
                    f"{z} = [{n}]", f"grow({z}, {n})"]
         if self.chance(0.2):
             back = self.new_name("back")
@@ -1562,7 +1593,7 @@ class GridMaker(Maker):
 
     # The block runs only if row i is there.
     def with_row(self, grid, i):
-        return self.block(f"if len({grid}) > {i}")
+        return self.block(f"if {grid}.len() > {i}")
 
     def use_slice(self):
         self.slice_row_or_list(self.use_numbers_slice)
@@ -1610,13 +1641,13 @@ class GridMaker(Maker):
 
     def move_row_in(self):
         g, a = self.grid(), self.row()
-        with self.block(f"if len({g}) < {MOST_ROWS}"):
+        with self.block(f"if {g}.len() < {MOST_ROWS}"):
             self.put(f"{g}.append({a})")
             self.put(f"{a} = [{self.digit()}]")
 
     def append_literal(self):
         g, n = self.grid(), self.digit()
-        with self.block(f"if len({g}) < {MOST_ROWS}"):
+        with self.block(f"if {g}.len() < {MOST_ROWS}"):
             self.put(f"{g}.append({self.random.choice([f'[{n}, {n}]', '[]', f'{self.row()}.copy()'])})")
 
     def set_row(self):
@@ -1652,7 +1683,7 @@ class GridMaker(Maker):
             # Changed while it is read later, only a live name will do (docs/design/plain-names.md).
             live = "mut " if i == 0 or self.chance(0.5) else ""
             self.put(f"{row} := {live}{g}[{self.position(i)}]")
-            self.put(f"print({row}, len({row}))")
+            self.put(f"print({row}, {row}.len())")
             self.put(f"{g}[{self.position(0)}].append({self.digit()})")
             self.put(f"print({row})")
 
@@ -1674,9 +1705,9 @@ class GridMaker(Maker):
     # A whole row named with `slice` or not: its size stays, so `=` does the same either way.
     def fill_row(self, row, place, n):
         self.name_live(row, place, "slice ")
-        with self.block(f"if len({row}) > 0"):
+        with self.block(f"if {row}.len() > 0"):
             self.put(f"{row}[0] += {n}")
-        with self.block(f"if len({row}) == 2"):
+        with self.block(f"if {row}.len() == 2"):
             self.put(f"{row} = [{n}, {n + 1}]", f"{row}[:] = [{n}, {n + 1}]")
         self.put(f"print({row})")
 
@@ -1685,7 +1716,7 @@ class GridMaker(Maker):
     def trade_cells(self):
         g, i, j = self.grid(), self.digit() % 3, self.digit() % 3
         with self.with_row(g, max(i, j)):
-            with self.block(f"if len({g}[{i}]) > 1 and len({g}[{j}]) > 0"):
+            with self.block(f"if {g}[{i}].len() > 1 and {g}[{j}].len() > 0"):
                 self.put(f"trade({g}[{i}][1], {g}[{j}][0])", f"{g}[{i}][1], {g}[{j}][0] = {g}[{j}][0], {g}[{i}][1]")
 
     # Two names, for one row when i is j.
@@ -1696,7 +1727,7 @@ class GridMaker(Maker):
             self.name_live(one, f"{g}[{self.position(i)}]")
             live = "mut " if i == j or self.chance(0.5) else ""
             self.put(f"{other} := {live}{g}[{self.position(j)}]")
-            self.put(f"{one}.append(len({other}))")
+            self.put(f"{one}.append({other}.len())")
             if self.chance(0.4):
                 self.put(f"{one} = [{n}]", f"{one}[:] = [{n}]")
             self.put(f"print({other}, {one})")
@@ -1713,7 +1744,7 @@ class GridMaker(Maker):
                 self.put(f"{row} := mut {one}", f"{row} = {one}")
                 one = row
             self.put(f"addAll({one}, {g}[{j}])")
-            with self.block(f"if len({g}[{j}]) > 0"):
+            with self.block(f"if {g}[{j}].len() > 0"):
                 self.put(f"take({one}, {g}[{j}][0])", f"{one}.append({g}[{j}][0]); {g}[{j}][0] = 0")
             self.put(f"print({g}[{i}], {g}[{j}])")
 
@@ -1721,7 +1752,7 @@ class GridMaker(Maker):
         g, one, other = self.grid(), self.new_name("row"), self.new_name("row")
         with self.block(f"for {one} in mut {g}"):
             with self.block(f"for {other} in mut {g}"):
-                self.put(f"{other}.append(len({one}))")
+                self.put(f"{other}.append({one}.len())")
                 self.put(f"{one}[0] += 1")
 
     def pick_row(self):
@@ -1746,7 +1777,7 @@ class GridMaker(Maker):
             else:
                 self.put(f"{row} := [[{n}], {a}.copy()][1]")
 
-        with self.block(f"if len({g}) > {i} and len({h}) > 0"):
+        with self.block(f"if {g}.len() > {i} and {h}.len() > 0"):
             if self.chance(0.5):
                 self.name_in_branches(self.grid(), name_one)
             else:
@@ -1758,7 +1789,7 @@ class GridMaker(Maker):
                 self.read_picked(row)
 
     def read_picked(self, row):
-        self.put(f"print({row}, len({row}))")
+        self.put(f"print({row}, {row}.len())")
         if self.chance(0.3):
             self.leave_on(row)
         if self.chance(0.5):
@@ -1770,7 +1801,7 @@ class GridMaker(Maker):
 
     def change_picked_row(self):
         g, h, i, n, row = self.grid(), self.grid(), self.digit() % 3, self.digit(), self.new_name("row")
-        with self.block(f"if len({g}) > {i} and len({h}) > 0"):
+        with self.block(f"if {g}.len() > {i} and {h}.len() > 0"):
             self.name_picked(self.grid(), row, lambda: self.random.choice([
                 f"mut {g}[{i}]", f"mut {g}[0]", f"mut {h}[0]"]))
             for _ in range(self.random.choice([1, 9])):
@@ -1794,7 +1825,7 @@ class GridMaker(Maker):
     # Past 50 numbers a printed row is cut to its ends. Printed at once, as few of these rows last.
     def long_row(self):
         g, row, item = self.grid(), self.new_name("long"), self.new_name("item")
-        with self.block(f"if len({g}) < {MOST_ROWS}"):
+        with self.block(f"if {g}.len() < {MOST_ROWS}"):
             self.put(f"{row} := [{self.digit()}]")
             with self.block(f"for {item} in 0 ..< 60", f"for {item} in range(60)"):
                 self.put(f"{row}.append({item} * {self.digit()})")
@@ -1868,14 +1899,14 @@ class GridMaker(Maker):
             self.put(f"{w}.append([{typed}])" if rows else f"{w}.append({typed})")
         elif kinds == {"empty"}:
             self.put(f"{w}.append([1])" if rows else f"{w}.append(1)")
-        self.put(f"print({w}, len({w}))")
+        self.put(f"print({w}, {w}.len())")
         if settles == "whole" and self.chance(0.6):
             self.put(f"{self.grid() if rows else self.row()} = {w}")
 
     def each_row(self):
         row, x = self.new_name("row"), self.new_name("x")
         with self.block(f"for {row} in {self.grid()}"):
-            self.put(f"print(len({row}))")
+            self.put(f"print({row}.len())")
             with self.block(f"for {x} in {row}"):
                 self.put(f"if {x} == {self.digit()} then {self.random.choice(['break', 'continue', self.give()])}")
                 self.put(f"print({x})")
@@ -1883,7 +1914,7 @@ class GridMaker(Maker):
     def change_each_row(self):
         row = self.new_name("row")
         with self.block(f"for {row} in mut {self.grid()}"):
-            self.put(f"{row}.append(len({row}))")
+            self.put(f"{row}.append({row}.len())")
             if self.chance(0.4):
                 a = self.row()
                 self.put(f"{row} = {a}.copy()", f"{row}[:] = {a}.copy()")
@@ -1919,7 +1950,7 @@ class GridMaker(Maker):
                     k = self.new_name("k")
                     self.put(f"{k} := {j}")
                     # Python would take the new k on the left.
-                    self.put(f"{k}, {h}[{k}], {a}, {h}[{k} + 1] = len({a}), {h}[{k} + 1], [{n}], {h}[{k}]",
+                    self.put(f"{k}, {h}[{k}], {a}, {h}[{k} + 1] = {a}.len(), {h}[{k} + 1], [{n}], {h}[{k}]",
                              f"{k}, {h}[{j}], {a}, {h}[{j + 1}] = len({a}), {h}[{j + 1}], [{n}], {h}[{j}]")
                     self.put(f"print({k})")
                 elif kind == "circle" and (g, i) != (h, j + 1):
@@ -1965,7 +1996,7 @@ class GridMaker(Maker):
 
     def cell(self):
         g, i = self.grid(), self.digit() % 3
-        with self.block(f"if len({g}) > {i} and len({g}[{i}]) > 0"):
+        with self.block(f"if {g}.len() > {i} and {g}[{i}].len() > 0"):
             self.put(f"{g}[{i}][0] += {self.digit()}")
             self.put(f"print({g}[{i}][last])", f"print({g}[{i}][-1])")
 
@@ -2002,15 +2033,15 @@ class GridMaker(Maker):
             ]))
             self.put(f"print({t}, {g})")
             self.put(f"widen({g}, {n})")
-            self.put(f"print({g}[0], len({g}))")
+            self.put(f"print({g}[0], {g}.len())")
 
     # A row given back by a call given its grid, or the row itself.
     def returned_row(self):
         g, h, i, n = self.grid(), self.grid(), self.digit() % 3, self.digit()
         a, b = self.random.sample("ab", 2)
-        changes = [f"if len({g}[{i}]) > 0 then {g}[{i}][0] = {n}", f"if len({a}) > 0 then {a}[0] += 1", f"{b}.append({n})",
+        changes = [f"if {g}[{i}].len() > 0 then {g}[{i}][0] = {n}", f"if {a}.len() > 0 then {a}[0] += 1", f"{b}.append({n})",
                    f"{b} = [{n}]"]
-        with self.block(f"if len({g}) > {i} and len({h}) > 0"):
+        with self.block(f"if {g}.len() > {i} and {h}.len() > 0"):
             if self.chance(0.2):
                 back = self.new_name("back")
                 self.put(f"{back} := grown({g}[{i}], {n})")
@@ -2019,10 +2050,10 @@ class GridMaker(Maker):
             # Another row changed, which only the running program can tell by where it lies.
             if self.chance(0.2):
                 back, at, other = self.new_name("back"), self.new_name("at"), (i + 1) % 3
-                with self.block(f"if len({g}) > {other} and len({g}[{other}]) > 0"):
+                with self.block(f"if {g}.len() > {other} and {g}[{other}].len() > 0"):
                     self.put(f"{at} := {other}")
                     self.put(f"{back} := {self.random.choice(['rowAt({}, {})', 'longer({0}[{1}], {0}[{1}])']).format(g, i)}")
-                    self.hold(b, back, changes, [f"{g}[{at}][0] = {n}", f"{g}[{at}][0] += len({back})"])
+                    self.hold(b, back, changes, [f"{g}[{at}][0] = {n}", f"{g}[{at}][0] += {back}.len()"])
                 return
             calls = [f"rowAt({g}, {i})", f"longer({g}[{i}], {a})", f"longer(rowAt({g}, {i}), rowAt({h}, 0))",
                      f"firstLong({g}, {n % 4})", f"firstLong(longer({g}, {h}), {n % 4})",
@@ -2044,12 +2075,12 @@ class GridMaker(Maker):
         if self.chance(0.2):
             self.put(f"{g} = {calls[0]}.copy()", f"{g} = [list(row) for row in {calls[0]}]")
             return
-        self.use_returned(a, calls, [f"if len({g}) > 0 then {g}[0].append({n})", f"{a}.append({n})",
-                                     f"if len({h}) > 0 then {h}[0].clear()"])
+        self.use_returned(a, calls, [f"if {g}.len() > 0 then {g}[0].append({n})", f"{a}.append({n})",
+                                     f"if {h}.len() > 0 then {h}[0].clear()"])
 
     def read_literal(self):
         a, b = self.random.sample("ab", 2)
-        self.put(f"print(len([{a}.copy(), {b}.copy()][1]), [[{self.digit()}], {a}.copy()][0])")
+        self.put(f"print([{a}.copy(), {b}.copy()][1].len(), [[{self.digit()}], {a}.copy()][0])")
 
     def choose(self):
         g, a, i, n = self.grid(), self.row(), self.digit() % 3, self.digit()
@@ -2058,7 +2089,7 @@ class GridMaker(Maker):
 
     def keep_choice(self):
         g, n = self.grid(), self.digit()
-        with self.block(f"if len({g}) < {MOST_ROWS}"):
+        with self.block(f"if {g}.len() < {MOST_ROWS}"):
             self.move_choice(g, ["a", "b"], lambda: self.random.choice(["a", "b", f"[{n}, 1]"]),
                              (f"{g}.append(", ")"))
 
@@ -2101,7 +2132,7 @@ class HolderMaker(Maker):
         with self.block("Stack[T] := struct", "if True:"):
             self.put("items: List[T] = []", "pass")
             self.put("push(mut self, x: T) := self.items.append(x)", "pass")
-            self.put("size(self) := len(self.items)", "pass")
+            self.put("size(self) := self.items.len()", "pass")
         with self.block("HasTrack := interface", "if True:"):
             self.put("track(self) -> look List[i64]", "pass")
         with self.block("HasDeck := interface", "if True:"):
@@ -2109,7 +2140,7 @@ class HolderMaker(Maker):
             self.put("hold(mut self, n: i64) -> mut slice List[i64]", "pass")
         with self.block("Ship := struct", "if True:"):
             for field_line in ["implements HasTrack, HasDeck", "id: i64", "points: List[i64]", "rows: List[List[i64]] = []",
-                               "check len(rows) < 99"]:
+                               "check rows.len() < 99"]:
                 self.put(field_line, "pass")
             self.put("weight(self) -> i64 := weigh(self)", "pass")
             self.put("load(mut self, n: i64) -> i64 := refit(self, n)", "pass")
@@ -2120,7 +2151,7 @@ class HolderMaker(Maker):
             # Methods using up their own ship: changed, then a part of it given back, or itself handed on.
             with self.block(self.first_line("scrap(keep self, n: i64)", "scrap(keep self, n: i64) -> List[i64]"),
                             "if True:"):
-                self.put("self.points.append(n + len(self.rows))", "pass")
+                self.put("self.points.append(n + self.rows.len())", "pass")
                 self.put("return self.points", "pass")
             self.put("dock(keep self, mut ships: List[Ship]) := ships.append(self)", "pass")
         self.put_looking_functions()
@@ -2134,7 +2165,7 @@ class HolderMaker(Maker):
         with self.block("crew(mut ships: List[Ship], n: i64) :=", "def crew(ships, n):"):
             with self.block("if n == 5"):
                 self.put("ships.clear()")
-            with self.block(f"if len(ships) < {MOST_ROWS}"):
+            with self.block(f"if ships.len() < {MOST_ROWS}"):
                 self.put("ships.append(Ship(n, [n]))")
             self.put("grow(ships[0].points, n)")
             self.put("widen(ships[last].rows, n)", "widen(ships[-1].rows, n)")
@@ -2178,7 +2209,7 @@ class HolderMaker(Maker):
                 self.put("ship = Ship(n, [n])", "ship.become(Ship(n, [n]))")
             with self.block("if n == 3"):
                 self.put("own := ship", "own = ship.taken()")
-                self.put("ship = Ship(len(own.points), [n], [own.points.copy()])",
+                self.put("ship = Ship(own.points.len(), [n], [own.points.copy()])",
                          "ship.become(Ship(len(own.points), [n], [own.points.copy()]))")
             with self.block("if n == 7"):
                 self.put("ship.rows = [ship.points, [n]]")
@@ -2186,7 +2217,7 @@ class HolderMaker(Maker):
             with self.block("if n == 4"):
                 self.put("return refit(ship, n + 3)")
             self.put("ship.id += grow(ship.points, n)")
-            self.put("return len(ship.points)")
+            self.put("return ship.points.len()")
         with self.block("trade(mut one: Ship, mut two: Ship, n: i64) :=", "def trade(one, two, n):"):
             with self.block("if n % 2 == 0"):
                 self.put("one, two = two, one", "kept = one.taken(); one.become(two); two.become(kept)")
@@ -2296,12 +2327,12 @@ class HolderMaker(Maker):
         with self.block(self.first_line("rowOf(ship: Ship, n: i64)", "rowOf(ship: Ship, n: i64) -> look List[i64]"),
                         "def rowOf(ship, n):"):
             with self.block("for row in ship.rows"):
-                with self.block("if len(row) > n"):
+                with self.block("if row.len() > n"):
                     self.put("return row")
             self.put("return ship.points", kept=True)
         self.put(self.first_line("longerPair(p, q)",
                                  "longerPair(p: (List[i64], i64), q: (List[i64], i64)) -> look (List[i64], i64)")
-                 + " if len(p[0]) > len(q[0]) then p else q",
+                 + " if p[0].len() > q[0].len() then p else q",
                  "def longerPair(p, q): return p if len(p[0]) > len(q[0]) else q")
         self.put(self.first_line("firstOf(p)", "firstOf(p: (List[i64], i64)) -> look List[i64]") + " p[0]",
                  "def firstOf(p): return p[0]")
@@ -2330,7 +2361,7 @@ class HolderMaker(Maker):
         with self.block("longestTrack[T: HasTrack](ts: List[T], n: i64) -> look List[i64] :=",
                         "def longestTrack(ts, n):"):
             with self.block("for t in ts"):
-                with self.block("if len(t.track()) > n"):
+                with self.block("if t.track().len() > n"):
                     self.put("return t.track()")
             self.put("return [n]", kept=True)
         self.put("apply(pick: (List[i64], i64) -> look List[i64], xs: List[i64], n: i64) := pick(xs, n)",
@@ -2574,7 +2605,7 @@ class HolderMaker(Maker):
                             f"longer(itemsOf(k), pointsOf({s}))", f"orMade(fleet[{i}].track(), {n})",
                             f"trackOf({s})", f"trackOf(fleet[{i}])", f"longestTrack(fleet, {n % 4})",
                             f"apply(orMade, {a}, {n})", f"apply((xs, m) => xs, {a}, {n})",
-                            f"apply((xs, m) => [m, len(xs)], {s}.points, {n})", f"onShip(rowOf, {u}, {n % 4})",
+                            f"apply((xs, m) => [m, xs.len()], {s}.points, {n})", f"onShip(rowOf, {u}, {n % 4})",
                             f"longer(madeRows({n})[1], {a})", f"rowOf(madeFleet({n})[1], {n % 4})",
                             f"pointsOf(lighter(madeFleet({n})[0], {s}))", f"onShip(eitherPoints, {s}, {n})", f"onShip((ship, m) => ship.points, fleet[{i}], {n})"])
             if self.chance(0.2):
@@ -2582,8 +2613,8 @@ class HolderMaker(Maker):
                                              f"{s}.points = {self.random.choice(calls)}.copy()"]))
                 return
             self.use_returned(b, calls, usable([
-                f"{s}.id = {n}", f"fleet[{i}].id = {n}", f"if len({s}.points) > 0 then {s}.points[0] = {n}", f"p[1] = {n}",
-                f"if len({a}) > 0 then {a}[0] += 1", f"{b}.append({n})", f"stacks = [Stack([{n}])]"]), numbers=True)
+                f"{s}.id = {n}", f"fleet[{i}].id = {n}", f"if {s}.points.len() > 0 then {s}.points[0] = {n}", f"p[1] = {n}",
+                f"if {a}.len() > 0 then {a}[0] += 1", f"{b}.append({n})", f"stacks = [Stack([{n}])]"]), numbers=True)
 
     def returned_pair(self):
         n = self.digit()
@@ -2598,7 +2629,7 @@ class HolderMaker(Maker):
 
     def returned_stack(self):
         n = self.digit()
-        with self.block("if len(stacks) > 0"):
+        with self.block("if stacks.len() > 0"):
             calls = [f"taller(k, madeStack({n}))", "taller(k, stacks[0])", f"taller(Stack([{n}, 1]), stacks[0])",
                      "rowAt(stacks, 0)"]
             self.use_returned(self.row(), calls, [f"k.push({n})", f"k.items = [{n}]", f"stacks[0].push({n})"])
@@ -2608,7 +2639,7 @@ class HolderMaker(Maker):
         self.put(self.random.choice([
             f"{s} = madeShip({n})",
             f"{s}.points = madeShip({n}).points",
-            f"print(madeShip({n}), madeShip({n}).points, len(madeShip({n}).rows))",
+            f"print(madeShip({n}), madeShip({n}).points, madeShip({n}).rows.len())",
             f"{a} = madePair({n})[0]",
             f"{a}, _ = madePair({n})",
             f"p = madePair({n})",
@@ -2618,7 +2649,7 @@ class HolderMaker(Maker):
             f"stacks.append(madeStack({n}))",
             f"print(madeStack({n}).size(), madeStack({n}), madePair({n}))",
             f"{a} = madeStack({n}).items",
-            f"{a} = owned((xs, m) => [m, len(xs)], {a}, {n})",
+            f"{a} = owned((xs, m) => [m, xs.len()], {a}, {n})",
             f"{s}.points = owned((xs, m) => xs.copy(), {s}.points, {n})",
             f"print(owned((xs, m) => [m], {a}, {n}), {a})",
         ]))
@@ -2649,7 +2680,7 @@ class HolderMaker(Maker):
         elif choice == 5:
             self.put(f"print(Stack({a}.copy()).size(), Stack([{n}]).items, k)")
         elif choice == 6:
-            with self.block(f"if len(k.items) > {self.digit()}"):
+            with self.block(f"if k.items.len() > {self.digit()}"):
                 self.put("k = Stack([])" if self.chance(0.5) else f"k = Stack([{n}])")
         else:
             self.put(f"k.push({n})")
@@ -2695,7 +2726,7 @@ class HolderMaker(Maker):
     def use_waiting(self, w):
         use = self.random.randrange(5)
         if use == 0:
-            self.put(f"print({w}.size(), len({w}.items), {w})")
+            self.put(f"print({w}.size(), {w}.items.len(), {w})")
         elif use == 1:
             self.put(f"{w}.items.reserve({self.digit()})", "pass")
         elif use == 2:
@@ -2704,9 +2735,9 @@ class HolderMaker(Maker):
     # Stacks held by a list: added, changed, traded, and looped over.
     def use_stacks(self):
         n, i = self.digit(), self.digit() % 3
-        with self.block(f"if len(stacks) < {MOST_ROWS}"):
+        with self.block(f"if stacks.len() < {MOST_ROWS}"):
             self.put(self.random.choice(["stacks.append(k.copy())", "stacks.append(Stack())", f"stacks.append(Stack([{n}]))"]))
-        with self.block(f"if len(stacks) > {i}"):
+        with self.block(f"if stacks.len() > {i}"):
             self.put(self.random.choice([
                 f"stacks[{i}].push({n})",
                 f"stacks[{i}] = Stack()",
@@ -2728,7 +2759,7 @@ class HolderMaker(Maker):
         return self.random.choice("ab")
 
     def in_fleet(self, i):
-        return self.block(f"if len(fleet) > {i}")
+        return self.block(f"if fleet.len() > {i}")
 
     def change_points(self):
         s, n = self.ship(), self.digit()
@@ -2745,7 +2776,7 @@ class HolderMaker(Maker):
 
     def change_rows(self):
         s, a, n = self.ship(), self.row(), self.digit()
-        with self.block(f"if len({s}.rows) < {MOST_ROWS}"):
+        with self.block(f"if {s}.rows.len() < {MOST_ROWS}"):
             self.put(f"{s}.rows.append({self.random.choice([f'[{n}]', f'{a}.copy()', f'{s}.points.copy()'])})")
             self.put(f"{s}.rows[0].append({n})")
 
@@ -2786,7 +2817,7 @@ class HolderMaker(Maker):
         s, points = self.ship(), self.new_name("points")
         changes = self.chance(0.5)
         self.put(f"{points} := {'mut ' if changes else ''}{s}.points")
-        self.put(f"print({points}, len({points}))")
+        self.put(f"print({points}, {points}.len())")
         if changes:
             self.put(f"{s}.points.append({self.digit()})")
             self.put(f"print({points})")
@@ -2805,7 +2836,7 @@ class HolderMaker(Maker):
         self.name_picked(self.row(), points, lambda: self.random.choice([
             "s.points", "u.points", "p[0]", f"{a}.copy()", f"Ship({n}, [{n}, 1]).points",
             f"[Ship({n}, {a}.copy())][0].points"]))
-        self.put(f"print({points}, len({points}))")
+        self.put(f"print({points}, {points}.len())")
         if self.chance(0.3):
             self.leave_on(points)
         self.put(f"print({points})")
@@ -2836,7 +2867,7 @@ class HolderMaker(Maker):
                 with self.in_fleet(other):
                     self.put(f"{at} := {other}")
                     self.put(f"fleet[{at}].points.append({n})")
-                    self.put(f"fleet[{at}].id += len({seen}.points)")
+                    self.put(f"fleet[{at}].id += {seen}.points.len()")
                 self.put(f"print({seen})")
             if self.chance(0.6):
                 self.name_picked(a, points, lambda: self.random.choice([f"{seen}.points", "u.points", f"[{n}]"]))
@@ -2897,12 +2928,12 @@ class HolderMaker(Maker):
 
     def read(self):
         s = self.ship()
-        with self.block(f"if len({s}.points) > 0"):
+        with self.block(f"if {s}.points.len() > 0"):
             self.put(f"print({s}.points[last], {s}.id + {s}.points[0])", f"print({s}.points[-1], {s}.id + {s}.points[0])")
 
     def launch(self):
         s, n, a = self.ship(), self.digit(), self.row()
-        with self.block(f"if len(fleet) < {MOST_ROWS}"):
+        with self.block(f"if fleet.len() < {MOST_ROWS}"):
             if self.chance(0.5):
                 self.put(f"fleet.append({s})")
                 self.put(f"{s} = Ship({n}, [{n}])")
@@ -2967,7 +2998,7 @@ class HolderMaker(Maker):
             self.put(f"{one} := mut fleet[{i}]")
             self.put(f"{other} := mut fleet[{j}]")
             self.put(f"{one}.points.append({n})")
-            self.put(f"{other}.id += len({one}.points)")
+            self.put(f"{other}.id += {one}.points.len()")
             if self.chance(0.4):
                 self.put(f"{other}.points = [{one}.id, {n}]")
             if self.chance(0.4):
@@ -2991,10 +3022,10 @@ class HolderMaker(Maker):
                 if self.chance(0.5):
                     with self.in_fleet(i):
                         self.put(f"fleet[{i}].id += {each}.id % 9")
-                self.put(f"print({each}.points, len({each}.rows))")
+                self.put(f"print({each}.points, {each}.rows.len())")
             return
         with self.block(f"for {each} in mut fleet"):
-            self.put(f"{each}.points.append(len({each}.points))")
+            self.put(f"{each}.points.append({each}.points.len())")
             if self.chance(0.4):
                 self.put(f"{each}.points = {self.row()}.copy()")
 
@@ -3025,7 +3056,7 @@ class HolderMaker(Maker):
         ]))
         if self.chance(0.4):
             with self.in_fleet(0):
-                self.put(f"print(grow(fleet[0].points, {n}), len(fleet))")
+                self.put(f"print(grow(fleet[0].points, {n}), fleet.len())")
 
     # A whole ship given to a function or one of its methods: a variable's, one in the fleet, one with no name.
     # A ship using itself up, `keep self`: a variable's, made anew after; a copy, the original kept; one with no name.
@@ -3036,7 +3067,7 @@ class HolderMaker(Maker):
             self.put(f"{a} = {s}.scrap({n})")
             self.put(f"{s} = Ship({n}, [{n}])", kept=True)
         elif kind == 1:
-            with self.block(f"if len(fleet) < {MOST_ROWS}"):
+            with self.block(f"if fleet.len() < {MOST_ROWS}"):
                 self.put(f"{s}.dock(fleet)")
                 self.put(f"{s} = Ship({n}, [{n}])", kept=True)
         elif kind == 2:
@@ -3114,7 +3145,7 @@ class HolderMaker(Maker):
     def fresh(self):
         a, n = self.row(), self.digit()
         self.put(self.random.choice([
-            f"print(len(Ship({n}, {a}.copy()).points), Ship({n}, [{n}], [[{n}]]).rows[0])",
+            f"print(Ship({n}, {a}.copy()).points.len(), Ship({n}, [{n}], [[{n}]]).rows[0])",
             f"print({self.ship()}.copy().points)",
             f"{a} = Ship({n}, [{n}, 1]).points",
             f"print([Ship({n}, {a}.copy())][0].id)",

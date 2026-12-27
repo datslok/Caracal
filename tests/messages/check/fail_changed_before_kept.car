@@ -9,13 +9,13 @@ Mesh := struct
 
 grow(mut xs: List[i64]) -> i64 :=
     xs.append(1)
-    return len(xs)
+    return xs.len()
 
 bump(mut ship: Ship) -> i64 :=
     ship.fuel += 1
     return ship.fuel
 
-pack(xs: List[i64], n: i64) := len(xs) + n
+pack(xs: List[i64], n: i64) := xs.len() + n
 
 xs := [1]
 ships := [Ship(1)]

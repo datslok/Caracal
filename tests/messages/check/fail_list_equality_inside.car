@@ -1,7 +1,7 @@
 # `==` on lists of lists, tuples and structs, and lists inside those: what it can't compare.
 Path := struct
     points: List[f64]
-(a: Path) < (b: Path) := len(a.points) < len(b.points)
+(a: Path) < (b: Path) := a.points.len() < b.points.len()
 Named := struct
     points: List[f64]
 (a: Named) == (b: Named) := a.points == b.points
@@ -89,5 +89,5 @@ Kept := struct
 # message at 15: misplaced-keep: an operator only looks at its sides, so neither is `keep` (4)
 # help: take out the `keep`
 # fix sure: 15 (5) ""
-(a: Kept) == (keep b: Kept) := len(a.points) == len(b.points)
+(a: Kept) == (keep b: Kept) := a.points.len() == b.points.len()
 w := [Kept([1])] == [Kept([2])]

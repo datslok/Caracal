@@ -289,8 +289,6 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::print, .span = span};
     case BindingKind::wrap:
         return {.kind = OperandKind::wrap, .span = span};
-    case BindingKind::length:
-        return {.kind = OperandKind::length, .span = span};
     case BindingKind::maths:
         return {.kind = OperandKind::maths, .span = span, .id = binding.id};
     // Both decimal types' values, as a written decimal has: it takes the type it meets.
@@ -1739,9 +1737,6 @@ Operand BodyChecker::call(std::uint32_t node) {
         break;
     case OperandKind::maths:
         result = callMaths(callee, arguments, span);
-        break;
-    case OperandKind::length:
-        result = callLength(callee, arguments, span);
         break;
     case OperandKind::listMethod:
         result = callListMethod(callee, arguments, span);

@@ -3,8 +3,8 @@ xs := [1.0, 2.0, 3.0]
 # message at 1: list-type-unknown: `ys` is never given anything, so its type is unknown (2)
 # help: write its type, as in `ys: List[f64] = []`
 ys := []
-# message at 11: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
-print(len([]))
+# message at 7: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+print([].len())
 # message at 16: mismatched-types: `notList` is an f64, but this is an empty list (2)
 notList: f64 = []
 # message at 1: list-type-unknown: `inner` is given only empty lists, so its type is unknown (5)
@@ -31,14 +31,14 @@ xs[0] = true
 xs.append(true)
 # message at 4: wrong-argument-count: `append` takes 1 argument, but was given 2 (6)
 xs.append(1.0, 2.0)
-# message at 4: no-such-field: a list has no method `add`; it has `append`, `reserve`, `clear`, `shrinkToFit` and `copy` (3)
+# message at 4: no-such-field: a list has no method `add`; it has `append`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (3)
 xs.add(1.0)
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (5)
 [1.0].append(2.0)
 # message at 11: not-a-value: `append` is a method, not a value (6)
 # help: call it with `()`
 got := xs.append
-# message at 4: no-such-field: a list has no method `apend`; it has `append`, `reserve`, `clear`, `shrinkToFit` and `copy` (5)
+# message at 4: no-such-field: a list has no method `apend`; it has `append`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (5)
 # help: did you mean `append`?
 # fix maybe: 4 (5) "append"
 xs.apend(1.0)
@@ -62,16 +62,12 @@ flags: List[bool] = [1]
 # message at 23: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
 small: List[u8] = [1, 300]
 nested := [[1.0]]
-# message at 14: mismatched-types: `len` takes a list, but this is a whole number (1)
-count := len(5)
-# message at 9: wrong-argument-count: `len` takes 1 argument, but was given 0 (3)
-none := len()
 # message at 19: not-built-yet: keeping a list in an unnamed function isn't built yet (2)
 getFirst := () => xs[0]
 pick := if true then xs else xs
 # These are fine: a written number takes the type the others share, and `last` is the last position.
 mixed := [1, 2.5]
-print(len(mixed), xs[last], xs[last - 1], [5, 6][0])
+print(mixed.len(), xs[last], xs[last - 1], [5, 6][0])
 sumOf(v: List[f64]) := v[0]
 # message at 15: not-built-yet: `in` on a list isn't built yet (2)
 found := 3 in xs
@@ -80,22 +76,22 @@ for x in xs do
     xs[0] = x
     others: List[f64] = []
     others.append(x)
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (12)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 43 runs over it (12)
     # help: add the new elements to another list, and append them after the loop
-    # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+    # help: to visit the new elements too, loop by position, as in `while i < xs.len()`
     xs.append(x)
     for y in [1.0, 2.0] do
-        # message at 9: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (10)
+        # message at 9: resized-in-loop: `xs` can't change size while the loop on line 43 runs over it (10)
         # help: add the new elements to another list, and append them after the loop
-        # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+        # help: to visit the new elements too, loop by position, as in `while i < xs.len()`
         xs.clear()
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (14)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 43 runs over it (14)
     # help: add the new elements to another list, and append them after the loop
-    # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+    # help: to visit the new elements too, loop by position, as in `while i < xs.len()`
     xs.reserve(10)
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (16)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 43 runs over it (16)
     # help: add the new elements to another list, and append them after the loop
-    # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+    # help: to visit the new elements too, loop by position, as in `while i < xs.len()`
     xs.shrinkToFit()
 xs.append(4.0)
 waiting := []
@@ -112,7 +108,7 @@ xs.reserve(2.5)
 xs.reserve()
 # message at 4: wrong-argument-count: `clear` takes 0 arguments, but was given 1 (5)
 xs.clear(1)
-# message at 4: no-such-field: a list has no method `reserv`; it has `append`, `reserve`, `clear`, `shrinkToFit` and `copy` (6)
+# message at 4: no-such-field: a list has no method `reserv`; it has `append`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (6)
 # help: did you mean `reserve`?
 # fix maybe: 4 (6) "reserve"
 xs.reserv(10)

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-- **Next:** `xs.len()` instead of `len(xs)`, the old way an error with its fix (calls.md)
-- **Then:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+- **Next:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+- **Then:** Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
 
 ---
 
@@ -53,8 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] `xs.len()` instead of `len(xs)`, the old way an error with its fix (calls.md)
-            - [x] Its tests, seen to fail
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
         - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
         - [ ] `xs.sort()` and `xs.sorted()` built, mixing them up an error both ways (sorting.md)

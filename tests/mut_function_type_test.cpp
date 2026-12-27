@@ -16,7 +16,7 @@ push(mut ps: List[f64]) -> nothing :=
 grow(mut ps: List[f64]) -> nothing := ps.append(9.5)
 burn(mut ship: Ship) -> nothing := ship.fuel -= 2.5
 bump(mut n: i64) -> nothing := n += 1
-count(xs: List[f64]) -> i64 := len(xs)
+count(xs: List[f64]) -> i64 := xs.len()
 run(step: mut List[f64] -> nothing, mut ps: List[f64]) -> nothing :=
     step(ps)
     step(ps)
@@ -33,7 +33,7 @@ print(ps)
 run(grow, ps)
 print(ps)
 run(count, ps)
-run(xs => len(xs), ps)
+run(xs => xs.len(), ps)
 print(ps)
 run(xs => grow(xs), ps)
 print(ps)

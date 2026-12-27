@@ -6,7 +6,7 @@ Mesh := struct
 
 grid := [[1.5], [2.5]]
 xs := [1.5, 2.5]
-many := len(xs) > 1
+many := xs.len() > 1
 mesh := Mesh(1, [2.5])
 
 row := if many then grid[0] else [0.5]

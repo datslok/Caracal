@@ -2,14 +2,14 @@
 Ship := struct
     id: i64
     points: List[f64]
-    joined(self, keep other: Ship) -> i64 := len(self.points) + len(other.points)
-first(keep xs: List[f64], ys: List[f64]) -> i64 := len(xs) + len(ys)
-second(xs: List[f64], keep ys: List[f64]) -> i64 := len(xs) + len(ys)
-both(keep xs: List[f64], keep ys: List[f64]) -> i64 := len(xs) + len(ys)
-onShip(keep xs: List[f64], ship: Ship) -> i64 := len(xs) + ship.id
-shipFirst(keep ship: Ship, xs: List[f64]) -> i64 := len(xs) + ship.id
-row(xs: List[f64], keep rows: List[List[f64]]) -> i64 := len(xs) + len(rows)
-rowAfter(keep rows: List[List[f64]], xs: List[f64]) -> i64 := len(xs) + len(rows)
+    joined(self, keep other: Ship) -> i64 := self.points.len() + other.points.len()
+first(keep xs: List[f64], ys: List[f64]) -> i64 := xs.len() + ys.len()
+second(xs: List[f64], keep ys: List[f64]) -> i64 := xs.len() + ys.len()
+both(keep xs: List[f64], keep ys: List[f64]) -> i64 := xs.len() + ys.len()
+onShip(keep xs: List[f64], ship: Ship) -> i64 := xs.len() + ship.id
+shipFirst(keep ship: Ship, xs: List[f64]) -> i64 := xs.len() + ship.id
+row(xs: List[f64], keep rows: List[List[f64]]) -> i64 := xs.len() + rows.len()
+rowAfter(keep rows: List[List[f64]], xs: List[f64]) -> i64 := xs.len() + rows.len()
 withNumber(keep xs: List[f64], n: f64) -> f64 := xs[0] + n
 
 a := [1.5]
@@ -94,7 +94,7 @@ print(v, w, x)
 # A number given to `mut`, named before what holds it is kept: it would be written after it was freed.
 bump(mut x: f64, n: i64) -> i64 := n
 bumpWhole(mut x: i64, n: i64) -> i64 := n
-keptLength(keep xs: List[f64]) -> i64 := len(xs)
+keptLength(keep xs: List[f64]) -> i64 := xs.len()
 keptShip(keep ship: Ship) -> i64 := ship.id
 y := [1.5, 2.5]
 # message at 12: used-after-move: this reads `y[1]` after `y` was kept by `keptLength`, later on the same line (4)
@@ -112,7 +112,7 @@ print(withNumber(j, j[0]))
 k := [1.5]
 print(first(k.copy(), k), second(k, k.copy()))
 # A one-line body whose answer is dropped (docs/design/functions.md) is a line like any other.
-joinedRows(keep grid: List[List[f64]], shown: List[f64]) -> i64 := len(grid) + len(shown)
+joinedRows(keep grid: List[List[f64]], shown: List[f64]) -> i64 := grid.len() + shown.len()
 # message at 72: used-after-move: this reads `grid[0]` after `grid` was kept by `joinedRows`, later on the same line (7)
 # help: to keep both, copy it: `grid.copy()`
 # fix maybe: 70 (0) ".copy()"

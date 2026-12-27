@@ -31,7 +31,7 @@ for n in 0 ..< 3 do
     grid[1][0] += 10
     speeds := if n == 1 then fleets[0].speeds else grid[1]
     fleet := if n == 2 then fleets[1] else fleets[0]
-    print(row, speeds, fleet, len(row))
+    print(row, speeds, fleet, row.len())
 grid.append([4])
 print(grid)
 )"),
@@ -69,10 +69,10 @@ TEST(choiceOfWholeListsMovesThem) {
     print(ship.id, all)
     a = [8]
     print(a)
-fleet := if len([1]) == 1 then Fleet(3, [4]) else Fleet(5)
+fleet := if [1].len() == 1 then Fleet(3, [4]) else Fleet(5)
 fleet.speeds.append(6)
 print(fleet)
-unused := if len([1]) == 1 then [1.5] else [2.5]
+unused := if [1].len() == 1 then [1.5] else [2.5]
 )"),
                 R"(1 [[1.5, 2.5, 0.5], [7.0]]
 [8.0]
@@ -155,7 +155,7 @@ for n in 0 ..< 2 do
     r := if n == 0 then mut balls[0].radius else mut balls[1].radius
     r -= 1.5 * (n -> f64)
     print(balls)
-r := if len(balls) == 2 then mut balls[1].radius else mut balls[0].radius
+r := if balls.len() == 2 then mut balls[1].radius else mut balls[0].radius
 r -= 1
 print(balls)
 )");
@@ -170,7 +170,7 @@ b := [2.5, 3.5]
 grid := [[4], [5, 6, 7.5]]
 ship := Fleet(1, [8])
 for n in 0 ..< 3 do
-    print(if n == 0 then a else b, len(if n == 1 then grid[1] else a), if n == 2 then [n -> f64] else grid[0])
+    print(if n == 0 then a else b, (if n == 1 then grid[1] else a).len(), if n == 2 then [n -> f64] else grid[0])
     total := 0.0
     for x in if n == 0 then b else if n == 1 then grid[1] else [0.5, 0.25] do
         total += x
@@ -207,7 +207,7 @@ print(Mesh(1), Mesh(2, if 1 > 2 then [4] else [5]))
 TEST(choiceMovesTheSameListOnce) {
     CHECK_EQUAL(outputAtEveryLimit("choiceSame", R"(a := [1.5]
 b := [2.5]
-many := len(a) == 1
+many := a.len() == 1
 a, b = if many then b else [9], if many then a else [8]
 print(a, b)
 same := if many then a else a
@@ -220,9 +220,9 @@ print(same)
 // A name an earlier `if` left behind may be given a choice.
 TEST(choiceTakesANameLeftByAnIf) {
     CHECK_EQUAL(outputAtEveryLimit("choiceLeftName", R"(xs := [1.5, 2.5]
-if len(xs) > 5 then
+if xs.len() > 5 then
     x := 1
-x := if len(xs) == 2 then mut xs[0] else mut xs[1]
+x := if xs.len() == 2 then mut xs[0] else mut xs[1]
 x += 1
 print(xs)
 )"),

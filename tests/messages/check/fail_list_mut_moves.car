@@ -106,7 +106,7 @@ refilled(mut batch: List[i64], mut log: List[List[i64]], n: i64) -> i64 :=
         log.append(batch)
         batch = [n]
         return n
-    while len(log) < n do
+    while log.len() < n do
         log.append(batch)
         batch = []
     return 0

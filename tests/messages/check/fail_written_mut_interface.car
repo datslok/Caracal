@@ -34,7 +34,7 @@ Sometimes := struct
     # help: `HasRow` asks for `row(mut self) -> mut List[i64]`
     implements HasRow
     xs: List[i64]
-    row(mut self) := if len(self.xs) > 0 then self.xs else [1]
+    row(mut self) := if self.xs.len() > 0 then self.xs else [1]
 Looks := struct
     # message at 16: doesnt-implement: `Looks` implements `HasRow`, but its `row` only looks at what it gives, so it can't be changed (6)
     # help: if looking is enough, ask for `-> look List[i64]`

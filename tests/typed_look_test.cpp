@@ -136,7 +136,7 @@ row: slice List[i64] = mut grid[1]
 row = [8, 9]
 row[0] += 1
 double(row)
-print(row, len(row), grid)
+print(row, row.len(), grid)
 rows: slice List[List[i64]] = mut grid[0 .. 0]
 rows[0].append(5)
 print(grid)
@@ -210,7 +210,7 @@ print(u, grid)
 small: u8 = 200
 s := Stack()
 items: slice List[u8] = mut s.items
-print(len(items))
+print(items.len())
 s.items.append(small)
 print(s)
 )"),
@@ -229,17 +229,18 @@ TEST(aTypedSliceKeepsItsLength) {
     const std::string told = std::string("error at run time: the slice holds 3 elements, but the list written in ") +
                              "has 2\n --> program.car:3:5\n";
     const std::string grid = "grid := [[1, 2], [3, 4, 5]]\n";
-    CHECK_EQUAL(buildAndRun("typedSliceLength", grid + R"(row: slice List[i64] = mut grid[len(grid) - 1]
+    CHECK_EQUAL(buildAndRun("typedSliceLength", grid + R"(row: slice List[i64] = mut grid[grid.len() - 1]
 row = [7, 8]
 )")
                     .errors,
                 told);
-    CHECK_EQUAL(buildAndRun("typedSlicePickLength",
-                            grid + R"(row: slice List[i64] = if len(grid) == 1 then mut grid[0][0 .. 1] else mut grid[1]
+    CHECK_EQUAL(
+        buildAndRun("typedSlicePickLength",
+                    grid + R"(row: slice List[i64] = if grid.len() == 1 then mut grid[0][0 .. 1] else mut grid[1]
 row = [7, 8]
 )")
-                    .errors,
-                told);
+            .errors,
+        told);
 }
 
 // A struct with a check around it, a method, a function calling itself, and what a function's type asks for.
@@ -252,13 +253,13 @@ TEST(aTypedSliceMeetsTheOldRules) {
         all = n
         all[last] += 1
 halve(mut xs: slice List[i64], n: i64) :=
-    if len(xs) < 2 then
+    if xs.len() < 2 then
         return
     rest: slice List[i64] = mut xs[1 ..]
     rest[0] += n
     halve(rest, n * 2)
 eachRow(f: mut slice List[i64] -> nothing, mut grid: List[List[i64]]) :=
-    for i in 0 ..< len(grid) do
+    for i in 0 ..< grid.len() do
         row: slice List[i64] = mut grid[i]
         f(row)
 set(mut xs: slice List[i64]) := xs[0] = 7
@@ -300,12 +301,12 @@ points[0] = -1
 // look, and what a function gives back to look at.
 TEST(aTypedNameSaysItOnlyLooks) {
     CHECK_EQUAL(outputAtEveryLimit("typedOnlyLooks",
-                                   ships + R"(longest(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+                                   ships + R"(longest(a: List[i64], b: List[i64]) := if a.len() > b.len() then a else b
 orNew(a: List[i64], n: i64) -> look List[i64] := if n > 0 then a else [n]
 middle(u: List[i64]) := u[1 .. 2]
 grid := [[1, 2], [3]]
 row: look List[i64] = grid[0]
-print(row, row[1], len(row))
+print(row, row[1], row.len())
 fleet := [Ship(1, [4, 5]), Ship(2)]
 s: look Ship = fleet[0]
 crew: look List[i64] = s.crew
@@ -373,7 +374,7 @@ TEST(aTypedLookInAnyType) {
         x: look T = self.items[last]
         print(x)
         all: look List[T] = self.items
-        return len(all)
+        return all.len()
 first[T](xs: List[T], c: bool) :=
     x: look T = xs[0]
     rest: look List[T] = xs[1 ..]
@@ -387,7 +388,7 @@ never[T](xs: List[T]) :=
     y: look List[T] = xs[0 .. 0]
     print(x, y)
 walk(rows: List[List[i64]], i: i64) :=
-    if i == len(rows) then
+    if i == rows.len() then
         return
     row: look List[i64] = rows[i]
     print(row)
@@ -400,7 +401,7 @@ walk([[5], [6]], 0)
 wide: u8 = 200
 s := Stack()
 items: look List[u8] = s.items
-print(len(items))
+print(items.len())
 s.items.append(wide)
 print(s)
 )"),

@@ -25,7 +25,7 @@ b := [3.5]
 print(a)
 a = b
 a.append(4.5)
-print(a, len(a))
+print(a, a.len())
 a = [1, 2]
 print(a)
 a = a.copy()
@@ -78,7 +78,7 @@ c := [9]
 a, b, c = b, c, a
 print(a, b, c)
 n := 0
-a, n = [4, 5], len(a)
+a, n = [4, 5], a.len()
 print(a, n)
 )"),
                 "[3] [1, 2]\n[1, 2] [3]\n[3] [9] [1, 2]\n[4, 5] 1\n");
@@ -94,7 +94,7 @@ TEST(aReplacedListIsFreedOnceOnEveryPath) {
         print(xs[0])
         xs = [2]
         return
-    print(len(xs))
+    print(xs.len())
     xs = [3]
 for n in 0 .. 3 do
     f(n)
@@ -120,7 +120,7 @@ g(3)
 g(9)
 h(n: i64) :=
     xs := [0]
-    while len(xs) < n do
+    while xs.len() < n do
         longer := xs.copy()
         longer.append(1)
         xs = longer
@@ -132,7 +132,7 @@ for i in 0 ..< 2 do
     for j in 0 ..< 2 do
         newest = [i, j]
         print(newest[0] + newest[1])
-    print(len(newest))
+    print(newest.len())
 )"),
                 "2\n1\n2\n1\n[2.5, 10.0]\n[0, 0]\n0\n1\n[3, 3]\n0\n1\n3\n[3, 3]\n[0]\n[0, 1, 1]\n0\n1\n2\n1\n2\n2\n");
 }

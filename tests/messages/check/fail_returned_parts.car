@@ -6,7 +6,7 @@ Ship := struct
 track(ship) := ship.points
 first(grid) := grid[0]
 pick(fleet, i) := fleet[i]
-longer(ship, row) := if len(row) > 1 then row else ship.trail
+longer(ship, row) := if row.len() > 1 then row else ship.trail
 refuel(mut ship: Ship, other: Ship) := ship.fuel += other.fuel
 addAll(mut xs: List[i64], more: List[i64]) :=
     for x in more do xs.append(x)
@@ -152,6 +152,6 @@ rowOrInput(xs: List[f64]) := longerOf(namelessRows()[0], xs)
 # help: copy it: `sameRow(namelessRows()[1]).copy()`
 # fix maybe: 42 (0) ".copy()"
 rowOfMade() := sameRow(namelessRows()[1])
-longerOf(xs, ys) := if len(xs) > len(ys) then xs else ys
+longerOf(xs, ys) := if xs.len() > ys.len() then xs else ys
 sameRow(xs: List[f64]) := xs
 print(rowOrInput([1.5]), rowOfMade())

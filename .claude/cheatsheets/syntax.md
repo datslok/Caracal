@@ -13,7 +13,7 @@
 
 **Keywords:** `if then elif else for in while do break continue return and or not true false const mut struct interface private use import from attempt try except raises test shared weak where last by keep look slice implements ThisType check nothing each`, all reserved now (names.md).
 
-**Built in:** `print wrap len inf nan pi π Interval Range List Ordered sqrt sin cos floor round trunc clamp fastPower i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool`, so none can name a variable, a parameter or a function of yours.
+**Built in:** `print wrap inf nan pi π Interval Range List Ordered sqrt sin cos floor round trunc clamp fastPower i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool`, so none can name a variable, a parameter or a function of yours.
 
 **Same as Python:** indentation (spaces only; tabs are errors; no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`/`except` (their first line ends differently, above), tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 

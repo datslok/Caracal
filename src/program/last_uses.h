@@ -8,7 +8,7 @@
 namespace program {
 
 // What holds a list, or a tuple or struct with lists in it: a variable, by the local whose storage it is, or no name,
-// as in `len([1, 2])`: the instruction that made it.
+// as in `[1, 2].len()`: the instruction that made it.
 struct ListOwner {
     std::optional<LocalId> local = std::nullopt;
     InstructionId made = {};

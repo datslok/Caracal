@@ -65,7 +65,7 @@ storeAll(mut ship: Ship, mut log: List[Ship]) -> i64 :=
     # help: or keep it, and move a copy: `ship.copy()`
     # fix maybe: 20 (0) ".copy()"
     log.append(ship)
-    if len(log) > 3 then
+    if log.len() > 3 then
         return 1
     ship = Ship(0)
     return 2

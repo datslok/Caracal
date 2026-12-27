@@ -1,6 +1,6 @@
 # What a function gives back may be a list it was given, which is only to read (docs/design/returned-lists.md).
-longest(a, b) := if len(a) > len(b) then a else b
-orZero(xs) := if len(xs) > 0 then xs else [0.0]
+longest(a, b) := if a.len() > b.len() then a else b
+orZero(xs) := if xs.len() > 0 then xs else [0.0]
 grow(mut xs: List[f64]) := xs.append(0.0)
 Ship := struct
     points: List[f64]
@@ -49,15 +49,15 @@ tuesday = longest(monday, tuesday)
 # help: copy it: `best.copy()`
 # fix maybe: 14 (0) ".copy()"
 pair := (best, 1)
-# message at 35: moved-out-of-list: `best` may be `monday` or `tuesday`, so it can't be moved (4)
+# message at 36: moved-out-of-list: `best` may be `monday` or `tuesday`, so it can't be moved (4)
 # help: copy it: `best.copy()`
-# fix maybe: 39 (0) ".copy()"
-picked := if len(monday) > 1 then best else monday
+# fix maybe: 40 (0) ".copy()"
+picked := if monday.len() > 1 then best else monday
 rows := [[1.0]]
-# message at 37: moved-out-of-list: `orZero(tuesday)` may be `tuesday`, so it can't be moved (15)
+# message at 38: moved-out-of-list: `orZero(tuesday)` may be `tuesday`, so it can't be moved (15)
 # help: copy it: `orZero(tuesday).copy()`
-# fix maybe: 52 (0) ".copy()"
-rows.append(if len(monday) > 1 then orZero(tuesday) else [1.0])
+# fix maybe: 53 (0) ".copy()"
+rows.append(if monday.len() > 1 then orZero(tuesday) else [1.0])
 
 # Changed and looked at by one call.
 addAll(mut xs: List[f64], more: List[f64]) :=
@@ -118,10 +118,10 @@ ofMine(b: List[f64]) :=
     return longest(mine[0], b)
 
 # Read before a later call on the line changes it.
-both(a: List[f64], n: i64) := len(a) + n
+both(a: List[f64], n: i64) := a.len() + n
 count(mut xs: List[f64]) :=
     xs.append(0.0)
-    return len(xs)
+    return xs.len()
 # message at 44: mut-overlap: this changes `monday` after `longest(monday, tuesday)` was read, earlier on the same line (6)
 # help: for the changed list, make the change on a line of its own first
 # help: for the list as it was, copy it: `longest(monday, tuesday).copy()`

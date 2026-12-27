@@ -32,7 +32,7 @@ already(shelf)
 Tally := struct
     implements Keeps, Lends
     n: i64
-    add(mut self, xs: List[f64]) := self.n += len(xs)
+    add(mut self, xs: List[f64]) := self.n += xs.len()
 # The other input.
 Second := struct
     # message at 16: doesnt-implement: `Second` implements `Both`, but its `join` keeps `ys`, which is only lent to it (4)
@@ -40,7 +40,7 @@ Second := struct
     # help: `Both` asks for `join(self, keep xs: List[f64], ys: List[f64]) -> i64`
     implements Both
     n: i64
-    join(self, xs: List[f64], keep ys: List[f64]) -> i64 := len(ys)
+    join(self, xs: List[f64], keep ys: List[f64]) -> i64 := ys.len()
 
 # At the call, where no struct says it.
 Silent := struct
@@ -98,6 +98,6 @@ Hull := struct
     # help: `Sizes` asks for `size(self) -> i64`
     implements Sizes
     points: List[f64]
-    size(keep self) -> i64 := len(self.points)
+    size(keep self) -> i64 := self.points.len()
 Ends := interface
     end(keep self)

@@ -45,7 +45,7 @@ isBelow[T](x: List[T], y: List[T]) := x < y
 # message at 20: lengths-differ: `[2, 3]` has 2 elements, but `[4]` has 1 (1)
 k := [[1], [2, 3]] < [[9], [4]]
 # message at 11: nothing-to-compare: `[]` is empty, so `<` has nothing to compare (1)
-# help: to ask whether a list is empty, write `len(xs) == 0`
+# help: to ask whether a list is empty, write `xs.len() == 0`
 l := grid < [[1], []]
 # message at 15: lengths-differ: `[2]` has 1 element, but `[3, 4]` has 2 (2)
 m := (1, [2]) >= (0, [3, 4])

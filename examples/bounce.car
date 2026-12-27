@@ -9,7 +9,7 @@ while height >= 0.01 do
     heights.append(height)
     height *= kept^2
 
-print(len(heights))
+print(heights.len())
 print(heights, decimals = 3)
 
 # The whole path: down from the first height, then up and down again for each bounce after it.

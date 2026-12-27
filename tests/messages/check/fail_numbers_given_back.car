@@ -16,7 +16,7 @@ grow(mut u: List[i64]) :=
     u.append(1)
     return 1
 put(mut x: i64) := x = 5
-both(mut x: i64, mut u: List[i64]) := x = len(u)
+both(mut x: i64, mut u: List[i64]) := x = u.len()
 trade(mut a: i64, mut b: i64) := a, b = b, a
 down(mut u: List[i64], n: i64) :=
     if n == 0 then return u[0]

@@ -32,7 +32,7 @@ a.fuel = 5
 a.points[0] = 7
 a.trail.append(4)
 points := track(a)
-print(points, len(points), points[last], wake(a), a.path(), a * 2)
+print(points, points.len(), points[last], wake(a), a.path(), a * 2)
 a.points.append(8)
 print(track(a), a)
 
@@ -87,7 +87,7 @@ orNew(fleet: List[Ship], n) :=
     return Ship(n, [n, n])
 longRow(grid, n) :=
     for row in grid do
-        if len(row) >= n then return row
+        if row.len() >= n then return row
     return []
 named(grid, i) :=
     if i > 0 then
@@ -111,7 +111,7 @@ either(ship, n) :=
     mine := Ship(n, [n])
     return if n > 2 then mine.points else ship.points
 slower(x, y) := if x.fuel < y.fuel then x else y
-longer(a, b) := if len(a) > len(b) then a else b
+longer(a, b) := if a.len() > b.len() then a else b
 slowestOf(fleet, n) :=
     mine := (Ship(n, [n]), [n, n])
     best := slower(mine[0], slower(fleet[0], fleet[1]))
@@ -182,7 +182,7 @@ earlyLead(fleet: Fleet, n: i64) :=
         return earlyLead(mine, n - 1)
     return if fleet.name > 2 then fleet.lead else fleet.spare
 search(fleet, n: i64, i: i64) :=
-    if fleet[i].fuel == n or i == len(fleet) - 1 then return fleet[i]
+    if fleet[i].fuel == n or i == fleet.len() - 1 then return fleet[i]
     return search(fleet, n, i + 1)
 swapped(fleet: Fleet, x: Ship, n: i64) :=
     if n == 0 then return x
@@ -259,7 +259,7 @@ ws := [World((1.0, 2.0, 3.0, 4.0, 5.0), [made(1)]), World((6.0, 7.0, 8.0, 9.0, 0
 ws[1].size[0] = 0.5
 ws[1].ships.append(made(9))
 w := world(ws, 1)
-print(w.size, len(w.ships), pick(w.ships, 2), world(ws, 0))
+print(w.size, w.ships.len(), pick(w.ships, 2), world(ws, 0))
 moved := fleet
 print(pick(moved, 0))
 pick(moved, 0)
@@ -314,7 +314,7 @@ orPair(pair: (List[i64], i64), n) :=
     if n > 0 then return ([n, n], 0)
     return pair
 orPairPoints(pair, n) := orPair(pair, n)[0]
-second(w: World, i: i64 = 1, extra: List[i64] = [7]) := if i < len(w.ships) then w.ships[i].points else extra
+second(w: World, i: i64 = 1, extra: List[i64] = [7]) := if i < w.ships.len() then w.ships[i].points else extra
 slower(x, y) := if x.fuel < y.fuel then x else y
 mineOrParts(w, n) :=
     mine := World(n, [[n]], [], (Ship(n, [n, n]), n))
@@ -371,7 +371,7 @@ TEST(anElementOfANamelessListIsGivenBack) {
 made(n: i64) := [[n, 5], [n, n + 1, 7], []]
 fleet(n: i64) := [Ship(n, [n, 5], [[n]]), Ship(2, [n])]
 shipOf(n: i64) := Ship(n, [4], [[n, 6], [n]])
-longer(xs, ys) := if len(xs) > len(ys) then xs else ys
+longer(xs, ys) := if xs.len() > ys.len() then xs else ys
 same(xs: List[i64]) -> look List[i64] := xs
 lighter(a: Ship, b: Ship) := if a.id < b.id then a else b
 apply(f: List[i64] -> look List[i64], n: i64) := print(f(made(n)[1]))
@@ -389,7 +389,7 @@ own := longer(made(6)[1], [1]).copy()
 own.append(1)
 print(own, x)
 print(first([made(7)][0]), same([made(7)][0][1]))
-print(len(longer(if len(own) > 2 then made(1)[1] else made(2)[0], [1])))
+print(longer(if own.len() > 2 then made(1)[1] else made(2)[0], [1]).len())
 apply(same, 8)
 )"),
                 R"([1, 5]

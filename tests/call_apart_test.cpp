@@ -62,8 +62,8 @@ take(mut xs: List[i64], mut n: i64) :=
     xs.append(n)
     n = 0
 give(mut n: i64, mut xs: List[i64]) := take(xs, n)
-count(mut n: i64, xs: List[i64]) := n += len(xs)
-countAll(mut n: i64, square: List[List[i64]]) := n += len(square)
+count(mut n: i64, xs: List[i64]) := n += xs.len()
+countAll(mut n: i64, square: List[List[i64]]) := n += square.len()
 grid := [[1, 2], [3], [4, 5, 6]]
 cubes := [[[1], [2]], [[3], [4]]]
 other := [[7], [8]]
@@ -85,9 +85,9 @@ Ship := struct
 take(mut ship: Ship, mut n: i64) :=
     ship.points.append(n)
     n = 0
-peek(ship: Ship, mut n: i64) := n += len(ship.points)
+peek(ship: Ship, mut n: i64) := n += ship.points.len()
 lookRow(ship: Ship, mut row: List[i64]) := row.append(ship.id)
-feed(mut ship: Ship, row: List[i64]) := ship.id += len(row)
+feed(mut ship: Ship, row: List[i64]) := ship.id += row.len()
 nudge(mut ship: Ship, mut p: Point) := p.x += ship.id
 both(mut a: Ship, mut b: Ship) := a.id += b.id
 fleet := [Ship(1), Ship(2)]
@@ -127,8 +127,8 @@ trade(fleet[i].position.x, fleet[j].position.x)
 trade(a.position.y, a.velocity.x)
 shift(fleet[i].position, fleet[i].velocity.x)
 print(a.position.x, a.position.y, a.velocity.x, b.position.x)
-for k in 0 ..< len(fleet) do
-    for m in k + 1 ..< len(fleet) do
+for k in 0 ..< fleet.len() do
+    for m in k + 1 ..< fleet.len() do
         fleet[k].give(fleet[m], 1)
 print(fleet[0].fuel, fleet[1].fuel, fleet[2].fuel)
 grid := [[1.0, 2.0], [3.0, 4.0]]
@@ -167,7 +167,7 @@ TEST(aCallChangingOneElementTwiceByNamesStops) {
     callStops("callSameLoop", "for m in mut fleet do\n    for n in mut fleet do refuel(m, n)\n",
               "`refuel` changes both `a` and `b`, but here `m` and `n` are the same place");
     callStops("callSamePicked", R"(m := mut fleet[0]
-if len(fleet) > 2 then
+if fleet.len() > 2 then
     n := mut fleet[0]
 else
     n := mut fleet[1]
@@ -175,12 +175,12 @@ refuel(m, n)
 )",
               "`refuel` changes both `a` and `b`, but here `m` and `n` are the same place");
     callStops("callSamePickedField", R"(pair := (1.5, 2.5)
-m := if len(fleet) > 2 then mut pair[1] else mut pair[0]
+m := if fleet.len() > 2 then mut pair[1] else mut pair[0]
 trade(m, pair[1])
 )",
               "`trade` changes both `a` and `b`, but here `m` and `pair[1]` are the same place");
     callStops("callPickedPart", R"(ship := shipAt(1)
-m := if len(fleet) > 2 then mut ship.position else mut ship.velocity
+m := if fleet.len() > 2 then mut ship.position else mut ship.velocity
 shift(m, ship.position.y)
 )",
               "`shift` changes both `v` and `x`, but here one of `m` and `ship.position.y` is part of the other");
@@ -200,14 +200,14 @@ print(fleet[0].fuel, fleet[1].fuel)
 
 TEST(aPickedLookPassedBesideAnotherPlaceIsFine) {
     const std::string source = ships + R"(pair := (1.5, 2.5)
-m := if len(fleet) > 5 then mut pair[1] else mut pair[0]
+m := if fleet.len() > 5 then mut pair[1] else mut pair[0]
 trade(m, pair[1])
 print(pair)
-n := if len(fleet) > 5 then mut fleet[0] else mut fleet[1]
+n := if fleet.len() > 5 then mut fleet[0] else mut fleet[1]
 refuel(n, fleet[0])
 print(fleet[0].fuel, n.fuel)
 ship := shipAt(1)
-v := if len(fleet) > 5 then mut ship.position else mut ship.velocity
+v := if fleet.len() > 5 then mut ship.position else mut ship.velocity
 shift(v, ship.position.y)
 print(ship.position.y, ship.velocity.y)
 )";
@@ -237,19 +237,19 @@ bool keepsItsCheck(const std::string& name, const std::string& script, const std
 // A loop over pairs, or one skipping `i == j`, pays nothing for the check (measured, docs/BUILDLOG.md).
 TEST(aLoopOverPairsDropsItsCheck) {
     const std::string grow = "for n in 0 ..< 50 do fleet.append(shipAt(n))\n";
-    CHECK(!keepsItsCheck("pairLoop", grow + R"(for i in 0 ..< len(fleet) do
-    for j in i + 1 ..< len(fleet) do
+    CHECK(!keepsItsCheck("pairLoop", grow + R"(for i in 0 ..< fleet.len() do
+    for j in i + 1 ..< fleet.len() do
         refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
-    CHECK(!keepsItsCheck("skipLoop", grow + R"(for i in 0 ..< len(fleet) do
-    for j in 0 ..< len(fleet) do
+    CHECK(!keepsItsCheck("skipLoop", grow + R"(for i in 0 ..< fleet.len() do
+    for j in 0 ..< fleet.len() do
         if i != j then
             refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
-    CHECK(keepsItsCheck("everyLoop", grow + R"(for i in 0 ..< len(fleet) do
-    for j in 0 ..< len(fleet) do
+    CHECK(keepsItsCheck("everyLoop", grow + R"(for i in 0 ..< fleet.len() do
+    for j in 0 ..< fleet.len() do
         refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
@@ -317,18 +317,18 @@ for square in mut cubes do
 
 // Which list or which part an `if` picked is compared, not all it might have.
 TEST(aPickedListOrPartIsCompared) {
-    const std::string pickedRow = "row := if len(grid) > 2 then mut grid[0] else mut grid[1]\n";
-    const std::string pickedCell = "cell := if len(grid) > 2 then mut cubes[0][1][0] else mut cubes[1][0][0]\n";
+    const std::string pickedRow = "row := if grid.len() > 2 then mut grid[0] else mut grid[1]\n";
+    const std::string pickedCell = "cell := if grid.len() > 2 then mut cubes[0][1][0] else mut cubes[1][0][0]\n";
     const std::string source = rows + pickedRow + pickedCell + R"(take(row, grid[1][0])
 addAll(row, grid[1])
 countAll(cell, cubes[1])
-if len(grid) > 5 then
+if grid.len() > 5 then
     square := mut cubes[0]
 else
     square := mut cubes[1]
 inside := mut square[1][0]
 countAll(inside, cubes[0])
-addAll(grid[2], if len(grid) > 5 then grid[2] else other[0])
+addAll(grid[2], if grid.len() > 5 then grid[2] else other[0])
 print(grid, cubes)
 )";
     CHECK_EQUAL(outputAtEveryLimit("rowsPicked", source),
@@ -339,11 +339,11 @@ print(grid, cubes)
              "`addAll` changes `xs` and looks at `ys`, but here `row` and `grid[0]` are the same place");
     rowsStop("pickedCell", pickedCell + "countAll(cell, cubes[0])\n",
              "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[0]`");
-    rowsStop("pickedWhole", R"(cell := if len(grid) > 2 then mut cubes[0][1][0] else mut other[0][0]
+    rowsStop("pickedWhole", R"(cell := if grid.len() > 2 then mut cubes[0][1][0] else mut other[0][0]
 take(cubes[0][1], cell)
 )",
              "`take` changes both `xs` and `n`, but here `cell` is part of `cubes[0][1]`");
-    rowsStop("pickedBefore", R"(if len(grid) > 2 then
+    rowsStop("pickedBefore", R"(if grid.len() > 2 then
     square := mut cubes[0]
 else
     square := mut cubes[1]
@@ -360,24 +360,24 @@ TEST(aPartPickedThroughNamesIsCompared) {
         rows + R"(addRow(mut square: List[List[i64]], row: List[i64]) := square.append(row.copy())
 )";
     const std::string picks = R"(row := mut cubes[1][0]
-if len(grid) > 5 then
+if grid.len() > 5 then
     square := mut cubes[0]
 else
     square := mut cubes[1]
-if len(grid) > 2 then
+if grid.len() > 2 then
     cell := mut square[0][0]
 else
     cell := mut other[0][0]
 )";
     CHECK_EQUAL(outputAtEveryLimit("namedPicks", functions + picks + R"(countAll(cell, cubes[0])
-addRow(cubes[0], if len(grid) > 2 then row else other[0])
-addRow(cubes[0], if len(grid) > 5 then cubes[0][1] else other[0])
+addRow(cubes[0], if grid.len() > 2 then row else other[0])
+addRow(cubes[0], if grid.len() > 5 then cubes[0][1] else other[0])
 print(cubes)
 )"),
                 "[[[1], [2], [5], [7]], [[5], [4]]]\n");
     programStops(
-        "namedPick", functions + picks + "addRow(cubes[1], if len(grid) > 2 then row else other[0])\n",
-        "`addRow` changes `square` and looks at `row`, but here `if len(grid) > 2 then row else other[0]` is " "part " "of " "`cubes[" "1]`");
+        "namedPick", functions + picks + "addRow(cubes[1], if grid.len() > 2 then row else other[0])\n",
+        "`addRow` changes `square` and looks at `row`, but here `if grid.len() > 2 then row else other[0]` is " "part " "of " "`cubes[" "1]`");
     programStops("pickOfPick", functions + picks + "countAll(cell, cubes[1])\n",
                  "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[1]`");
 }
@@ -391,7 +391,7 @@ move(mut ships: List[Ship], i: i64, j: i64) -> bool :=
     return ships[j].points[0] == 0
 fleet := [Ship(1, [1]), Ship(2, [2, 3])]
 )";
-    CHECK_EQUAL(outputAtEveryLimit("fieldsApart", ships + R"(print(len(fleet) > 1 and move(fleet, 0, 1))
+    CHECK_EQUAL(outputAtEveryLimit("fieldsApart", ships + R"(print(fleet.len() > 1 and move(fleet, 0, 1))
 count(fleet[0].id, fleet[0].points)
 i := 1
 count(fleet[i].id, fleet[1].points)
@@ -413,15 +413,15 @@ TEST(onlyAListThatMayHoldThePartIsChecked) {
 
 TEST(aLoopOverPairsOfRowsDropsItsCheck) {
     const std::string grow = "for n in 0 ..< 50 do grid.append([n])\n";
-    CHECK(!keepsItsCheck("rowLoop", grow + R"(for i in 0 ..< len(grid) do
-    for j in 0 ..< len(grid) do
+    CHECK(!keepsItsCheck("rowLoop", grow + R"(for i in 0 ..< grid.len() do
+    for j in 0 ..< grid.len() do
         if i != j then
             take(grid[i], grid[j][0])
 print(grid[0][0])
 )",
                          rows));
-    CHECK(keepsItsCheck("everyRowLoop", grow + R"(for i in 0 ..< len(grid) do
-    for j in 0 ..< len(grid) do
+    CHECK(keepsItsCheck("everyRowLoop", grow + R"(for i in 0 ..< grid.len() do
+    for j in 0 ..< grid.len() do
         take(grid[i], grid[j][0])
 print(grid[0][0])
 )",
@@ -473,11 +473,11 @@ TEST(aCallGettingAStructHoldingListsAndAPartOfItStops) {
 
 // One branch's place lies in the struct itself, the other's in a block of its list.
 TEST(aPickedPartOfAStructHoldingListsIsCompared) {
-    const std::string picked = "p := if len(fleet) > 5 then mut fleet[1].at else mut fleet[1].parts[0]\n";
+    const std::string picked = "p := if fleet.len() > 5 then mut fleet[1].at else mut fleet[1].parts[0]\n";
     const std::string meets = "`nudge` changes both `ship` and `p`, but here `p` is part of ";
     holdersStop("holderPickedElement", "i := 1\n" + picked + "nudge(fleet[i], p)\n", meets + "`fleet[i]`");
     holdersStop("holderPickedField",
-                "p := if len(fleet) > 1 then mut fleet[1].at else mut fleet[1].parts[0]\ni := 1\nnudge(fleet[i], p)\n",
+                "p := if fleet.len() > 1 then mut fleet[1].at else mut fleet[1].parts[0]\ni := 1\nnudge(fleet[i], p)\n",
                 meets + "`fleet[i]`");
     holdersStop("holderPickedLook", picked + "ship := mut fleet[1]\nnudge(ship, p)\n", meets + "`ship`");
     CHECK_EQUAL(

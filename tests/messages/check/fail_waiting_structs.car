@@ -3,7 +3,7 @@ Stack[T] := struct
     items: List[T] = []
 
     push(mut self, x: T) := self.items.append(x)
-    size(self) := len(self.items)
+    size(self) := self.items.len()
     top(self) := self.items[last]
 
 Table[K, V] := struct

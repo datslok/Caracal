@@ -99,9 +99,9 @@ r.append(5)
 moved := r
 # message at 15: resized-in-loop: `r` can't change size while the loop on line 44 runs over it (11)
 # help: add the new elements to another list, and append them after the loop
-# help: to visit the new elements too, loop by position, as in `while i < len(r)`
+# help: to visit the new elements too, loop by position, as in `while i < r.len()`
 for x in r do r.append(x)
-picked := if len(other) > 1 then mut row(grid, 0) else mut other[0 .. 1]
+picked := if other.len() > 1 then mut row(grid, 0) else mut other[0 .. 1]
 # message at 1: slice-cant-resize: `picked` may be a slice or a whole list, so `=` would overwrite one and replace the other (6)
 # help: to overwrite either, write into all of it: `picked[0 ..] = [1]`
 # fix maybe: 7 (0) "[0 ..]"

@@ -107,7 +107,7 @@ for mesh in ships do
 for point in ship.points do
     # message at 5: resized-in-loop: `ship.points` can't change size while the loop on line 55 runs over it (21)
     # help: add the new elements to another list, and append them after the loop
-    # help: to visit the new elements too, loop by position, as in `while i < len(ship.points)`
+    # help: to visit the new elements too, loop by position, as in `while i < ship.points.len()`
     ship.points.append(1)
     # message at 5: looked-into: `ship.points` can't be replaced while the loop on line 55 runs over it (11)
     # help: keep the new list in a variable of its own, and replace it after the loop

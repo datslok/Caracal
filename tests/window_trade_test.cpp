@@ -67,7 +67,7 @@ w[0 ..< 333], w[333 ..< 666], w[667 ..] = w[333 ..< 666], w[667 ..], w[0 ..< 333
 print(w[0], w[332], w[333], w[665], w[666], w[667], w[999])
 turnBlocks(mut xs: List[i64], size: i64) :=
     at := 0
-    while at + 2 * size <= len(xs) do
+    while at + 2 * size <= xs.len() do
         xs[at ..< at + size], xs[at + size ..< at + 2 * size] = xs[at + size ..< at + 2 * size], xs[at ..< at + size]
         at += size
 x := [3, 1, 2, 9, 8, 7, 5, 5, 5]

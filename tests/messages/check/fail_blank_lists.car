@@ -6,12 +6,12 @@ Pair[T] := struct
     first: T
     second: T
 
-size[T](xs: List[T]) := len(xs)
-with[T](xs: List[T], x: T) := len(xs)
-both[T](xs: List[T], ys: List[T]) := len(xs) + len(ys)
-rows[T](grid: List[List[T]]) := len(grid)
-pairs[T](ps: List[Pair[T]]) := len(ps)
-keyed[T](ps: List[(T, f64)]) := len(ps)
+size[T](xs: List[T]) := xs.len()
+with[T](xs: List[T], x: T) := xs.len()
+both[T](xs: List[T], ys: List[T]) := xs.len() + ys.len()
+rows[T](grid: List[List[T]]) := grid.len()
+pairs[T](ps: List[Pair[T]]) := ps.len()
+keyed[T](ps: List[(T, f64)]) := ps.len()
 total[T: Adds](xs: List[T]) -> T := xs[0] + xs[last]
 add[T](mut xs: List[T], x: T) := xs.append(x)
 wholes := [1, 2]
@@ -87,7 +87,7 @@ change[T](xs: List[T], x: T) :=
     # fix maybe: 54:11 (0) "mut "
     xs.append(x)
 # message at 30: mismatched-types: `xs` is a List[T], but this is a list of whole numbers (3)
-withDefault[T](xs: List[T] = [1]) := len(xs)
+withDefault[T](xs: List[T] = [1]) := xs.len()
 
 # Not built yet.
 Stack[T] := struct

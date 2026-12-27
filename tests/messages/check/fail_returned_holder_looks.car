@@ -5,7 +5,7 @@ Ship := struct
 slower(x, y) := if x.fuel < y.fuel then x else y
 orNew(ship: Ship) := if ship.fuel > 1 then ship else Ship(1, [])
 burn(mut ship: Ship) := ship.fuel -= 1
-longer(p, q) := if len(p[0]) > len(q[0]) then p else q
+longer(p, q) := if p[0].len() > q[0].len() then p else q
 
 a := Ship(10, [1])
 b := Ship(20, [2])

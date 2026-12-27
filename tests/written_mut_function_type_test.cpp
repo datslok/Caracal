@@ -22,7 +22,7 @@ change(f: (mut List[List[i64]], i64) -> mut List[i64], mut g: List[List[i64]], i
     r := mut f(g, i)
     r.append(7)
     r[1] = 20
-    n := len(r)
+    n := r.len()
     for x in mut f(g, i) do x += 1
     f(g, i)[0 .. 0] = [0]
     print(f(g, i), n)
@@ -68,7 +68,7 @@ TEST(aFunctionsTypeSaysItGivesASliceToChange) {
         outputAtEveryLimit("functionTypeMutSlice", R"(middle(mut u: List[i64]) -> mut slice List[i64] := u[1 .. 2]
 unsaid(mut u: List[i64]) := u[1 .. 2]
 whole(mut u: List[i64]) -> mut List[i64] := u
-either(mut u: List[i64]) := if len(u) == 2 then u else u[1 .. 2]
+either(mut u: List[i64]) := if u.len() == 2 then u else u[1 .. 2]
 double(mut xs) :=
     for x in mut xs do x *= 2
 change(f: mut List[i64] -> mut slice List[i64], mut u: List[i64]) :=
@@ -76,7 +76,7 @@ change(f: mut List[i64] -> mut slice List[i64], mut u: List[i64]) :=
     double(f(u))
     m := mut f(u)
     m[last] += 1
-    n := len(m)
+    n := m.len()
     f(u)[0 .. 0] = 5
     print(f(u), n)
     f(u)[1 ..] = [30]
@@ -204,7 +204,7 @@ part(mut g: List[List[i64]]) := g[0][0 .. 0]
 cell(mut u: List[i64]) -> mut i64 := u[0]
 looks(f: mut List[List[i64]] -> look List[i64], mut g: List[List[i64]]) :=
     r := f(g)
-    print(r, len(r))
+    print(r, r.len())
 number(f: mut List[i64] -> i64, mut u: List[i64]) :=
     n := f(u)
     n += 100
@@ -226,7 +226,7 @@ several(f: (mut List[i64], List[i64], mut List[i64]) -> mut List[i64], mut a: Li
     other := [5]
     r := mut f(a, other, b)
     other.append(6)
-    r.append(len(other))
+    r.append(other.len())
 swap(f: (mut List[i64], i64) -> mut i64, mut u: List[i64]) :=
     a := f(u, 0)
     b := f(u, 1)
@@ -251,7 +251,7 @@ counts(xs => xs[1], u)
 print(u)
 a := [1]
 b := [2]
-several((x, y, z) => if len(y) == 1 then z else x, a, b)
+several((x, y, z) => if y.len() == 1 then z else x, a, b)
 several((x, y, z) => x, a, b)
 print(a, b)
 swap((xs, i) => xs[i], u)

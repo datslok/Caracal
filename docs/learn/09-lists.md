@@ -12,7 +12,7 @@ print(heights[0], heights[last])
 heights[1] = 1.5
 heights.append(0.6)
 print(heights)
-print(len(heights))
+print(heights.len())
 ```
 
 ```output
@@ -25,7 +25,7 @@ print(len(heights))
 - **`heights[0]`** is the first one. Positions count from 0: they say how many steps to take from the start, and the first needs none.
 - **`heights[last]`** is the last one, however long the list is.
 - **`heights[1] = 1.5`** changes one, and **`append`** adds one at the end.
-- **`len(heights)`** is how many there are.
+- **`heights.len()`** is how many there are.
 
 A list holds one type: all numbers, or all bools, never a mix.
 
@@ -39,7 +39,7 @@ while heights[last] > 0.5 do
     heights.append(heights[last] * 0.75)
 
 print(heights, decimals = 2)
-print(len(heights) - 1)
+print(heights.len() - 1)
 ```
 
 ```output
@@ -60,7 +60,7 @@ average(xs: List[f64]) :=
     total := 0.0
     for x in xs do
         total += x
-    return total / len(xs)
+    return total / xs.len()
 
 marks := [4.0, 5.5, 2.5]
 print(average(marks))
@@ -154,7 +154,7 @@ If having no boxes is fine, say so first:
 ```car
 weights: List[f64] = []
 limits: List[f64] = []
-print(len(weights) == 0 or weights <= limits)
+print(weights.len() == 0 or weights <= limits)
 ```
 
 ```output
@@ -167,7 +167,7 @@ true
 
 ```car exit=101
 marks := [4.0, 5.5, 2.5]
-for i in 0 .. len(marks) do
+for i in 0 .. marks.len() do
     print(i, marks[i])
 ```
 
@@ -182,7 +182,7 @@ error at run time: index 3 is out of range for a list of length 3
  --> program.car:3:19
 ```
 
-Three marks sit at positions 0, 1 and 2, so there is no position 3. Write `0 ..< len(marks)`, which stops just before the length. Caracal checks every position, so a wrong one stops the program instead of reading whatever lies next in memory.
+Three marks sit at positions 0, 1 and 2, so there is no position 3. Write `0 ..< marks.len()`, which stops just before the length. Caracal checks every position, so a wrong one stops the program instead of reading whatever lies next in memory.
 
 ## Try it
 

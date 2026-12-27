@@ -15,8 +15,8 @@ TEST(aFunctionSaysItGivesALook) {
 
     path(self) -> look List[i64] := self.points
 (a: Ship) * (b: Ship) -> look Ship := if a.fuel > b.fuel then a else b
-longest(a: List[f64], b: List[f64]) -> look List[f64] := if len(a) > len(b) then a else b
-orZero(xs: List[f64]) -> look List[f64] := if len(xs) > 0 then xs else [0.0]
+longest(a: List[f64], b: List[f64]) -> look List[f64] := if a.len() > b.len() then a else b
+orZero(xs: List[f64]) -> look List[f64] := if xs.len() > 0 then xs else [0.0]
 orEmpty(xs: List[f64], n: i64) -> look List[f64] :=
     if n == 0 then return []
     if n == 1 then return [1, 2]
@@ -35,7 +35,7 @@ monday := [1.5]
 tuesday := [2.5, 3.5]
 tuesday[0] = 9.0
 best := longest(monday, tuesday)
-print(best, len(best), longest([1.0], [2.0, 3.0]))
+print(best, best.len(), longest([1.0], [2.0, 3.0]))
 print(orZero(monday), orZero([]), orEmpty(monday, 0), orEmpty(monday, 1), orEmpty(monday, 2))
 print(new(monday), monday)
 mine := longest(monday, tuesday).copy()
@@ -114,13 +114,13 @@ TEST(aWrittenLookMeetsTheOldRules) {
     CHECK_EQUAL(outputAtEveryLimit("writtenLookMeets", R"(head[T](xs: List[T]) -> look T := xs[0]
 same[T](x: T) -> look T := x
 pick(a, b, first: bool) -> look List[i64] := if first then a else b
-orElse(xs: List[i64], other: List[i64] = [0, 5]) -> look List[i64] := if len(xs) > 0 then xs else other
+orElse(xs: List[i64], other: List[i64] = [0, 5]) -> look List[i64] := if xs.len() > 0 then xs else other
 addAll(mut xs: List[i64], ys: List[i64]) :=
     for y in ys do xs.append(y)
 Stack[T] := struct
     items: List[T] = []
 inside[T](s: Stack[T]) -> look List[T] := s.items
-longer(p: (List[i64], i64), q: (List[i64], i64)) -> look (List[i64], i64) := if len(p[0]) > len(q[0]) then p else q
+longer(p: (List[i64], i64), q: (List[i64], i64)) -> look (List[i64], i64) := if p[0].len() > q[0].len() then p else q
 kept(xs: List[i64]) -> List[i64] := orElse(xs).copy()
 
 numbers := [3, 4]
@@ -173,27 +173,27 @@ TEST(aWrittenLookMeetsWaitingStructsNamesAndFunctionsGiven) {
     items: List[T] = []
 
     all(self) -> look List[T] := self.items
-    top(self, other: List[T]) -> look List[T] := if len(self.items) > 1 then self.items else other
+    top(self, other: List[T]) -> look List[T] := if self.items.len() > 1 then self.items else other
 Ship := struct
     points: List[i64]
     trail: List[i64]
 named(p: (List[i64], i64)) -> look (xs: List[i64], n: i64) := p
 unnamed(p: (xs: List[i64], n: i64)) -> look (List[i64], i64) := p
-apply(f, x) := len(f(x))
+apply(f, x) := f(x).len()
 typed(f: List[i64] -> i64, x: List[i64]) -> i64 := f(x)
 track(s: Ship) -> look List[i64] := s.points
-count(xs: List[i64]) -> i64 := len(xs)
+count(xs: List[i64]) -> i64 := xs.len()
 changes(mut s: Ship) -> look List[i64] :=
     s.points.append(5)
     s.trail = []
     return s.points
 find(rows: List[List[i64]], n: i64) -> look List[i64] :=
     for row in rows do
-        if len(row) == n then return row
+        if row.len() == n then return row
     return []
 
 w := Stack()
-print(len(w.all()))
+print(w.all().len())
 w.items.append(2)
 print(w.all(), w.top([7, 7]))
 pair := ([1], 2)
@@ -240,7 +240,7 @@ Dock := struct
 Said := struct
     implements HasTrack
     points: List[i64]
-    track(self) -> look List[i64] := if len(self.points) > 1 then self.points else [0]
+    track(self) -> look List[i64] := if self.points.len() > 1 then self.points else [0]
 Best := interface
     (a: ThisType) * (b: ThisType) -> look ThisType
     same(self) -> look ThisType
@@ -251,7 +251,7 @@ Mass := struct
 Load := struct
     items: List[i64]
     same(self) := self
-(a: Load) * (b: Load) := if len(a.items) > len(b.items) then a else b
+(a: Load) * (b: Load) := if a.items.len() > b.items.len() then a else b
 Picks := interface
     pick(self, other: ThisType, xs: List[i64], n: i64) -> look List[i64]
 Picker := struct
@@ -263,7 +263,7 @@ Picker := struct
 
 show(t: HasTrack) :=
     p := t.track()
-    print(p, len(t.track()))
+    print(p, t.track().len())
     mine := t.track().copy()
     mine.append(9)
     for x in t.track() do mine.append(x)
@@ -273,7 +273,7 @@ written(t: HasTrack) -> look List[i64] := given(t)
 longest[T: HasTrack](ts: List[T]) -> look List[i64] :=
     best := ts[0].track()
     for t in ts do
-        if len(t.track()) > len(best) then return t.track()
+        if t.track().len() > best.len() then return t.track()
     return best
 second[T: HasTrack](ts: List[T]) :=
     t := ts[1]
@@ -331,7 +331,7 @@ Ship := struct
     fuel: i64
     points: List[i64]
     track(self) := self.points
-    twin(self) := Ship(0, [len(self.points), 2])
+    twin(self) := Ship(0, [self.points.len(), 2])
 HasPoints := interface
     points: List[i64]
 ofNew(t: Twins) :=
@@ -346,7 +346,7 @@ lookLate(t: Twins, n: i64) -> look List[i64] :=
 pointsOf(t: HasPoints) := t.points
 pointsOfNew[T: Twins](t: T) :=
     ship := Ship(5, [6])
-    return (len(pointsOf(ship)), t.track().copy())
+    return (pointsOf(ship).len(), t.track().copy())
 
 ship := Ship(1, [7])
 print(ofNew(Dock(1)), late(Dock(1), 2), lookLate(Dock(1), 0))
@@ -364,9 +364,9 @@ print(pointsOf(ship), pointsOfNew(ship), pointsOfNew(Dock(3)))
 TEST(aFunctionTypeAsksForALook) {
     CHECK_EQUAL(outputAtEveryLimit("functionTypeLook", R"(same(xs: List[i64]) -> look List[i64] := xs
 firstOf(grid: List[List[i64]]) -> look List[i64] := grid[0]
-fresh(xs: List[i64]) -> List[i64] := [len(xs)]
-worked(xs: List[i64]) := if len(xs) > 1 then xs else [0]
-longer(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+fresh(xs: List[i64]) -> List[i64] := [xs.len()]
+worked(xs: List[i64]) := if xs.len() > 1 then xs else [0]
+longer(a: List[i64], b: List[i64]) := if a.len() > b.len() then a else b
 apply(f: List[i64] -> look List[i64], a: List[i64]) := f(a)
 twice(f: List[i64] -> look List[i64], a: List[i64]) -> look List[i64] := f(f(a))
 handOn(f: List[i64] -> look List[i64], a: List[i64]) := apply(f, a)
@@ -375,7 +375,7 @@ pick(f: (List[i64], List[i64]) -> look List[i64], a: List[i64], b: List[i64]) :=
     total := 0
     for x in p do total += x
     print(p, total)
-rows(f: List[List[i64]] -> look List[i64], g: List[List[i64]]) := print(f(g), len(f(g)))
+rows(f: List[List[i64]] -> look List[i64], g: List[List[i64]]) := print(f(g), f(g).len())
 mine(f: List[i64] -> List[i64], a: List[i64]) :=
     m := f(a)
     m.append(9)

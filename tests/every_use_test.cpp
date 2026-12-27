@@ -520,9 +520,9 @@ shipOf(n: i64) := Ship(halves(n // 10), halves(n % 10))
 std::string setup(Calls calls) {
     std::string text = "Ship := struct\n    points: List[f64]\n    extra: List[f64]\n";
     text += calls == Calls::methods ? shipMethods() : "";
-    text += R"(sizeShip(x: Ship) -> i64 := len(x.points) * 10 + len(x.extra)
-sizeList(x: List[f64]) -> i64 := len(x)
-sizeGrid(x: List[List[f64]]) -> i64 := len(x) * 100 + len(x[0]) * 10 + len(x[1])
+    text += R"(sizeShip(x: Ship) -> i64 := x.points.len() * 10 + x.extra.len()
+sizeList(x: List[f64]) -> i64 := x.len()
+sizeGrid(x: List[List[f64]]) -> i64 := x.len() * 100 + x[0].len() * 10 + x[1].len()
 sizeNum(x: f64) -> i64 := floor(x)
 made() -> List[List[f64]] := [[1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], [8.5]]
 madeShip() -> Ship := Ship([1.5, 2.5, 3.5, 4.5, 5.5, 6.5], [7.5])

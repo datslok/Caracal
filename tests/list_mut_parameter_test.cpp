@@ -34,7 +34,7 @@ TEST(aListGrowsAndEmptiesInACall) {
     xs.reserve(2)
     for i in 1 .. n do
         xs.append(i)
-    return len(xs)
+    return xs.len()
 
 empty(mut xs: List[i64]) :=
     xs.clear()
@@ -42,7 +42,7 @@ empty(mut xs: List[i64]) :=
 
 xs: List[i64] = []
 print(fill(xs, 100), xs[0], xs[last])
-print(fill(xs, 3), len(xs))
+print(fill(xs, 3), xs.len())
 empty(xs)
 print(xs)
 print(fill(xs, 2), xs)
@@ -97,7 +97,7 @@ twice(mut xs: List[i64], n: i64) -> i64 :=
     countDown(xs, n)
     countDown(xs, n)
     xs[0] = sum(xs)
-    return len(xs)
+    return xs.len()
 
 xs := [10]
 print(twice(xs, 3), xs)
@@ -132,7 +132,7 @@ for row in mut grid do
     grow(row, 1)
 first := mut grid[0]
 grow(first, 9)
-print(len(first), first[last], grid[1], grid[2])
+print(first.len(), first[last], grid[1], grid[2])
 drop(grid)
 print(grid)
 )"),
@@ -147,7 +147,7 @@ TEST(aFunctionChangesAPartThatIsAList) {
     CHECK_EQUAL(outputAtEveryLimit("listMutPart", R"(Ship := struct
     id: i64
     points: List[f64]
-    check len(points) < 9
+    check points.len() < 9
 
 grow(mut xs: List[f64], x: f64) := xs.append(x)
 
@@ -205,7 +205,7 @@ addAll(grid[1], grid[0])
 print(grid)
 wides := [Wide(1)]
 repeat(wides, wides[0], 20)
-print(len(wides), wides[last])
+print(wides.len(), wides[last])
 swapFirst(xs, ys[1])
 print(xs, ys)
 )"),
@@ -230,12 +230,12 @@ grow(mut xs, n: i64) -> i64 :=
     for _ in 1 .. n do
         xs.append(xs[0])
     xs[0] = xs[last]
-    return len(xs)
+    return xs.len()
 
 show(wide: Wide, n: i64) := print(wide.a, wide.e, n)
 
 xs := [4]
-print(xs[0] + grow(xs, 20), len(xs), len(xs) < grow(xs, 1))
+print(xs[0] + grow(xs, 20), xs.len(), xs.len() < grow(xs, 1))
 wides := [Wide(7)]
 show(wides[0], grow(wides, 20))
 seen := mut wides[1]
@@ -245,7 +245,7 @@ xs.append(grow(xs, 1))
 twice(mut xs: List[i64], n: i64) := xs.append(n)
 
 twice(xs, grow(xs, 1))
-print(len(xs), xs[last])
+print(xs.len(), xs[last])
 grid := [[1, 2]]
 grid[0].append(grow(grid[0], 1))
 print(grid)
@@ -268,7 +268,7 @@ TEST(methodsAndDefaultsChangeLists) {
         xs.append(self.amount)
         self.amount += 1
 
-pad(mut xs: List[i64], n: i64 = 2, with: i64 = len(xs)) :=
+pad(mut xs: List[i64], n: i64 = 2, with: i64 = xs.len()) :=
     for _ in 1 .. n do
         xs.append(with)
 
@@ -316,13 +316,13 @@ cool(mut temps: List[f64], steps: i64) :=
 
 reset(mut xs: List[i64], n: i64) -> i64 :=
     if n == 0 then
-        return len(xs)
+        return xs.len()
     if n > 1 then
         xs = []
     else
         xs = [n, xs[0]]
         xs.append(n)
-    return len(xs)
+    return xs.len()
 
 copied(mut xs, ys) :=
     xs = xs.copy()
@@ -332,7 +332,7 @@ first(mut wides: List[Wide]) -> i64 :=
     wide := Wide(0)
     wide, wides = wides[last], [wides[0]]
     wides = [wide, wides[0]]
-    return len(wides)
+    return wides.len()
 
 xs := [5, 1, 7, 3]
 keepBig(xs, 4)
@@ -366,7 +366,7 @@ TEST(aFunctionGivesANewListToAPart) {
     CHECK_EQUAL(outputAtEveryLimit("listMutReplacePart", R"(Ship := struct
     id: i64
     points: List[i64]
-    check len(points) < 9
+    check points.len() < 9
 
 fill(mut xs: List[i64], n: i64) :=
     xs = [n, n]
@@ -389,7 +389,7 @@ grid := [[1, 2], [3, 4], [5, 6]]
 fill(grid[1], 7)
 print(grid)
 for row in mut grid do
-    fillOn(row, len(row))
+    fillOn(row, row.len())
 turn(grid)
 print(grid)
 ship := Ship(1, [3])
@@ -418,7 +418,7 @@ rowFor(mut batch: List[i64], mut log: List[List[i64]]) :=
     batch, log[0] = log[0], batch
 
 both(mut a: List[i64], mut b: List[i64]) :=
-    a, b = [len(b)], [len(a)]
+    a, b = [b.len()], [a.len()]
 
 a := [1]
 b := [2, 3]
@@ -450,16 +450,16 @@ TEST(aFunctionMovesTheListOutAndRefillsIt) {
 
 early(mut batch: List[i64], mut log: List[List[i64]], n: i64) -> i64 :=
     if n == 0 then
-        return len(batch)
+        return batch.len()
     taken := batch
     if n == 1 then
         batch = [n]
-        return len(taken)
+        return taken.len()
     for i in 1 .. n do
         batch = taken
         batch.append(i)
         taken = batch
-    batch = [len(taken)]
+    batch = [taken.len()]
     log.append(taken)
     return n
 
@@ -467,7 +467,7 @@ rotate(mut a: List[i64], mut b: List[i64], mut c: List[i64]) :=
     a, b, c = b, c, a
 
 longer(mut a: List[i64], mut b: List[i64], mut log: List[List[i64]]) :=
-    log.append(if len(a) > len(b) then a else b)
+    log.append(if a.len() > b.len() then a else b)
     a = [0]
     b = [0, 0]
 

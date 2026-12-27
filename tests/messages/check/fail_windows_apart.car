@@ -1,9 +1,9 @@
 # Two windows of one list given to a call that changes one (docs/design/intervals.md): refused while compiling when
 # their written ends share a position, or one is the whole list; else compared as the program runs.
 addTo(mut xs: List[i64], ys: List[i64]) :=
-    for i in 0 ..< len(xs) do xs[i] += ys[i]
+    for i in 0 ..< xs.len() do xs[i] += ys[i]
 swapParts(mut xs: List[i64], mut ys: List[i64]) :=
-    for i in 0 ..< len(xs) do
+    for i in 0 ..< xs.len() do
         kept := xs[i]
         xs[i] = ys[i]
         ys[i] = kept

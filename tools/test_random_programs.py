@@ -209,7 +209,7 @@ class MakingTest(unittest.TestCase):
             other = f"(?:{'|'.join(places)})"
             for place in places:
                 part = place + ends
-                for shape in [rf"print\({part}, len\({part}\), total\({part}\)\)", rf"for \w+ in {part}",
+                for shape in [rf"print\({part}, {part}\.len\(\), total\({part}\)\)", rf"for \w+ in {part}",
                               rf"for \w+ in mut {part}", rf"{part} = \d$", rf"{part} = \[", rf"{part} = more\d*$",
                               rf"{part} = {other}$", rf"{part} = {other}{ends}\.copy\(\)", rf"({place}){ends} = \1{ends}$",
                               rf"{part}\[\d\] \+?= ", rf"{part}\[last\] \+?= ", rf"({place}){ends}, \1{ends} = ",
@@ -221,7 +221,7 @@ class MakingTest(unittest.TestCase):
     def test_the_ends_of_a_slice_are_written_in_every_way(self):
         made = "".join(made_text(seed) for seed in range(0, 1500, 3))
         start, end = r"(?:\d|n|n [+-] \d)", r"(?:\d|n|n [+-] \d)"
-        back = r"(?:last|last - \d|len\(a\) - \d)"
+        back = r"(?:last|last - \d|a\.len\(\) - \d)"
         for ends in [r"\.\.", rf"\.\. {end}", rf"\.\.< {end}", rf"\.\. {back}", rf"{start} \.\.", rf"{start} <\.\.",
                      rf"{start} \.\. {end}", rf"{start} \.\.< {end}", rf"{start} <\.\. {end}", rf"{start} <\.\.< {end}",
                      rf"{start} \.\. {back}", rf"{start} <\.\. {back}", rf"{back} \.\.", rf"{back} \.\. {back}",
@@ -423,7 +423,16 @@ class MakingTest(unittest.TestCase):
     def test_no_element_is_read_from_a_list_a_stepper_may_have_emptied(self):
         self.assertIsInstance(random_programs.python_output(random_lists.make_program(1612569)), str)
         lines = random_programs.program_text(random_lists.make_program(1612569), "caracal")
-        self.assertNotRegex(lines, r"(?m)^\s*print\((?:len\(\w\) \+ )?\w\[0\]")
+        self.assertNotRegex(lines, r"(?m)^\s*print\((?:\w\.len\(\) \+ )?\w\[0\]")
+
+    def test_a_length_is_asked_as_python_does(self):
+        for caracal, python in [("if xs.len() > 0 and ys.len() > n", "if len(xs) > 0 and len(ys) > n"),
+                                ("print(u.rows[0].len(), made(n, [1])[1 ..].len())",
+                                 "print(len(u.rows[0]), len(made(n, [1])[1 ..]))"),
+                                ("[a.copy(), b][1].len() + (if c then a else b).len()",
+                                 "len([a.copy(), b][1]) + len((if c then a else b))"),
+                                ("f([xs.len(), rows[xs.len() - 1].len()])", "f([len(xs), len(rows[len(xs) - 1])])")]:
+            self.assertEqual(random_lists.in_python(caracal), python)
 
     def test_blocks_are_indented_in_both_languages(self):
         lines = [Line("f(n: i64) :=", "def f(n):", [Line("a := 1", "a = 1")])]

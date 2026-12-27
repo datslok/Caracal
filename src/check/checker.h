@@ -633,8 +633,6 @@ enum class OperandKind : std::uint8_t {
     parenStart,
     indexStart,
     listStart,
-    // `len`, before its brackets.
-    length,
     // The left side of an `and` or `or` (or a chain), its start instruction emitted, unless it is `startsLater`.
     shortCircuit,
     // A tuple part's name before its `:=`: `id` is the NameId.
@@ -669,7 +667,7 @@ enum class OperandKind : std::uint8_t {
 };
 
 // A list's methods (docs/design/lists.md), in the order listMethodNames spells them; then `values`, a tuple's alone.
-enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit, copy, values };
+enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit, copy, len, values };
 
 struct Operand {
     OperandKind kind;
@@ -1289,6 +1287,8 @@ struct Context {
     diagnostics::Reported reportUnknown(base::NameId name, base::Span span);
     diagnostics::Reported reportUnknown(base::NameId name, base::Span span, std::optional<diagnostics::Help> meant);
     std::optional<diagnostics::Help> closeName(base::NameId name, base::Span span) const;
+    // For Python's `len(xs)`, its name at `span`: `xs.len()`.
+    std::optional<diagnostics::Help> lengthWithADot(base::Span span) const;
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
     // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md); or a

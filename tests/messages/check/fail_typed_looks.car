@@ -26,13 +26,13 @@ crew += 1
 # fix maybe: 7 (10) "(low: i64, high: i64)"
 pair: (i64, i64) = mut ps[0]
 pair.low = 3
-# message at 40: mismatched-types: `picked` is an f64, but `xs[0]` is an i64, and `mut` names it where it lies, never converted (5)
+# message at 41: mismatched-types: `picked` is an f64, but `xs[0]` is an i64, and `mut` names it where it lies, never converted (5)
 # help: write its own type: `picked: i64 = mut xs[0]`
 # fix maybe: 9 (3) "i64"
-# message at 55: mismatched-types: `picked` is an f64, but `xs[1]` is an i64, and `mut` names it where it lies, never converted (5)
+# message at 56: mismatched-types: `picked` is an f64, but `xs[1]` is an i64, and `mut` names it where it lies, never converted (5)
 # help: write its own type: `picked: i64 = mut xs[1]`
 # fix maybe: 9 (3) "i64"
-picked: f64 = if len(xs) == 2 then mut xs[0] else mut xs[1]
+picked: f64 = if xs.len() == 2 then mut xs[0] else mut xs[1]
 picked += 1
 
 # What may be named is as with no type written.

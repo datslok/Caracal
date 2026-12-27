@@ -31,7 +31,7 @@ row(grid, 1)[0 .. 0][0] = 4
 print(grid[1])
 own := row(grid, 1).copy()
 own.append(6)
-print(len(own), len(grid[1]))
+print(own.len(), grid[1].len())
 print(row(grid, 0))
 addTo(mut a: List[i64], b: List[i64]) := a[0] += b[0]
 low := mut row(grid, 0)
@@ -85,7 +85,7 @@ found(grid, 2)[0] = 30
 again(grid, 0)[1] = 20
 down(grid, 1, 3)[1] = 40
 print(grid)
-picked := if len(u) > 2 then mut row(grid, 0) else mut same(v)
+picked := if u.len() > 2 then mut row(grid, 0) else mut same(v)
 picked[0] = 11
 print(grid[0], v)
 deep := [[[1]], [[2], [3]]]
@@ -111,7 +111,7 @@ grid := [[1, 2], [3, 4]]
 row(grid, 1).append(5)
 print(grid)
 for n in 6 .. 20 do row(grid, 1).append(n)
-print(len(grid[1]), grid[1][last], grid[0])
+print(grid[1].len(), grid[1][last], grid[0])
 row(grid, 1).clear()
 row(grid, 1).reserve(4)
 row(grid, 1).append(7)
@@ -135,7 +135,7 @@ grow(r, 3)
 print(r, grid)
 own := row(grid, 0).copy()
 own.append(5)
-print(len(own), len(row(grid, 0)))
+print(own.len(), row(grid, 0).len())
 )"),
                 R"([[1, 2], [3, 4, 5]]
 18 20 [1, 2]
@@ -161,7 +161,7 @@ either(mut a: List[i64], mut b: List[i64], first: bool) := if first then a else 
 pointsOf(mut fleet: List[Ship], i: i64) := fleet[i].points
 found(mut grid: List[List[i64]], above: i64) :=
     for r in mut grid do
-        if len(r) > above then return r
+        if r.len() > above then return r
     return grid[0]
 named(mut grid: List[List[i64]]) :=
     r := mut grid[1]
@@ -205,14 +205,14 @@ down(grid, 0, 3).append(9)
 print(grid)
 change(grid)
 print(grid)
-picked := if len(u) > 1 then mut row(grid, 0) else mut grid[1]
+picked := if u.len() > 1 then mut row(grid, 0) else mut grid[1]
 picked.append(70)
-other := if len(u) > 9 then mut row(grid, 0) else mut same(v)
+other := if u.len() > 9 then mut row(grid, 0) else mut same(v)
 other.append(71)
 print(grid[0], v)
 names := [[(1, 0.5)], []]
 item(names, 1).append((2, 1.5))
-print(len(names[1]), names[1][0][0])
+print(names[1].len(), names[1][0][0])
 deep := [[[1]], [[2], [3]]]
 item(deep, 1).append([4])
 item(deep, 0) = [[8], [9]]

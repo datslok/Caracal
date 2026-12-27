@@ -24,7 +24,7 @@ TEST(aMovedListIsItsNewVariables) {
 b := a
 b.append(3.5)
 b[0] = 9.0
-print(b, len(b))
+print(b, b.len())
 c := b
 d := c
 print(d)
@@ -36,7 +36,7 @@ empty: List[f64] = []
 filled := empty
 filled.append(4)
 print(filled)
-u, n, v := filled, len(filled), same
+u, n, v := filled, filled.len(), same
 print(u, n, v)
 )"),
                 "[9.0, 2.5, 3.5] 3\n[9.0, 2.5, 3.5]\n[1.0, 2.0]\n[4.0]\n[4.0] 1 [1.0, 2.0]\n");
@@ -138,7 +138,7 @@ empty: List[f64] = []
 more := empty.copy()
 more.append(1)
 print(empty, more)
-print([1, 2].copy(), len(a.copy()), a.copy()[1])
+print([1, 2].copy(), a.copy().len(), a.copy()[1])
 for x in a.copy() do
     a.append(x)
 print(a)
@@ -156,7 +156,7 @@ for i in 0 ..< 1000 do
 longer := long.copy()
 long[999] = 0
 longer.append(1000)
-print(len(longer), longer[999], longer[1000], long[999])
+print(longer.len(), longer[999], longer[1000], long[999])
 )"),
         "[1.5, 2.5, 0.5] [9.0, 2.5, 3.5]\n[] [1.0]\n[1, 2] 3 2.5\n[1.5, 2.5, 0.5, 1.5, 2.5, 0.5]\n" "[true, " "false]" "\n3.0 " "8.0 " "2" "." "0" "\n[1, 2]\n1001 " "999 1000 0\n");
 }

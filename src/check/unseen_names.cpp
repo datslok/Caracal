@@ -82,6 +82,44 @@ diagnostics::Reported BodyChecker::reportScriptVariable(base::NameId name, base:
                                std::move(help));
 }
 
+std::optional<diagnostics::Help> Context::lengthWithADot(base::Span span) const {
+    const auto isBefore = [](const lex::Token& token, std::uint32_t offset) { return token.offset() < offset; };
+    const auto end = tokens.tokens.end();
+    const auto open = std::lower_bound(tokens.tokens.begin(), end, span.start.value, isBefore) + 1;
+    if (open == end || open->kind() != lex::TokenKind::leftParen) {
+        return std::nullopt;
+    }
+    diagnostics::Help help = {.text = "a list has its length with a dot, `xs.len()`"};
+    bool needsBrackets = false;
+    int depth = 1;
+    auto close = open + 1;
+    for (; close != end; ++close) {
+        const lex::TokenKind kind = close->kind();
+        if (kind == lex::TokenKind::rightParen || kind == lex::TokenKind::rightSquare) {
+            if (--depth == 0) {
+                break;
+            }
+        } else if (kind == lex::TokenKind::leftParen || kind == lex::TokenKind::leftSquare) {
+            ++depth;
+        } else if (depth == 1 && (kind == lex::TokenKind::comma || kind == lex::TokenKind::equal)) {
+            return help;
+        } else if (depth == 1 && (lex::isBinaryOperator(kind) || kind == lex::TokenKind::ifKeyword)) {
+            needsBrackets = true;
+        }
+    }
+    if (close == end || close == open + 1) {
+        return help;
+    }
+    // `len(` goes and `)` becomes `.len()`; or the brackets stay, `(if c then xs else ys).len()`.
+    const std::uint32_t kept = needsBrackets ? open->offset() : open->offset() + 1;
+    const base::Span ending = {.start = {.value = close->offset() + (needsBrackets ? 1 : 0)},
+                               .length = needsBrackets ? 0U : 1U};
+    help.fix =
+        diagnostics::Fix{.edits = {{.span = {.start = span.start, .length = kept - span.start.value}, .text = ""},
+                                   {.span = ending, .text = ".len()"}}};
+    return help;
+}
+
 // `low` alone, when a tuple or struct in reach has a part of that name: the first one defined, written out.
 std::optional<diagnostics::Help> BodyChecker::lonePart(base::NameId name, base::Span span) {
     for (const base::NameId inReach : context.scopes.namesInReach()) {

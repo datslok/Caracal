@@ -271,8 +271,8 @@ for a in mut bs do
         b.mass += 1
         a.velocity.x += b.mass
     print(a.mass, a.velocity.x)
-for i in 0 ..< len(bs) do
-    for j in i + 1 ..< len(bs) do
+for i in 0 ..< bs.len() do
+    for j in i + 1 ..< bs.len() do
         a := mut bs[i]
         b := mut bs[j]
         a.velocity.y += b.position.x
@@ -318,12 +318,12 @@ same := mut grid[0]
 other := grid[1]
 for i in 0 ..< 20 do
     same.append(i)
-print(len(row), row[last], len(grid[0]), other)
+print(row.len(), row[last], grid[0].len(), other)
 row = [7]
 print(same, grid)
 for r in mut grid do
     for s in mut grid do
-        s.append(len(r))
+        s.append(r.len())
 print(grid)
 ships := [Ship(1, [0.5]), Ship(2)]
 a := mut ships[0]
@@ -373,7 +373,7 @@ b := mut bs[0]
 bs.append(b)
 c := mut bs[0]
 c.mass = 5
-print(bs[0].mass, bs[1].mass, len(bs))
+print(bs[0].mass, bs[1].mass, bs.len())
 before := c
 c.mass = 6
 print(before.mass, c.mass)

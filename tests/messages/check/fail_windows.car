@@ -36,7 +36,7 @@ sum(xs: List[i64]) :=
     # help: to change the caller's own, write `mut xs: List[i64]`
     # fix maybe: 16:5 (0) "mut "
     w := mut xs[..]
-    return len(xs) + len(w)
+    return xs.len() + w.len()
 print(sum(u))
 grid := [[1, 2], [3]]
 row := grid[0]

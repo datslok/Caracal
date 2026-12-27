@@ -19,7 +19,7 @@ print(u[1 .. 3], u[1 .. last], u[1 .. last - 1])
 print(u[2 ..], u[.. 1], u[..])
 print(u[0 ..< 2], u[0 <.. 2], u[0 <..< 3], u[..< 2], u[3 <..])
 part := u[1 .. 3]
-print(len(part), part[0], part[last])
+print(part.len(), part[0], part[last])
 for x in part do print(x)
 print(part[1 ..], u[1 .. 3][0])
 )"),
@@ -65,7 +65,7 @@ TEST(anEmptyWindowMayStartOnePastTheEnd) {
     CHECK_EQUAL(outputAtEveryLimit("windowEmpty", R"(u := [10, 20, 30, 40, 50]
 n := 0
 k := 5
-print(u[0 .. n - 1], u[k .. k - 1], u[k ..], u[3 .. n + 2], u[4 .. n + 1], len(u[k ..]))
+print(u[0 .. n - 1], u[k .. k - 1], u[k ..], u[3 .. n + 2], u[4 .. n + 1], u[k ..].len())
 low: u8 = 1
 print(u[low .. low + 1])
 for x in u[0 ..< n] do print(x)
@@ -296,9 +296,9 @@ part = [7, 8, 9]
 // told while compiling where the ends are written, else compared while running; an empty window holds no position.
 TEST(twoWindowsOfAListApartGoToOneCall) {
     CHECK_EQUAL(outputAtEveryLimit("windowsApart", R"(addTo(mut xs: slice List[i64], ys: List[i64]) :=
-    for i in 0 ..< len(xs) do xs[i] += ys[i]
+    for i in 0 ..< xs.len() do xs[i] += ys[i]
 swapParts(mut xs: slice List[i64], mut ys: slice List[i64]) :=
-    for i in 0 ..< len(xs) do
+    for i in 0 ..< xs.len() do
         kept := xs[i]
         xs[i] = ys[i]
         ys[i] = kept
@@ -328,9 +328,9 @@ print(u, v)
 // Where only the running program knows the ends, two windows sharing a position stop it before the call.
 TEST(twoWindowsOfAListOverlappingStopTheProgram) {
     const std::string functions = R"(addTo(mut xs: slice List[i64], ys: List[i64]) :=
-    for i in 0 ..< len(xs) do xs[i] += ys[i]
+    for i in 0 ..< xs.len() do xs[i] += ys[i]
 swapParts(mut xs: slice List[i64], mut ys: slice List[i64]) :=
-    for i in 0 ..< len(xs) do
+    for i in 0 ..< xs.len() do
         kept := xs[i]
         xs[i] = ys[i]
         ys[i] = kept
@@ -502,7 +502,7 @@ part := mut u[.. 1]
 part = [0, 0]
 print(u, part)
 u[1 .. 3] = 0
-print(u, len(u))
+print(u, u.len())
 f := [1.5, 2.5, 3.5]
 f[0 .. 1] = 2
 f[2 ..] = [4]
@@ -654,7 +654,7 @@ TEST(theWindowNotPickedIsNeverReached) {
     least: i64
     check points[0] > least
 fleet := [Ship([10, 20], 5)]
-p := if len(fleet) == 1 then mut fleet[0].points[0 .. 0] else mut fleet[1].points[0 .. 0]
+p := if fleet.len() == 1 then mut fleet[0].points[0 .. 0] else mut fleet[1].points[0 .. 0]
 )";
     CHECK_EQUAL(outputAtEveryLimit("windowNotPicked", source + "p[0] = 6\nprint(fleet[0].points)\n"), "[6, 20]\n");
     const ProgramRun run = buildAndRun("windowPickedChecked", source + "p[0] = 3\n");

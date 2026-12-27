@@ -96,7 +96,7 @@ xs := [1, 2]
 ys := [3, 4, 5]
 xs < ys                             # stops: `xs` has 2 elements, but `ys` has 3
 xs == ys                            # false
-len(xs) == len(ys) and xs < ys      # false: where different lengths are normal
+xs.len() == ys.len() and xs < ys    # false: where different lengths are normal
 ```
 
 **Why:** for `==` another length is a real answer, the lists aren't the same; for `<` the 5 has nothing to be compared with, so the question makes no sense, as 2 elements written into a slice of 3 already stop. Against it: a test that can stop the program, where `==` never does. Weighed: false, as `==` gives, all signs alike, but a `limits` one element short would quietly read as a speed too high. Left out: comparing only the elements with partners, which would quietly ignore the rest.
@@ -108,17 +108,17 @@ xs: List[i64] = []
 ys: List[i64] = []
 xs == ys                            # true: both hold the same, nothing
 xs < ys                             # stops: both are empty, so there is nothing to compare
-len(xs) > 0 and xs < ys             # false: where empty is normal
+xs.len() > 0 and xs < ys            # false: where empty is normal
 [[1], []] < [[2], []]               # stops at the empty rows
 ```
 
-**Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `len(xs) > 0 and`, and a grid with empty rows a loop; written out where it is wanted (the next rule). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
+**Why:** without values you can't ask whether the values are smaller or bigger (the user's reason), as with different lengths. Against it: a list that is sometimes rightly empty needs the `xs.len() > 0 and`, and a grid with empty rows a loop; written out where it is wanted (the next rule). Weighed: true, as no pair fails, so "every part" needs no exception and no check in front, but `xs < ys`, `ys < xs` and `xs == ys` would all be true at once; and false, so that `<` and `==` are never both true, but one empty row would quietly make a whole grid false. That numpy's `all`, [Swift's `allSatisfy`](https://developer.apple.com/documentation/swift/anysequence/allsatisfy(_:).md) and maths' [vacuous truth](https://en.wikipedia.org/wiki/Vacuous_truth) give true was no reason by itself ([the rule](../DESIGN.md)).
 
 **Rule (the user's, Dec 27 2026): lists that may be empty get no function of their own;** the line says what empty means:
 
 ```
-len(xs) == 0 or xs < ys             # an empty `xs` counts as true
-len(xs) > 0 and xs < ys             # an empty `xs` counts as false
+xs.len() == 0 or xs < ys            # an empty `xs` counts as true
+xs.len() > 0 and xs < ys            # an empty `xs` counts as false
 ```
 
 **Why:** no need for a special case (the user's reason); what is written today says it, and shows what empty gives. The price: where `xs` is empty the lengths aren't compared, so `[]` against `[1]` doesn't stop either, and a grid with empty rows needs a loop. Weighed: a function given the test, `allPairs(xs, ys, (x, y) => x < y)`, which takes any test but hides that empty gives true; and one named for it, `smallerOrEmpty(xs, ys)`, short for grids too, but four new names ([research](../research/COMPARING_LISTS.md)).
@@ -148,7 +148,7 @@ low == p == high                    # false: `==` asks nothing of the lengths, s
 
 **As built on lists of numbers** (Dec 24 2026, told to the user, not reviewed):
 
-- **Told while compiling:** two written lengths that differ, `[1, 2] < [3]`, also of slices with written ends, `xs[0 .. 1]`; and any side written empty, `xs < []`, with "to ask whether a list is empty, write `len(xs) == 0`".
+- **Told while compiling:** two written lengths that differ, `[1, 2] < [3]`, also of slices with written ends, `xs[0 .. 1]`; and any side written empty, `xs < []`, with "to ask whether a list is empty, write `xs.len() == 0`".
 - **In a chain, each side is worked out once, from the left;** a pair that fails skips only the comparing of later elements (Dec 26 2026).
 - **The message shows each side as written,** `xs[0 ..< n]`; one past 40 characters or a line is "the list on the left" or "the list on the right".
 

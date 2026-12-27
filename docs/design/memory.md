@@ -33,7 +33,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 11 2026): naming an element or field gives a look; `mut` lets it change.** `row := grid[1]` reads the row without copying it, and `row[0] = 99` is an error suggesting `row := mut grid[1]`. Small elements also take the `mut` form: `p := mut ps[3]` and then `p.x += 1` changes the particle in the list. Plain `p := ps[3]` on a small element stays a copy. A copy that is changed and never read again warns, because its changes are lost ("did you mean `p := mut ps[i]`?"). Fields work the same way, `mesh := world.meshes[3]`. While a look is used, its list can't change size, as with a slice:
 
   ```
-  for i in 0 ..< len(ps) do
+  for i in 0 ..< ps.len() do
       p := mut ps[i]                 # works whether a Particle is big or small
       p.velocity += g * dt
       p.position += p.velocity * dt
@@ -76,7 +76,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 13 2026): a look named in every branch of an `if` lives on after it, and where one branch has a value of its own, the name only reads after the `if`:**
 
   ```
-  if len(grid) > 0 then
+  if grid.len() > 0 then
       row := grid[0]       # looks at the grid's row
   else
       row := [0.0]         # a list of its own
@@ -89,7 +89,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - As built so far (Dec 13 2026, told to the user, not reviewed): looks in every branch, or beside a copied number or struct, or a list of its own, or a look into a list made in one branch. Changed after the `if`, what lies in a struct with a `check` is checked after the line, as any look is: the struct picked, and no other.
   - **Chosen on one line, as built (Dec 13 2026, told to the user, not reviewed):**
     - **Given to a name,** `row := if c then a else b` is the long `if` with `row := a` and `row := b`: whole lists move, both `a` and `b` then unusable, rows and fields are looked at, `[]` waits for its type.
-    - **With no name** it only looks: `print(if c then a else b)`, `len(…)`, `for x in if c then a else b do`. Put in something that keeps it, `grid.append(if c then a else b)`, `ship.points = …`, it moves, and both count as moved.
+    - **With no name** it only looks: `print(if c then a else b)`, `(…).len()`, `for x in if c then a else b do`. Put in something that keeps it, `grid.append(if c then a else b)`, `ship.points = …`, it moves, and both count as moved.
     - `mut` stands on a side only where the choice is a name's whole value; elsewhere an error (`misplaced-mut`). The choice itself can't change: `(if c then a else b).append(1)` is an error.
     - Messages say "on one side" where the long `if`'s say "in one branch". Sides of two types are told at once, not at the name's first use.
     - A variable still waiting for its type, looked at by a choice with no name, is settled as by a read. Inside another written list, `[if c then [1] else [2]]`, the choice settles alone, as a `List[i64]`.

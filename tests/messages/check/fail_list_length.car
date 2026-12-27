@@ -11,7 +11,7 @@ a := len(xs)
 b := len(xs[0 .. 1])
 # message at 6: unknown-name: `len` isn't defined (3)
 # help: a list has its length with a dot, `xs.len()`
-# fix maybe: 6 (3) "", 38 (0) ".len()"
+# fix maybe: 6 (3) "", 40 (0) ".len()"
 c := len(if xs[0] == 1 then xs else ys)
 # message at 6: unknown-name: `len` isn't defined (3)
 # help: a list has its length with a dot, `xs.len()`
@@ -20,9 +20,9 @@ d := len()
 # help: a list has its length with a dot, `xs.len()`
 e := len(xs, ys)
 # In a function nothing calls yet.
-# message at 16: unknown-name: `len` isn't defined (3)
+# message at 18: unknown-name: `len` isn't defined (3)
 # help: a list has its length with a dot, `xs.len()`
-# fix maybe: 16 (4) "", 22 (1) ".len()"
+# fix maybe: 18 (4) "", 24 (1) ".len()"
 notCalled(zs) := len(zs)
 
 # message at 10: not-a-value: `len` is a method, not a value (3)
@@ -34,3 +34,18 @@ print(xs.len(1))
 # help: did you mean `len`?
 # fix maybe: 4 (4) "len"
 xs.lenn()
+# What has no length.
+whole := 5
+# message at 7: mismatched-types: `.` reads a struct's field or a tuple's part, but this is an i64 (5)
+print(whole.len())
+# message at 14: no-such-part: `(1, 2)`'s parts have no names; read one by its number, like `(1, 2)[0]` (3)
+print((1, 2).len())
+# message at 7: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+print([].len())
+# message at 7: unknown-name: `len` isn't defined (3)
+print(len)
+# Asking a row its length reads the row, so the grid's type is settled there (docs/design/lists.md).
+grid := [[0, 0]]
+print(grid[0].len())
+# message at 14: mismatched-types: `grid[0][1]` is an i64, but this is a decimal (3)
+grid[0][1] = 2.5

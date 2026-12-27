@@ -79,7 +79,7 @@ for n in 0 ..< 3 do
     total := 0.0
     for x in row do
         total += x
-    print(n, row, len(row), total)
+    print(n, row, row.len(), total)
 for n in 0 ..< 2 do
     if n == 0 then
         row := mut grid[1]
@@ -107,20 +107,20 @@ for n in 0 ..< 4 do
         row := [0.5]
         row.append(n -> f64)
     print(n, row)
-if len(grid) > 5 then
+if grid.len() > 5 then
     moved := grid[0]
 else
     moved := given
 print(moved)
 flotilla := [Fleet(4, [5])]
-if len(grid) > 5 then
+if grid.len() > 5 then
     fleet := flotilla[0]
 else
     fleets := [Fleet(2, [3])]
     fleets.append(Fleet(3))
     fleet := fleets[0].copy()
 print(fleet)
-if len(grid) > 5 then
+if grid.len() > 5 then
     unused := grid[0]
 else
     unused := [1.5]
@@ -328,7 +328,7 @@ TEST(aPickedStructIsChecked) {
     check low <= high
 
 spans := [Span(1, 2), Span(3, 4)]
-if len(spans) > 5 then
+if spans.len() > 5 then
     s := mut spans[0]
 else
     s := mut spans[1]
@@ -476,11 +476,11 @@ Box := struct
     check ends.low <= ends.high
 
 boxes := [Box(Ends(1, 2)), Box(Ends(3, 4))]
-if len(boxes) > 5 then
+if boxes.len() > 5 then
     ends := mut boxes[0].ends
 else
     ends := mut boxes[1].ends
-if len(boxes) > 5 then
+if boxes.len() > 5 then
     end := mut ends.low
 else
     end := mut ends.high
@@ -503,20 +503,20 @@ TEST(aBrokenCheckOfAPickedStructStopsThere) {
         const ProgramRun run = buildAndRun(testName, R"(Ship := struct
     speeds: List[f64]
     most: i64
-    check len(speeds) <= most
+    check speeds.len() <= most
     check speeds[0] >= 0
 
 negate(mut x: f64) := x = -x
 
 ships := [Ship([1, 2], 2), Ship([3], 3)]
 free := [[4.0]]
-if len(free) > 5 then
+if free.len() > 5 then
     speeds := mut free[0]
-elif len(free) > 3 then
+elif free.len() > 3 then
     speeds := mut ships[1].speeds
 else
     speeds := mut ships[0].speeds
-if len(free) > 5 then
+if free.len() > 5 then
     speed := mut free[0][0]
 else
     speed := mut ships[0].speeds[0]
@@ -524,7 +524,7 @@ else
         CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
         return run.errors;
     };
-    const std::string most = R"(error at run time: check failed: len(speeds) <= most
+    const std::string most = R"(error at run time: check failed: speeds.len() <= most
  --> program.car:4:11 in Ship.check
 called from program.car:21:1
 )";

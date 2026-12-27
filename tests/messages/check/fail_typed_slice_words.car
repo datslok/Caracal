@@ -28,10 +28,10 @@ called: slice List[i64] = middle(xs)
 print(called)
 # message at 7: misplaced-slice: `side` only looks at `grid[0]`, so its type needs no `slice` (5)
 # help: to change `grid[0]` itself, write `mut grid[0]`
-# fix maybe: 66 (0) "mut "
+# fix maybe: 67 (0) "mut "
 # help: for a name that only looks, write `look` instead
 # fix maybe: 7 (6) "look "
-side: slice List[i64] = if len(xs) == 2 then mut xs[0 .. 1] else grid[0]
+side: slice List[i64] = if xs.len() == 2 then mut xs[0 .. 1] else grid[0]
 # message at 15: misplaced-slice: only a list has slices, and `i64` is none (3)
 # help: take out the `slice`
 number: slice i64 = mut xs[0]

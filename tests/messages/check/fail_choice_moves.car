@@ -2,7 +2,7 @@
 a := [1.5]
 b := [2.5]
 grid := [[1.5], [2.5]]
-many := len(a) == 1
+many := a.len() == 1
 
 longest := if many then a else b
 # message at 7: used-after-move: `a` was moved to `longest` on line 7, so it can't be used any more (1)

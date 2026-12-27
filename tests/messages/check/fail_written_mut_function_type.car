@@ -15,7 +15,7 @@ row(mut g: List[List[i64]]) -> mut List[i64] := g[0]
 part(mut g: List[List[i64]]) -> mut slice List[i64] := g[0][0 ..]
 looks(g: List[List[i64]]) := g[0]
 new(mut g: List[List[i64]]) -> List[i64] := [1]
-sometimes(mut g: List[List[i64]]) := if len(g) > 1 then g[0] else [1]
+sometimes(mut g: List[List[i64]]) := if g.len() > 1 then g[0] else [1]
 cell(mut u: List[i64]) -> mut i64 := u[0]
 own(mut u: List[i64]) -> i64 := u[0]
 g := [[1], [2]]
@@ -50,9 +50,9 @@ wantsCell(own, u)
 # message at 11: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `xs => xs[0] + 1` gives an i64 of the caller's own, not one to change where it lies (15)
 # help: if one of the caller's own is enough, write `f: mut List[i64] -> i64`
 wantsCell(xs => xs[0] + 1, u)
-# message at 11: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `xs => len(xs)` gives an i64 of the caller's own, not one to change where it lies (13)
+# message at 11: wrong-argument-type: `f` is a function mut List[i64] -> mut i64, but `xs => xs.len()` gives an i64 of the caller's own, not one to change where it lies (14)
 # help: if one of the caller's own is enough, write `f: mut List[i64] -> i64`
-wantsCell(xs => len(xs), u)
+wantsCell(xs => xs.len(), u)
 # message at 11: wrong-argument-type: `f` is a function mut Both -> mut f64, but `b => b.whole` gives an i64, not an f64 (12)
 wantsHalf(b => b.whole, both)
 # message at 10: wrong-argument-type: `f` is a function mut List[List[i64]] -> mut List[i64], but `new` gives a List[i64] of the caller's own, not one to change where it lies (3)

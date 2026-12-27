@@ -35,7 +35,7 @@ change(mut t: HasRow, i: i64) :=
     r := mut t.row(i)
     r.append(7)
     r[1] = 20
-    n := len(r)
+    n := r.len()
     print(t.row(i), n)
 replace(mut t: HasRow, i: i64) :=
     t.row(i) = [1, 2, 3]
@@ -53,7 +53,7 @@ only(mut t: HasRow) :=
     own.append(100)
     total := 0
     for x in t.row(0) do total += x
-    print(len(own), total)
+    print(own.len(), total)
 
 grid := Grid([[1, 1], [2, 2]])
 change(grid, 1)
@@ -108,7 +108,7 @@ Rows := struct
 Counted := struct
     implements Grid
     xs: List[i64]
-    check len(xs) > 0
+    check xs.len() > 0
     row(mut self, i: i64) := self.xs
     part(mut self, i: i64) := self.xs[0 .. 1]
     cell(mut self, i: i64) := self.xs[i]
@@ -196,7 +196,7 @@ change(mut t: HasMiddle) :=
     double(t.middle())
     m := mut t.middle()
     m[last] += 1
-    n := len(m)
+    n := m.len()
     t.middle()[0 .. 0] = 5
     t.middle()[1 ..] = [30]
     print(t.middle(), n)

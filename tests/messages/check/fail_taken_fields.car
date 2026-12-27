@@ -6,7 +6,7 @@ Two := struct
     low: List[f64]
     high: List[f64]
     id: i64
-    check len(low) < 100
+    check low.len() < 100
 Grid := struct
     rows: List[List[f64]]
 taken() :=
@@ -154,7 +154,7 @@ sameLine() :=
     # fix maybe: 29 (0) ".copy()"
     print(ship.points, (ship, 1))
     other := Mesh(1, [1.5])
-    print(other.id, len(other.points), (other, 1))
+    print(other.id, other.points.len(), (other, 1))
 taken()
 givenAnother()
 sameLine()

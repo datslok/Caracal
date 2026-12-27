@@ -6,7 +6,7 @@ Ship := struct
 
     grow(mut self) -> i64 :=
         self.points.append(1)
-        return len(self.points)
+        return self.points.len()
     total(self, n: i64 = 0) := self.id + n
     change(self) :=
         # message at 9: parameter-cant-change: `self` is a parameter, which can't change (11)
@@ -45,10 +45,10 @@ addTo(pair: (List[i64], i64)) := pair[0].append(1)
 first(pair: (List[i64], i64)) := pair[0][0]
 growPair(mut pair: (List[i64], i64)) -> i64 :=
     pair[0].append(1)
-    return len(pair[0])
+    return pair[0].len()
 both(mut a: Ship, mut b: Ship) := a.id = b.id
 setOne(mut ship: Ship, mut n: i64) := n = ship.id
-countIn(ship: Ship, mut n: i64) := n += len(ship.points)
+countIn(ship: Ship, mut n: i64) := n += ship.points.len()
 growAll(mut ships: List[Ship], ship: Ship) := ships.append(ship.copy())
 
 ship := Ship(1, [1])

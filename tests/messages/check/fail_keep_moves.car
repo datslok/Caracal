@@ -30,7 +30,7 @@ twice(world, Mesh(4, []))
 # A method keeping `self` uses up what it is called on.
 Hull := struct
     points: List[f64]
-    scrap(keep self) -> i64 := len(self.points)
+    scrap(keep self) -> i64 := self.points.len()
 hull := Hull([2.5])
 print(hull.scrap())
 # message at 7: used-after-move: `hull` was kept by `scrap` on line 26, so it can't be used any more (4)

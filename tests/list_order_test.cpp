@@ -205,7 +205,7 @@ while speeds < limits do
 print(steps, speeds)
 for row in [[1, 2], [5, 6]] do
     if row <= limits then print(row) else print(0)
-print(len(speeds) == 3 and speeds < [1, 2, 3])
+print(speeds.len() == 3 and speeds < [1, 2, 3])
 print((if steps == 2 then speeds else limits) < [4, 4])
 )");
     CHECK_EQUAL(run.output, R"(true false true true
@@ -222,7 +222,7 @@ true
 TEST(listsOfDifferentLengthsStopTheProgram) {
     checkStops("listOrderLengths", R"(xs := [1, 2]
 ys := [3, 4, 5]
-print(xs == ys, len(xs) == len(ys) and xs < ys)
+print(xs == ys, xs.len() == ys.len() and xs < ys)
 print(xs < ys)
 )",
                "false false\n", "`xs` has 2 elements, but `ys` has 3", 4, 10);
@@ -248,7 +248,7 @@ print(xs < xs, xs <= ys)
 TEST(twoEmptyListsStopTheProgram) {
     checkStops("listOrderEmpty", R"(xs: List[i64] = []
 ys: List[f64] = []
-print(xs == ys, len(xs) > 0 and xs < ys)
+print(xs == ys, xs.len() > 0 and xs < ys)
 print(xs <= ys)
 )",
                "true false\n", "`xs` and `ys` are both empty, so `<=` has nothing to compare", 4, 10);

@@ -5,7 +5,7 @@ Ship := struct
 
 grow(mut xs: List[f64]) -> i64 :=
     xs.append(1.0)
-    return len(xs)
+    return xs.len()
 bump(mut xs: List[f64]) -> i64 :=
     xs[0] += 1.0
     return 1
