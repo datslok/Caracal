@@ -320,3 +320,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - One of the two bugs foreseen, a row's length; the silent one through a slice missed ([the trial](research/BLIND_READER.md#the-trial)). So both the reader's skill and the table are worth making.
 - Judged by running, not by reading its programs: the build log said every change through a slice had been silently wrong, which would have made its four slice programs catch the bug. On the old compiler, rebuilt for it, each was a plain error.
 - Found beside it: an empty list or struct inside a tuple or a list doesn't wait, though the rule says "everything empty"; in the bug round.
+
+### `blind-reader-skill` (Dec 27 2026)
+
+- The skill, the reader's brief in a file of its own, and a script for what a hand gets wrong: cutting "As built" notes out of the rules, and keeping, running and comparing the predictions. The trial's report through it gives the trial's counts, in 2 s.
+- **Tried as a test is, on the compiler with both bugs:** a second reader found the row's length again and missed the slice again, though its brief had been changed for just that. The brief wasn't tuned further, as the table is what covers pairs ([the second reading](research/BLIND_READER.md#the-second-reading)).
+- Cutting every design topic, not only lists, showed a line the script missed, "In an interface, as built (...):", whose bullets stayed.
+- The second reader indented each program whole, as the brief's words could be read so: the words are mended, and the script moves such programs back.
+- Planted bugs caught: 6 of 6.

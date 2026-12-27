@@ -1,6 +1,6 @@
 # A blind reader for design rules
 
-How to notice that a rule was built narrower than it says. The user's go, Dec 27 2026; [tried](#the-trial) the same day, its skill not written yet.
+How to notice that a rule was built narrower than it says. The user's go, Dec 27 2026; [tried](#the-trial) the same day, then made a skill, `blind-reader`, with [a script](../architecture/blind-reader.md). The table isn't built yet.
 
 ## Why
 
@@ -26,7 +26,7 @@ How to notice that a rule was built narrower than it says. The user's go, Dec 27
 ## In order
 
 - **A trial of the reader,** done, below: the waiting-list rules as they stood before `row-length-waits` (`git show 6084d97:docs/design/lists.md`), with the "As built" notes cut. Does it foresee `grid[0].len()`, and a whole number written through a slice, `xs[0 ..][1] = 3`, before `xs[0] = 2.5`? What a run costs is noted too.
-- **Its skill,** shaped by what the trial shows.
+- **Its skill,** shaped by what the trial showed, and [read with once more](#the-second-reading).
 - **A table for waiting lists:** every way to reach a place (the list, a row, a deeper row, a slice, a tuple's part) by everything done to it (length, print, read, change, name, loop), then a decimal written there. What it expects comes from the rules, never from the compiler.
 
 Left out: a list Claude writes itself of where else a rule applies, the first idea, as the reader does the same without having built it.
@@ -59,9 +59,18 @@ Dec 27 2026. The reader wrote 60 programs from the rules as they stood before `r
 
 **What a run costs:** 84,000 tokens and 2 min 8 s for the reader; its 60 programs run in under 5 minutes.
 
-**For the skill:**
+**What the skill took from it:**
 
 - **What it is shown:** cut by a script, every "As built" section and every bullet marked "told to the user, not reviewed".
 - **Who reads:** an agent of the read-only kind, which isn't given the project's notes or history. A usual one would be, and the latest commits can name the answer. It is asked to say so if it sees any.
-- **Two steps a program:** besides one thing each, it should join each way to reach a place with each thing done there, then try the list from elsewhere.
+- **Two steps a program:** besides one thing each, the brief asks to join each way to reach a place with each thing done there, then to try the list from elsewhere. That didn't help, below.
 - **Its report is taken from its transcript by a script,** never copied by hand, so a prediction can't change on the way.
+
+## The second reading
+
+Dec 27 2026. A second fresh reader got the same old rules through the skill as written, its brief now asking for two steps joined. Its 58 programs ran on the compiler with both bugs in it.
+
+- **`grid[0].len()` found again,** by its program 15, though it never saw the first reader's.
+- **The number through a slice missed again.** It changed slices three times, always with a decimal, as the first one did. So a better brief isn't the cure: only trying every pair is, which is the table's work.
+- **The two agree on most of the rest:** rows and slices changed through a name or in place, and an empty struct inside a list. New from the second: `outer.append(inner)`, with `inner := []` still empty, is refused.
+- **It cost** 82,000 tokens and 1 min 44 s; its programs run in seconds.

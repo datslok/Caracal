@@ -62,7 +62,8 @@ class CutTest(unittest.TestCase):
     def test_a_line_as_built_ending_in_a_colon_takes_its_bullets_and_code(self):
         for line in ["**As built** (Claude's choices, told to the user Dec 8 2026):",
                      "**As built (Dec 11 2026), my choices, told to the user:**",
-                     "As built for lists (Dec 21 2026, not reviewed), as for `grid[1]`:"]:
+                     "As built for lists (Dec 21 2026, not reviewed), as for `grid[1]`:",
+                     "In an interface, as built (Dec 15 2026, told to the user, not reviewed):"]:
             self.assertEqual(self.kept("before", "", line, "", "```", "code", "```", "", "- **a:** b", "  - c", "",
                                        "**Why:** after"),
                              "before\n\n**Why:** after", line)
@@ -173,6 +174,11 @@ class ReportTest(unittest.TestCase):
                          [("01", "a sum", "prints"), ("02", "a mix", "error"), ("03", "unclear", "unsure")])
         self.assertEqual(cases[0].program, "if true then\n    print(1 + 1)\n")
         self.assertEqual(cases[2].expected, "it prints 3\nit is an error")
+
+    # A reader once indented each program whole, which changes nothing it says.
+    def test_a_program_indented_whole_is_moved_back(self):
+        moved = REPORT.replace("if true then\n    print(1 + 1)", "    if true then\n\n        print(1 + 1)")
+        self.assertEqual(blind_reader.cases_in(moved)[0].program, "if true then\n\n    print(1 + 1)\n")
 
     # A case quietly left out would look like one that agreed.
     def test_a_case_in_another_form_is_refused(self):
