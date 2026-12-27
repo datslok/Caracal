@@ -70,3 +70,10 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Lists, slices and `last`**
 
 - [x] Names by name, positions by position, conflicts errors (the user's choice, Dec 27 2026; arguments.md)
+
+**Phase 4**
+
+- [x] The progress window names its runs and shows their real share (the user's choice, Dec 27 2026; progress-window.md)
+    - [x] Named with no --name given: ninja and cmake "Build", `tests.exe` "Tests", the Python tools as in `row_name`
+    - [x] Those names in one place for the starter and the hook; `--name` still wins
+    - [x] `ninja --quiet` refused in the starter, as it hides the count

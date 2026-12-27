@@ -26,6 +26,7 @@ import hook_counts  # noqa: E402
 import plant  # noqa: E402
 from format_check import clang_format, split_words_in, wants_format  # noqa: E402
 from roadmap import untidied  # noqa: E402
+from run_names import BUILDERS, HEAVY_SCRIPTS, PYTHONS, program_name, python_script, row_name  # noqa: E402
 
 # A doc's facts a script can see (.claude/rules/docs.md, "Compact, never lose meaning"): backticked names, links, and
 # numbers that say something (a decimal, two digits or more, or a unit), each with its unit. Bare one-digit numbers
@@ -44,15 +45,11 @@ NO_NEW_TESTS = "No new tests:"
 # results, and -Ofast turns -ffast-math on.
 FORBIDDEN_FLAG = re.compile(r"-D\s*NDEBUG\b|-ffast-math\b|-Ofast\b")
 
-# Programs that build: only in them, or in a flags variable, is a forbidden flag a problem (a search is fine).
-BUILDERS = {"cmake", "ninja", "make", "g++", "gcc", "c++", "cc", "clang", "clang++"}
+# Only in a program that builds, or in a flags variable, is a forbidden flag a problem (a search is fine).
 SETS_FLAGS = re.compile(r"FLAGS\w*\s*=")
 
 # The compiler, its tests and speed tools.
 TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "every_f32"}
-PYTHONS = {"python", "python3", "py"}
-# Python's options that take the next word as their value.
-PYTHON_OPTIONS_WITH_VALUE = {"-X", "-W"}
 # The progress window's starter: the command it runs stands after its --, and it lowers the priority itself.
 WINDOW_STARTER = "tools/run.py"
 # Scripts that must never run in the background: the plant tool, and the random programs, which build the compiler.
@@ -61,9 +58,6 @@ FOREGROUND_SCRIPTS = {"plant.py", "random_programs.py"}
 # What is tuned to use the machine alone, so never two at once (the user's rule, Dec 22 2026). A small Caracal program
 # isn't.
 HEAVY_PROGRAMS = BUILDERS | {"cc1plus"} | (TEST_PROGRAMS - {"caracal"})
-# The heavy scripts, each with its row's name in the progress window, whose bar goes by that name's last run.
-HEAVY_SCRIPTS = {"plant.py": "Planted bugs", "random_programs.py": "Random programs", "run_checks.py": "Checks",
-                 "update_messages.py": "Messages", "blind_reader.py": "Blind reader"}
 # Written in a command, as a comment, once the user has agreed to that very case.
 TWO_AGREED = "two at once agreed:"
 # Written, under the project's root, as a heavy run is let through: one sent beside it in the same message is asked
@@ -148,6 +142,8 @@ class Command:
     in_window: bool = False
     # The Python script it runs, by bare name, or "".
     script: str = ""
+    # What the progress window calls it.
+    row_name: str = ""
     # Its text without what stands before its program (timeout, nice, the starter).
     bare: str = ""
     # Its output goes into the next command.
@@ -181,27 +177,13 @@ def commands_run(command_line):
         # The program's name from its original word: a quoted path names a program, not a message.
         words = [re.sub(r"\x00\d+\x00", '""', word) for word in masked_words]
         after_success = index > 0 and pieces[index - 1] == "&&"
-        commands.append(Command(program=program_name(unmask(masked_words[0])), words=words, text=unmask(part).strip(),
+        whole_words = [unmask(word) for word in masked_words]
+        commands.append(Command(program=program_name(whole_words[0]), words=words, text=unmask(part).strip(),
                                 after_success=after_success, low_priority=low_priority, in_window=in_window,
-                                script=python_script([unmask(word) for word in masked_words]),
+                                script=python_script(whole_words), row_name=row_name(whole_words),
                                 bare=unmask(" ".join(masked_words)),
                                 piped=index + 1 < len(pieces) and pieces[index + 1] == "|"))
     return commands
-
-
-# The bare name of the script a Python command runs, or "": not a file that is only one of the script's words.
-def python_script(words):
-    if program_name(words[0]) not in PYTHONS:
-        return ""
-    rest = iter(words[1:])
-    for word in rest:
-        if word in ("-c", "-m"):
-            return ""
-        if word in PYTHON_OPTIONS_WITH_VALUE:
-            next(rest, None)
-        elif not word.startswith("-"):
-            return program_name(word)
-    return ""
 
 
 # Where the progress window's starter's words end and the command it runs begins, or 0 when it isn't the starter.
@@ -252,22 +234,13 @@ def normal_priority_run(command_line):
     return None
 
 
-# The name of a heavy run's row in the progress window.
-def row_name(command):
-    if command.program in BUILDERS:
-        return "Build"
-    if command.program == "tests":
-        return "Tests"
-    return HEAVY_SCRIPTS.get(command.script, command.program)
-
-
 # Why a command line must not run, or None: a heavy run the progress window doesn't show, so the user can't see how far
 # it is (their wish, Dec 22 2026). The suite opens the window itself.
 def outside_the_window(command_line):
     for command in commands_run(command_line):
         if starts_heavy(command) and not runs_suite(command) and not command.in_window:
             return (f"A heavy run shows in the progress window, so the user sees how far it is, and at low priority "
-                    f"(their rules): 'python -I {WINDOW_STARTER} --name \"{row_name(command)}\" -- {command.bare}'.")
+                    f"(their rules): 'python -I {WINDOW_STARTER} --name \"{command.row_name}\" -- {command.bare}'.")
     return None
 
 
@@ -534,12 +507,6 @@ def backup_outside(command_line):
             return ("Temporary files and backups go in the scratchpad (the system prompt names it), never /tmp or "
                     "above the repo: write there, or plant and undo the bug with Edit.")
     return None
-
-
-# A program's bare name, lower case: build/release/caracal.exe and "C:\x\Ninja.EXE" become caracal and ninja.
-def program_name(word):
-    name = word.strip("\"'").replace("\\", "/").rsplit("/", 1)[-1].lower()
-    return name[:-4] if name.endswith(".exe") else name
 
 
 # Why a command line must not run, or None: a build with a flag that breaks the tests.

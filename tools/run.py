@@ -21,6 +21,7 @@ from pathlib import Path
 # python -I leaves the script's folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from progress_lines import MESSAGE_MARK, STARTERS_VARIABLES  # noqa: E402
+from run_names import hides_count, row_name  # noqa: E402
 
 RUNS_FOLDER = Path(__file__).resolve().parent.parent / "build" / "runs"
 
@@ -446,7 +447,7 @@ def split_command(words):
 def main():
     parser = argparse.ArgumentParser(description="Runs a slow command with its progress in a window.",
                                      usage="run.py [--name NAME] [--no-window] -- command [argument ...]")
-    parser.add_argument("--name", help="what the window calls it (the command's program by default)")
+    parser.add_argument("--name", help="what the window calls it (run_names.py's name by default)")
     parser.add_argument("--folder", type=Path, default=RUNS_FOLDER, help=argparse.SUPPRESS)
     parser.add_argument("--no-window", action="store_true", help="only the log and the status")
     parser.add_argument("--window", action="store_true", help=argparse.SUPPRESS)
@@ -457,8 +458,10 @@ def main():
         return 0
     if not command:
         parser.error("no command given after --")
+    if hides_count(command):
+        parser.error("--quiet hides the build's count, so the window can't show how far it is: leave it out")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    return run_job(command, arguments.name or Path(command[0]).stem, arguments.folder, not arguments.no_window)
+    return run_job(command, arguments.name or row_name(command), arguments.folder, not arguments.no_window)
 
 
 if __name__ == "__main__":

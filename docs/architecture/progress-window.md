@@ -1,11 +1,11 @@
 # The progress window
 
-Covers: `tools/run.py`, `tools/test_run.py`, `tools/progress_lines.py`, `tools/test_progress_lines.py`, `tools/test_run_names.py`
+Covers: `tools/run.py`, `tools/test_run.py`, `tools/progress_lines.py`, `tools/test_progress_lines.py`, `tools/run_names.py`, `tools/test_run_names.py`
 
 One window shows every slow command Claude runs through the starter, a progress bar a job, so the user never has to ask how far along it is (the user's wish, Dec 22 2026; [the plan](../research/PROGRESS_WINDOW.md)). Ported from GameEngine's. Builds, `tests.exe`, planted bugs, random programs and the messages' update tell it how far they are; the whole suite is a row for each of its parts ([testing](testing.md)).
 
 ```
-python -I tools/run.py --name "Build" -- ninja -C build/release
+python -I tools/run.py -- ninja -C build/release
 ```
 
 The starter prints what the command prints, keeps it in `build/runs/<name>-<process>.log`, and exits with its code (127 when it can't be started).
@@ -13,6 +13,8 @@ The starter prints what the command prints, keeps it in `build/runs/<name>-<proc
 - **The command stands after `--`,** which the hooks look for too ([hooks](hooks.md)); without it nothing runs.
 - **Below normal priority,** which the command's processes inherit, so a call or a game keeps the CPU: no `nice` needed.
 - **It ends with its starter:** the command runs in a Windows job object, so a killed starter leaves no compilers behind (rule 11). GameEngine's doesn't have this.
+- **Its row's name** comes from the command (`row_name`, `tools/run_names.py`, which the hooks use too): a builder's is "Build", `tests.exe`'s "Tests", a heavy script's its own ("Planted bugs"), any other the program's. `--name` wins. The bar goes by that name's last run, so a run named anew each time starts knowing nothing.
+- **A build with `--quiet` is refused:** Ninja then tells no count, so its bar would stand near full for minutes.
 - **`--no-window`** keeps only the log and the status.
 
 ## Telling progress

@@ -28,8 +28,8 @@ class RowNames(unittest.TestCase):
 
     # A file only named isn't what runs, nor is a tool's quick test the tool.
     def test_a_script_only_named(self):
-        for command in [["python", "-c", "pass", "tools/plant.py"], ["python", "tools/personal_check.py", "plant.py"],
-                        ["python", "tools/test_plant.py"]]:
+        for command in [["python", "-c", "tools/plant.py"], ["python", "-m", "plant.py"],
+                        ["python", "tools/personal_check.py", "plant.py"], ["python", "tools/test_plant.py"]]:
             self.assertEqual(run_names.row_name(command), "python", command)
 
 

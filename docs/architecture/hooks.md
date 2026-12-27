@@ -46,7 +46,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 **In the progress window** (`outside_the_window`): a heavy run not started through the window's starter ([progress window](progress-window.md)), or with its `--no-window`, is blocked, as the user can't see how far it is.
 
 - **Heavy** is what may not run beside another (`starts_heavy`): a builder (`cmake`, `ninja`, a compiler), the test and speed programs, `plant.py`, `random_programs.py`, `update_messages.py`, `blind_reader.py`, `run_checks.py`. The suite opens the window itself, so it passes.
-- **The reason is the line to send,** its row named (`row_name`), without `timeout` and `nice`: Windows has a `timeout` of its own, which only waits.
+- **The reason is the line to send,** its row named as the starter would (`row_name`, `tools/run_names.py`), without `timeout` and `nice`: Windows has a `timeout` of its own, which only waits.
 - **A script counts by its whole name,** when Python runs it (`python_script`), so `test_plant.py`, a quick test, isn't `plant.py`.
 - **Quick runs too,** as a build of one file: the window opens only after 3 s.
 
