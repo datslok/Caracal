@@ -14,7 +14,7 @@ print(grid)
 ```
 
 - **13 places:** the list, a row by a written or a run-time position, a deeper row, a list in a tuple in a list, a row reached through a slice, slices of a list, of a slice and of a row, an empty list and an empty row, a tuple in a list, and a list in a tuple variable.
-- **26 uses:** nothing, its length, printing, changing a number, filling, replacing, `append`, `reserve`, `clear`, `shrinkToFit`, reading, naming, loops, `+=`, an exchange, `mut` names, `==`. Each says which places it fits.
+- **27 uses:** nothing, its length, printing, changing a number, filling, replacing, `append`, `reserve`, `clear`, `shrinkToFit`, `remove`, reading, naming, loops, `+=`, an exchange, `mut` names, `==`. Each says which places it fits.
 - **Whether the decimal is taken comes from the rules** ([lists](../design/lists.md)), each use marked `waits`, `settles` or `nothing`, where they don't say, with the rule beside it; never from the compiler.
 - **What it prints comes from a twin:** the same lines with the type written, `grid: List[List[f64]] = …`, must print the same. So a wrong number is caught also where the rules don't say.
 - **Known gaps** are listed in `gaps`: the rules say it waits, and it doesn't yet. Each is in phase 5 of `ROADMAP.md`. One that starts to wait fails the table until it is taken off the list, and from then on its numbers are compared with its twin's.

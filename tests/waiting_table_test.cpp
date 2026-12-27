@@ -114,6 +114,7 @@ const std::vector<Use> uses = {
     // "A read settles it too"; "A typed `n`, an `i64`, settles it at once".
     {.code = "y# := @[1]\nprint(y#)", .says = Says::settles, .on = numbers},
     {.code = "print(@[1])", .says = Says::settles, .on = numbers},
+    {.code = "print(@.remove(1))", .says = Says::settles, .on = {Kind::list}},
     {.code = "@[1] = n", .says = Says::settles, .on = numbers},
     // "A row given a name, `row := grid[0]` or `for row in grid`, still settles it."
     {.code = "y# := @\nprint(y#)", .says = Says::settles, .on = lists, .isNaming = true},

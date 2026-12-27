@@ -116,7 +116,7 @@ class MakingTest(unittest.TestCase):
                  "stepAll": [", bump)", ", tell)", "xs => xs.append("],
                  "stepWith": [", grow)", "(xs, m) => xs.append(m)"]}
         for maker in range(3):
-            calls = [text.strip() for seed in range(maker, 1500, 3)
+            calls = [text.strip() for seed in range(maker, 3000, 3)
                      for text in made_text(seed).splitlines()]
             for name, wanted in [*lists.items(), *([("fly", [", pointsOf)", "ship => refit("])] if maker == 2 else [])]:
                 given = [text for text in calls if text.startswith(f"{name}(")]

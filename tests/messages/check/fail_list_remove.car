@@ -1,0 +1,77 @@
+# `xs.remove(i)` (docs/design/taking-out.md): where a list can't lose an element, and what is no position.
+# message at 32: parameter-cant-change: `xs` is a parameter, which can't change (2)
+# help: copy it into a variable first, such as `remaining := xs.copy()`
+# help: to change the caller's own, write `mut xs: List[i64]`
+# fix maybe: 7 (0) "mut "
+total(xs: List[i64]) -> i64 := xs.remove(0)
+# message at 41: slice-cant-resize: `xs` may be a slice, as its type says, so it can't change size (2)
+# help: for a whole list only, which can grow, take out the `slice`
+# fix maybe: 14 (6) ""
+part(mut xs: slice List[i64]) -> i64 := xs.remove(0)
+shorten(mut xs: List[i64]) := xs.remove(last)
+Bag := struct
+    size: i64
+    remove(mut self, n: i64) := self.size -= n
+
+xs := [1, 2, 3]
+# message at 4: wrong-argument-count: `remove` takes 1 argument, but was given 0 (6)
+xs.remove()
+# message at 11: unknown-parameter: `remove` has no parameter `position` (8)
+# help: take out `position =`
+# fix maybe: 11 (11) ""
+xs.remove(position = 1)
+# message at 11: mismatched-types: a position is a whole number, but this is a decimal (3)
+# help: make it whole with `floor`, `round` or `trunc`
+xs.remove(1.5)
+# message at 4: no-such-field: a list has no method `remov`; it has `append`, `remove`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (5)
+# help: did you mean `remove`?
+# fix maybe: 4 (5) "remove"
+xs.remov(0)
+# message at 10: not-a-value: `remove` is a method, not a value (6)
+# help: call it with `()`
+print(xs.remove)
+# A slice keeps its size, and so does a list some loop runs over.
+# message at 1: slice-cant-resize: `xs[0 .. 1]` is a slice of `xs`, so it can't change size (10)
+xs[0 .. 1].remove(0)
+# message at 9: slice-cant-resize: `shorten` takes elements out of `xs`, but `xs[0 .. 1]` is a slice, which can't change size (10)
+# note at 4:31: `shorten` takes elements out of it here (15)
+# help: for a list of its own, copy it: `xs[0 .. 1].copy()`
+# fix maybe: 19 (0) ".copy()"
+shorten(xs[0 .. 1])
+for x in xs do
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 18 runs over it (12)
+    # help: put the elements to keep in another list, and use that one after the loop
+    # help: to take elements out on the way, loop by position, as in `while i < xs.len()`
+    xs.remove(0)
+# Read earlier on the line.
+# message at 14: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 9 (0) ".copy()"
+print(xs == [xs.remove(0)])
+# message at 10: mut-overlap: this may change the size of `xs` after it was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+print(xs[xs.remove(0)])
+# message at 9: mut-overlap: this may change the size of `xs` after `xs[0]` was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+xs[0] = xs.remove(0)
+grid := [[1], [2]]
+# message at 16: mut-overlap: this may change the size of `grid` after `grid[0]` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+grid[0].append(grid.remove(1)[0])
+# Nothing is known of it yet.
+none := []
+# message at 1: list-type-unknown: `none` is given nothing before this, so its type is unknown here (4)
+# help: write its type, as in `none: List[f64] = []`
+none.remove(last)
+# No list to take from.
+bag := Bag(3)
+# message at 12: last-outside-brackets: `last` is a list's last position, but this `remove` isn't a list's (4)
+bag.remove(last)
+n := 5
+# message at 1: mismatched-types: `.` reads a struct's field or a tuple's part, but this is an i64 (1)
+n.remove(last)
+# message at 1: unknown-name: `missing` isn't defined (7)
+missing.remove(last)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (6)
+[1, 2].remove(0)

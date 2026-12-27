@@ -120,7 +120,7 @@ inside(x: f64, box: Interval[f64]) -> bool := x in box
 
 **Why:** `[ ]` already labels what a box holds, so it is no new idea; capitalised as `List`, as types built from others, where the number types stay `u8` and `f64`.
 
-**Rule (the user's, Dec 1 2026; spelled `end` until Dec 8): no negative indices; `last` is the last position.** It means this only inside `[ ]`; elsewhere it is an error, `last` being a keyword ([names](names.md)). A negative index is out of range and stops the program, like any other.
+**Rule (the user's, Dec 1 2026; spelled `end` until Dec 8): no negative indices; `last` is the last position.** It means this only inside `[ ]`, and where a list's own `remove` asks for a position, `xs.remove(last)` (the user's choice, Dec 27 2026, [taking out](taking-out.md)); elsewhere it is an error, `last` being a keyword ([names](names.md)). A negative index is out of range and stops the program, like any other.
 
 ```
 u := [10, 20, 30, 40, 50]     # positions 0 to 4, so last is 4

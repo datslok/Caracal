@@ -52,6 +52,8 @@ def python_lengths(caracal):
 # a length `len(xs)`.
 def in_python(caracal):
     caracal = python_lengths(caracal)
+    caracal = caracal.replace(".remove(last)", ".pop()").replace(".remove(", ".pop(")
+    caracal = re.sub(r"^(\s*while .*?) do ", r"\1: ", caracal)
     caracal = re.sub(r"^(\s*(?:el)?if .*?) then ", r"\1: ", caracal)
     caracal = re.sub(r"\(((?:\w+, \w+)?)\) => ", r"lambda \1: ", caracal.replace("mut ", "")).replace("lambda :", "lambda:")
     return re.sub(r"(\w+) => ", r"lambda \1: ", caracal)
@@ -1216,6 +1218,20 @@ class Maker:
     def chance(self, share):
         return self.random.random() < share
 
+    def taken(self, x, position):
+        return f"{x}.remove({position})"
+
+    # Numbers out of `x`: its last, one between two reads of its first, one into another list, and all but a few.
+    def take_numbers_out(self, x, other):
+        with self.block(f"if {x}.len() > 1"):
+            self.put(self.random.choice([
+                f"print({self.taken(x, 'last')}, {x})",
+                f"print({x}[0] + {self.taken(x, 0)} * 10 + {x}[0] * 100, {x})",
+                f"{other}.append({self.taken(x, 1)})",
+                f"while {x}.len() > {1 + self.digit() % 3} do {self.taken(x, 0)}",
+                self.taken(x, self.random.choice([0, 1, "last"])),
+            ]))
+
     def statements(self, count):
         for _ in range(count):
             kind = self.random.choice(self.KINDS)
@@ -1343,7 +1359,7 @@ class Maker:
 # Three lists of whole numbers.
 class ListMaker(Maker):
     GIVEN = ["a", "b", "c"]
-    KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
+    KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "take_out", "take_out", "show", "show", "read", "local", "picked",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
              "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step",
              "change_given", "change_given", "use_slice", "use_slice", "use_slice", "use_slice", "name_slice",
@@ -1424,6 +1440,9 @@ class ListMaker(Maker):
 
     def show(self):
         self.put(f"print({self.any_list()})")
+
+    def take_out(self):
+        self.take_numbers_out(*self.two_lists())
 
     # Any list may be empty: a stepper may have cleared it (`xs => xs.clear()`).
     def read(self):
@@ -1508,7 +1527,7 @@ class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "trade_cells", "look_at_row",
              "change_row", "two_rows", "rows_apart", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
-             "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
+             "move", "swap", "swap_rows", "swap_rows", "clear", "take_out", "take_out", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
              "returned_row", "returned_row", "returned_grid", "returned_grid", "drop", "drop", "drop", "branch",
@@ -1811,6 +1830,24 @@ class GridMaker(Maker):
             self.put(f"{row}[0] += {n}")
             self.put(f"print({row})")
 
+    # A row moved out is a list of its own, changed, dropped or moved into the other grid.
+    def take_out(self):
+        (g, h), i, n = self.random.sample("gh", 2), self.digit() % 3, self.digit()
+        row = self.new_name("row")
+        with self.with_row(g, i):
+            kind = self.random.choice(["own", "own", "drop", "into", "cells"])
+            if kind == "own":
+                self.put(f"{row} := {self.taken(g, self.random.choice([i, 'last']))}")
+                self.put(f"{row}.append({n})")
+                self.put(f"print({row}, {g})")
+            elif kind == "drop":
+                self.put(self.taken(g, i))
+            elif kind == "into":
+                with self.block(f"if {h}.len() < {MOST_ROWS}"):
+                    self.put(f"{h}.append({self.taken(g, i)})")
+            else:
+                self.take_numbers_out(f"{g}[{i}]", self.row())
+
     def append_to_row(self):
         g, i = self.grid(), self.digit() % 3
         with self.with_row(g, i):
@@ -2107,7 +2144,7 @@ class GridMaker(Maker):
 # moved in and out of them, a and b. In Python a Ship is the prologue's class (random_programs.py).
 class HolderMaker(Maker):
     GIVEN = ["a", "b", "s.points", "u.points"]
-    KINDS = ["change_points", "change_points", "change_rows", "set_field", "set_field", "take_field", "take_field",
+    KINDS = ["change_points", "change_points", "take_out", "take_out", "change_rows", "set_field", "set_field", "take_field", "take_field",
              "take_row_list", "look_at_field", "change_by_look", "pick_points", "change_picked_points", "pick_ship",
              "each_point", "new", "copy", "move", "swap", "swap_in_fleet", "swap_in_fleet", "show", "show",
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "two_ships", "each_ship",
@@ -2194,7 +2231,7 @@ class HolderMaker(Maker):
             self.put("p := ([7], n)", "p = Pair([[7], n])")
             self.put("k: Stack[i64] = Stack()", "k = Stack()")
             self.put("stacks := [Stack([n]), Stack([1, 2])]")
-            self.statements(15)
+            self.statements(16)
             self.put_end()
         self.put("print(f(1))", kept=True)
         return self.lines
@@ -2760,6 +2797,22 @@ class HolderMaker(Maker):
 
     def in_fleet(self, i):
         return self.block(f"if fleet.len() > {i}")
+
+    # From a ship's list, or a whole ship out of the fleet, its lists going with it.
+    def take_out(self):
+        i, n, taken = self.digit() % 3, self.digit(), self.new_name("taken")
+        if self.chance(0.5):
+            self.take_numbers_out(f"{self.ship()}.points", self.row())
+            return
+        with self.in_fleet(i):
+            if self.chance(0.3):
+                self.put(self.taken("fleet", i))
+                return
+            self.put(f"{taken} := {self.taken('fleet', self.random.choice([i, 'last']))}")
+            self.put(f"{taken}.points.append({n})")
+            self.put(f"print({taken}.id, {taken}.points, fleet.len())")
+            if self.chance(0.5):
+                self.put(f"fleet.append({taken})")
 
     def change_points(self):
         s, n = self.ship(), self.digit()

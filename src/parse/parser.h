@@ -228,6 +228,7 @@ private:
     bool startsNamedArgument() const;
     void finishNamedPart();
     bool parseDotName();
+    bool holdsPosition(const Pending& bracket) const;
     void failTooFewParts(const Pending& paren, bool trailingComma);
     void addTop();
     void addOperators();

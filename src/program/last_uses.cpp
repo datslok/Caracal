@@ -128,6 +128,7 @@ private:
         switch (instruction.op) {
         case Op::makeList:
         case Op::copyList:
+        case Op::removeFromList:
         case Op::makeTuple:
         case Op::call:
             return holdsList(instruction.type);
@@ -321,6 +322,7 @@ private:
         case Op::writeLocal:
         case Op::writePlace:
         case Op::appendToList:
+        case Op::removeFromList:
         case Op::reserveList:
         case Op::clearList:
         case Op::shrinkList:

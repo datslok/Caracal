@@ -406,6 +406,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::appendToList:
         appendToList(instruction);
         return nullptr;
+    case Op::removeFromList:
+        return removeFromList(instruction);
     case Op::reserveList:
         reserveList(instruction);
         return nullptr;
@@ -1737,6 +1739,33 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
     store(valueOf(instruction.second), element,
           builder.CreateInBoundsGEP(parts.types.inMemory(element), elements, length));
     builder.CreateStore(builder.CreateNUWAdd(length, builder.getInt64(1)), lengthPlace);
+}
+
+// The element read before the later ones move over it by one `memmove`, which LLVM drops for the last one.
+llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction) {
+    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    const Type element = instruction.type;
+    llvm::Type* listParts = parts.types.of(listType);
+    llvm::Value* slot = slotOf(instruction.first);
+    llvm::Value* list = builder.CreateLoad(listParts, slot);
+    llvm::Value* place = elementIn(list, listType, instruction.second, instruction.at);
+    llvm::Value* taken = nullptr;
+    if (parts.types.isLarge(element)) {
+        taken = newPlace(element);
+        store(place, element, taken);
+    } else {
+        taken = load(element, place);
+    }
+    llvm::Type* inMemory = parts.types.inMemory(element);
+    const llvm::DataLayout& layout = target->getDataLayout();
+    const llvm::Align alignment = layout.getABITypeAlign(inMemory);
+    llvm::Value* left = builder.CreateNUWSub(builder.CreateExtractValue(list, 1), builder.getInt64(1));
+    llvm::Value* position = widened(valueOf(instruction.second), typeOfValue(instruction.second));
+    llvm::Value* bytes =
+        builder.CreateNUWMul(builder.CreateNUWSub(left, position), builder.getInt64(layout.getTypeAllocSize(inMemory)));
+    builder.CreateMemMove(place, alignment, builder.CreateConstInBoundsGEP1_64(inMemory, place, 1), alignment, bytes);
+    builder.CreateStore(left, builder.CreateStructGEP(listParts, slot, 1));
+    return taken;
 }
 
 // What a call on the list in the local `first` tells the heap: its type, its element's size and the call's place.

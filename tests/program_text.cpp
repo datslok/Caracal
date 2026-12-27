@@ -63,6 +63,8 @@ const char* opName(Op op) {
         return "checkNameKept";
     case Op::appendToList:
         return "appendToList";
+    case Op::removeFromList:
+        return "removeFromList";
     case Op::reserveList:
         return "reserveList";
     case Op::clearList:

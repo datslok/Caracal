@@ -269,6 +269,20 @@ struct Sizes {
         }
     }
 
+    // `list.remove(last)`: the last number, as `floor` gives it; each list's are 1.5, 2.5 and on, but the second row's.
+    int removeLast(const Place& place) {
+        if (place.path.front() == "other") {
+            const int taken = others.back();
+            others.pop_back();
+            return taken;
+        }
+        int& length = place.path.back() == "points"  ? points
+                      : place.path.back() == "extra" ? extra
+                                                     : rows[std::stoi(place.path.back())];
+        const bool isSecondRow = place.path.front() == "grid" && place.path.back() == "1";
+        return isSecondRow ? 5 + length-- : length--;
+    }
+
     // `place = newValue(sort, length)`: a number `length.5`, a list of that length, a ship of that many points and one
     // extra, a grid of two rows, the first that long.
     void replace(const Place& place, int length) {
@@ -876,6 +890,42 @@ void checkCallsInside(Part part) {
     checkTable("every_use_nested", part, setup(Calls::one), cases);
 }
 
+// `outer(a, sizeNum(b.remove(last)))`: taking an element out changes `b` as a function growing it does
+// (taking-out.md). A grid loses a row only where the line is refused, as what is left has no second row to measure.
+void checkRemovesInside(Part part) {
+    std::vector<Case> cases;
+    for (const Use first : everyUse) {
+        const auto mayStop = [&](const Place& a, const Place&) { return !copied(a, first); };
+        forEachPair(
+            [&](const Place& a, const Place& b) {
+                if (b.sort != Sort::list && b.sort != Sort::grid) {
+                    return;
+                }
+                Called called;
+                if (!b.window && mayFollowNamed(a, first, b, Use::change)) {
+                    // `other[j]` is the number gone, read once more at the end.
+                    if (b.sort == Sort::grid || (a.sort == Sort::number && a.toldByRun && overlap(a, b))) {
+                        return;
+                    }
+                    const int named = called.after.of(a);
+                    const int taken = called.after.removeLast(b);
+                    if (first == Use::change) {
+                        called.after.change(a);
+                    }
+                    called.answer = (copied(a, first) ? named : called.after.of(a)) * 1000 + taken;
+                }
+                const std::string size = b.sort == Sort::grid ? "sizeList" : "sizeNum";
+                const std::string call =
+                    std::format("r := outer{}{}({}, {}({}.remove(last)))", useName(calledFor(a, first)),
+                                shortName(a.sort), a.code, size, b.code);
+                cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after,
+                                     movedBy(a, first, b, Use::change)));
+            },
+            part, mayStop);
+    }
+    checkTable("every_use_remove", part, setup(Calls::one), cases);
+}
+
 // `one(b) * 1000 + one(a)`.
 void checkCallsAfter(Part part) {
     std::vector<Case> cases;
@@ -1175,6 +1225,7 @@ TESTS_IN_PARTS(everyKeepBesideAnotherUseInAnInterfacesMethod, checkKeepsInAnInte
 TESTS_IN_PARTS(everyUseBesideAnotherThroughAFunctionsType, checkFunctionTypes)
 TESTS_IN_PARTS(everyUseBeforeACallInsideTheLine, checkCallsInside)
 TESTS_IN_PARTS(everyUseAfterACallOnTheLine, checkCallsAfter)
+TESTS_IN_PARTS(everyUseBeforeARemoveInsideTheLine, checkRemovesInside)
 TESTS_IN_PARTS(everyTwoPlacesGivenToAFunctionGivingOneBack, checkGivenBack)
 TESTS_IN_PARTS(everyUseBesideAPlusByHand, checkPlusByHand)
 
@@ -1255,6 +1306,10 @@ TEST(everyUseOfStructsBesideAnotherThroughAFunctionsType) {
 
 TEST(everyUseOfStructsBeforeACallInsideTheLine) {
     checkCallsInside(ofStructs);
+}
+
+TEST(everyUseOfStructsBeforeARemoveInsideTheLine) {
+    checkRemovesInside(ofStructs);
 }
 
 TEST(everyUseOfStructsAfterACallOnTheLine) {

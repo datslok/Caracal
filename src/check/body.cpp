@@ -1015,18 +1015,21 @@ std::string BodyChecker::loopedText(const ListPlace& changed, const ListPlace& l
 
 // A list can't change size inside a loop over it (the user's rule, docs/design/lists.md): the loop keeps where its
 // elements are and how many.
-std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& list, base::Span span) {
+std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& list, base::Span span, SizeChange change) {
     const Frame* loop = loopOver(list);
     if (!loop) {
         return {};
     }
     const std::string name = nameOfPlace(list);
+    const bool removes = change == SizeChange::removes;
     std::vector<diagnostics::Help> help = {
-        {.text = "add the new elements to another list, and append them after the loop"}};
+        {.text = removes ? "put the elements to keep in another list, and use that one after the loop"
+                         : "add the new elements to another list, and append them after the loop"}};
     // A look an `if` picked may be looped over instead, where no position of this list is one.
     if (!loop->loopedList->inList() && loop->loopedList->variable == list.variable) {
         help.push_back(
-            {.text = std::format("to visit the new elements too, loop by position, as in `while i < {}.len()`", name)});
+            {.text = std::format("to {}, loop by position, as in `while i < {}.len()`",
+                                 removes ? "take elements out on the way" : "visit the new elements too", name)});
     }
     return std::unexpected(
         context.reportError(diagnostics::Kind::resizedInLoop, span,

@@ -356,6 +356,9 @@ enum class Op : std::uint8_t {
     liesInInput,
     // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
     appendToList,
+    // Takes the element at the position `second` out of the list in the local `first` and gives it, a list in it then
+    // the value's own; the later ones move one place down. Checked as listElement is, at `at`.
+    removeFromList,
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
     // stops the program at `at`, as does running out of memory.
     reserveList,
