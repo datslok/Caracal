@@ -89,7 +89,7 @@ print(speed(2.0, pull = 1.62))
 3.24
 ```
 
-The last one falls on the Moon. A default is worked out at each call that leaves it out, as if you had written it there, and it may use the parameters to its left: `rectangle(width: f64, height: f64 = width)` makes `rectangle(3.0)` a square. Parameters with defaults come last, and once you name an argument, name the ones after it too.
+The last one falls on the Moon. A default is worked out at each call that leaves it out, as if you had written it there, and it may use the parameters to its left: `rectangle(width: f64, height: f64 = width)` makes `rectangle(3.0)` a square. Parameters with defaults come last. An argument without a name goes to the place it stands in: in `speed(2.0, start = 5.0, 1.62)`, the `1.62` stands third, so it is `pull`.
 
 ## Try it
 

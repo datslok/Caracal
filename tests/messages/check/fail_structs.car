@@ -26,10 +26,10 @@ c := Vec2(1, 2, 3)
 d := Particle(mass = 1.0, chrge = 2.0)
 # message at 14: wrong-argument-type: `y` is an f64, but this is a bool (4)
 e := Vec2(1, true)
-# message at 18: unnamed-after-named: an unnamed argument can't follow a named one (1)
-# help: name this one too: `y = 2`
-# fix maybe: 18 (1) "y = 2"
-f := Vec2(x = 1, 2)
+# message at 18: given-twice: `2` stands in `y`'s place, but `y` is already given `1` (1)
+# help: name the one it is for: `x = 2`
+# fix maybe: 18 (1) "x = 2"
+f := Vec2(y = 1, 2)
 # message at 6: missing-argument: `y` is missing (4)
 # message at 14: given-twice: `x` is given twice (1)
 g := Vec2(1, x = 2)

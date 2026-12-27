@@ -18,7 +18,7 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
 /*
  * Each default checked once, where it is written, with the parameters to its left in reach; an untyped one is taken
  * as already reported, as in an uncalled body, so only mistakes that hold for every call are told here. A default
- * whose check told a mistake is marked, so the calls leaving it out stay silent (docs/design/functions.md).
+ * whose check told a mistake is marked, so the calls leaving it out stay silent (docs/design/arguments.md).
  */
 void BodyChecker::checkDefaults() {
     info->defaultsAlone.assign(info->parameterNames.size(), std::nullopt);
@@ -28,7 +28,7 @@ void BodyChecker::checkDefaults() {
         const Type type = info->parameterTypes[index].value_or(Type::nothing);
         // One taking an interface can do what that asks for, in the defaults after it too.
         const Type inReach = info->standIns.empty() ? type : info->standIns[index];
-        // A `T` in its type: the default must be one for every `T` allowed (docs/design/functions.md).
+        // A `T` in its type: the default must be one for every `T` allowed (docs/design/arguments.md).
         const Type asked = info->parameterPatterns[index] ? inReach : type;
         if (info->defaults[index]) {
             // What the default's check tells goes out at once, not held: its latest receipt is this default's.
@@ -141,7 +141,7 @@ void BodyChecker::bindGivenBefore(std::size_t parameter) {
 /*
  * Before a left-out default: each `T` the parameters so far say, in reach. One its default names that nothing says yet
  * is told at the call, once, and is broken with that receipt (the user's choice, Dec 10 2026:
- * docs/design/functions.md).
+ * docs/design/arguments.md).
  */
 void BodyChecker::bindBlanksBefore(std::size_t parameter) {
     if (info->builds || info->blanks.empty()) {
@@ -208,7 +208,7 @@ OrderedArguments BodyChecker::filledSoFar(std::size_t parameter, const Operand& 
 /*
  * A default's type with a `T` in it: each `T` as the given parameters and the defaults worked out so far make it,
  * this default as if the caller had written it beside them, so `add(7 -> u8)` makes `b: T = 1` a u8, and `fill(3)`
- * makes `value: T = 0` an i64 (docs/design/functions.md). None after telling a clash.
+ * makes `value: T = 0` an i64 (docs/design/arguments.md). None after telling a clash.
  */
 TypeRead BodyChecker::blankDefaultType(std::size_t parameter, const Operand& value) {
     const OrderedArguments arguments = filledSoFar(parameter, value);

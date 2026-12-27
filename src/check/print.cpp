@@ -134,18 +134,11 @@ std::expected<BodyChecker::PrintArguments, ErrorCause>
 BodyChecker::printArguments(const Operand& callee, const std::vector<Operand>& arguments) {
     PrintArguments sorted;
     std::optional<ErrorCause> broken;
-    bool optionSeen = false;
     for (const Operand& argument : arguments) {
         if (!argument.argumentName) {
-            if (optionSeen) {
-                broken = broken.value_or(context.reportError(diagnostics::Kind::unnamedAfterNamed, argument.span,
-                                                             "a value to print can't follow an option",
-                                                             {{.text = "put the values first"}}));
-            }
             sorted.values.push_back(argument);
             continue;
         }
-        optionSeen = true;
         const auto row = std::ranges::find(optionNames, context.names.text(*argument.argumentName), &OptionName::text);
         if (row == optionNames.end()) {
             return std::unexpected(reportUnknownOption(argument));

@@ -52,7 +52,7 @@ c.moveBy(Vec2(1, 0))
 
 ## Building one
 
-**Rule (the user's, Dec 8 2026): building a struct follows a function call's rules:** `Particle(mass = 2.0, charge = 0.5)` or `Particle(2.0, 0.5)`, in the order the fields are written. Leaving out a field without a default is an error, "`charge` is missing", never a silent zero; a field may have a default, `charge: f64 = 0.0`, under the [rules for parameters](functions.md).
+**Rule (the user's, Dec 8 2026): building a struct follows a function call's rules:** `Particle(mass = 2.0, charge = 0.5)` or `Particle(2.0, 0.5)`, in the order the fields are written. Leaving out a field without a default is an error, "`charge` is missing", never a silent zero; a field may have a default, `charge: f64 = 0.0`, under the [rules for parameters](arguments.md).
 
 **Why:** one rule for functions and structs, and `Vec2(1, 2)` stays short; names are there whenever they help. Python and Mojo do the same. Names required unless the struct is marked (near Swift's and Nim's always) was weighed: mass and charge can't be mixed up silently, nor change meaning when the struct's lines are swapped, but it needs a mark for types like `Vec2`, and functions would still allow the same mix-up ([research](../research/STRUCTS.md)).
 

@@ -45,6 +45,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Intervals](design/intervals.md) | Intervals `a .. b` and ranges `a .. b by c`: open ends, `in`, empty ones, their type; slices and `last` |
 | [Tuples](design/tuples.md) | Several values in one: parts named or not, read, changed, compared, unpacked |
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
+| [Arguments](design/arguments.md) | A call's arguments by position and by name, and defaults |
 | [Functions as values](design/function-values.md) | Unnamed functions, `x => x^2`, and the variables they use |
 | [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
 | [Lists given back](design/returned-lists.md) | What a function gives back when it is a list: a look at one it was given, or a part of it |

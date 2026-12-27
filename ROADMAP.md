@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-- **Next:** Decide first: a quick way to take one out that changes the order
-- **Then:** Decide first: every element that fails a test, taken out in one go
+- **In:** The progress window names its runs and shows their real share (the user's choice, Dec 27 2026; progress-window.md)
+- **Next:** Named with no --name given: ninja and cmake "Build", `tests.exe` "Tests", the Python tools as in `row_name`
+- **Then:** Those names in one place for the starter and the hook; `--name` still wins
 
 ---
 
@@ -51,6 +51,10 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [ ] The progress window names its runs and shows their real share (the user's choice, Dec 27 2026; progress-window.md)
+    - [ ] Named with no --name given: ninja and cmake "Build", `tests.exe` "Tests", the Python tools as in `row_name`
+    - [ ] Those names in one place for the starter and the hook; `--name` still wins
+    - [ ] `ninja --quiet` refused in the starter, as it hides the count; the add-test skill's lines too
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
         - [ ] Decide first: a quick way to take one out that changes the order

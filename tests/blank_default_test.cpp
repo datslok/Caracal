@@ -2,7 +2,7 @@
 
 #include "build_helpers.h"
 
-// A default of a blank's type, `value: T = 0` (docs/design/functions.md): it works for every `T`, and gives `T` when
+// A default of a blank's type, `value: T = 0` (docs/design/arguments.md): it works for every `T`, and gives `T` when
 // nothing else does; `blankDefault` in every name.
 
 namespace {
