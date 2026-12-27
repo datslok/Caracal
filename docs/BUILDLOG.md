@@ -199,6 +199,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - ChatGPT's answers, pasted by the user, gave the rule its simple form, found an example of mine wrong under its own option, and the reason against "no gaps", that writing out a default would change whether a call is allowed. The principle both then praised, "we don't babysit", had been the user's rule since Dec 21, and I hadn't looked.
 - The one hard part was a struct built by lent fields: gathering them into their part moves what stands after them, so an unnamed argument now carries the place it was written in.
 - `unnamed-after-named` is gone, `print`'s too: an option may stand anywhere, as it is reached only by its name.
-- Planted bugs caught: 5 of 5.
-- Blind reader (71,000 tokens): 56 cases, no silent wrong answer. Four differed, none by the rule: three used the keyword `by` as a name, one a default its blank doesn't allow. What the rule left unsaid is now under "As built" in its topic file. Its cases that no test covered, 13 of them, are tests now, its predictions the expected answers.
+- Planted bugs caught: 6 of 6.
+- Blind reader (88,000 tokens with its look at the tests): 56 cases, no silent wrong answer. Four differed, none by the rule: three used the keyword `by` as a name, one a default its blank doesn't allow. What the rule left unsaid is now under "As built" in its topic file. Its cases that no test covered, 13 of them, are tests now, its predictions the expected answers.
 - A build after taking a message kind out redid most of the compiler, and with `--quiet` its bar stood at 99% for minutes.
