@@ -256,3 +256,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A chain of tuples holding lists wasn't in the plan; the rule for lists, every length first, covers it, so it went in.
 - Looking at the lengths moved out of `list_order.cpp` into a file of its own.
 - Planted bugs caught: 10 of 10, one only once its test had two tuples with no name in common.
+
+### `list-order-blocks` (Dec 27 2026)
+
+- Timed first, with a C++ trial of blocks beside it: 1000 numbers by `<` 2 to 28 times faster in blocks, and short lists no worse than for `==` ([numbers](research/COMPARING_LISTS.md)). So the code `==` had takes the question, and moved to a file of its own.
+- A function per number type, where `==` needs one per size: -1 is smaller than 1 only when read with its sign.
+- The answers were tested before the change too, by the loop: only the test that no loop is left failed.
+- Planted bugs caught: 6 of 6.

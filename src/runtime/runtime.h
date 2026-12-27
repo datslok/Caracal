@@ -96,6 +96,29 @@ bool caracalSameWhole64(const unsigned long long* left, const unsigned long long
 bool caracalSameF32(const float* left, const float* right, long long count);
 bool caracalSameF64(const double* left, const double* right, long long count);
 
+// Whether each of `count` numbers in `left` is smaller than its own in `right`, or as small, likewise; by nan none
+// is.
+bool caracalLessWhole8(const signed char* left, const signed char* right, long long count);
+bool caracalLessWhole16(const short* left, const short* right, long long count);
+bool caracalLessWhole32(const int* left, const int* right, long long count);
+bool caracalLessWhole64(const long long* left, const long long* right, long long count);
+bool caracalLessUnsigned8(const unsigned char* left, const unsigned char* right, long long count);
+bool caracalLessUnsigned16(const unsigned short* left, const unsigned short* right, long long count);
+bool caracalLessUnsigned32(const unsigned int* left, const unsigned int* right, long long count);
+bool caracalLessUnsigned64(const unsigned long long* left, const unsigned long long* right, long long count);
+bool caracalLessF32(const float* left, const float* right, long long count);
+bool caracalLessF64(const double* left, const double* right, long long count);
+bool caracalLessEqualWhole8(const signed char* left, const signed char* right, long long count);
+bool caracalLessEqualWhole16(const short* left, const short* right, long long count);
+bool caracalLessEqualWhole32(const int* left, const int* right, long long count);
+bool caracalLessEqualWhole64(const long long* left, const long long* right, long long count);
+bool caracalLessEqualUnsigned8(const unsigned char* left, const unsigned char* right, long long count);
+bool caracalLessEqualUnsigned16(const unsigned short* left, const unsigned short* right, long long count);
+bool caracalLessEqualUnsigned32(const unsigned int* left, const unsigned int* right, long long count);
+bool caracalLessEqualUnsigned64(const unsigned long long* left, const unsigned long long* right, long long count);
+bool caracalLessEqualF32(const float* left, const float* right, long long count);
+bool caracalLessEqualF64(const double* left, const double* right, long long count);
+
 // base^exponent for a whole type from smallest to largest (docs/design/powers.md): 1 and the power written to *power
 // if it fits, 0 if not. The exponent is never negative: lowering stops the program first.
 int caracalWholePower(long long base, unsigned long long exponent, long long smallest, long long largest,

@@ -2,6 +2,7 @@
 
 #include "build_helpers.h"
 #include "compile_helpers.h"
+#include "list_comparing_helpers.h"
 
 // `==` and `!=` on whole lists of numbers and bools, one true or false (docs/design/comparisons.md, "Whole lists").
 // Messages: tests/messages/check/fail_list_equality.car.
@@ -285,22 +286,9 @@ print(singles == singles)
 
 // Only pairs of two number types, and structs, tuples and lists, are compared one element at a time.
 TEST(listsOfOneNumberTypeAreComparedWithoutALoopOfTheirOwn) {
-    const auto comparesOneByOne = [](const std::string& lists) {
-        const std::unique_ptr<FrontEnd> front = runFrontEnd(lists + "print(xs == ys)\n");
-        CHECK_EQUAL(front->collector.errorCount(), 0U);
-        bool loops = false;
-        for (std::uint32_t index = 0; index < front->program.functions.size(); ++index) {
-            const program::Function& function = front->program.functions[program::FunctionId{.value = index}];
-            for (std::uint32_t at = 0; function.written == "==" && at < function.instructions.size(); ++at) {
-                const program::InstructionId id{.value = at};
-                loops = loops || function.instructions[id].op == program::Op::loopStart;
-            }
-        }
-        return loops;
-    };
-    CHECK(!comparesOneByOne("xs := [1, 2]\nys := [1, 3]\n"));
-    CHECK(!comparesOneByOne("xs := [1.5]\nys := [2.5]\n"));
-    CHECK(!comparesOneByOne("xs := [true]\nys := [false]\n"));
-    CHECK(comparesOneByOne("xs := [1, 2]\nys := [1.5]\n"));
-    CHECK(comparesOneByOne("xs := [(1, 2)]\nys := [(1, 3)]\n"));
+    CHECK(!comparesOneByOne("xs := [1, 2]\nys := [1, 3]\n", "xs == ys", "=="));
+    CHECK(!comparesOneByOne("xs := [1.5]\nys := [2.5]\n", "xs == ys", "=="));
+    CHECK(!comparesOneByOne("xs := [true]\nys := [false]\n", "xs == ys", "=="));
+    CHECK(comparesOneByOne("xs := [1, 2]\nys := [1.5]\n", "xs == ys", "=="));
+    CHECK(comparesOneByOne("xs := [(1, 2)]\nys := [(1, 3)]\n", "xs == ys", "=="));
 }

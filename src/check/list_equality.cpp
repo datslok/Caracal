@@ -277,14 +277,19 @@ std::optional<ErrorCause> BodyChecker::compareElements(lex::TokenKind op, Type l
     // By `<` they are equally long here (checkLengths); asking still tells LLVM that every position is in both.
     falseIf(emit({.op = Op::notEqual, .type = Type::boolean, .first = count.value, .second = otherCount.value}));
 
-    // Many at a time, where nothing but `==` on two numbers of one type is asked.
+    // Many at a time, where nothing but the sign itself on two numbers of one type is asked.
     const Type element = context.program.types.shape(left).element;
-    if (op == lex::TokenKind::equalEqual && left == right && (program::isNumber(element) || element == Type::boolean)) {
-        const program::InstructionId leftValue = materialize(leftList, left);
-        const program::InstructionId rightValue = materialize(rightList, right);
-        const program::InstructionId same =
-            emit({.op = Op::sameNumbers, .type = Type::boolean, .first = leftValue.value, .second = rightValue.value});
-        emit({.op = Op::returnValue, .type = Type::boolean, .first = same.value});
+    if (left == right && (program::isNumber(element) || element == Type::boolean)) {
+        // `a > b` is `b < a`, for nan too.
+        const bool isTurned = op == lex::TokenKind::greater || op == lex::TokenKind::greaterEqual;
+        const program::InstructionId first = materialize(isTurned ? rightList : leftList, left);
+        const program::InstructionId second = materialize(isTurned ? leftList : rightList, left);
+        const Op asked = op == lex::TokenKind::equalEqual                              ? Op::sameNumbers
+                         : op == lex::TokenKind::less || op == lex::TokenKind::greater ? Op::lessNumbers
+                                                                                       : Op::lessEqualNumbers;
+        const program::InstructionId holds =
+            emit({.op = asked, .type = Type::boolean, .first = first.value, .second = second.value});
+        emit({.op = Op::returnValue, .type = Type::boolean, .first = holds.value});
         finish();
         return std::nullopt;
     }

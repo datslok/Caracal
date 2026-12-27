@@ -100,8 +100,22 @@ Timed on the laptop, ns a comparison of two equal lists, `clang++ -O2` and `std:
 - **Lists and slices of numbers:** done ([how](../architecture/list-equality.md)). Different lengths and two empty lists stop, saying which; told while compiling where it can be seen, `[1, 2] < [3]` and any `xs < []`.
 - **A chain of them,** `low < p < high`, looking at every length first: done.
 - **Lists of lists, tuples and structs,** and lists inside tuples; every row's length looked at before the answer is given: done.
-- **Speed:** long lists of numbers timed, and compared many at a time where it helps, as `==` does.
+- **Speed:** long lists of numbers timed, and compared many at a time where it helps, as `==` does: done.
 - **The random programs, the lesson and the cheat sheet.**
+
+**Speed** (Dec 27 2026): two lists of one number type are asked a block at a time from 16 elements, the first pair alone, by the code `==` has. Two number types, `List[i64] < List[f64]`, still go one by one.
+
+Timed on the laptop, ns a comparison by `<` where every pair is smaller, `clang++ -O2` and `std::vector` with a plain loop beside Caracal before and after:
+
+| Elements | `i64` before | after | C++ | `f64` before | after | C++ | `u8` before | after | C++ | `i32` before | after | C++ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | 1.8 | 2.0 | 2.7 | 1.9 | 2.7 | 2.8 | 1.8 | 2.0 | 3.0 | 1.8 | 2.0 | 2.8 |
+| 16 | 6.2 | 3.1 | 7.9 | 5.5 | 3.2 | 8.2 | 5.2 | 2.6 | 9.4 | 5.1 | 2.0 | 8.5 |
+| 64 | 17 | 9.3 | 27 | 31 | 7.9 | 26 | 17 | 2.7 | 39 | 17 | 4.8 | 29 |
+| 1000 | 289 | 134 | 402 | 472 | 139 | 375 | 241 | 8.7 | 482 | 273 | 55 | 377 |
+
+- **The 1000 `f64`s before took 252 ns in a second run,** one element written just before each comparison: the laptop varies up to twofold.
+- **What got slower:** lists of 4 and 8, up to 1.3 ns; long lists failing at the second pair, 0.5 to 1.5 ns, as a whole block is asked; 16 elements with one written just before, up to 2.4 ns (`u8`, 5.3 to 7.7; `i64` got faster). From 40 on, those are 1.5 times faster or more.
 
 **What the cost grows with:** the elements up to the first pair that fails, and the rows of a list of lists; compiling, the pairs of types compared.
 

@@ -191,7 +191,7 @@ private:
     llvm::Value* windowOf(llvm::Value* list, program::Type listType, const PositionSpan& span);
     void writeWindow(const program::Instruction& instruction);
     void fillWindow(const program::Instruction& instruction);
-    llvm::Value* sameNumbers(const program::Instruction& instruction);
+    llvm::Value* compareNumbers(const program::Instruction& instruction);
     void checkLengthsMatch(const program::Instruction& instruction);
     void checkRowsMatch(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);

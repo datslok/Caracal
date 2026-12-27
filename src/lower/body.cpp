@@ -353,7 +353,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::sameNumbers:
-        return sameNumbers(instruction);
+    case Op::lessNumbers:
+    case Op::lessEqualNumbers:
+        return compareNumbers(instruction);
     case Op::checkLengthsMatch:
         checkLengthsMatch(instruction);
         return nullptr;
@@ -1548,12 +1550,12 @@ void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place) {
     store(valueOf(value), type, place);
 }
 
-llvm::Value* BodyLowerer::sameNumbers(const program::Instruction& instruction) {
+llvm::Value* BodyLowerer::compareNumbers(const program::Instruction& instruction) {
     llvm::Value* left = valueOf(instruction.first);
     llvm::Value* right = valueOf(instruction.second);
     const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
-    return parts.runtime.sameNumbers(builder, parts.types.inMemory(element), builder.CreateExtractValue(left, 0),
-                                     builder.CreateExtractValue(right, 0), builder.CreateExtractValue(left, 1));
+    return parts.runtime.compareNumbers(builder, instruction.op, element, builder.CreateExtractValue(left, 0),
+                                        builder.CreateExtractValue(right, 0), builder.CreateExtractValue(left, 1));
 }
 
 void BodyLowerer::checkLengthsMatch(const program::Instruction& instruction) {

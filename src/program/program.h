@@ -303,6 +303,10 @@ enum class Op : std::uint8_t {
     // Whether the lists `first` and `second`, equally long and of one element type, a number or a bool, hold equal
     // elements by `==`; a bool.
     sameNumbers,
+    // Whether every element of the list `first` is smaller than, or as small as, its own in the list `second`; lists
+    // as sameNumbers takes, of numbers; a bool.
+    lessNumbers,
+    lessEqualNumbers,
     // Stops the program at `at` if the lists `first` and `second` have different lengths, or are both empty; `third` is
     // the message in Program::lengthChecks. Gives nothing.
     checkLengthsMatch,

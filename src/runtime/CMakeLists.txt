@@ -3,6 +3,7 @@
 # docs/design/building.md). GCC builds all of them into the compiler too.
 set(RUNTIME_BITCODE_SOURCES
     compare.cpp
+    compare_lists.cpp
     power.cpp
     remainder.cpp
 )

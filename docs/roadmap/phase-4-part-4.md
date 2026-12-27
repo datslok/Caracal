@@ -25,3 +25,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Its tests, seen to fail
 - [x] Lists of lists, tuples and structs, and lists inside tuples; every row's length looked at; `list-order-inside`
     - [x] Its tests, seen to fail
+- [x] Long lists of numbers timed, and compared many at a time where it helps: `list-order-blocks`
