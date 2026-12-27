@@ -9,7 +9,7 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
 
 1. **Before the code:** write the test and run it against the code as it is: it must fail, for the reason expected (a missing setting, a wrong value), not a typo.
     - **First each new program alone, `caracal build` in the scratchpad:** each message one the step removes, as a `not-built-yet` hides others (the user's, Dec 17).
-2. **A C++ test:** in `tests/<topic>_test.cpp`, `#include "test.h"`, one `TEST(whatItShows) { ... }` per behaviour, named as a sentence in `camelCase` (`aRunTakesItsName`). A new file is listed in `tests/CMakeLists.txt`; a new test in a listed file needs nothing.
+2. **A C++ test:** in `tests/<topic>_test.cpp`, `#include "test.h"`, one `TEST(whatItShows) { ... }` per behaviour, named as a sentence in `camelCase` (`aRunTakesItsName`). A new file is listed in `tests/CMakeLists.txt`.
 3. **Checks:** `CHECK_EQUAL(actual, expected)` for values (both printed on failure), `CHECK(condition)` otherwise. `REQUIRE` only where going on makes no sense.
     - **Expected output with a table, spacing or a running sum is worked out by a short Python script,** never by hand (the user's, Dec 13, after three slips), nor copied from what Caracal printed.
 4. **A Python test of a tool:** `unittest`, in `tools/test_<tool>.py` or beside the tool (`tools/hooks/test_claude_hooks.py`), run unlisted.
@@ -18,7 +18,7 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
     - A new way to make, move, change or free a list also goes in `tools/random_lists.py`, compared with Python.
     - **A new rule is tried beside the old ones** (the user's, Dec 14): in an `if`'s branches, a loop, moved, a part moved, looked at, in a function calling itself.
     - **What a step leaves for later is run once beside it** (the user's, Dec 22).
-    - **The tables (the user's, Dec 15 and 20):** a new place, use or line joins `tests/every_use_test.cpp`; a way to change or reach a struct, `tests/every_change_test.cpp`.
+    - **The tables (the user's, Dec 15 and 20):** a new place, use or line joins `tests/every_use_test.cpp`; a way to change or reach a struct, `tests/every_change_test.cpp`; a list, `tests/waiting_table_test.cpp`.
     - A refusal added or lifted: try every line reaching it, `=`, `a, b = ...`, unpacked from a call, a swap (the user's, Dec 17).
 7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format never settles on their layout. Join with `+`.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.

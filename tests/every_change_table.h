@@ -1,6 +1,7 @@
 #pragma once
 
-#include <sstream>
+#include "case_text.h"
+
 #include <string>
 #include <vector>
 
@@ -141,19 +142,3 @@ inline const std::vector<std::string> exchanges = {
     "@.points, other = other, @.points",
     "@.points[0 .. 1], other[0 .. 1] = other[0 .. 1], @.points[0 .. 1]",
 };
-
-inline std::string replaced(std::string text, char mark, const std::string& by) {
-    for (std::size_t at = text.find(mark); at != std::string::npos; at = text.find(mark, at + by.size())) {
-        text.replace(at, 1, by);
-    }
-    return text;
-}
-
-inline std::string indented(const std::string& text) {
-    std::string result;
-    std::istringstream lines(text);
-    for (std::string line; std::getline(lines, line);) {
-        result += "    " + line + "\n";
-    }
-    return result;
-}

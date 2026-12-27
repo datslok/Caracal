@@ -1,16 +1,21 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
-// What a case prints, on one line, or none when it must be refused.
+// What a case prints, its lines joined, or none when it must be refused.
 using Answer = std::optional<std::string>;
 
 struct Case {
     std::string code;
     Answer answer;
 };
+
+// Whether the checker refuses each case, all checked as one file, as a message names its line, and one more for a
+// mistake in the setup; none if it crashes.
+std::optional<std::vector<bool>> refusedCases(const std::string& setup, std::span<const Case> cases);
 
 // Checks each case of a table, all in one file after the setup: refused with an error at one of its lines, or printing
 // its answer at -O0 and -O2, never a crash (docs/architecture/testing.md). The answers are the test's own rulebook's.

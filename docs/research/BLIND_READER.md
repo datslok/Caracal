@@ -1,6 +1,6 @@
 # A blind reader for design rules
 
-How to notice that a rule was built narrower than it says. The user's go, Dec 27 2026; [tried](#the-trial) the same day, then made a skill, `blind-reader`, with [a script](../architecture/blind-reader.md). The table isn't built yet.
+How to notice that a rule was built narrower than it says. The user's go, Dec 27 2026; [tried](#the-trial) the same day, then made a skill, `blind-reader`, with [a script](../architecture/blind-reader.md). The table is built too: [how it works](../architecture/waiting-table.md).
 
 ## Why
 
@@ -65,6 +65,17 @@ Dec 27 2026. The reader wrote 60 programs from the rules as they stood before `r
 - **Who reads:** an agent of the read-only kind, which isn't given the project's notes or history. A usual one would be, and the latest commits can name the answer. It is asked to say so if it sees any.
 - **Two steps a program:** besides one thing each, the brief asks to join each way to reach a place with each thing done there, then to try the list from elsewhere. That didn't help, below.
 - **Its report is taken from its transcript by a script,** never copied by hand, so a prediction can't change on the way.
+
+## The table
+
+Dec 27 2026, `waiting-list-table`: 13 places by 26 uses, 258 cases. It catches both bugs when they are put back, a row's length and the number through a slice that both readers missed.
+
+- **No silent wrong number** on today's compiler.
+- **New, two steps in through a slice:** `grid[0 ..][0].len()`, `xs[0 ..][0 .. 1].len()` and printing the same settle the list, though the rule of the same day says "at any depth".
+- **A row reached through a slice** settles its list when changed, `grid[0 ..][0].append(3)`, as slices themselves do.
+- **The rules don't say:** `p := ([0, 0], 7)`, then `p[0][0] = 2.5`, is refused: a list in a tuple variable never waits.
+
+All three are in the bug round.
 
 ## The second reading
 

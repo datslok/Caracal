@@ -21,26 +21,6 @@ std::string joined(const std::string& setup, std::span<const Case> cases) {
     return text;
 }
 
-// Whether the checker refuses each case, all checked as one file, as a message names its line; none if it crashes.
-std::optional<std::vector<bool>> refusedCases(const std::string& setup, std::span<const Case> cases) try {
-    std::vector<std::size_t> caseOfLine(static_cast<std::size_t>(std::ranges::count(setup, '\n')), cases.size());
-    for (std::size_t index = 0; index < cases.size(); ++index) {
-        caseOfLine.insert(caseOfLine.end(), static_cast<std::size_t>(std::ranges::count(cases[index].code, '\n')),
-                          index);
-    }
-    // One more, for a mistake in the setup itself.
-    std::vector<bool> refused(cases.size() + 1, false);
-    const auto front = runFrontEnd(joined(setup, cases));
-    for (const diagnostics::Diagnostic& message : front->collector.sorted()) {
-        if (diagnostics::severity(message.kind) == diagnostics::Severity::error) {
-            refused[caseOfLine[front->files.locate(message.span->start).line - 1]] = true;
-        }
-    }
-    return refused;
-} catch (const std::exception&) {
-    return std::nullopt;
-}
-
 ProgramRun runCases(const std::filesystem::path& folder, const std::string& setup, std::span<const Case> cases,
                     int optimize) {
     std::ofstream(folder / "cases.car", std::ios::binary) << joined(setup, cases);
@@ -105,6 +85,25 @@ std::optional<std::vector<bool>> refusedInRounds(const std::string& setup, const
 
 } // namespace
 
+std::optional<std::vector<bool>> refusedCases(const std::string& setup, std::span<const Case> cases) try {
+    std::vector<std::size_t> caseOfLine(static_cast<std::size_t>(std::ranges::count(setup, '\n')), cases.size());
+    for (std::size_t index = 0; index < cases.size(); ++index) {
+        caseOfLine.insert(caseOfLine.end(), static_cast<std::size_t>(std::ranges::count(cases[index].code, '\n')),
+                          index);
+    }
+    // One more, for a mistake in the setup itself.
+    std::vector<bool> refused(cases.size() + 1, false);
+    const auto front = runFrontEnd(joined(setup, cases));
+    for (const diagnostics::Diagnostic& message : front->collector.sorted()) {
+        if (diagnostics::severity(message.kind) == diagnostics::Severity::error) {
+            refused[caseOfLine[front->files.locate(message.span->start).line - 1]] = true;
+        }
+    }
+    return refused;
+} catch (const std::exception&) {
+    return std::nullopt;
+}
+
 void checkEveryCase(const std::string& name, const std::string& setup, const std::vector<Case>& cases) {
     const std::optional<std::vector<bool>> refused = refusedInRounds(setup, cases);
     if (!refused) {
@@ -135,13 +134,18 @@ void checkEveryCase(const std::string& name, const std::string& setup, const std
             continue;
         }
         const Lines printed = linesOf(run.output);
-        REQUIRE_EQUAL(printed.size(), accepted.size());
-        for (std::size_t index = 0; index < accepted.size(); ++index) {
-            if (printed[index] != *accepted[index].answer) {
-                wrong.push_back(std::format("{} at -O{}, not {}: {}", printed[index], optimize, *accepted[index].answer,
-                                            accepted[index].code));
+        std::size_t next = 0;
+        for (const Case& one : accepted) {
+            std::string answer;
+            for (std::size_t line = 0; line < linesOf(*one.answer).size(); ++line) {
+                REQUIRE(next < printed.size());
+                answer += (line == 0 ? "" : "\n") + printed[next++];
+            }
+            if (answer != *one.answer) {
+                wrong.push_back(std::format("{} at -O{}, not {}: {}", answer, optimize, *one.answer, one.code));
             }
         }
+        REQUIRE_EQUAL(next, printed.size());
     }
     const std::size_t count = wrong.size();
     wrong.resize(std::min<std::size_t>(count, 60));

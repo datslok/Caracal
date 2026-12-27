@@ -328,3 +328,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Cutting every design topic, not only lists, showed a line the script missed, "In an interface, as built (...):", whose bullets stayed.
 - The second reader indented each program whole, as the brief's words could be read so: the words are mended, and the script moves such programs back.
 - Planted bugs caught: 6 of 6.
+
+### `waiting-list-table` (Dec 27 2026)
+
+- Tried by a throwaway script first, 186 cases, each also run with its type written: that twin became the table's answer for what is printed, so no number is worked out by hand and none comes from the waiting code.
+- 258 cases, all as the rules say or on the list of known gaps. New gaps: a length or a print two steps in through a slice, and a row reached through a slice ([what it found](research/BLIND_READER.md#the-table)).
+- The other tables' check took one line a case; now an answer may have several, as `print(grid[0])` is itself a use.
+- A gap is expected to be refused, so one that starts to be taken is told before its numbers are looked at; taken off the list, they are compared.
+- Planted bugs caught: 5 of 5. The fifth, the silent number through a slice as it was before `row-length-waits`, changes two files, which `plant.py` can't, so it was put back by hand: 37 cases wrong.
