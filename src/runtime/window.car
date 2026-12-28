@@ -1,0 +1,27 @@
+# A window to draw in (docs/design/window.md), joined to a program that names Window (src/pipeline/window_file.cpp).
+# In a file of its own, so it can move to a library once there is `import`. The caracalWindow functions are the
+# runtime's (src/runtime/desktop_window.h).
+Window := struct
+    width: i64
+    height: i64
+    # The runtime's number for it, 0 if it couldn't be opened; `private` once that is built.
+    number: i64 = caracalWindowOpen(width, height)
+    check 1 <= width <= 16384 and 1 <= height <= 16384
+    check number > 0
+
+    # False once the user has closed it.
+    isOpen(self) := caracalWindowIsOpen(self.number)
+
+    # A filled square, (x, y) its top left corner, y growing downwards; a colour is (red, green, blue), each 0 to 255.
+    square(self, x: f64, y: f64, side: f64, color: (red: i64, green: i64, blue: i64)) :=
+        caracalWindowFill(self.number, x, y, side, side, color.red, color.green, color.blue)
+
+    # Shows the frame drawn, waits until the next is due, and starts that one from black.
+    show(self, framesPerSecond: f64 = 60) := caracalWindowShow(self.number, framesPerSecond)
+
+    # Whether the key was pressed since the frame before, by Windows' number of it.
+    pressedSpace(self) := caracalWindowPressed(self.number, 32)
+    pressedLeft(self) := caracalWindowPressed(self.number, 37)
+    pressedUp(self) := caracalWindowPressed(self.number, 38)
+    pressedRight(self) := caracalWindowPressed(self.number, 39)
+    pressedDown(self) := caracalWindowPressed(self.number, 40)

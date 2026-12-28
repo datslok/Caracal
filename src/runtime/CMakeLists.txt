@@ -11,6 +11,8 @@ set(RUNTIME_MACHINE_CODE_SOURCES
     allocator.cpp
     windows_pages.cpp
     decimal_power.cpp
+    desktop_window.cpp
+    picture.cpp
     print_aligned.cpp
     print_cell.cpp
     print_decimal.cpp
@@ -32,9 +34,11 @@ set(RUNTIME_PROGRAM_ONLY_SOURCES
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/allocator.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/desktop_window.h
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_report.h
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_stacks.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lists.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/picture.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_aligned.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_list.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_rows.h
@@ -154,3 +158,12 @@ add_custom_command(
     DEPENDS ${RUNTIME_GENERATED}/runtime.lib ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
 )
 add_library(runtime_machine_code STATIC ${RUNTIME_GENERATED}/machine_code.cpp)
+
+# The struct Window, as Caracal code (docs/architecture/desktop-window.md).
+add_custom_command(
+    OUTPUT ${RUNTIME_GENERATED}/window_car.cpp
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py ${CMAKE_CURRENT_SOURCE_DIR}/window.car
+        ${RUNTIME_GENERATED}/window_car.cpp runtime/window_car.h windowCar
+    DEPENDS window.car ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
+)
+add_library(runtime_window_car STATIC ${RUNTIME_GENERATED}/window_car.cpp)

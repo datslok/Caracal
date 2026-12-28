@@ -63,6 +63,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 | `print_cell.cpp` | `caracalFormatFixed`: a set number of digits after the point, from the exact value as a big whole number (times 10^decimals, over 2^n, rounded once, a tie to even), tested against `std::to_chars`; `caracalSignedCell` and its kin, one per kind of value, so a program carries only the printing it uses: the value pushed right to a width |
 | `print_decimal.cpp` | Schubfach's shortest digits, then the printed form; `caracalFormatDecimal`, `caracalFormatF32` |
 | `list_text.h`, `print_list.cpp`, `print_rows.cpp`, `print_aligned.cpp` | Printing a list of numbers, one of structs, tuples or lists, and a grid with its columns lined up, its text gathered in 4 KB and written in chunks ([lists.md](lists.md)) |
+| `desktop_window.cpp`, `picture.cpp`, `window.car` | A window on the screen and what is drawn in it ([desktop-window.md](desktop-window.md)) |
 | `trigonometry.cpp` | `caracalSine`, `caracalCosine` and their f32 forms: LLVM libc's correctly rounded `sin`, `cos`, `sinf`, `cosf`, under our own names so LLVM neither rewrites nor folds them |
 | `stack_probe.cpp` | `__chkstk`, in assembly: touches a frame over 4 KB page by page, so the stack's guard page is met in order, growing the stack or telling that it ran out; its unwind lines let the call stack be walked through it |
 | `allocator.cpp`, `windows_pages.cpp` | Caracal's own allocator, and its pages on Windows ([allocator.md](allocator.md)) |

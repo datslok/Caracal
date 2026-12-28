@@ -117,6 +117,12 @@ public:
     llvm::Value* compareNumbers(llvm::IRBuilder<>& builder, program::Op op, program::Type element, llvm::Value* left,
                                 llvm::Value* right, llvm::Value* count);
 
+    // desktop_window.cpp: a call of a program::windowFunctions row; and Windows' calls for it, as the runtime's
+    // DesktopCalls (src/runtime/desktop_window.h).
+    llvm::Value* callWindowFunction(llvm::IRBuilder<>& builder, const std::string& name, llvm::Type* gives,
+                                    const std::vector<llvm::Value*>& arguments);
+    llvm::Value* desktopCalls(llvm::IRBuilder<>& builder);
+
     // Merges in the runtime's C++ functions the program calls, once every body is lowered. Only those and what they
     // use come in, so a program pays for what it calls.
     void mergeLibrary();

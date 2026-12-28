@@ -157,6 +157,8 @@ const char* opName(Op op) {
         return "printOption";
     case Op::maths:
         return "maths";
+    case Op::windowFunction:
+        return "windowFunction";
     case Op::ifStart:
         return "ifStart";
     case Op::elseStart:

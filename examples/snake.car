@@ -1,0 +1,80 @@
+# Snake: steer with the arrow keys, eat the red squares, don't bite yourself or a wall. Space starts again.
+
+const size := 16                  # cells along each side of the board
+const cellSide := 32
+
+snakeColor := (90, 200, 110)
+headColor := (170, 240, 150)
+deadColor := (120, 120, 120)
+foodColor := (230, 70, 60)
+
+Cell := struct
+    x: i64
+    y: i64
+
+decimals(x: f64) := x - floor(x)
+
+# The decimals of i√2 and i√3 spread evenly over the board, and look like chance.
+foodAt(i: i64) := Cell(floor(size * decimals(i * √(2))) -> i64, floor(size * decimals(i * √(3))) -> i64)
+
+covers(snake: List[Cell], cell: Cell) :=
+    for part in snake do
+        if part == cell then return true
+    return false
+
+Game := struct
+    snake: List[Cell]             # its tail first, its head last
+    step: Cell
+    next: Cell                    # the step it takes at its next move
+    food: Cell
+    tries: i64 = 1
+    alive: bool = true
+
+    # Turning right round would be biting its own neck.
+    turn(mut self, x: i64, y: i64) :=
+        if x != -self.step.x or y != -self.step.y then self.next = Cell(x, y)
+
+    # The next free place; a snake filling the board would leave none.
+    placeFood(mut self) :=
+        while covers(self.snake, self.food) and self.tries < 100_000 do
+            self.tries += 1
+            self.food = foodAt(self.tries)
+
+    move(mut self) :=
+        self.step = self.next
+        head := self.snake[last]
+        front := Cell(head.x + self.step.x, head.y + self.step.y)
+        if front == self.food then
+            self.snake.append(front)
+            self.placeFood()
+            return
+        # The tail moves away first, so following it closely is fine.
+        self.snake.remove(0)
+        inside := 0 <= front.x < size and 0 <= front.y < size
+        self.alive = inside and not covers(self.snake, front)
+        self.snake.append(if inside then front else head)
+
+newGame() := Game([Cell(3, 8), Cell(4, 8), Cell(5, 8)], Cell(1, 0), Cell(1, 0), foodAt(1))
+
+draw(window: Window, cell: Cell, color: (red: i64, green: i64, blue: i64)) :=
+    window.square(cell.x * cellSide + 1, cell.y * cellSide + 1, cellSide - 2, color)
+
+window := Window(size * cellSide, size * cellSide)
+game := newGame()
+while window.isOpen() do
+    if window.pressedLeft() then game.turn(-1, 0)
+    if window.pressedRight() then game.turn(1, 0)
+    if window.pressedUp() then game.turn(0, -1)
+    if window.pressedDown() then game.turn(0, 1)
+    if window.pressedSpace() and not game.alive then game = newGame()
+
+    if game.alive then
+        game.move()
+        # The score, how much it ate, is printed until windows can show text.
+        if not game.alive then print(game.snake.len() - 3)
+
+    draw(window, game.food, foodColor)
+    for part in game.snake do draw(window, part, if game.alive then snakeColor else deadColor)
+    draw(window, game.snake[last], headColor)
+    # Faster as it grows.
+    window.show(framesPerSecond = 7 + game.snake.len() / 5)

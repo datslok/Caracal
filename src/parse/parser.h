@@ -268,7 +268,8 @@ private:
     }
 
     std::string_view tokenText(lex::TokenIndex token) const {
-        return files.text(tokens.file).substr(tokens.tokens[token].offset(), tokens.lengths[token]);
+        return files.textAt(
+            {.start = files.position(tokens.file, tokens.tokens[token].offset()), .length = tokens.lengths[token]});
     }
 
     lex::TokenIndex here() const {

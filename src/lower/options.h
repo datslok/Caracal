@@ -22,6 +22,8 @@ struct Options {
     // Frees each list after its last use (docs/design/memory.md). Off, every list leaks, which is how the leak
     // report's tests get something to report.
     bool freeLists = true;
+    // Off, a program's windows are made and drawn in but never shown, so a test puts nothing on the user's screen.
+    bool showWindows = true;
 };
 
 void visit(Options& options, base::SettingsVisitor& visitor);

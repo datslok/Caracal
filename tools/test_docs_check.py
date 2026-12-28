@@ -428,6 +428,17 @@ class OsClock(LayeredTest):
         self.assertEqual([problem.split(":")[0] for problem in problems],
                          ["src/core/clock.cpp", "src/platform/command_pipe.cpp"])
 
+    # A window's beat is read by the program while it runs, never by the compiler; the rest of the runtime is held.
+    def test_the_window_programs_carry_may_read_the_os_clock(self):
+        root = self.layered_repo({
+            "src/runtime/desktop_window.h": '{"kernel32.dll", "QueryPerformanceCounter"},\n',
+            "src/runtime/desktop_window.cpp": "QueryPerformanceCounter(&ticks);\n",
+            "src/runtime/power.cpp": "QueryPerformanceCounter(&ticks);\n",
+        })
+        problems = docs_check.check_os_clock(root)
+        self.assertEqual([problem.split(":")[0] for problem in problems],
+                         ["src/runtime/desktop_window.cpp", "src/runtime/power.cpp"])
+
     def test_each_way_of_reading_the_os_clock_elsewhere_is_named_with_its_line(self):
         root = self.layered_repo({"src/text/font.cpp": (
             "int a = 1;\n"

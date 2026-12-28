@@ -4,7 +4,6 @@
 #include "runtime/desktop_window.h"
 #include "runtime/picture.h"
 
-#define NOMINMAX
 #include <windows.h>
 
 #include <array>
@@ -145,12 +144,21 @@ TEST(aWindowShowsWhatWasDrawnAndStartsTheNextFrameBlack) {
 }
 
 TEST(theInsideOfAWindowIsAsLargeAsItsPicture) {
-    const HiddenWindow window(100, 80);
+    const HiddenWindow window(300, 200);
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
     RECT client;
     GetClientRect(window.handle(), &client);
     CHECK_EQUAL(client.right, static_cast<LONG>(inside.shown.width));
     CHECK_EQUAL(client.bottom, static_cast<LONG>(inside.shown.height));
+}
+
+// Windows makes no window narrower than its title bar's buttons.
+TEST(aNarrowWindowKeepsItsPicturesSize) {
+    const HiddenWindow window(20, 80);
+    CHECK_EQUAL(runtime::desktopWindow(window.number)->shown.width, 20);
+    RECT client;
+    GetClientRect(window.handle(), &client);
+    CHECK(client.right > 20);
 }
 
 // The scale is the screen's, so a program's 100 is 150 dots at 144 dots an inch.

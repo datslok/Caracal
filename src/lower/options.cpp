@@ -15,6 +15,8 @@ void visit(Options& options, base::SettingsVisitor& visitor) {
                   options.leakStacks);
     visitor.field("freeLists", "Frees each list after its last use; off only to try the leak report",
                   options.freeLists);
+    visitor.field("showWindows", "Shows the windows a program opens; off, they are drawn in but never seen",
+                  options.showWindows);
 }
 
 } // namespace lower

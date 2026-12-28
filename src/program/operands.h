@@ -1,6 +1,7 @@
 #pragma once
 
 #include "program/program.h"
+#include "program/window_functions.h"
 
 #include <cstdint>
 
@@ -193,6 +194,9 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         return;
     case Op::makeList:
         arguments(instruction.first, instruction.second);
+        return;
+    case Op::windowFunction:
+        arguments(instruction.first, windowFunctions[instruction.second].parameters.size());
         return;
     case Op::call:
         arguments(instruction.second, program.functions[FunctionId{.value = instruction.first}].parameterCount);

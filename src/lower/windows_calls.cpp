@@ -1,6 +1,7 @@
 #include "lower/windows_calls.h"
 
 #include "lower/frame_slot.h"
+#include "runtime/desktop_window.h"
 
 #include <llvm/IR/DerivedTypes.h>
 
@@ -76,6 +77,17 @@ void WindowsCalls::storeMemoryCalls(llvm::IRBuilder<>& builder, llvm::Value* pla
     llvm::StructType* calls = llvm::StructType::get(context, {pointer, pointer});
     builder.CreateStore(allocate, builder.CreateStructGEP(calls, place, 0));
     builder.CreateStore(free, builder.CreateStructGEP(calls, place, 1));
+}
+
+void WindowsCalls::storeDesktopCalls(llvm::IRBuilder<>& builder, llvm::Value* place) {
+    // Only their addresses are taken, so their own types are the runtime's to know.
+    llvm::FunctionType* anyType = llvm::FunctionType::get(builder.getVoidTy(), false);
+    std::uint64_t index = 0;
+    for (const ::runtime::DesktopCallName& call : ::runtime::desktopCallNames) {
+        llvm::Function* function = declare(call.function, anyType, call.library);
+        builder.CreateStore(function, builder.CreateConstGEP1_64(builder.getPtrTy(), place, index));
+        ++index;
+    }
 }
 
 void WindowsCalls::keepStackForOverflow(llvm::IRBuilder<>& builder, std::uint32_t bytes) {

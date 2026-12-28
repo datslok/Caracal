@@ -23,6 +23,8 @@ enum class BindingKind : std::uint8_t {
     wrap,
     // `id` is the program::MathsFunction.
     maths,
+    // One of the runtime's functions window.car calls: `id` is its place in program::windowFunctions.
+    windowFunction,
     // `inf` (also the infinity sign), `nan`, and `pi` (also the Greek letter): decimals, taking the type they meet as a
     // written decimal does.
     infinity,

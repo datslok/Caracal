@@ -1,0 +1,37 @@
+# The window on the screen
+
+Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/window_file.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`
+
+How a program gets `Window(480, 480)` ([what was decided](../design/window.md), [research](../research/GAME_WINDOW.md)). The compiler also calls slices windows ([windows.md](windows.md)); this one is called the desktop window throughout.
+
+## Three layers
+
+- **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 8).
+- **Five functions of the runtime,** which `window.car` calls by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Pressed` and `Show`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
+
+## Joining `window.car`
+
+- **When:** the program names `Window` anywhere and no line of it defines one. A program with a `Window` of its own keeps it.
+- **How:** its tokens are added after the program's before parsing, so the two are parsed and checked as one. Its lines keep positions of their own, so a message or a call stack names `window.car`.
+- **Cost:** a program without the name pays one lookup. The names `window.car` calls are found only where written, and are never suggested in a message.
+
+## A frame
+
+- **Two pictures,** 32 bits a dot: the one being drawn and the last finished one, which Windows is given whenever it asks for the window again. `show` swaps them and makes the new one black.
+- **Units:** the program's are those of a 100% screen. A square's edges are multiplied by the screen's scale and then rounded, never its size, so squares side by side meet with no gap. Moved to another screen, the window gets new pictures at that scale, black until the next frame.
+- **The beat:** each frame is due one step after the last was due, not after it came, so lateness doesn't add up. A frame late by a whole step starts the beat anew, as catching up would run a game too fast. The wait is on an exact timer (Windows 10 version 1803), else in whole milliseconds, and wakes for messages.
+- **Keys:** a press is kept from the moment its message is read, in one `show`, to the next `show`. A held key repeats in Windows, and only its first message counts.
+- **Closed,** by its button or Alt+F4: the pictures are freed, `isOpen` is false, and drawing on goes nowhere.
+
+## Limits
+
+- 16 windows a program, counting closed ones; 16384 units a side. `Window`'s own checks say so.
+- Windows 10 version 1703 at least, for `SetProcessDpiAwarenessContext`: on an older one a program with a window doesn't start.
+- Windows makes no window narrower than its title bar needs, about 130 units; the rest of the inside is then black.
+- The window answers only during `show` ([why](../design/window.md)).
+
+## Tests
+
+- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden. The runtime's tests read its picture in memory and post keys to it.
+- **Not tested:** what Windows puts on the glass, two screens of different scales, and the beat's exactness, as tests use no real time.

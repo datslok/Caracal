@@ -353,6 +353,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return printOption(instruction);
     case Op::maths:
         return maths(instruction);
+    case Op::windowFunction:
+        return windowFunction(instruction);
     case Op::makeTuple:
         return makeTuple(instruction);
     case Op::makeList:

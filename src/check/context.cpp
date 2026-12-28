@@ -18,9 +18,7 @@ std::uint32_t Context::lineOf(base::Position position) const {
 }
 
 std::string_view Context::textOf(base::Span span) const {
-    const source::Location location = files.locate(span.start);
-    const base::Position fileStart = files.position(location.file, 0);
-    return files.text(location.file).substr(span.start.value - fileStart.value, span.length);
+    return files.textAt(span);
 }
 
 // The depth a new copy of the definition, made in `caller`, would have: one more than the nearest copy of the same

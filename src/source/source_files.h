@@ -64,6 +64,9 @@ public:
     // A line as written, without its line ending; lines count from 1.
     std::string_view lineText(FileId file, std::uint32_t line) const;
 
+    // The text a span covers, in whichever file it lies.
+    std::string_view textAt(base::Span span) const;
+
     // For printing messages (diagnostics/places.h).
     diagnostics::Place place(base::Position position) const override;
     std::string_view line(base::Position inFile, std::uint32_t line) const override;
