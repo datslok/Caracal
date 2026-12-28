@@ -19,7 +19,8 @@ llvm::Value* BodyLowerer::windowFunction(const program::Instruction& instruction
     const program::WindowFunctionRow& row = program::windowFunctions[instruction.second];
     std::vector<llvm::Value*> arguments;
     if (static_cast<program::WindowFunction>(instruction.second) == program::WindowFunction::open) {
-        arguments = {parts.runtime.desktopCalls(builder), builder.getInt32(parts.options.showWindows ? 1 : 0)};
+        arguments = {parts.runtime.desktopCalls(builder), builder.getInt32(parts.options.showWindows ? 1 : 0),
+                     builder.getInt32(static_cast<std::uint32_t>(parts.options.windowFrames))};
     }
     for (std::size_t index = 0; index < row.parameters.size(); ++index) {
         arguments.push_back(valueOf(parts.program.arguments[instruction.first + index].value));

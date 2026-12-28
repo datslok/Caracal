@@ -44,15 +44,14 @@ Game := struct
         self.step = self.next
         head := self.snake[last]
         front := Cell(head.x + self.step.x, head.y + self.step.y)
-        if front == self.food then
-            self.snake.append(front)
-            self.placeFood()
-            return
-        # The tail moves away first, so following it closely is fine.
-        self.snake.remove(0)
+        # The tail moves away, so its cell is free to enter.
         inside := 0 <= front.x < size and 0 <= front.y < size
-        self.alive = inside and not covers(self.snake, front)
-        self.snake.append(if inside then front else head)
+        self.alive = inside and not covers(self.snake[1 ..], front)
+        if not self.alive then return
+
+        self.snake.append(front)
+        if front == self.food then self.placeFood()
+        else self.snake.remove(0)
 
 newGame() := Game([Cell(3, 8), Cell(4, 8), Cell(5, 8)], Cell(1, 0), Cell(1, 0), foodAt(1))
 

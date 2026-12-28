@@ -116,6 +116,8 @@ struct DesktopWindow {
     bool pressed[keyCount] = {};
     // When the next frame is due, in ticks; 0 before the first.
     long long nextFrame = 0;
+    // The frames left before it closes by itself; 0 for one only the user closes.
+    int framesLeft = 0;
 };
 
 // The window with that number, from 1 in the order opened; null for no window.
@@ -123,8 +125,9 @@ DesktopWindow* desktopWindow(long long number);
 
 extern "C" {
 
-// Opens a window whose inside has this size and gives its number, 0 when it can't. `visible` is 0 for tests.
-long long caracalWindowOpen(const DesktopCalls* calls, int visible, long long width, long long height);
+// Opens a window whose inside has this size and gives its number, 0 when it can't. For tests, `visible` is 0
+// and it closes by itself after `mostFrames`, unless that is 0.
+long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFrames, long long width, long long height);
 
 // Whether it is still open: 0 once the user has closed it.
 int caracalWindowIsOpen(long long number);

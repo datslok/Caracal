@@ -33,5 +33,5 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 
 ## Tests
 
-- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden. The runtime's tests read its picture in memory and post keys to it.
+- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden, and `windowFrames` closes it after so many frames. `everyExampleRunsCleanly` (`tests/lessons_test.cpp`) runs the games in `examples/` with both. The runtime's tests read its picture in memory and post keys to it.
 - **Not tested:** what Windows puts on the glass, two screens of different scales, and the beat's exactness, as tests use no real time.

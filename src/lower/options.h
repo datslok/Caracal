@@ -24,6 +24,8 @@ struct Options {
     bool freeLists = true;
     // Off, a program's windows are made and drawn in but never shown, so a test puts nothing on the user's screen.
     bool showWindows = true;
+    // Frames after which each window closes by itself, so a test can run a game to its end; 0 for never.
+    int windowFrames = 0;
 };
 
 void visit(Options& options, base::SettingsVisitor& visitor);

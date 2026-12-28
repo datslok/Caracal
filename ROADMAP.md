@@ -147,6 +147,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
 - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
     - [ ] Acted on only if it fails again
+- [ ] A `const` can't be a tuple or a struct, `const green := (40, 200, 80)`, so no function sees a game's colours
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
 ## Phase 7: Threads, `shared` and text

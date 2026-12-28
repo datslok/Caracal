@@ -55,8 +55,8 @@ runtime::DesktopCalls windowsCalls() {
 // A window of the test's own, never shown, closed at its end.
 class HiddenWindow {
 public:
-    HiddenWindow(long long width, long long height)
-        : calls(windowsCalls()), number(runtime::caracalWindowOpen(&calls, 0, width, height)) {}
+    HiddenWindow(long long width, long long height, int mostFrames = 0)
+        : calls(windowsCalls()), number(runtime::caracalWindowOpen(&calls, 0, mostFrames, width, height)) {}
     HiddenWindow(const HiddenWindow&) = delete;
     HiddenWindow& operator=(const HiddenWindow&) = delete;
     ~HiddenWindow() {
@@ -211,6 +211,29 @@ TEST(aClosedWindowIsNoLongerOpen) {
     runtime::caracalWindowFill(window.number, 0, 0, 100, 80, 255, 0, 0);
     window.show();
     CHECK(!window.pressed(VK_LEFT));
+}
+
+// So a test can run a game nobody is there to close.
+TEST(aWindowGivenAMostOfFramesClosesAfterThem) {
+    const HiddenWindow window(100, 80, 2);
+    window.show();
+    CHECK(runtime::caracalWindowIsOpen(window.number) != 0);
+    window.show();
+    CHECK(runtime::caracalWindowIsOpen(window.number) == 0);
+}
+
+TEST(aProgramsWindowClosesAfterItsFrames) {
+    pipeline::Settings settings = hidden();
+    settings.lower.windowFrames = 5;
+    const ProgramRun run = buildAndRun("windowFrames", R"(window := Window(100, 80)
+frames := 0
+while window.isOpen() do
+    window.show(framesPerSecond = 0)
+    frames += 1
+print(frames)
+)",
+                                       {}, settings);
+    CHECK_EQUAL(run.output, "5\n");
 }
 
 TEST(aNumberThatIsNoWindowsIsNeverOpen) {

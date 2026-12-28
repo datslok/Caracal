@@ -17,6 +17,8 @@ void visit(Options& options, base::SettingsVisitor& visitor) {
                   options.freeLists);
     visitor.field("showWindows", "Shows the windows a program opens; off, they are drawn in but never seen",
                   options.showWindows);
+    visitor.field("windowFrames", "Frames after which a program's windows close by themselves; 0 for never",
+                  options.windowFrames, {.min = 0, .max = 1 << 30});
 }
 
 } // namespace lower

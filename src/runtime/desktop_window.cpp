@@ -311,7 +311,7 @@ DesktopWindow* desktopWindow(long long number) {
 
 extern "C" {
 
-long long caracalWindowOpen(const DesktopCalls* calls, int visible, long long width, long long height) {
+long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFrames, long long width, long long height) {
     const bool fits = width >= 1 && width <= longestWindowSide && height >= 1 && height <= longestWindowSide;
     if (!fits || windowCount == mostWindows) {
         return 0;
@@ -323,6 +323,7 @@ long long caracalWindowOpen(const DesktopCalls* calls, int visible, long long wi
     window = {};
     window.width = width;
     window.height = height;
+    window.framesLeft = mostFrames;
     const unsigned int dotsAnInch = windowsCalls.dotsAnInch();
     if (!takeScale(window, dotsAnInch)) {
         return 0;
@@ -392,6 +393,9 @@ void caracalWindowShow(long long number, double framesPerSecond) {
     windowsCalls.releaseSurface(window->handle, surface);
     answerWindows();
     waitForNextFrame(*window, framesPerSecond);
+    if (window->framesLeft > 0 && --window->framesLeft == 0 && window->handle != nullptr) {
+        close(*window);
+    }
 }
 }
 

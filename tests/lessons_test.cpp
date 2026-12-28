@@ -157,11 +157,15 @@ TEST(everyLessonExampleRunsAsItsLessonSays) {
 TEST(everyExampleRunsCleanly) {
     const std::vector<std::filesystem::path> examples = sortedFiles(repoFolder() / "examples", ".car");
     CHECK(!examples.empty());
+    // A game's window is never shown, and closes by itself: 20 frames, in which snake meets a wall and prints its
+    // score.
+    const std::wstring unseen = L" --set showWindows=false --set windowFrames=20";
     for (const std::filesystem::path& example : examples) {
         const std::filesystem::path folder = freshFolder("example_" + example.stem().string());
         std::filesystem::copy_file(example, folder / example.filename());
         // Beyond the run's own limit (--timeout), so that one decides: interference.car takes 6.7 s alone on a laptop.
-        const ProgramRun run = runCaracal(folder, L"run " + example.filename().wstring() + L" --set timeout=30");
+        const ProgramRun run =
+            runCaracal(folder, L"run " + example.filename().wstring() + L" --set timeout=30" + unseen);
         const std::string where = "examples/" + example.filename().string();
         if (run.exitCode != 0 || !run.errors.empty() || run.output.empty()) {
             test::recordFailure(where, 1, std::format("exit code {}, standard error:\n{}", run.exitCode, run.errors));
