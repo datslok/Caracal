@@ -135,3 +135,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes**
 
 - [x] LLVM told that writing a number never changes a list's address or length: `number-promise`
+
+**Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)**
+
+- [x] Research the rest: Windows' window and key calls, scaled screens, a test with no window popping up

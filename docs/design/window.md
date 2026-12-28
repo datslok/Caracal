@@ -23,5 +23,6 @@ while window.isOpen() do
 ## Still open
 
 - **How it is written:** the names, colours and keys, asked one at a time before each is built.
+- **Whether the window has a thread of its own,** so it answers while the program is busy; before it is built ([research](../research/GAME_WINDOW.md)).
 - **Where the window lives:** plots need the same one ([plotting](plotting.md)), so it isn't only for games. Until there is `import` (phase 8) it can only be built in; whether it then moves to the standard library is not decided.
 - **A title and a written score** wait for text, phase 7.
