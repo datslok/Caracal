@@ -105,7 +105,7 @@ Here are ten pieces of work from the [examples](examples/), timed in Caracal, C+
 
 Where Caracal wins:
 
-- **Bouncing balls:** each ball keeps a list of its bounces. A new list in Caracal starts with room for eight numbers, so it has to ask for memory twice, where C++ starts smaller and asks five times. Tell C++ the length beforehand and it's a little quicker than Caracal.
+- **Bouncing balls:** each ball keeps a list of its bounces. A new list in Caracal starts with room for eight numbers, so it has to ask for memory two or three times, where C++ starts smaller and asks five or six. Tell C++ the length beforehand and it's 1.6 times quicker than Caracal.
 
 Where C++ wins:
 
