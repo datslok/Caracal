@@ -41,11 +41,24 @@ def clear_mark():
 # root in CLAUDE_PROJECT_DIR when given.
 # A hook run in a project folder of its own, a fresh empty one unless given, so a refusal's mark never reaches the
 # repo's own build folder.
-def run_hook(check, event, project=None):
+def run_hook(check, event, project=None, **variables):
     with tempfile.TemporaryDirectory() as fresh:
-        environment = dict(os.environ, CLAUDE_PROJECT_DIR=str(project if project is not None else fresh))
+        environment = dict(os.environ, CLAUDE_PROJECT_DIR=str(project if project is not None else fresh), **variables)
         return subprocess.run([sys.executable, "-I", str(SCRIPT), check], input=json.dumps(event),
                               capture_output=True, text=True, encoding="utf-8", timeout=60, env=environment)
+
+
+# Claude Code's user settings with the delete guard on.
+GUARDED = json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+    {"type": "command", "command": "python -I C:/x/hooks/delete_guard.py"}]}]}})
+
+
+# The session-start check, with made-up user settings (None: no file), so what this PC has doesn't count.
+def run_start(project, settings=GUARDED):
+    with tempfile.TemporaryDirectory() as folder:
+        if settings is not None:
+            (Path(folder) / "settings.json").write_text(settings, encoding="utf-8")
+        return run_hook("session-start", {}, project, CLAUDE_CONFIG_DIR=folder)
 
 
 class ReadingTheEvent(unittest.TestCase):
@@ -1146,7 +1159,7 @@ class Counted(unittest.TestCase):
         (self.root / "docs" / "MISTAKES.md").write_text(
             "| Mistake | Count | Last | Fix |\n|---|---|---|---|\n| Stray cat | 3 | Dec 9 2026 | x |\n",
             encoding="utf-8", newline="\n")
-        run_hook("session-start", {}, self.root)
+        run_start(self.root)
         self.assertEqual([(entry["kind"], entry["rule"]) for entry in self.entries()],
                          [("reminded", "undecided-mistakes")])
 
@@ -1360,7 +1373,7 @@ class UndecidedMistakesAtStart(unittest.TestCase):
 
     def test_undecided_ones_reach_claude_and_the_user(self):
         root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n| Stray cat | 3 | Dec 9 2026 | x |\n")
-        result = run_hook("session-start", {}, root)
+        result = run_start(root)
         self.assertEqual(result.returncode, 0, result.stderr)
         answer = json.loads(result.stdout)
         self.assertEqual(answer["hookSpecificOutput"]["hookEventName"], "SessionStart")
@@ -1370,7 +1383,7 @@ class UndecidedMistakesAtStart(unittest.TestCase):
     def test_none_undecided_says_nothing(self):
         root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n"
                             "| Stray cat | 3 | Dec 9 2026 | at 3 the user approved: a hook |\n")
-        result = run_hook("session-start", {}, root)
+        result = run_start(root)
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
 
     # A plant run killed leaves its bug in the source and its backup on disk: the next session is told first.
@@ -1379,13 +1392,27 @@ class UndecidedMistakesAtStart(unittest.TestCase):
         backup = root / "build" / "plant-backup" / "src" / "check"
         backup.mkdir(parents=True)
         (backup / "context.cpp").write_text("x", encoding="utf-8")
-        result = run_hook("session-start", {}, root)
+        result = run_start(root)
         self.assertEqual(result.returncode, 0, result.stderr)
         answer = json.loads(result.stdout)
         for text in [answer["systemMessage"], answer["hookSpecificOutput"]["additionalContext"]]:
             self.assertIn("src/check/context.cpp", text)
             self.assertIn("plant.py --restore", text)
         self.assertNotIn("Decision needed", answer["systemMessage"])
+
+    # The delete guard is switched on once per PC, so a new one is easily forgotten.
+    def test_a_pc_without_the_delete_guard_is_told(self):
+        root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n")
+        elsewhere = GUARDED.replace("PreToolUse", "PostToolUse")
+        other = GUARDED.replace("delete_guard", "other")
+        for settings in [None, "{}", "{broken", '{"hooks": {}}', elsewhere, other]:
+            result = run_start(root, settings)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotEqual(result.stdout, "", settings)
+            answer = json.loads(result.stdout)
+            for text in [answer["systemMessage"], answer["hookSpecificOutput"]["additionalContext"]]:
+                self.assertIn("delete guard", text)
+                self.assertIn("install.py", text)
 
 
 if __name__ == "__main__":
