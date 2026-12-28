@@ -1,0 +1,76 @@
+# An ideal gas in a flat box: particles that never notice each other, bouncing off the walls.
+# The push they give the walls is measured and compared with the gas law, P A = N k T.
+# Units where a particle's mass and Boltzmann's constant k are both 1.
+
+Vec2 := struct
+    x: f64
+    y: f64
+
+Particle := struct
+    position: Vec2
+    velocity: Vec2
+
+# One direction at a time: a particle past a wall is mirrored back in, its speed turned round.
+# Gives back the momentum the wall received.
+bounce(mut position: f64, mut speed: f64, length: f64) :=
+    if 0 <= position <= length then return 0.0
+    received := if position < 0 then (-2 * speed) else (2 * speed)
+    position = if position < 0 then -position else (2 * length - position)
+    speed = -speed
+    return received
+
+Gas := struct
+    size: Vec2
+    particles: List[Particle] = []
+    time: f64 = 0.0
+    received: f64 = 0.0                   # by the walls, all four together
+
+    step(mut self, dt: f64) :=
+        for p in mut self.particles do
+            p.position.x += p.velocity.x * dt
+            p.position.y += p.velocity.y * dt
+            self.received += bounce(p.position.x, p.velocity.x, self.size.x)
+            self.received += bounce(p.position.y, p.velocity.y, self.size.y)
+        self.time += dt
+
+    area(self) := self.size.x * self.size.y
+
+    # Force per length of wall, and force is momentum per time.
+    pressure(self) := self.received / (self.time * 2 * (self.size.x + self.size.y))
+
+    # Each direction a particle can move in holds k T / 2 on average, and here there are two.
+    temperature(self) :=
+        energy := 0.0
+        for p in self.particles do
+            energy += (p.velocity.x^2 + p.velocity.y^2) / 2
+        return energy / self.particles.len()
+
+# No random numbers yet: the decimals of i√2, i√3 and so on spread evenly, with no pattern to see.
+decimals(x: f64) := x - floor(x)
+
+# Speeds from half to one and a half times the one given, in every direction.
+fill(count: i64, size: Vec2, speed: f64) :=
+    gas := Gas(size)
+    for i in 1 .. count do
+        position := Vec2(size.x * decimals(i * √(2)), size.y * decimals(i * √(3)))
+        angle := 2 * π * decimals(i * √(5))
+        v := speed * (0.5 + decimals(i * √(7)))
+        gas.particles.append(Particle(position, Vec2(v * cos(angle), v * sin(angle))))
+    return gas
+
+# A gas, then with half the area, twice the particles, and twice the speed, so four times the temperature.
+gases := [
+    fill(1000, Vec2(2, 1), 1.0),
+    fill(1000, Vec2(1, 1), 1.0),
+    fill(2000, Vec2(2, 1), 1.0),
+    fill(1000, Vec2(2, 1), 2.0)
+]
+# N, A and T, then the pressure measured and the one the gas law gives.
+table := []
+for gas in mut gases do
+    while gas.time < 20 do
+        gas.step(0.01)
+    n := gas.particles.len()
+    law := n * gas.temperature() / gas.area()
+    table.append([n * 1.0, gas.area(), gas.temperature(), gas.pressure(), law])
+print(table, decimals = 2, aligned = true)

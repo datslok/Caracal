@@ -81,7 +81,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **A failure points at the lesson,** `docs/learn/03-functions.md:21`, with what ran and what the lesson says.
 - **Nothing is skipped quietly:** an output or error block not right after its program, a note unknown, a block never closed, or an empty `docs/learn/` is a failure.
 - **Cost:** a build and a run per example; grows with the examples.
-- **`examples/` too:** `everyExampleRunsCleanly` runs each `.car` there and wants exit code 0, some output and no message, so an example can't rot unseen.
+- **`examples/` too:** `everyExampleRunsCleanly` runs each `.car` there and wants exit code 0, some output and no message, so an example can't rot unseen. `theIdealGasStaysInItsBoxAndFollowsTheGasLaw` runs `ideal_gas.car` with checks added at its end: every particle inside, its speed unchanged, each gas within 1% of the law.
 
 ## Every operation on every type
 

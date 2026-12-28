@@ -243,3 +243,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Phase 4 ends at the particle box and its benchmark. What was still open in it, lists, functions as values, `abs`, `min`, `max` and random numbers, is phase 5, the user's choice; the old phases 5 to 12 are now 6 to 13. Older entries here and finished steps keep the numbers of their day.
 - The phase kept growing, and a rough box of 1,001 particles showed that it needs none of those: it ran on what is built, 1,000 steps in 0.26 s with its compiling (laptop), nothing leaked. This gives up two earlier choices of the user's, random numbers (Dec 12) and `abs` (Dec 15) before the box.
 - Before the bugs, not after: their hunt then covers the new features too, and sorting comes sooner. Against it: the known bugs wait longer, mostly refusals and unclear messages in rare programs.
+
+### `ideal-gas` (Dec 28 2026)
+
+- Phase 4's milestone, `examples/ideal_gas.car`: a thousand particles in a flat box, nothing leaked. The user's idea was to see whether they follow an ideal gas's predictions.
+- The pressure is measured from the momentum the walls get and set beside `N k T / A`, for a gas, half its area, twice its particles and twice its speed. The four differ from the law by 0.17%, 0.004%, 0.08% and 0.10%, over 20 units of time.
+- The four gases, 10 million particle steps, take 0.26 s with their compiling (laptop).
+- The particles never meet, so their speeds stay as they started, even from half to one and a half times the one given, not Maxwell and Boltzmann's: the law needs only the mean of v². Collisions are phase 5's milestone.
+- No random numbers yet: places and directions come from the decimals of i√2, i√3, i√5 and i√7.
+- The test adds its checks to the example's end, so it looks at each particle, not only at the table.
+- Planted bugs caught: 5 of 5, in the example itself.
