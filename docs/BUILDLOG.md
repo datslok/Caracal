@@ -152,3 +152,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Docs only: the reasons for the README's table, each tested by taking it away ([WHY_CPP_IS_QUICKER.md](research/WHY_CPP_IS_QUICKER.md)).
 - The drum's index checks were thought to be the whole gap, and are about half of it. The rest: LLVM isn't told that writing a decimal can't change a list's address, so each row is looked up again at every point.
 - Fibonacci: the overflow checks against Clang; GCC also copies `fib` into itself.
+
+### `readme-table` (Dec 28 2026)
+
+- Docs only: the README's table has all ten rows in place of the box alone, C++ the quicker of Clang and GCC, "level" within a tenth, and a reason for each win and loss.

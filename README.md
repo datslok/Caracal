@@ -88,16 +88,33 @@ found 1 error
 
 ## How fast is it?
 
-A thousand [particles in a box](examples/ideal_gas.car), moving and bouncing off the walls. This is what one step of one particle takes:
+Here are ten pieces of work from the [examples](examples/), timed in Caracal, C++ and Python, and in numpy where it suits them. The first column is how long one small piece of the work takes in Caracal; the others are set against it.
 
-| | Time | Against Caracal |
-|---|---|---|
-| **Caracal** | 1.4 ns | |
-| C++, Clang and GCC | 1.4 and 1.5 ns | the same |
-| Python with numpy | 25 ns | 18 times slower |
-| Python | 410 ns | 290 times slower |
+| One piece of work | Caracal | C++ | numpy | Python |
+|---|---|---|---|---|
+| [Particles in a box](examples/ideal_gas.car), one step of one | 1.6 ns | level | 17 times slower | 300 times slower |
+| [A ball thrown](examples/projectile.car), one step | 0.77 ns | level | | 200 times slower |
+| [Two slits](examples/interference.car), one step of one point | 53 ns | level | 5 times slower | 32 times slower |
+| [A circle's area](examples/integrate.car), one strip | 2.0 ns | level | 5.7 times slower | 100 times slower |
+| [Bouncing balls](examples/bounce.car), one ball | 76 ns | 2.7 times slower | | 58 times slower |
+| [Planets](examples/planets.car), one step of one pair | 14 ns | 2.9 times faster | | 200 times slower |
+| Planets, with `fastPower` | 4.9 ns | level | | 550 times slower |
+| [A drum](examples/membrane.car), one step of one point | 1.8 ns | 2.6 times faster | 9.3 times slower | 95 times slower |
+| [Fibonacci](examples/fib.car), one call | 1.2 ns | 2.5 times faster | | 47 times slower |
+| [The area under a sine](examples/integrate.car), one strip | 18 ns | 3.6 times faster | level | 7.1 times slower |
 
-Every program does the same steps and gets the same answer. The C++ is built with `-O2`, and the times are from a laptop with a Ryzen 7 7735HS. It's one program, not a promise about all of them: a box of particles hardly uses whole numbers and makes no lists on the way. [How it's measured](docs/architecture/benchmark.md), so you can run it yourself.
+Where Caracal wins:
+
+- **Bouncing balls:** each ball keeps a list of its bounces. A new list in Caracal starts with room for eight numbers, so it has to ask for memory twice, where C++ starts smaller and asks five times. Tell C++ the length beforehand and it's a little quicker than Caracal.
+
+Where C++ wins:
+
+- **Planets:** `x³` in Caracal is the decimal nearest to the true cube, and the C++ just multiplies. So does `fastPower`, when you'd rather have the speed.
+- **The drum:** Caracal checks that every index is inside its list, and looks up where each row lies again at every point. The second part is ours to fix.
+- **Fibonacci:** Caracal checks that every sum fits its type. GCC also copies the function into itself, which saves many of the calls.
+- **The area under a sine:** `sin` gives the nearest decimal too, and doesn't yet use the instruction newer processors have for multiplying and adding at once.
+
+Every program does the same work and gets the same answer, but for rounding. "Level" means within a tenth, and C++ is the quicker of Clang and GCC, both with `-O2`. The times are from a laptop with a Ryzen 7 7735HS. [How it's measured](docs/architecture/benchmark.md), so you can run it yourself, and [how the reasons were tested](docs/research/WHY_CPP_IS_QUICKER.md).
 
 ## Learn Caracal
 

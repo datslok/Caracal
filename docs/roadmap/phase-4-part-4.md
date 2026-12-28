@@ -126,3 +126,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Decimal powers made the nearest, then quicker, before the table (powers.md)
     - [x] The planets timed again
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed**
+
+- [x] Every example timed against C++ and Python, not the box alone (benchmark.md)
+    - [x] One table in `README.md`, each loss with its reason
