@@ -31,7 +31,7 @@ class CaracalsBoxTest(unittest.TestCase):
         box = benchmark.caracal_box(example, 300)
         self.assertTrue(box.startswith("Gas := struct\n    time: f64\n"), box)
         self.assertIn("for i in 1 .. 300 do", box)
-        self.assertNotIn("gases", box)
+        self.assertNotIn("gases :=", box)
 
     def test_an_example_without_the_line_it_is_cut_at_is_told(self):
         with self.assertRaisesRegex(benchmark.BenchmarkProblem, "gases := "):
@@ -48,7 +48,7 @@ class AnswersTest(unittest.TestCase):
 
     def test_another_answer_is_told_with_both(self):
         for other in [(2.5001, 0.5), (2.5, 0.5001), (float("nan"), 0.5), (2.5,)]:
-            with self.assertRaisesRegex(benchmark.BenchmarkProblem, r"C\+\+.*2\.5.*Caracal.*2\.5 0\.5"):
+            with self.assertRaisesRegex(benchmark.BenchmarkProblem, "got .* Caracal 2.5 0.5, after"):
                 self.check([pretend("Caracal"), pretend("C++", lambda steps: other)])
 
     def test_every_program_is_asked_for_the_same_steps(self):

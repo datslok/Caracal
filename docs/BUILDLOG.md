@@ -253,3 +253,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No random numbers yet: places and directions come from the decimals of i√2, i√3, i√5 and i√7.
 - The test adds its checks to the example's end, so it looks at each particle, not only at the table.
 - Planted bugs caught: 5 of 5, in the example itself.
+
+### `particle-box-benchmark` (Dec 28 2026)
+
+- The particle box is level with C++: 1.4 ns a particle's step, as Clang and GCC (laptop, best of 7 rounds). numpy takes 18 times that, plain Python 290 times.
+- A rough trial had said 23 and 370 times: one run each of Python, its program less tidy, and starting it counted.
+- Looked at beside it, rough: without the running sum of what the walls receive, all three are about 25% faster and still level; by index, with its checks, level too; `x86-64-v3` instead of `v2` changes nothing.
+- One run of four had every program about 1.6 times slower, the ratios as before, so the ratios are what to compare.
+- The first check of answers, pressure and temperature, missed a planted bug: a particle mirrored to the wrong place hardly shows in them. The sum of all places joined them.
+- Planted bugs caught: 6 of 6, after that one.

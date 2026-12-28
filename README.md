@@ -86,6 +86,19 @@ lesson: caracal learn variables
 found 1 error
 ```
 
+## How fast is it?
+
+A thousand [particles in a box](examples/ideal_gas.car), moving and bouncing off the walls. This is what one step of one particle takes:
+
+| | Time | Against Caracal |
+|---|---|---|
+| **Caracal** | 1.4 ns | |
+| C++, Clang and GCC | 1.4 and 1.5 ns | the same |
+| Python with numpy | 25 ns | 18 times slower |
+| Python | 410 ns | 290 times slower |
+
+Every program does the same steps and gets the same answer. The C++ is built with `-O2`, and the times are from a laptop with a Ryzen 7 7735HS. It's one program, not a promise about all of them: a box of particles hardly uses whole numbers and makes no lists on the way. [How it's measured](docs/architecture/benchmark.md), so you can run it yourself.
+
 ## Learn Caracal
 
 Short lessons, one page each, with programs to predict and then run. To run them, [build Caracal](#build-and-run) first; `caracal learn` then shows them in your terminal too.
@@ -163,7 +176,7 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** the [particles in a box](examples/ideal_gas.car), timed against C++. Then sorting, trees and random numbers, and after those threads and text.
+**Next:** more measuring, of what the checks and the memory cost. Then sorting, trees and random numbers, and after those threads and text.
 
 **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 
