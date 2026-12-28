@@ -236,6 +236,7 @@ Milestone: the pendulum plotted live while it swings.
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
     - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
+    - [ ] Decide first: whether a program with a window, started by a double click, opens a console too (GAME_WINDOW.md)
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
     - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live
 - [ ] Text on the axes
