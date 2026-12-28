@@ -5,7 +5,7 @@ Research for phase 3's step "Powers, `^`" (ROADMAP.md), following [NUMBER_RULES.
 ## 1. A decimal power with no C library: LLVM libc
 
 - **LLVM's C library aims for every maths function correctly rounded,** in every rounding mode, so its "outputs are consistent across all platforms", tested against MPFR and CORE-MATH ([libc math](https://github.com/llvm/llvm-project/blob/main/libc/docs/math/index.md)). Correctly rounded means the one nearest number to the true answer, so any two correct implementations agree bit for bit.
-- **`pow` (f64) is correctly rounded:** a fast path, Ziv's test, and a 128-bit fallback `pow_accurate` when the test can't decide; exact results and halfway cases are detected ([pow.h](https://github.com/llvm/llvm-project/blob/main/libc/src/__support/math/pow.h)). A `pow_fast` variant is under 1 ULP (at most 0.75 seen).
+- **`pow` (f64) is correctly rounded on LLVM's `main`, not in the release we build with** (found Dec 28 2026, §8): a fast path, Ziv's test, and a 128-bit fallback `pow_accurate` when the test can't decide; exact results and halfway cases are detected ([pow.h](https://github.com/llvm/llvm-project/blob/main/libc/src/__support/math/pow.h)). A `pow_fast` variant is under 1 ULP (at most 0.75 seen).
 - **`powf` is correctly rounded by default** (`double_eval`: worked in f64, round-to-odd, exact cases detected); a smaller version only with `LIBC_MATH_SKIP_ACCURATE_PASS` ([powf.h](https://github.com/llvm/llvm-project/blob/main/libc/src/__support/math/powf.h)).
 - **`sin`, `cos`, `log`, `exp` have the same accurate pass;** `sqrt` is exact by IEEE ([sqrt.h](https://github.com/llvm/llvm-project/blob/main/libc/src/__support/FPUtil/sqrt.h)). Relevant to the step "maths functions the milestone needs".
 - **Usable as headers alone:** `libc/shared/math.h` re-exports each function from `src/__support/math/`. LLVM does exactly this itself: `APFloat.cpp` sets its own namespace and `LIBC_MATH_NO_ERRNO | LIBC_MATH_NO_EXCEPT`, then includes `shared/math.h` ([APFloat.cpp](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Support/APFloat.cpp), [the shared library](https://github.com/llvm/llvm-project/blob/main/libc/src/math/docs/add_math_function.md)).
@@ -77,7 +77,7 @@ LLVM libc at `llvmorg-23.1.3` (our LLVM), Clang 23.1.3 `-O2`, `LIBC_MATH_NO_ERRN
 | LLVM libc `powf` | 10.0 ns | 5.4 ns |
 | Windows `powf` | 6.7 ns | 6.4 ns |
 
-- **Last-bit differences out of 2²⁰:** Windows' `pow` against LLVM's 5,613 (0.5%), so Windows' isn't correctly rounded; `powf` 103; `x*x*x` against the correctly rounded cube 275,441 (26%).
+- **Last-bit differences out of 2²⁰:** Windows' `pow` against LLVM's 5,613 (0.5%), read then as Windows' misses, though LLVM's misses more (§8); `powf` 103; `x*x*x` against the correctly rounded cube 275,441 (26%).
 - **LLVM's faster settings gain nothing for `pow`:** `LIBC_MATH_SKIP_ACCURATE_PASS` (may miss the nearest) 14.7 and 13.6 ns, `LIBC_MATH_ASSUME_ROUND_NEAREST_ONLY` 15.8 and 13.6 ns, both 14.5 and 13.7, all within noise of the correctly rounded 14.4 and 13.4; same last-bit counts on these inputs. `powf` with the skip: 12.6 ns plain (slower), 4.4 ns with FMA. So correct rounding's cost is in its careful fast path, not the rarely run 128-bit check.
 
 ## What it means for Caracal
@@ -86,3 +86,18 @@ LLVM libc at `llvmorg-23.1.3` (our LLVM), Clang 23.1.3 `-O2`, `LIBC_MATH_NO_ERRN
 - **Decided** (the user's choice, Dec 4 2026, [powers.md](../design/powers.md)): correctly rounded, LLVM libc's now, our own later; `x^3` correctly rounded too, with a fast whole-power function by name.
 - **Decided too:** any whole exponent type, the answer the base's type.
 - **A whole base with a decimal power** follows the rule that a whole number meeting a decimal becomes that decimal's type (the user's choice, Dec 4 2026): `n^0.5` is an `f64`, as Julia gives.
+
+## 8. Our powers miss the nearest (Dec 28 2026)
+
+Found while asking why the planets lose to C++. 200,000 numbers uniform in [0, 10), each answer against Python's exact fractions:
+
+| Not the nearest `f64` | `x³` | `x⁵` |
+|---|---|---|
+| Ours, x86-64-v2 | 1110 | 982 |
+| Ours, built with FMA | 1106 | 974 |
+| Windows' `pow` | 95 | not tried |
+
+- **An example:** 6.796823049002196³ gives 313.9914992230795 in a built program; the nearest is 313.99149922307953, which `fastPower` gives.
+- **Why:** §1 was read from LLVM's `main`. The `pow.h` we pin, 23.1.3's, ends after its fast path, with no Ziv's test and no `pow_accurate`. With and without FMA it gives different bits, so rule 9 fails on another processor too.
+- **`powf` wasn't checked.** `sin` was: 0 of 200,000 wrong against 200-bit maths, and the same bits with FMA and without on 5 million. `cos` wasn't.
+- **An idea for small whole powers, not tried:** a decimal is a 53-bit whole number times a power of two, so its cube has at most 159 bits and can be worked out exactly and rounded once; `x⁵` needs 265.

@@ -103,3 +103,7 @@ As for `pow` ([POWERS.md](POWERS.md) §7): LLVM libc at `llvmorg-23.1.3`, Clang 
 
 - **Correctly rounded `sin` and `cos` keep rule 9 at a small price:** the same bits on every machine, as `pow`; 15 ns where Windows takes 9, and faster than Windows with FMA. `sqrt`, `floor`, `round`, `trunc` are single exact instructions, no choice to make.
 - **Open for the user, one at a time:** `round`'s ties; a decimal too big or `nan` for a whole number; `sqrt(-1.0)`; `clamp`'s shape and its `low > high`; the fast power's name; built in or imported.
+
+## 8. The sine with FMA, in the benchmark (Dec 28 2026)
+
+The area under a sine, one strip, quick runs on the laptop, best of 5: Caracal 24.9 ns; the same exact sine built with FMA 13.7, the same bits; C++ with Windows' `sin` 7.6. So FMA chosen while running gives up nothing; a `fastSin` by name, left open in [maths.md](../design/maths.md), would be for the rest. Both wait (the user's choice, Dec 28 2026, [powers.md](../design/powers.md)).

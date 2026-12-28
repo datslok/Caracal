@@ -65,7 +65,7 @@ That's the design we're aiming for throughout Caracal. Make the important decisi
 
 - **Written like maths:** `x := 5` says "x is defined as 5", and `square(x) := x²` is f(x) ≔ x². `1 .. n` counts 1, 2, …, n, and `0 < x ≤ 1`, `x ∈ 0 .. 10`, `√(x)` and `θ` mean what they mean on paper. Every symbol has a plain way to type it: `<=`, `in`, `sqrt`.
 - **Honest numbers:** a whole number that grows too large for its type stops the program with a message. It never quietly becomes a wrong one.
-- **Correctly rounded maths:** `sin`, `cos` and `^` give the decimal nearest to the true answer.
+- **Correctly rounded maths:** `sin` and `cos` give the decimal nearest to the true answer. `^` should too, but a decimal power still misses it by a last digit now and then: about 1 cube in 180. That is being fixed next.
 - **No garbage collector, and nothing to free by hand:** every list has one owner, and its memory is given back right after its last use. So a game never pauses to tidy up.
 - **Small programs:** `print(42)` becomes an `.exe` of about 10 KB that needs no C library.
 - **Messages that help:** Caracal checks the whole program before it runs, points at each mistake and suggests a fix where it can:
