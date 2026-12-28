@@ -30,11 +30,34 @@ x := xs.remove(0, keepOrder = false)     # x is 10, xs is [40, 20, 30]
 - **`last` is a position in the list whose method it is given to,** in a list's own `remove` as inside `[ ]` ([intervals](intervals.md)). A struct's own method called `remove` has none: `last` inside it belongs to the brackets around it, as in `xs[bag.remove(last)]`, and is an error where there are none.
 - **It changes the list, so it needs a variable or a part of one,** as every change does ([parameters](parameters.md)): `xs.copy().remove(last)` is an error.
 
+**The user's choice, Dec 28 2026: `xs.removeWhere(x => x < 0)` takes out every element the test holds for** (the user's own name):
+
+```
+xs := [3, -1, 4, -5, 9]
+xs.removeWhere(x => x < 0)                # xs is [3, 4, 9]
+ships.removeWhere(s => s.fuel <= 0)
+```
+
+**Why:** `where` says that a condition follows, as in `where T: Adds` ([functions](functions.md)), and a condition holds for as many as it holds for, so nobody expects it to stop at the first (the user's reason). Weighed: `xs.remove(x => x < 0)`, no second name, but `remove(1)` gives one element, so one method would answer in two ways; `xs.removeAll(…)`, Swift's and Kotlin's name, but without a test it looks like `clear`; `xs.removeEvery(…)`, the user's idea too, which says that all go but not that a test follows; `xs.removeEach(…)`, but `each xs > 0` asks about all of them; and `xs.keepOnly(x => x >= 0)`, the test saying what stays, as in maths' {x ∈ xs | x ≥ 0}, but "remove the dead ships" has to be turned around. Left out: `filter`, which doesn't say whether the test picks what stays or what goes.
+
+**The user's choice, Dec 28 2026: `removeWhere` gives back the elements it took out,** a list of them, empty where none went:
+
+```
+xs := [3, -1, 4, -5, 9]
+gone := xs.removeWhere(x => x < 0)        # gone is [-1, -5], xs is [3, 4, 9]
+```
+
+**Why:** "when you remove something you can see exactly what you removed", and that shouldn't depend on its size or on what kind of thing it is (the user's reason); `xs.remove(i)` gives its element alike. Weighed: nothing, as in Swift, the simplest, and giving something back later breaks no program, but whoever needs what went writes the loop by hand; and how many went, as in C++, no second list ever made, but the elements themselves are lost.
+
 ## As built
 
 - **The position has no name** (Dec 28 2026, told to the user, not reviewed), so it comes first: `xs.remove(keepOrder = false, 0)` is an error, as `0` stands in `keepOrder`'s place.
 - **`keepOrder` may be any bool,** worked out as the program runs too, after the position and before the list changes: `xs.remove(i, keepOrder = careful)`. `last` means the same there as in the position (told to the user, not reviewed).
 - **Taking out the last one leaves no gap,** so `xs.remove(last, keepOrder = false)` does what `xs.remove(last)` does.
+- **`removeWhere`'s condition** (Dec 28 2026, told to the user, not reviewed) is asked about each element once, from the first to the last, and only looks at it. Any function that answers true or false will do: `x => x < 0`, one with a name, one in a variable. It has no name to be given by, as `append`'s value has none. What stays and what went both keep their order, so there is no `keepOrder` to give, and nothing is copied; the cost grows with the list's length, however many go.
+- **A line of its own makes no list of what went:** those are freed at once.
+- **A condition can't look at a list yet,** the same or another, `x => x == xs[0]`, nor at a struct holding one, `x => x > bag.limit`: no unnamed function can ([functions as values](function-values.md)). Until then a variable of its own does, `limit := bag.limit`. Once one can, looking at the list being changed must be refused.
+- **Other languages' names are told** (told to the user, not reviewed): `xs.removeAll(…)`, `removeIf`, `eraseIf` and `deleteIf` get "did you mean `removeWhere`?" and its fix; `filter`, `retain`, `retainAll` and `keepIf`, whose test says what stays, are told to ask the opposite, with no fix, as the same test would take out the wrong ones.
 
 ## Later
 

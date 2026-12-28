@@ -48,7 +48,7 @@ xs.remove(0, false, keepOrder = true)
 xs.remove(0, 1)
 # message at 26: unknown-name: `missing` isn't defined (7)
 xs.remove(0, keepOrder = missing)
-# message at 4: no-such-field: a list has no method `remov`; it has `append`, `remove`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (5)
+# message at 4: no-such-field: a list has no method `remov`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (5)
 # help: did you mean `remove`?
 # fix maybe: 4 (5) "remove"
 xs.remov(0)
@@ -65,7 +65,7 @@ xs[0 .. 1].remove(0)
 shorten(xs[0 .. 1])
 for x in xs do
     # message at 5: resized-in-loop: `xs` can't change size while the loop on line 28 runs over it (12)
-    # help: put the elements to keep in another list, and use that one after the loop
+    # help: `removeWhere` takes out every element a condition holds for, with no loop
     # help: to take elements out on the way, loop by position, as in `while i < xs.len()`
     xs.remove(0)
 # Read earlier on the line.
@@ -105,7 +105,7 @@ missing.remove(last)
 xs[0 .. 1].remove(0, keepOrder = false)
 for x in xs do
     # message at 5: resized-in-loop: `xs` can't change size while the loop on line 48 runs over it (31)
-    # help: put the elements to keep in another list, and use that one after the loop
+    # help: `removeWhere` takes out every element a condition holds for, with no loop
     # help: to take elements out on the way, loop by position, as in `while i < xs.len()`
     xs.remove(0, keepOrder = false)
 # message at 14: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)

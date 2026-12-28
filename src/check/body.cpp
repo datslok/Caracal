@@ -365,6 +365,9 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const Operand& callee = *std::next(start);
+    if (callee.kind == OperandKind::listMethod && callee.id == static_cast<std::uint32_t>(ListMethod::removeWhere)) {
+        return conditionNeeds(callee, std::vector<Operand>(start.base(), operands.end()));
+    }
     const bool buildsKind = callee.kind == OperandKind::structWithBlanks;
     if (callee.kind != OperandKind::function && callee.kind != OperandKind::method && !buildsKind) {
         return std::nullopt;
@@ -1023,7 +1026,7 @@ std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& lis
     const std::string name = nameOfPlace(list);
     const bool removes = change == SizeChange::removes;
     std::vector<diagnostics::Help> help = {
-        {.text = removes ? "put the elements to keep in another list, and use that one after the loop"
+        {.text = removes ? "`removeWhere` takes out every element a condition holds for, with no loop"
                          : "add the new elements to another list, and append them after the loop"}};
     // A look an `if` picked may be looped over instead, where no position of this list is one.
     if (!loop->loopedList->inList() && loop->loopedList->variable == list.variable) {

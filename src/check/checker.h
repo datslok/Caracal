@@ -667,7 +667,7 @@ enum class OperandKind : std::uint8_t {
 };
 
 // A list's methods (docs/design/lists.md), in the order listMethodNames spells them; then `values`, a tuple's alone.
-enum class ListMethod : std::uint8_t { append, remove, reserve, clear, shrinkToFit, copy, len, values };
+enum class ListMethod : std::uint8_t { append, remove, removeWhere, reserve, clear, shrinkToFit, copy, len, values };
 
 struct Operand {
     OperandKind kind;
@@ -1981,7 +1981,15 @@ private:
     };
     std::expected<RemoveArguments, ErrorCause> removeArguments(const Operand& callee,
                                                                const std::vector<Operand>& arguments);
+    std::expected<std::uint32_t, ErrorCause> listToShorten(const Operand& list, base::Span span);
     const Operand* listOfLast() const;
+    // remove_where.cpp: every element a condition holds for, taken out.
+    program::Type conditionOn(program::Type listType);
+    std::optional<std::uint32_t> conditionNeeds(const Operand& callee, const std::vector<Operand>& arguments);
+    std::expected<void, ErrorCause> isConditionOn(const Operand& condition, program::Type asked);
+    Operand asked(const Operand& condition, const Operand& element, base::Span span);
+    Operand callRemoveWhere(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    // lists.cpp again.
     Operand callReserve(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callRoomMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);

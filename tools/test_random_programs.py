@@ -343,20 +343,24 @@ class MakingTest(unittest.TestCase):
     def test_lists_are_ordered_in_every_way(self):
         ordered = [["a"], ["a", "g", r"g\[\d\]"], ["a", r"s\.points", r"s\.rows", "p", "fleet"]]
         fits = r"(?:fits|rowsFit|pairsFit)\("
+        everything = ""
         for maker, places in enumerate(ordered):
             seeds = range(maker, 6000 if maker == 2 else 3000, 3)
             made = "\n".join(line for seed in seeds for line in made_text(seed).splitlines()
                              if re.search(rf"^ .*{fits}", line))
+            everything += made + "\n"
             for place in places:
                 for shape in [rf"{place} [<>]=? raised\w*\(", rf"{place} [<>]=? (?!raised)"]:
                     self.assertTrue(re.search(rf"\) and {shape}", made), (maker, shape))
             for shape in [*(rf"\) and a {sign} " for sign in ["<", "<=", ">", ">="]), r"\) and a <= a\.copy\(\)",
                           r"\) and raised\(a, .*\) <=? a <=? ", r"\) and raised\(a, .*\) >=? a >=? ",
                           r"\) and a [<>]=? \[\d", r"\) and \(a\.copy\(\), \d\) [<>]",
-                          r"\) and \(a\.copy\(\), \d\) [<>]=? \(\[\d", rf"\) and .*{ENDS} [<>]", rf"(?m)^ +print\({fits}",
+                          rf"\) and .*{ENDS} [<>]", rf"(?m)^ +print\({fits}",
                           rf"(?m)^ +ordered\d+ := {fits}", rf"(?m)^ +if {fits}.* then$", rf"(?m)^ +while {fits}.* do$",
                           rf"(?m)^ +print\(if {fits}"]:
                 self.assertTrue(re.search(shape, made), (maker, shape))
+        # Rare, and made by what every maker shares: about 1 in 1,000 programs with ships.
+        self.assertGreater(len(re.findall(r"\) and \(a\.copy\(\), \d\) [<>]=? \(\[\d", everything)), 5)
 
     # An order asked only behind a test that is always false would be tested by nothing.
     def test_orders_are_asked_and_give_both_answers(self):
@@ -440,6 +444,12 @@ class MakingTest(unittest.TestCase):
                                 ("print(g[1].remove(0, keepOrder = false), u.points.remove(2, keepOrder = false))",
                                  "print(quick(g[1], 0), quick(u.points, 2))"),
                                 ("g.remove(last) + g.remove(1)", "g.pop() + g.pop(1)")]:
+            self.assertEqual(random_lists.in_python(caracal), python)
+
+    def test_a_remove_by_condition_is_a_function_in_python(self):
+        for caracal, python in [("a.removeWhere(x => x > 2)", "removeWhere(a, lambda x: x > 2)"),
+                                ("print(g[1].removeWhere(row => row.len() == 0).len(), g)",
+                                 "print(len(removeWhere(g[1], lambda row: len(row) == 0)), g)")]:
             self.assertEqual(random_lists.in_python(caracal), python)
 
     def test_blocks_are_indented_in_both_languages(self):

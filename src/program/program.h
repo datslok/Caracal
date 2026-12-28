@@ -360,6 +360,15 @@ enum class Op : std::uint8_t {
     // the value's own. Where the bool `third` is true the later ones move one place down, else the last one fills the
     // gap. Checked as listElement is, at `at`.
     removeFromList,
+    // What removeWhere is made of, a position each an i64 that lies in the list. Gives the element at the position
+    // `second` of the list in the local `first`, a list in it then the value's own; its place is left to be written
+    // over.
+    liftFromList,
+    // Moves the element at the position `second` of the list in the local `first` to `third`, at or before it.
+    moveElementDown,
+    // Leaves the list in the local `first` its first `second` elements, the others moved out already. Where it has a
+    // type, gives the list in the local `third`, left empty there, the value's own.
+    cutList,
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
     // stops the program at `at`, as does running out of memory.
     reserveList,

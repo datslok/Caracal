@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-- **Next:** Decide first: every element that fails a test, taken out in one go
-- **Then:** Decide first: putting one in at a position
+- **Next:** Decide first: putting one in at a position
+- **Then:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [ ] Decide first: every element that fails a test, taken out in one go
         - [ ] Decide first: putting one in at a position
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)

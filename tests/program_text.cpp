@@ -65,6 +65,12 @@ const char* opName(Op op) {
         return "appendToList";
     case Op::removeFromList:
         return "removeFromList";
+    case Op::liftFromList:
+        return "liftFromList";
+    case Op::moveElementDown:
+        return "moveElementDown";
+    case Op::cutList:
+        return "cutList";
     case Op::reserveList:
         return "reserveList";
     case Op::clearList:

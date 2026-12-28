@@ -76,24 +76,21 @@ The later ones each move one place down, so position 1 now holds what was at 2.
 
 It takes a position, not a value: `heights.remove(1)` is the second height, not the height 1.
 
-To take out several, go by position. Here every burnt fuse, a 1, goes:
+To take out several, say which. Here every burnt fuse, a 1, goes. Predict both lines:
 
 ```car
 fuses := [3, 1, 4, 1]
-i := 0
-while i < fuses.len() do
-    if fuses[i] == 1 then
-        fuses.remove(i)
-    else
-        i += 1
+burnt := fuses.removeWhere(f => f == 1)
 print(fuses)
+print(burnt)
 ```
 
 ```output
 [3, 4]
+[1, 1]
 ```
 
-`i` only moves on when nothing was taken out. Otherwise the next fuse has just moved into position `i`, and would be skipped.
+Read `f => f == 1` as "a fuse `f` goes if `f == 1`". Every fuse is asked once, the rest keep their order, and you get back a list of the ones that went.
 
 ## Going through one
 

@@ -95,6 +95,12 @@ def quick(xs, i):
     xs[i], xs[-1] = xs[-1], xs[i]
     return xs.pop()
 
+# `xs.removeWhere(f)`.
+def removeWhere(xs, f):
+    gone = [x for x in xs if f(x)]
+    xs[:] = [x for x in xs if not f(x)]
+    return gone
+
 def fill(part, value):
     for i in range(len(part)):
         part[i] = value

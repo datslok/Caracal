@@ -408,6 +408,13 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::removeFromList:
         return removeFromList(instruction);
+    case Op::liftFromList:
+        return liftFromList(instruction);
+    case Op::moveElementDown:
+        moveElementDown(instruction);
+        return nullptr;
+    case Op::cutList:
+        return cutList(instruction);
     case Op::reserveList:
         reserveList(instruction);
         return nullptr;
@@ -1757,6 +1764,45 @@ void BodyLowerer::fillGap(Type element, llvm::Value* gap, llvm::Value* after) {
     store(parts.types.isLarge(element) ? last : load(element, last), element, gap);
 }
 
+// The element lying there, in a place of its own if it is large, before another is written over it.
+llvm::Value* BodyLowerer::movedOut(Type element, llvm::Value* place) {
+    if (!parts.types.isLarge(element)) {
+        return load(element, place);
+    }
+    llvm::Value* own = newPlace(element);
+    store(place, element, own);
+    return own;
+}
+
+// Where an element of the list in a local lies, its position known to be one.
+llvm::Value* BodyLowerer::placeInList(std::uint32_t local, std::uint32_t position) {
+    const Type listType = function.locals[program::LocalId{.value = local}].type;
+    llvm::Value* elements =
+        builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(parts.types.of(listType), slotOf(local), 0));
+    return builder.CreateInBoundsGEP(parts.types.inMemory(parts.program.types.shape(listType).element), elements,
+                                     valueOf(position));
+}
+
+llvm::Value* BodyLowerer::liftFromList(const program::Instruction& instruction) {
+    return movedOut(instruction.type, placeInList(instruction.first, instruction.second));
+}
+
+// Often onto itself, without asking (LLVM allows a `memcpy` onto the same place).
+void BodyLowerer::moveElementDown(const program::Instruction& instruction) {
+    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    const Type element = parts.program.types.shape(listType).element;
+    llvm::Value* from = placeInList(instruction.first, instruction.second);
+    store(parts.types.isLarge(element) ? from : load(element, from), element,
+          placeInList(instruction.first, instruction.third));
+}
+
+llvm::Value* BodyLowerer::cutList(const program::Instruction& instruction) {
+    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    builder.CreateStore(valueOf(instruction.second),
+                        builder.CreateStructGEP(parts.types.of(listType), slotOf(instruction.first), 1));
+    return instruction.type == Type::nothing ? nullptr : taken(instruction.type, slotOf(instruction.third));
+}
+
 // The element read before another is written over it; a bool known here makes only the way it asks for.
 llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
@@ -1765,13 +1811,7 @@ llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction
     llvm::Value* slot = slotOf(instruction.first);
     llvm::Value* list = builder.CreateLoad(listParts, slot);
     llvm::Value* place = elementIn(list, listType, instruction.second, instruction.at);
-    llvm::Value* taken = nullptr;
-    if (parts.types.isLarge(element)) {
-        taken = newPlace(element);
-        store(place, element, taken);
-    } else {
-        taken = load(element, place);
-    }
+    llvm::Value* taken = movedOut(element, place);
     llvm::Value* left = builder.CreateNUWSub(builder.CreateExtractValue(list, 1), builder.getInt64(1));
     llvm::Value* position = widened(valueOf(instruction.second), typeOfValue(instruction.second));
     llvm::Value* after = builder.CreateNUWSub(left, position);

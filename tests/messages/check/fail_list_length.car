@@ -30,7 +30,7 @@ notCalled(zs) := len(zs)
 print(xs.len)
 # message at 10: wrong-argument-count: `len` takes 0 arguments, but was given 1 (3)
 print(xs.len(1))
-# message at 4: no-such-field: a list has no method `lenn`; it has `append`, `remove`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (4)
+# message at 4: no-such-field: a list has no method `lenn`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (4)
 # help: did you mean `len`?
 # fix maybe: 4 (4) "len"
 xs.lenn()

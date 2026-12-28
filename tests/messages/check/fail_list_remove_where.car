@@ -1,0 +1,118 @@
+# `xs.removeWhere(f)` (docs/design/taking-out.md): what is no condition, and where a list can't lose elements.
+# message at 25: parameter-cant-change: `xs` is a parameter, which can't change (2)
+# help: copy it into a variable first, such as `remaining := xs.copy()`
+# help: to change the caller's own, write `mut xs: List[i64]`
+# fix maybe: 7 (0) "mut "
+total(xs: List[i64]) := xs.removeWhere(x => x > 0)
+# message at 34: slice-cant-resize: `xs` may be a slice, as its type says, so it can't change size (2)
+# help: for a whole list only, which can grow, take out the `slice`
+# fix maybe: 14 (6) ""
+part(mut xs: slice List[i64]) := xs.removeWhere(x => x > 0)
+push(mut row: List[i64]) -> bool :=
+    row.append(1)
+    return true
+hold(keep row: List[i64]) -> bool := row.len() > 0
+both(a: i64, b: i64) -> bool := a > b
+double(x: i64) -> i64 := x * 2
+
+xs := [1, 2, 3]
+# message at 4: wrong-argument-count: `removeWhere` takes 1 argument, but was given 0 (11)
+xs.removeWhere()
+# message at 4: wrong-argument-count: `removeWhere` takes 1 argument, but was given 2 (11)
+xs.removeWhere(x => x > 1, false)
+# message at 16: unknown-parameter: `removeWhere` has no parameter `f` (1)
+# help: take out `f =`
+# fix maybe: 16 (4) ""
+xs.removeWhere(f = x => x > 1)
+# Not a function, or one that doesn't answer true or false.
+# message at 16: wrong-argument-type: `removeWhere` takes a function i64 -> bool, but this is a whole number (1)
+# help: say what to ask of each element, as in `x => x == y`
+xs.removeWhere(2)
+# message at 16: wrong-argument-type: `removeWhere` takes a function i64 -> bool, but this is a bool (9)
+# help: say what to ask of each element, as in `x => x == y`
+xs.removeWhere(xs[0] > 1)
+# message at 16: wrong-argument-type: `removeWhere` takes a function i64 -> bool, but `x => x + 1` gives an i64, not a bool (10)
+xs.removeWhere(x => x + 1)
+# message at 16: wrong-argument-type: `removeWhere` takes a function i64 -> bool, but `double` gives an i64, not a bool (6)
+xs.removeWhere(double)
+# message at 16: wrong-argument-type: `removeWhere` takes a function i64 -> bool, but `both` takes 2 arguments, not 1 (4)
+xs.removeWhere(both)
+# message at 16: wrong-argument-type: `removeWhere` takes a function i64 -> bool, but `sqrt` gives an f64, not a bool (4)
+xs.removeWhere(sqrt)
+# message at 16: unknown-name: `missing` isn't defined (7)
+xs.removeWhere(missing)
+# message at 25: unknown-name: `missing` isn't defined (7)
+xs.removeWhere(x => x > missing)
+# message at 21: mismatched-types: `.` reads a struct's field or a tuple's part, but this is an i64 (1)
+# note at 16: x is an i64 in this copy, made by the call (15)
+xs.removeWhere(x => x.size > 1)
+# It only looks at each element.
+grid := [[1], [2]]
+# message at 18: wrong-argument-type: `removeWhere` takes a function List[i64] -> bool, but `push` changes `row`, which is only lent to it (4)
+grid.removeWhere(push)
+# message at 18: wrong-argument-type: `removeWhere` takes a function List[i64] -> bool, but `hold` keeps `row`, which is only lent to it (4)
+grid.removeWhere(hold)
+# Other languages' names for it.
+# message at 4: no-such-field: a list has no method `removeAll`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (9)
+# help: did you mean `removeWhere`?
+# fix maybe: 4 (9) "removeWhere"
+xs.removeAll(x => x > 1)
+# message at 4: no-such-field: a list has no method `removeIf`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (8)
+# help: did you mean `removeWhere`?
+# fix maybe: 4 (8) "removeWhere"
+xs.removeIf(x => x > 1)
+# message at 4: no-such-field: a list has no method `filter`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (6)
+# help: `removeWhere` takes out the elements its condition holds for, so ask the opposite
+xs.filter(x => x > 1)
+# message at 4: no-such-field: a list has no method `retain`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (6)
+# help: `removeWhere` takes out the elements its condition holds for, so ask the opposite
+xs.retain(x => x > 1)
+# message at 4: no-such-field: a list has no method `removeWher`; it has `append`, `remove`, `removeWhere`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (10)
+# help: did you mean `removeWhere`?
+# fix maybe: 4 (10) "removeWhere"
+xs.removeWher(x => x > 1)
+# A slice keeps its size, and so does a list some loop runs over.
+# message at 1: slice-cant-resize: `xs[0 .. 1]` is a slice of `xs`, so it can't change size (10)
+xs[0 .. 1].removeWhere(x => x > 1)
+for x in xs do
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 37 runs over it (26)
+    # help: `removeWhere` takes out every element a condition holds for, with no loop
+    # help: to take elements out on the way, loop by position, as in `while i < xs.len()`
+    xs.removeWhere(y => y > 1)
+# Read earlier on the line.
+# message at 13: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 9 (0) ".copy()"
+print(xs == xs.removeWhere(x => x > 1))
+# message at 10: mut-overlap: this may change the size of `xs` after it was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+print(xs[xs.removeWhere(x => x > 1).len()])
+# message at 16: mut-overlap: this may change the size of `grid` after `grid[0]` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+grid[0].append(grid.removeWhere(row => row.len() > 5).len())
+# Nothing is known of it yet, and nothing to take from.
+none := []
+# message at 1: list-type-unknown: `none` is given nothing before this, so its type is unknown here (4)
+# help: write its type, as in `none: List[f64] = []`
+none.removeWhere(x => x > 1)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (6)
+[1, 2].removeWhere(x => x > 1)
+# message at 10: not-a-value: `removeWhere` is a method, not a value (11)
+# help: call it with `()`
+print(xs.removeWhere)
+lines := [[1, 2], [3], [4, 5]]
+us := [1, 2, 3]
+some := mut us[0 .. 1]
+# message at 1: slice-cant-resize: `some` is a slice of `us`, so it can't change size (4)
+some.removeWhere(x => x > 1)
+# What it gives has no name to change, and `last` is no position here.
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (26)
+us.removeWhere(x => x > 1).remove(last)
+# message at 26: last-outside-brackets: `last` is a list's last position, so it goes inside `[ ]`, as in `xs[last]` (4)
+us.removeWhere(x => x == last)
+# The list being changed: refused for good once an unnamed function can keep a list.
+# message at 26: not-built-yet: keeping a list in an unnamed function isn't built yet (2)
+us.removeWhere(x => x == us[0])
+# message at 32: not-built-yet: keeping a list in an unnamed function isn't built yet (5)
+lines[0].removeWhere(x => x == lines[1][0])

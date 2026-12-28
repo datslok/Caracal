@@ -196,6 +196,11 @@ private:
     void checkRowsMatch(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);
     llvm::Value* removeFromList(const program::Instruction& instruction);
+    llvm::Value* movedOut(program::Type element, llvm::Value* place);
+    llvm::Value* placeInList(std::uint32_t local, std::uint32_t position);
+    llvm::Value* liftFromList(const program::Instruction& instruction);
+    void moveElementDown(const program::Instruction& instruction);
+    llvm::Value* cutList(const program::Instruction& instruction);
     void closeGap(program::Type element, llvm::Value* gap, llvm::Value* after);
     void fillGap(program::Type element, llvm::Value* gap, llvm::Value* after);
     llvm::Constant* listNote(const program::Instruction& instruction);
