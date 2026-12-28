@@ -14,7 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **Next:** The milestone: the particle box in `examples/`, the leak report empty (heap.md)
+- **In:** The milestone: the particle box in `examples/`, the leak report empty (heap.md)
+- **Next:** As an ideal gas, its pressure at the walls against `P A = N k T` (the user's choice, Dec 28 2026)
 - **Then:** The numbers in `README.md`, Python's beside them
 
 ---
@@ -51,6 +52,7 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
+    - [ ] As an ideal gas, its pressure at the walls against `P A = N k T` (the user's choice, Dec 28 2026)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] The numbers in `README.md`, Python's beside them
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
