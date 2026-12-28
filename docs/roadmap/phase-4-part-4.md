@@ -113,3 +113,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] The tool times several examples: the box, the throw and the drum: `benchmark-examples`
 - [x] The planets, with `fastPower` beside, bounce, Fibonacci, the integrals and the interference: `benchmark-rest`
+- [x] The examples' test waits as long as the suite does: `benchmark-rest`
