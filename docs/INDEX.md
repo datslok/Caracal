@@ -98,7 +98,7 @@
 | [research/SMALL_POWERS.md](research/SMALL_POWERS.md) | Small whole powers of our own, `x³` to `x⁸`: the method, how sure it is, how far up it stays quicker |
 | [research/CHECKS_COST.md](research/CHECKS_COST.md) | What index and overflow checks cost, row by row; the promise to LLVM and one test in front of a loop, tried on a copy of the drum's |
 | [research/WHY_CPP_IS_QUICKER.md](research/WHY_CPP_IS_QUICKER.md) | The benchmark's four rows that lose to C++, each reason tested: checks, FMA, rows looked up again at every point |
-| [research/GAME_WINDOW.md](research/GAME_WINDOW.md) | A window, keys and squares for snake: who has the loop in raylib, LÖVE and Pygame Zero, and what is asked of Windows |
+| [research/GAME_WINDOW.md](research/GAME_WINDOW.md) | A window, keys and squares for snake: who has the loop in raylib, LÖVE and Pygame Zero, what is asked of Windows, scaled screens, tests with no window seen, a busy program |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/COMPARING_LISTS.md](research/COMPARING_LISTS.md) | `xs == ys` as one answer or one per element: Julia, Swift, numpy, Rust, Nim, MATLAB; where the talk with the user stands |

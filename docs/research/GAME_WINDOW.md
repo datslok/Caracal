@@ -19,10 +19,47 @@ As decided on Dec 14 2026 ([plotting.md](../design/plotting.md)), with no librar
 
 - **Pixels:** our own code fills them in memory and `StretchDIBits` copies them to the window, stretched if its size differs. A negative height puts the first row at the top ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-stretchdibits)).
 - **Waiting between frames:** a timer made with `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`, for waits where a few milliseconds matter, from Windows 10 version 1803 ([Microsoft](https://learn.microsoft.com/windows/win32/api/synchapi/nf-synchapi-createwaitabletimerexw)). Where making one fails, an ordinary timer ([Python's bug 45429](https://bugs.python.org/msg403703)).
-- **The window and its keys:** `RegisterClassExW`, `CreateWindowExW` and `PeekMessageW`, from `user32.dll` *(from memory)*; the time by `QueryPerformanceCounter` *(from memory)*. Not looked up yet.
+- **The window and its keys:** `RegisterClassW`, `CreateWindowExW` and `PeekMessageW`, from `user32.dll`, and the time by `QueryPerformanceCounter`: all called in the trial below.
+- **A held key repeats:** Windows sends its message again and again; bit 30 tells a first press from a repeat ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-keydown)).
+- **A quick press can be missed:** a key pressed and let go between two looks is gone, if the program only asks whether it is down now ([GLFW](https://www.glfw.org/docs/latest/input_guide.html)). So presses are gathered from the messages until the program has seen them.
+
+## Tried on the laptop
+
+Dec 28 2026, `build/kept/snake/window_trial.cpp` and `window_cost.py` (laptop only), no window shown. The trial is C++ to see how Windows behaves; none of it goes into Caracal.
+
+| Asked | Found |
+|---|---|
+| A 10 ms wait by `Sleep` | 15.4 ms in the middle, 16.5 at worst of 100 |
+| The same by the high resolution timer | 10.2 ms in the middle, 11.7 at worst |
+| Making a window, never shown | 6.6 ms |
+| A program doing nothing, no C library | 2,048 bytes, 12.0 ms from start to end |
+| The same with a window made and drawn in, never shown | 3,072 bytes, 23.5 ms |
+
+- **What a window costs** is mostly the 11 ms more to start. A program without one need carry nothing: a Windows call is listed as an import only when lowering uses it (`src/lower/windows_calls.cpp`).
+- **The waits came late,** so each frame should wait for a moment on a fixed beat, not for a length of time; the lateness then doesn't add up.
+
+## Scaled screens
+
+- **Said nothing, Windows stretches the window:** a program that doesn't say it scales itself draws as for a 100% screen, and at 150% its picture is enlarged and blurry ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows)).
+- **Saying so:** `SetProcessDpiAwarenessContext`, before anything else to do with windows, from Windows 10 version 1703. Microsoft recommends a manifest, a text inside the `.exe`, over the call ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setprocessdpiawarenesscontext)). The call worked in the trial.
+- **From then on the program resizes itself** when moved to a screen of another scale: `WM_DPICHANGED` suggests the new rectangle (the first page above).
+- **The plan:** Caracal says so and scales by itself. The program's `Window(480, 480)` and its squares are in units of a 100% screen, drawn in the screen's own dots, so a square is sharp at 150% too. The laptop's screen is at 100%, so other scales are not tried yet.
+
+## A test with no window popping up
+
+- **SDL** has a dummy driver and an offscreen one, for programs run where no screen is ([its forum](https://discourse.libsdl.org/t/possible-to-run-sdl2-headless/25665)).
+- **A hidden window works as one, except for reading it back** (the trial): it is made, takes a posted left key, and draws into a picture in memory when sent `WM_PRINTCLIENT`. Reading the window itself gives nothing, and `PrintWindow` said it had worked but gave black.
+- **The plan:** the squares go into our own pixels in memory, so what is drawn is tested there, with no window at all. Windows' part (made, a key read, pixels copied, closed) is tested on a hidden window.
+
+## While the program is busy
+
+Windows talks to a window only when its program asks for messages, in `window.show()`. Two things follow:
+
+- **A slow frame:** after several seconds without asking, Windows calls the window not responding and puts a ghost in its place ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-peekmessagew)).
+- **Dragging the window stops the program:** Windows runs a loop of its own until the window is let go ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove)). For games the known ways round it are a timer that goes on drawing, or a thread of its own, called the smoothest ([one developer's report](https://gamedev.net/forums/topic/287698/)).
+
+**To decide before the window is built:** the window on the program's own thread, simplest, where both happen; or on a second thread of Caracal's own, where the window always answers and the simulation goes on, for a lock around the pixels and keys, and a thread before phase 7. Neither was tried.
 
 ## Not looked at yet
 
-- Screens scaled to 125% or 150%, where Windows may stretch the window by itself.
-- How a test sees that a square was drawn, without a window popping up over the user's work.
-- What a window costs a program's size, and that one without a window carries none of it.
+- A program started by a double click opens a console beside its window *(from memory)*, as programs are linked for the console (`src/codegen/link.cpp`); whether one with a window should.

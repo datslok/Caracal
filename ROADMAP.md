@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
-- **Next:** Research the rest: Windows' window and key calls, scaled screens, a test with no window popping up
+- **Next:** Decide first: whether the window has a thread of its own, then what its calls are named (GAME_WINDOW.md)
 - **Then:** A window that opens, shows one square and closes; its file apart, to move out once there is `import`
 
 ---
@@ -52,7 +52,7 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
-    - [ ] Research the rest: Windows' window and key calls, scaled screens, a test with no window popping up
+    - [ ] Decide first: whether the window has a thread of its own, then what its calls are named (GAME_WINDOW.md)
     - [ ] A window that opens, shows one square and closes; its file apart, to move out once there is `import`
     - [ ] Decide first: how colours are written, then how keys are
     - [ ] Keys read, squares in colours, a steady number of frames a second

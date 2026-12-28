@@ -182,3 +182,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Docs only: the user wants something to play with soon, so snake comes before the rest of phase 4, not in phase 11 with the plots. Only the window was missing; the game's own rules ran at the first try.
 - Their choice: the program has the loop, over a built-in `play(game)`, as nothing made only for games goes into Caracal ([window.md](design/window.md)).
+
+### `window-research` (Dec 28 2026)
+
+- Docs only: the rest of what snake's window needs from Windows, tried on a window never shown ([GAME_WINDOW.md](research/GAME_WINDOW.md)). A hidden window can be made, given a key and drawn, so no test has to pop one up.
+- Found on the way: a window dragged, or a frame of several seconds, stops the program or gets it called not responding. Whether the window has a thread of its own is asked before it is built.
