@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/MDBuilder.h>
 
 #include <stdexcept>
 
@@ -10,9 +11,22 @@ namespace lower {
 
 using program::Type;
 
+namespace {
+
+// A kind of memory of its own under Caracal's root. The runtime's C++ has another root, so LLVM still takes it that
+// either may change what the other wrote.
+llvm::MDNode* kindOfMemory(llvm::LLVMContext& context, const char* name) {
+    llvm::MDBuilder marks(context);
+    llvm::MDNode* kind = marks.createTBAAScalarTypeNode(name, marks.createTBAARoot("Caracal"));
+    return marks.createTBAAStructTagNode(kind, kind, 0);
+}
+
+} // namespace
+
 Types::Types(const program::TypeTable& table, llvm::LLVMContext& context, const llvm::DataLayout& layout,
              const Options& options)
-    : table(table), context(context), layout(layout), options(options),
+    : table(table), context(context), layout(layout), options(options), onlyNumbers(kindOfMemory(context, "numbers")),
+      onlyList(kindOfMemory(context, "a list's address and length")),
       all(static_cast<std::size_t>(Type::firstBuilt) + table.size()) {}
 
 llvm::Type* Types::of(Type type) {
@@ -45,6 +59,16 @@ llvm::StructType* Types::told(const program::Function& function) {
 
 std::uint64_t Types::bytes(Type type) {
     return layout.getTypeAllocSize(inMemory(type)).getFixedValue();
+}
+
+llvm::AAMDNodes Types::promise(Type type) {
+    llvm::AAMDNodes promised;
+    if (table.isList(type)) {
+        promised.TBAA = onlyList;
+    } else if (!table.holdsList(type)) {
+        promised.TBAA = onlyNumbers;
+    }
+    return promised;
 }
 
 const Types::Known& Types::known(Type type) {

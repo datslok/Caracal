@@ -19,24 +19,33 @@
 
 namespace {
 
-// The drum's step (examples/membrane.car): in the inner loop only numbers change.
-const std::string drumStep = R"(advance(mut old: List[List[f64]], u: List[List[f64]], factor: f64) :=
-    for j in 1 ..< u.len() - 1 do
-        above, here, below := u[j - 1], u[j], u[j + 1]
-        next := mut old[j]
-        for i in 1 ..< here.len() - 1 do
-            neighbours := here[i - 1] + here[i + 1] + above[i] + below[i]
-            next[i] = 2 * here[i] - next[i] + factor * (neighbours - 4 * here[i])
+// Each inner loop changes only numbers, a row's or those of a struct and its list.
+const std::string onlyNumbersChange = R"(Ship := struct
+    id: i64
+    points: List[f64]
 
-u := []
-for j in 0 .. 9 do
+halve(mut grid: List[List[f64]]) :=
+    for row in mut grid do
+        for i in 0 ..< row.len() do
+            row[i] = row[i] * 0.5 + 1.0
+
+count(mut ship: Ship) :=
+    for i in 0 ..< ship.points.len() do
+        ship.points[i] = ship.points[i] + 1.0
+        ship.id += 1
+
+grid := []
+ship := Ship(1, [])
+for j in 0 .. 99 do
     row := []
-    for i in 0 .. 9 do
+    for i in 0 .. j do
         row.append(i * 0.5 + j)
-    u.append(row)
-old := u.copy()
-advance(old, u, 0.25)
-print(old[3][4])
+    ship.points.append(row[last])
+    grid.append(row)
+halve(grid)
+count(ship)
+print(grid)
+print(ship)
 )";
 
 void optimise(llvm::Module& module) {
@@ -92,7 +101,7 @@ InnerLoops innerLoopsOf(llvm::Module& module) {
 } // namespace
 
 TEST(aLoopWritingNumbersReadsNoListsAddressAgain) {
-    const std::unique_ptr<FrontEnd> front = runFrontEnd(drumStep);
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(onlyNumbersChange);
     REQUIRE_EQUAL(front->collector.errorCount(), 0U);
     llvm::LLVMContext context;
     const lower::LoweredProgram program =
@@ -172,6 +181,37 @@ for big in bigs do
 452 452 7 false
 [[6], [3, 7], [4, 150], [5, 217], [6, 370], [7, 465]]
 )"));
+}
+
+// A swap writes both structs whole, with no call between, so a promise that a struct is only numbers, or only a list,
+// would keep what was read before it. The small one is copied as its numbers, the large one by its address.
+TEST(aStructSwappedIsReadAgain) {
+    const ProgramRun run = buildAndRun("structsSwapped", R"(Small := struct
+    size: i64
+    points: List[i64]
+
+Large := struct
+    size: i64
+    points: List[i64]
+    corners: (i64, i64, i64, i64)
+
+swapSmall(mut ships: List[Small]) :=
+    before := ships[0].size * 1000 + ships[0].points.len() * 100
+    ships[0], ships[1] = ships[1], ships[0]
+    return before + ships[0].size * 10 + ships[0].points.len()
+
+swapLarge(mut ships: List[Large]) :=
+    before := ships[0].size * 1000 + ships[0].points.len() * 100
+    ships[0], ships[1] = ships[1], ships[0]
+    return before + ships[0].size * 10 + ships[0].points.len()
+
+smalls := [Small(1, [0, 0, 0]), Small(2, [0, 0, 0, 0])]
+print(swapSmall(smalls))
+larges := [Large(5, [0, 0, 0, 0, 0, 0], (1, 2, 3, 4)), Large(7, [0], (5, 6, 7, 8))]
+print(swapLarge(larges))
+)");
+    CHECK_EQUAL(run.exitCode, 0);
+    CHECK_EQUAL(run.output, std::string("1324\n5671\n"));
 }
 
 // A freed block comes back for a list of another type, so what were numbers become addresses.

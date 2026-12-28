@@ -99,7 +99,7 @@ Here are ten pieces of work from the [examples](examples/), timed in Caracal, C+
 | [Bouncing balls](examples/bounce.car), one ball | 76 ns | 2.7 times slower | | 58 times slower |
 | [Planets](examples/planets.car), one step of one pair | 14 ns | 2.9 times faster | | 200 times slower |
 | Planets, with `fastPower` | 4.9 ns | level | | 550 times slower |
-| [A drum](examples/membrane.car), one step of one point | 1.8 ns | 2.6 times faster | 9.3 times slower | 95 times slower |
+| [A drum](examples/membrane.car), one step of one point | 1.7 ns | 2.3 times faster | 11 times slower | 110 times slower |
 | [Fibonacci](examples/fib.car), one call | 1.2 ns | 2.5 times faster | | 47 times slower |
 | [The area under a sine](examples/integrate.car), one strip | 18 ns | 3.6 times faster | level | 7.1 times slower |
 
@@ -110,7 +110,7 @@ Where Caracal wins:
 Where C++ wins:
 
 - **Planets:** `x³` in Caracal is the decimal nearest to the true cube, and the C++ just multiplies. So does `fastPower`, when you'd rather have the speed.
-- **The drum:** Caracal checks that every index is inside its list, and looks up where each row lies again at every point. The second part is ours to fix.
+- **The drum:** Caracal checks that every index is inside its list, and those checks make it look up again, at every point, where three of its four rows lie. Checking once, before the loop, is ours to build next.
 - **Fibonacci:** Caracal checks that every sum fits its type. GCC also copies the function into itself, which saves many of the calls.
 - **The area under a sine:** `sin` gives the nearest decimal too, and doesn't yet use the instruction newer processors have for multiplying and adding at once.
 

@@ -6,6 +6,7 @@
 
 #include <llvm/IR/DataLayout.h>
 #include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/Metadata.h>
 #include <llvm/IR/Type.h>
 
 #include <cstdint>
@@ -37,6 +38,10 @@ public:
     // lies in, then where each struct lies, null for none. Its place comes after the parameters.
     llvm::StructType* told(const program::Function& function);
     std::uint64_t bytes(program::Type type);
+    // The promise to LLVM on each read and write of memory holding it: writing numbers and bools never changes a list's
+    // address, length or room, nor the other way round (docs/architecture/number-promise.md). None for a value holding
+    // both.
+    llvm::AAMDNodes promise(program::Type type);
 
 private:
     struct Known {
@@ -53,6 +58,8 @@ private:
     llvm::LLVMContext& context;
     const llvm::DataLayout& layout;
     const Options& options;
+    llvm::MDNode* onlyNumbers;
+    llvm::MDNode* onlyList;
     // By the type's number.
     std::vector<Known> all;
 };
