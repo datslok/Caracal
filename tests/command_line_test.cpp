@@ -186,6 +186,10 @@ TEST(aRunListsTheSettings) {
                                 "Shows the windows a program opens; off, they are drawn in but never seen\n" +
                                 "windowFrames = 0  (0 to 1073741824)  " +
                                 "Frames after which a program's windows close by themselves; 0 for never\n";
+    const std::string ahead = std::string("checkLoopsAhead = true  (true or false)  ") +
+                              "Asks before a loop whether every index in it fits, and runs it without checks if so\n" +
+                              "largestLoopCopied = 300  (0 to 1000000)  " +
+                              "The largest loop copied for that, in LLVM's instructions\n";
     const std::string stack = std::string("stackMegabytes = 8  (1 to 1024)  ") +
                               "The program's stack in MB, the same on every system; memory is used only as it fills\n";
     const std::string format = std::string("messageFormat = human  (human, short or json)  ") +
@@ -196,8 +200,8 @@ TEST(aRunListsTheSettings) {
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
     CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + useCache + cacheFolder + keepDays +
                                    wholeNumberBits + maxCallNotes + maxCopyDepth + maxTypeDepth + overflowRoom +
-                                   largestValue + heap + windows + optimize + processor + stack + format + color +
-                                   maxErrors);
+                                   largestValue + heap + windows + optimize + ahead + processor + stack + format +
+                                   color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

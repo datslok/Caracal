@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
-- **Next:** One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
-- **Then:** Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes > One test in front of a loop, unchecked if every index fits (CHECKS_COST.md, branch `test-before-loop`)
+- **Next:** The tests: the same output and errors with the setting on and off
+- **Then:** Lists whose length is known before the loop
 
 ---
 
@@ -53,7 +53,11 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
-        - [ ] One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
+        - [ ] One test in front of a loop, unchecked if every index fits (CHECKS_COST.md, branch `test-before-loop`)
+            - [ ] The tests: the same output and errors with the setting on and off
+            - [ ] Lists whose length is known before the loop
+            - [ ] Rows of a grid, their lengths read ahead once the checks before them pass
+            - [ ] Every row of the benchmark timed again, and the README's table
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
