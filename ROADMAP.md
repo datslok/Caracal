@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
-- **Next:** Decide first: whether the window has a thread of its own, then what its calls are named (GAME_WINDOW.md)
-- **Then:** A window that opens, shows one square and closes; its file apart, to move out once there is `import`
+- **Next:** A window that opens, shows one square and closes; its file apart, to move out once there is `import`
+- **Then:** Keys read, squares in colours, a steady number of frames a second
 
 ---
 
@@ -52,9 +52,7 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
-    - [ ] Decide first: whether the window has a thread of its own, then what its calls are named (GAME_WINDOW.md)
     - [ ] A window that opens, shows one square and closes; its file apart, to move out once there is `import`
-    - [ ] Decide first: how colours are written, then how keys are
     - [ ] Keys read, squares in colours, a steady number of frames a second
     - [ ] `examples/snake.car`; its rules run today, in `build/kept/snake/`
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
@@ -240,6 +238,7 @@ Milestone: the pendulum plotted live while it swings.
 - [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 13, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
+    - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
     - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live
 - [ ] Text on the axes

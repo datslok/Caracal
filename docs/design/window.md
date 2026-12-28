@@ -20,9 +20,15 @@ while window.isOpen() do
 
 **Rule (the user's): no feature made only for games is built into Caracal;** if there is to be one, it goes in a library for games.
 
+## For now, something playable
+
+**The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 11), so nothing here binds them. Until then:
+
+- **The window answers when the program reaches `show`,** with no thread of its own: dragged, it holds the program until let go, and a frame of several seconds looks frozen. Left for the plots to settle: a second thread, whose window always answers ([research](../research/GAME_WINDOW.md)).
+- **The names are the sketch's,** picked by Claude and easy to change: a colour is a tuple, `(40, 200, 80)`, and each key a method, `pressedLeft()`.
+
 ## Still open
 
 - **How it is written:** the names, colours and keys, asked one at a time before each is built.
-- **Whether the window has a thread of its own,** so it answers while the program is busy; before it is built ([research](../research/GAME_WINDOW.md)).
 - **Where the window lives:** plots need the same one ([plotting](plotting.md)), so it isn't only for games. Until there is `import` (phase 8) it can only be built in; whether it then moves to the standard library is not decided.
 - **A title and a written score** wait for text, phase 7.

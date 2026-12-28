@@ -1,0 +1,254 @@
+#include "test.h"
+
+#include "build_helpers.h"
+#include "runtime/desktop_window.h"
+#include "runtime/picture.h"
+
+#define NOMINMAX
+#include <windows.h>
+
+#include <array>
+#include <cstdint>
+#include <limits>
+#include <string>
+#include <vector>
+
+// A window to draw in (docs/architecture/desktop-window.md), never shown: what is drawn is read from its picture in
+// memory, and keys are posted to it.
+
+namespace {
+
+constexpr std::uint32_t red = 0xFF0000;
+constexpr std::uint32_t black = 0;
+
+// The rows of a picture as text, `#` for a dot of the colour.
+std::vector<std::string> rowsOf(const runtime::Picture& picture, std::uint32_t color) {
+    std::vector<std::string> rows;
+    for (int row = 0; row < picture.height; ++row) {
+        std::string text;
+        for (int column = 0; column < picture.width; ++column) {
+            text += picture.dots[row * picture.width + column] == color ? '#' : '.';
+        }
+        rows.push_back(text);
+    }
+    return rows;
+}
+
+std::vector<std::string> rowsAfterFilling(const runtime::Box& box, double scale = 1.0) {
+    std::vector<std::uint32_t> dots(6 * 4, black);
+    const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
+    runtime::fillBox(picture, box, scale, red);
+    return rowsOf(picture, red);
+}
+
+// Windows' own functions, as a program's import table gives them, in the order the runtime names them.
+runtime::DesktopCalls windowsCalls() {
+    runtime::DesktopCalls calls;
+    auto* addresses = reinterpret_cast<FARPROC*>(&calls);
+    for (std::size_t index = 0; index < std::size(runtime::desktopCallNames); ++index) {
+        const runtime::DesktopCallName& name = runtime::desktopCallNames[index];
+        addresses[index] = GetProcAddress(LoadLibraryA(name.library), name.function);
+        REQUIRE(addresses[index] != nullptr);
+    }
+    return calls;
+}
+
+// A window of the test's own, never shown, closed at its end.
+class HiddenWindow {
+public:
+    HiddenWindow(long long width, long long height)
+        : calls(windowsCalls()), number(runtime::caracalWindowOpen(&calls, 0, width, height)) {}
+    HiddenWindow(const HiddenWindow&) = delete;
+    HiddenWindow& operator=(const HiddenWindow&) = delete;
+    ~HiddenWindow() {
+        SendMessageW(handle(), WM_CLOSE, 0, 0);
+    }
+
+    HWND handle() const {
+        return static_cast<HWND>(runtime::desktopWindow(number)->handle);
+    }
+
+    void show() const {
+        runtime::caracalWindowShow(number, 0);
+    }
+
+    // A key pressed, or held on when it was down already.
+    void postKey(int key, bool wasDown = false) const {
+        PostMessageW(handle(), WM_KEYDOWN, static_cast<WPARAM>(key), wasDown ? 1 | (1 << 30) : 1);
+    }
+
+    bool pressed(int key) const {
+        return runtime::caracalWindowPressed(number, key) != 0;
+    }
+
+private:
+    runtime::DesktopCalls calls;
+
+public:
+    const long long number;
+};
+
+pipeline::Settings hidden() {
+    pipeline::Settings settings;
+    settings.lower.showWindows = false;
+    return settings;
+}
+
+} // namespace
+
+TEST(aBoxFillsTheDotsInsideIt) {
+    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 2, .width = 3, .height = 1}),
+                (std::vector<std::string>{"......", "......", ".###..", "......"}));
+}
+
+TEST(aBoxPartlyOutsideThePictureIsCutOff) {
+    CHECK_EQUAL(rowsAfterFilling({.x = -1, .y = -5, .width = 3, .height = 7}),
+                (std::vector<std::string>{"##....", "##....", "......", "......"}));
+    CHECK_EQUAL(rowsAfterFilling({.x = 4, .y = 3, .width = 1e300, .height = 1e300}),
+                (std::vector<std::string>{"......", "......", "......", "....##"}));
+}
+
+TEST(aBoxOfNoSizeOrNoPlaceFillsNothing) {
+    const std::vector<std::string> nothing(4, "......");
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 1, .width = 0, .height = 2}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.x = 3, .y = 1, .width = -2, .height = 2}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.x = nan, .y = 1, .width = 2, .height = 2}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 1, .width = 2, .height = nan}), nothing);
+}
+
+// Neighbours still meet with no gap and no overlap on a screen at 150%: each edge is rounded, never the size.
+TEST(boxesSideBySideMeetOnAScaledScreen) {
+    CHECK_EQUAL(rowsAfterFilling({.x = 0, .y = 0, .width = 1, .height = 1}, 1.5),
+                (std::vector<std::string>{"##....", "##....", "......", "......"}));
+    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 0, .width = 1, .height = 1}, 1.5),
+                (std::vector<std::string>{"..#...", "..#...", "......", "......"}));
+}
+
+TEST(eachPartOfAColorIsKeptInItsRange) {
+    CHECK_EQUAL(runtime::colorOf(40, 200, 80), 0x28C850u);
+    CHECK_EQUAL(runtime::colorOf(-1, 300, 255), 0x00FFFFu);
+}
+
+TEST(aWindowShowsWhatWasDrawnAndStartsTheNextFrameBlack) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    const int middle = inside.shown.width * (inside.shown.height / 2) + inside.shown.width / 2;
+    runtime::caracalWindowFill(window.number, 0, 0, 100, 80, 255, 0, 0);
+    CHECK_EQUAL(inside.shown.dots[middle], black);
+    window.show();
+    CHECK_EQUAL(inside.shown.dots[middle], red);
+    CHECK_EQUAL(inside.drawn.dots[middle], black);
+    window.show();
+    CHECK_EQUAL(inside.shown.dots[middle], black);
+    CHECK(!IsWindowVisible(window.handle()));
+}
+
+TEST(theInsideOfAWindowIsAsLargeAsItsPicture) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    RECT client;
+    GetClientRect(window.handle(), &client);
+    CHECK_EQUAL(client.right, static_cast<LONG>(inside.shown.width));
+    CHECK_EQUAL(client.bottom, static_cast<LONG>(inside.shown.height));
+}
+
+// The scale is the screen's, so a program's 100 is 150 dots at 144 dots an inch.
+TEST(aWindowMovedToAScaledScreenTakesItsScale) {
+    const HiddenWindow window(100, 80);
+    RECT suggested = {.left = 10, .top = 10, .right = 300, .bottom = 300};
+    SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(144, 144), reinterpret_cast<LPARAM>(&suggested));
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    CHECK_EQUAL(inside.shown.width, 150);
+    CHECK_EQUAL(inside.shown.height, 120);
+    runtime::caracalWindowFill(window.number, 99, 79, 1, 1, 255, 0, 0);
+    window.show();
+    CHECK_EQUAL(inside.shown.dots[150 * 120 - 1], red);
+}
+
+TEST(aKeyIsPressedForOneFrame) {
+    const HiddenWindow window(100, 80);
+    window.postKey(VK_LEFT);
+    window.show();
+    CHECK(window.pressed(VK_LEFT));
+    CHECK(!window.pressed(VK_RIGHT));
+    window.show();
+    CHECK(!window.pressed(VK_LEFT));
+}
+
+TEST(aKeyHeldDownIsPressedOnce) {
+    const HiddenWindow window(100, 80);
+    window.postKey(VK_LEFT, true);
+    window.show();
+    CHECK(!window.pressed(VK_LEFT));
+}
+
+// Two windows, each with keys and a picture of its own.
+TEST(aKeyGoesToItsOwnWindow) {
+    const HiddenWindow first(100, 80);
+    const HiddenWindow second(60, 40);
+    second.postKey(VK_UP);
+    first.show();
+    second.show();
+    CHECK(!first.pressed(VK_UP));
+}
+
+TEST(aClosedWindowIsNoLongerOpen) {
+    const HiddenWindow window(100, 80);
+    CHECK(runtime::caracalWindowIsOpen(window.number) != 0);
+    PostMessageW(window.handle(), WM_CLOSE, 0, 0);
+    window.show();
+    CHECK(runtime::caracalWindowIsOpen(window.number) == 0);
+    // Drawing on goes nowhere, as a program's loop ends only when it asks.
+    runtime::caracalWindowFill(window.number, 0, 0, 100, 80, 255, 0, 0);
+    window.show();
+    CHECK(!window.pressed(VK_LEFT));
+}
+
+TEST(aNumberThatIsNoWindowsIsNeverOpen) {
+    CHECK(runtime::caracalWindowIsOpen(0) == 0);
+    CHECK(runtime::caracalWindowIsOpen(-1) == 0);
+    CHECK(runtime::caracalWindowIsOpen(1000) == 0);
+}
+
+TEST(aProgramDrawsInAWindow) {
+    const ProgramRun run = buildAndRun("desktopWindow", R"(green := (40, 200, 80)
+window := Window(100, 80)
+frames := 0
+while window.isOpen() and frames < 3 do
+    window.square(1, 2.5, 30, green)
+    window.square(x = 40, y = 2, side = 30, color = (255, 0, 0))
+    window.show(framesPerSecond = 0)
+    frames += 1
+print(frames, window.width, window.isOpen(), window.pressedLeft())
+print(window.pressedRight(), window.pressedUp(), window.pressedDown(), window.pressedSpace())
+)",
+                                       {}, hidden());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "3 100 true false\nfalse false false false\n");
+    CHECK_EQUAL(run.exitCode, 0ul);
+}
+
+// Whatever its own code is, the struct with that name is the program's.
+TEST(aProgramMayHaveAWindowOfItsOwn) {
+    const ProgramRun run = buildAndRun("ownWindow", R"(Window := struct
+    panes: i64
+
+print(Window(4).panes)
+)");
+    CHECK_EQUAL(run.output, "4\n");
+}
+
+TEST(aWindowOfNoSizeStopsTheProgram) {
+    const ProgramRun run = buildAndRun("windowOfNoSize", "window := Window(100, 0)\n", {}, hidden());
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with("error at run time: check failed: "));
+    CHECK(run.errors.find("called from program.car:1:11") != std::string::npos);
+}
+
+// Only a program with a window asks Windows for one.
+TEST(aProgramWithoutAWindowCarriesNoneOfIt) {
+    CHECK(bytesOf(build("noWindow", "print(42)\n").executable).find("user32.dll") == std::string::npos);
+    const Built built = buildWith("withWindow", "window := Window(100, 80)\n", hidden());
+    CHECK(bytesOf(built.executable).find("user32.dll") != std::string::npos);
+}
