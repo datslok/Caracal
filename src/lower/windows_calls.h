@@ -15,9 +15,9 @@ namespace lower {
 enum class Stream { output, error };
 
 /*
- * Every call into Windows, in this one file (the user's choice, docs/design/building.md): kernel32, and ntdll for
- * memory, so a later move to ntdll touches only here. Each function is declared the first time it is used and listed as
- * an import.
+ * Every call into Windows, in this one file (the user's choice, docs/design/building.md): kernel32, ntdll for memory,
+ * and user32 and gdi32 for a window, so a later move to ntdll touches only here. Each function is declared the first
+ * time it is used and listed as an import.
  */
 class WindowsCalls {
 public:
@@ -41,6 +41,9 @@ public:
     // ntdll's calls for memory, as the runtime's WindowsMemoryCalls (src/runtime/allocator.h), stored into `place`:
     // NtAllocateVirtualMemory and NtFreeVirtualMemory, which the heap's page source calls through it.
     void storeMemoryCalls(llvm::IRBuilder<>& builder, llvm::Value* place);
+    // The calls for a window on the screen, as the runtime's DesktopCalls (src/runtime/desktop_window.h, which names
+    // them), stored into `place`: from user32, gdi32 and kernel32.
+    void storeDesktopCalls(llvm::IRBuilder<>& builder, llvm::Value* place);
     // Calls the handler first for every exception on any thread: AddVectoredExceptionHandler.
     void addExceptionHandler(llvm::IRBuilder<>& builder, llvm::Function* handler);
     // The running thread's stack in bytes, its highest address less its lowest: GetCurrentThreadStackLimits.

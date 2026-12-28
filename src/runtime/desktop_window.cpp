@@ -1,0 +1,402 @@
+#include "runtime/desktop_window.h"
+
+// No standard headers here: the target has no C library. Windows' numbers and structures are winuser.h's, wingdi.h's
+// and winnt.h's.
+
+namespace runtime {
+
+struct WindowKind {
+    unsigned int style;
+    HandleMessage handle;
+    int extraBytes;
+    int extraWindowBytes;
+    void* program;
+    void* icon;
+    void* cursor;
+    void* background;
+    const wchar_t* menu;
+    const wchar_t* name;
+};
+
+struct WindowMessage {
+    WindowHandle window;
+    unsigned int message;
+    unsigned long long word;
+    long long data;
+    unsigned int time;
+    int x;
+    int y;
+    unsigned int reserved;
+};
+
+struct WindowEdges {
+    int left;
+    int top;
+    int right;
+    int bottom;
+};
+
+struct WindowPaint {
+    void* surface;
+    int erase;
+    WindowEdges edges;
+    int restore;
+    int update;
+    unsigned char reserved[32];
+};
+
+struct PictureKind {
+    unsigned int bytes;
+    int width;
+    int height;
+    unsigned short planes;
+    unsigned short bitsPerDot;
+    unsigned int compression;
+    unsigned int imageBytes;
+    int dotsPerMeterAcross;
+    int dotsPerMeterDown;
+    unsigned int colorsUsed;
+    unsigned int colorsImportant;
+    unsigned int colors[1];
+};
+
+static_assert(sizeof(WindowKind) == 72 && sizeof(WindowMessage) == 48 && sizeof(WindowPaint) == 72);
+
+namespace {
+
+constexpr unsigned int messagePaint = 0x000F;
+constexpr unsigned int messageClose = 0x0010;
+constexpr unsigned int messageKeyDown = 0x0100;
+constexpr unsigned int messageDpiChanged = 0x02E0;
+// In a key message's data: the key was down already, so this is it repeating.
+constexpr long long keyWasDown = 1ll << 30;
+
+// A title bar with a close and a minimise button, and edges that can't be dragged: the size is the program's.
+constexpr unsigned int windowStyle = 0x00C00000 | 0x00080000 | 0x00020000;
+constexpr int anyPlace = static_cast<int>(0x80000000);
+constexpr int showNormally = 1;
+constexpr unsigned int keepPlace = 0x0002;
+constexpr unsigned int keepOrderAndFocus = 0x0004 | 0x0010;
+constexpr unsigned int removeMessage = 1;
+
+// What Windows fills a window with before asking for it: seen where one is wider than its picture, as Windows makes
+// none narrower than its title bar's buttons.
+constexpr int blackBrush = 4;
+
+constexpr unsigned int copySource = 0x00CC0020;
+constexpr unsigned int memoryReserveAndCommit = 0x3000;
+constexpr unsigned int memoryRelease = 0x8000;
+constexpr unsigned int pageReadWrite = 0x04;
+
+constexpr unsigned int highResolutionTimer = 2;
+constexpr unsigned int timerAllAccess = 0x1F0003;
+constexpr unsigned int waitForEver = 0xFFFFFFFF;
+constexpr unsigned int wakeForAnything = 0x04FF;
+constexpr unsigned int wakeForWaitingToo = 0x0004;
+
+// The dots an inch of a screen at 100%.
+constexpr double plainDotsAnInch = 96.0;
+
+constexpr const wchar_t* kindName = L"CaracalWindow";
+
+DesktopCalls windowsCalls;
+DesktopWindow windows[mostWindows];
+int windowCount = 0;
+// Null where the system has no exact timer: then waits are in whole milliseconds.
+void* frameTimer = nullptr;
+long long ticksASecond = 1;
+
+// The arrow's number, which stands where its name would.
+const wchar_t* arrowCursor() {
+    return reinterpret_cast<const wchar_t*>(32512ull);
+}
+
+// Each screen's own scale, which the window follows by itself: DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
+void* scalesItself() {
+    return reinterpret_cast<void*>(-4ll);
+}
+
+DesktopWindow* openWindowOf(WindowHandle handle) {
+    for (int index = 0; index < windowCount; ++index) {
+        if (windows[index].handle == handle) {
+            return &windows[index];
+        }
+    }
+    return nullptr;
+}
+
+long long dotCount(const Picture& picture) {
+    return static_cast<long long>(picture.width) * picture.height;
+}
+
+// Black, as Windows gives memory zeroed.
+Picture newPicture(int width, int height) {
+    Picture picture = {.dots = nullptr, .width = width, .height = height};
+    picture.dots = static_cast<unsigned int*>(windowsCalls.allocate(
+        nullptr, static_cast<unsigned long long>(dotCount(picture)) * 4, memoryReserveAndCommit, pageReadWrite));
+    return picture;
+}
+
+void freePicture(Picture& picture) {
+    if (picture.dots != nullptr) {
+        windowsCalls.free(picture.dots, 0, memoryRelease);
+    }
+    picture = {};
+}
+
+// Both pictures at a screen's scale, or false with the old ones kept when there is no memory for them.
+bool takeScale(DesktopWindow& window, unsigned int dotsAnInch) {
+    const double scale = dotsAnInch / plainDotsAnInch;
+    const int width = static_cast<int>(static_cast<double>(window.width) * scale + 0.5);
+    const int height = static_cast<int>(static_cast<double>(window.height) * scale + 0.5);
+    Picture drawn = newPicture(width, height);
+    Picture shown = newPicture(width, height);
+    if (drawn.dots == nullptr || shown.dots == nullptr) {
+        freePicture(drawn);
+        freePicture(shown);
+        return false;
+    }
+    freePicture(window.drawn);
+    freePicture(window.shown);
+    window.drawn = drawn;
+    window.shown = shown;
+    window.scale = scale;
+    return true;
+}
+
+void copyToScreen(const DesktopWindow& window, void* surface) {
+    const Picture& picture = window.shown;
+    // A negative height: the first row is the top one.
+    const PictureKind kind = {.bytes = 40,
+                              .width = picture.width,
+                              .height = -picture.height,
+                              .planes = 1,
+                              .bitsPerDot = 32,
+                              .compression = 0,
+                              .imageBytes = 0,
+                              .dotsPerMeterAcross = 0,
+                              .dotsPerMeterDown = 0,
+                              .colorsUsed = 0,
+                              .colorsImportant = 0,
+                              .colors = {0}};
+    windowsCalls.copyPicture(surface, 0, 0, picture.width, picture.height, 0, 0, picture.width, picture.height,
+                             picture.dots, &kind, 0, copySource);
+}
+
+void close(DesktopWindow& window) {
+    const WindowHandle handle = window.handle;
+    window.handle = nullptr;
+    windowsCalls.destroyWindow(handle);
+    freePicture(window.drawn);
+    freePicture(window.shown);
+}
+
+long long handleMessage(WindowHandle handle, unsigned int message, unsigned long long word, long long data) {
+    DesktopWindow* window = openWindowOf(handle);
+    // While it is being made or taken down, it isn't among them.
+    if (window == nullptr) {
+        return windowsCalls.handleByDefault(handle, message, word, data);
+    }
+    switch (message) {
+    case messagePaint: {
+        WindowPaint paint;
+        copyToScreen(*window, windowsCalls.beginPaint(handle, &paint));
+        windowsCalls.endPaint(handle, &paint);
+        return 0;
+    }
+    case messageKeyDown:
+        if ((data & keyWasDown) == 0 && word < keyCount) {
+            window->pressed[word] = true;
+        }
+        return 0;
+    case messageDpiChanged: {
+        const auto* edges = reinterpret_cast<const WindowEdges*>(data);
+        if (takeScale(*window, static_cast<unsigned int>(word & 0xFFFF))) {
+            windowsCalls.moveWindow(handle, nullptr, edges->left, edges->top, edges->right - edges->left,
+                                    edges->bottom - edges->top, keepOrderAndFocus);
+        }
+        return 0;
+    }
+    case messageClose:
+        close(*window);
+        return 0;
+    default:
+        return windowsCalls.handleByDefault(handle, message, word, data);
+    }
+}
+
+void answerWindows() {
+    WindowMessage message;
+    while (windowsCalls.peekMessage(&message, nullptr, 0, 0, removeMessage) != 0) {
+        windowsCalls.translateMessage(&message);
+        windowsCalls.dispatchMessage(&message);
+    }
+}
+
+long long ticksNow() {
+    long long ticks = 0;
+    windowsCalls.ticks(&ticks);
+    return ticks;
+}
+
+// Once, before the first window.
+void prepare(const DesktopCalls& calls) {
+    windowsCalls = calls;
+    windowsCalls.setDpiAwareness(scalesItself());
+    windowsCalls.ticksASecond(&ticksASecond);
+    frameTimer = windowsCalls.createTimer(nullptr, nullptr, highResolutionTimer, timerAllAccess);
+    const WindowKind kind = {.style = 0,
+                             .handle = handleMessage,
+                             .extraBytes = 0,
+                             .extraWindowBytes = 0,
+                             .program = nullptr,
+                             .icon = nullptr,
+                             .cursor = windowsCalls.loadCursor(nullptr, arrowCursor()),
+                             .background = windowsCalls.stockObject(blackBrush),
+                             .menu = nullptr,
+                             .name = kindName};
+    windowsCalls.registerClass(&kind);
+}
+
+// The whole window's size, its title bar and edges round a picture of that size.
+WindowEdges outsideOf(const Picture& picture, unsigned int dotsAnInch) {
+    WindowEdges edges = {.left = 0, .top = 0, .right = picture.width, .bottom = picture.height};
+    windowsCalls.adjustEdges(&edges, windowStyle, 0, 0, dotsAnInch);
+    return edges;
+}
+
+// Until the time or the window's closing, answering Windows meanwhile.
+void waitUntil(const DesktopWindow& window, long long time) {
+    for (long long now = ticksNow(); now < time && window.handle != nullptr; now = ticksNow()) {
+        const double seconds = static_cast<double>(time - now) / static_cast<double>(ticksASecond);
+        // Negative: from now on, in steps of 100 ns.
+        const auto due = -static_cast<long long>(seconds * 1e7) - 1;
+        const bool timed =
+            frameTimer != nullptr && windowsCalls.setTimer(frameTimer, &due, 0, nullptr, nullptr, 0) != 0;
+        const double milliseconds = seconds * 1e3 + 1;
+        const unsigned int most =
+            timed || milliseconds >= waitForEver ? waitForEver : static_cast<unsigned int>(milliseconds);
+        windowsCalls.waitForMessage(timed ? 1 : 0, &frameTimer, most, wakeForAnything, wakeForWaitingToo);
+        answerWindows();
+    }
+}
+
+/*
+ * The frames' times stand on a beat of their own, so one that came a little late doesn't move the next. One late by a
+ * whole frame starts the beat anew: catching up would run the game too fast.
+ */
+void waitForNextFrame(DesktopWindow& window, double framesPerSecond) {
+    // False for nan too.
+    const bool waits = framesPerSecond > 0;
+    if (!waits) {
+        window.nextFrame = 0;
+        return;
+    }
+    // Under half an i64's largest, so the sums below fit: thousands of years.
+    constexpr double mostTicks = 4e18;
+    const double wanted = static_cast<double>(ticksASecond) / framesPerSecond;
+    const auto frame = static_cast<long long>(wanted < mostTicks ? wanted : mostTicks);
+    const long long now = ticksNow();
+    const bool isLate = window.nextFrame == 0 || now - window.nextFrame >= frame;
+    const long long due = isLate ? now + frame : window.nextFrame;
+    waitUntil(window, due);
+    window.nextFrame = due + frame;
+}
+
+} // namespace
+
+DesktopWindow* desktopWindow(long long number) {
+    return number >= 1 && number <= windowCount ? &windows[number - 1] : nullptr;
+}
+
+extern "C" {
+
+long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFrames, long long width, long long height) {
+    const bool fits = width >= 1 && width <= longestWindowSide && height >= 1 && height <= longestWindowSide;
+    if (!fits || windowCount == mostWindows) {
+        return 0;
+    }
+    if (windowCount == 0) {
+        prepare(*calls);
+    }
+    DesktopWindow& window = windows[windowCount];
+    window = {};
+    window.width = width;
+    window.height = height;
+    window.framesLeft = mostFrames;
+    const unsigned int dotsAnInch = windowsCalls.dotsAnInch();
+    if (!takeScale(window, dotsAnInch)) {
+        return 0;
+    }
+    const WindowEdges edges = outsideOf(window.shown, dotsAnInch);
+    window.handle =
+        windowsCalls.createWindow(0, kindName, L"Caracal", windowStyle, anyPlace, anyPlace, edges.right - edges.left,
+                                  edges.bottom - edges.top, nullptr, nullptr, nullptr, nullptr);
+    if (window.handle == nullptr) {
+        freePicture(window.drawn);
+        freePicture(window.shown);
+        return 0;
+    }
+    ++windowCount;
+    // Windows may have put it on another screen than the main one, with a scale of its own.
+    const unsigned int dotsAnInchThere = windowsCalls.dotsAnInchOf(window.handle);
+    if (dotsAnInchThere != dotsAnInch && takeScale(window, dotsAnInchThere)) {
+        const WindowEdges scaled = outsideOf(window.shown, dotsAnInchThere);
+        windowsCalls.moveWindow(window.handle, nullptr, 0, 0, scaled.right - scaled.left, scaled.bottom - scaled.top,
+                                keepPlace | keepOrderAndFocus);
+    }
+    if (visible != 0) {
+        windowsCalls.showWindow(window.handle, showNormally);
+        windowsCalls.bringToFront(window.handle);
+    }
+    return windowCount;
+}
+
+int caracalWindowIsOpen(long long number) {
+    const DesktopWindow* window = desktopWindow(number);
+    return window != nullptr && window->handle != nullptr ? 1 : 0;
+}
+
+void caracalWindowFill(long long number, double x, double y, double width, double height, long long red,
+                       long long green, long long blue) {
+    // A closed one's picture has no dots.
+    if (const DesktopWindow* window = desktopWindow(number)) {
+        fillBox(window->drawn, {.x = x, .y = y, .width = width, .height = height}, window->scale,
+                colorOf(red, green, blue));
+    }
+}
+
+int caracalWindowPressed(long long number, long long key) {
+    const DesktopWindow* window = desktopWindow(number);
+    return window != nullptr && key >= 0 && key < keyCount && window->pressed[key] ? 1 : 0;
+}
+
+void caracalWindowShow(long long number, double framesPerSecond) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window == nullptr) {
+        return;
+    }
+    for (bool& key : window->pressed) {
+        key = false;
+    }
+    if (window->handle == nullptr) {
+        return;
+    }
+    const Picture finished = window->drawn;
+    window->drawn = window->shown;
+    window->shown = finished;
+    for (long long dot = 0; dot < dotCount(window->drawn); ++dot) {
+        window->drawn.dots[dot] = 0;
+    }
+    void* surface = windowsCalls.getSurface(window->handle);
+    copyToScreen(*window, surface);
+    windowsCalls.releaseSurface(window->handle, surface);
+    answerWindows();
+    waitForNextFrame(*window, framesPerSecond);
+    if (window->framesLeft > 0 && --window->framesLeft == 0 && window->handle != nullptr) {
+        close(*window);
+    }
+}
+}
+
+} // namespace runtime

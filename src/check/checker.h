@@ -617,6 +617,8 @@ enum class OperandKind : std::uint8_t {
     wrap,
     // A built-in maths function: `id` is the program::MathsFunction.
     maths,
+    // As BindingKind::windowFunction.
+    windowFunction,
     type,
     // A name being defined.
     binding,
@@ -2639,6 +2641,8 @@ private:
     void warnNegativeSquareRoot(const Operand& argument, base::Span callSpan);
     Operand madeWhole(program::MathsFunction function, const Operand& argument, base::Span callSpan);
     Operand wholeFromWritten(double rounded, const Operand& argument, base::Span callSpan);
+    // desktop_window.cpp: the runtime's functions for a window on the screen.
+    Operand callWindowFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // clamp.cpp: `clamp(x, interval)` (docs/design/maths.md).
     Operand callClamp(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<diagnostics::Reported> reportThreeNumbers(const Operand& callee,

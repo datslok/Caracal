@@ -111,6 +111,11 @@ std::string_view SourceFiles::line(base::Position inFile, std::uint32_t line) co
     return lineText(fileAt(inFile), line);
 }
 
+std::string_view SourceFiles::textAt(base::Span span) const {
+    const File& file = files[fileAt(span.start)];
+    return std::string_view(file.text).substr(span.start.value - file.start.value, span.length);
+}
+
 std::string_view SourceFiles::lineText(FileId fileId, std::uint32_t line) const {
     const File& file = files[fileId];
     const std::uint32_t start = file.lineStarts[line - 1];

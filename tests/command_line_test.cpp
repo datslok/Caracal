@@ -182,6 +182,10 @@ TEST(aRunListsTheSettings) {
                              "With checkedHeap, the leak report shows the calls that made each leaked block\n" +
                              "freeLists = true  (true or false)  " +
                              "Frees each list after its last use; off only to try the leak report\n";
+    const std::string windows = std::string("showWindows = true  (true or false)  ") +
+                                "Shows the windows a program opens; off, they are drawn in but never seen\n" +
+                                "windowFrames = 0  (0 to 1073741824)  " +
+                                "Frames after which a program's windows close by themselves; 0 for never\n";
     const std::string stack = std::string("stackMegabytes = 8  (1 to 1024)  ") +
                               "The program's stack in MB, the same on every system; memory is used only as it fills\n";
     const std::string format = std::string("messageFormat = human  (human, short or json)  ") +
@@ -192,7 +196,8 @@ TEST(aRunListsTheSettings) {
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
     CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + useCache + cacheFolder + keepDays +
                                    wholeNumberBits + maxCallNotes + maxCopyDepth + maxTypeDepth + overflowRoom +
-                                   largestValue + heap + optimize + processor + stack + format + color + maxErrors);
+                                   largestValue + heap + windows + optimize + processor + stack + format + color +
+                                   maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

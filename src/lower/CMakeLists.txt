@@ -1,6 +1,7 @@
 add_library(lower STATIC
     body.cpp
     debug_locations.cpp
+    desktop_window.cpp
     element_printers.cpp
     heap.cpp
     large_values.cpp

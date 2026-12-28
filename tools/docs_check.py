@@ -118,6 +118,10 @@ def type_making(kind):
 # The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9).
 CLOCK_FILES = ("src/base/clock.h", "src/base/clock.cpp")
 
+# The one file naming the OS's clock for programs, not the compiler: a window's steady beat (the user's yes, Dec 28
+# 2026).
+PROGRAM_CLOCK_FILES = ("src/runtime/desktop_window.h",)
+
 # Ways C++ reads the OS's time: the standard library's clocks, C's time() and clock(), Windows' and POSIX's own. A
 # name that only contains such a word (timeout(, runtime(, x.clock()) is not one.
 OS_CLOCK = re.compile(
@@ -456,7 +460,7 @@ def check_layers(root):
 def check_os_clock(root):
     problems = []
     for file, path, folder in src_code_files(root):
-        if path in CLOCK_FILES:
+        if path in CLOCK_FILES or path in PROGRAM_CLOCK_FILES:
             continue
         for number, line in enumerate(file.read_text(encoding="utf-8").split("\n"), start=1):
             found = OS_CLOCK.search(line.split("//")[0])

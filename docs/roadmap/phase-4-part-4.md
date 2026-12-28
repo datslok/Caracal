@@ -139,3 +139,10 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)**
 
 - [x] Research the rest: Windows' window and key calls, scaled screens, a test with no window popping up
+
+**Phase 4**
+
+- [x] Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
+    - [x] A window that opens, shows one square and closes; its file apart, to move out once there is `import`
+    - [x] Keys read, squares in colours, a steady number of frames a second
+    - [x] `examples/snake.car`; its rules run today, in `build/kept/snake/`

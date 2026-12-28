@@ -1,0 +1,146 @@
+#pragma once
+
+#include "runtime/picture.h"
+
+/*
+ * A window on the screen, asked of Windows directly (docs/architecture/desktop-window.md); the slices the compiler
+ * calls windows are something else. src/runtime/window.car, the struct programs use, calls the functions below.
+ */
+namespace runtime {
+
+// Windows' own structures, laid out in desktop_window.cpp.
+struct WindowKind;
+struct WindowMessage;
+struct WindowPaint;
+struct WindowEdges;
+struct PictureKind;
+
+using WindowHandle = void*;
+using HandleMessage = long long (*)(WindowHandle window, unsigned int message, unsigned long long word, long long data);
+
+// Windows' calls, passed in by the program as StackWalking is (runtime/stack_table.h): every call into Windows stays
+// listed in src/lower/windows_calls.cpp. In desktopCallNames' order.
+struct DesktopCalls {
+    int (*setDpiAwareness)(void* context);
+    unsigned int (*dotsAnInch)();
+    unsigned int (*dotsAnInchOf)(WindowHandle window);
+    unsigned short (*registerClass)(const WindowKind* kind);
+    WindowHandle (*createWindow)(unsigned int extraStyle, const wchar_t* kind, const wchar_t* title, unsigned int style,
+                                 int x, int y, int width, int height, WindowHandle parent, void* menu, void* program,
+                                 void* data);
+    int (*destroyWindow)(WindowHandle window);
+    int (*showWindow)(WindowHandle window, int how);
+    int (*bringToFront)(WindowHandle window);
+    int (*adjustEdges)(WindowEdges* edges, unsigned int style, int hasMenu, unsigned int extraStyle,
+                       unsigned int dotsAnInch);
+    int (*moveWindow)(WindowHandle window, WindowHandle after, int x, int y, int width, int height, unsigned int flags);
+    HandleMessage handleByDefault;
+    int (*peekMessage)(WindowMessage* message, WindowHandle window, unsigned int first, unsigned int last,
+                       unsigned int remove);
+    int (*translateMessage)(const WindowMessage* message);
+    long long (*dispatchMessage)(const WindowMessage* message);
+    unsigned int (*waitForMessage)(unsigned int count, void* const* handles, unsigned int milliseconds,
+                                   unsigned int wakeFor, unsigned int flags);
+    void* (*loadCursor)(void* program, const wchar_t* name);
+    void* (*beginPaint)(WindowHandle window, WindowPaint* paint);
+    int (*endPaint)(WindowHandle window, const WindowPaint* paint);
+    void* (*getSurface)(WindowHandle window);
+    int (*releaseSurface)(WindowHandle window, void* surface);
+    int (*copyPicture)(void* surface, int x, int y, int width, int height, int fromX, int fromY, int fromWidth,
+                       int fromHeight, const void* dots, const PictureKind* kind, unsigned int colors,
+                       unsigned int how);
+    void* (*stockObject)(int which);
+    void* (*allocate)(void* where, unsigned long long bytes, unsigned int how, unsigned int protection);
+    int (*free)(void* start, unsigned long long bytes, unsigned int how);
+    int (*ticks)(long long* count);
+    int (*ticksASecond)(long long* count);
+    void* (*createTimer)(void* security, const wchar_t* name, unsigned int flags, unsigned int access);
+    int (*setTimer)(void* timer, const long long* due, int period, void* done, void* data, int wakesComputer);
+};
+
+struct DesktopCallName {
+    const char* library;
+    const char* function;
+};
+
+inline constexpr DesktopCallName desktopCallNames[] = {
+    {"user32.dll", "SetProcessDpiAwarenessContext"},
+    {"user32.dll", "GetDpiForSystem"},
+    {"user32.dll", "GetDpiForWindow"},
+    {"user32.dll", "RegisterClassW"},
+    {"user32.dll", "CreateWindowExW"},
+    {"user32.dll", "DestroyWindow"},
+    {"user32.dll", "ShowWindow"},
+    {"user32.dll", "SetForegroundWindow"},
+    {"user32.dll", "AdjustWindowRectExForDpi"},
+    {"user32.dll", "SetWindowPos"},
+    {"user32.dll", "DefWindowProcW"},
+    {"user32.dll", "PeekMessageW"},
+    {"user32.dll", "TranslateMessage"},
+    {"user32.dll", "DispatchMessageW"},
+    {"user32.dll", "MsgWaitForMultipleObjectsEx"},
+    {"user32.dll", "LoadCursorW"},
+    {"user32.dll", "BeginPaint"},
+    {"user32.dll", "EndPaint"},
+    {"user32.dll", "GetDC"},
+    {"user32.dll", "ReleaseDC"},
+    {"gdi32.dll", "StretchDIBits"},
+    {"gdi32.dll", "GetStockObject"},
+    {"kernel32.dll", "VirtualAlloc"},
+    {"kernel32.dll", "VirtualFree"},
+    {"kernel32.dll", "QueryPerformanceCounter"},
+    {"kernel32.dll", "QueryPerformanceFrequency"},
+    {"kernel32.dll", "CreateWaitableTimerExW"},
+    {"kernel32.dll", "SetWaitableTimer"},
+};
+static_assert(sizeof(desktopCallNames) / sizeof(DesktopCallName) == sizeof(DesktopCalls) / sizeof(void*));
+
+// The most windows a program may open, and the longest side of one, in its own units (window.car says it too).
+inline constexpr int mostWindows = 16;
+inline constexpr long long longestWindowSide = 16384;
+
+// The keys Windows numbers from 0 to 255.
+inline constexpr int keyCount = 256;
+
+struct DesktopWindow {
+    // None once closed.
+    WindowHandle handle = nullptr;
+    long long width = 0;
+    long long height = 0;
+    // Dots for each of the program's units: 1.5 on a screen at 150%.
+    double scale = 1.0;
+    // What the program draws, and the last finished frame, which the screen shows.
+    Picture drawn;
+    Picture shown;
+    // Keys pressed since the frame before.
+    bool pressed[keyCount] = {};
+    // When the next frame is due, in ticks; 0 before the first.
+    long long nextFrame = 0;
+    // The frames left before it closes by itself; 0 for one only the user closes.
+    int framesLeft = 0;
+};
+
+// The window with that number, from 1 in the order opened; null for no window.
+DesktopWindow* desktopWindow(long long number);
+
+extern "C" {
+
+// Opens a window whose inside has this size and gives its number, 0 when it can't. For tests, `visible` is 0
+// and it closes by itself after `mostFrames`, unless that is 0.
+long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFrames, long long width, long long height);
+
+// Whether it is still open: 0 once the user has closed it.
+int caracalWindowIsOpen(long long number);
+
+void caracalWindowFill(long long number, double x, double y, double width, double height, long long red,
+                       long long green, long long blue);
+
+// Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
+int caracalWindowPressed(long long number, long long key);
+
+// Shows what was drawn, answers Windows, and waits for the next frame's time on a steady beat; 0 or less a second
+// waits for nothing. What is drawn next starts from black.
+void caracalWindowShow(long long number, double framesPerSecond);
+}
+
+} // namespace runtime

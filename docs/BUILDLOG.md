@@ -187,3 +187,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Docs only: the rest of what snake's window needs from Windows, tried on a window never shown ([GAME_WINDOW.md](research/GAME_WINDOW.md)). A hidden window can be made, given a key and drawn, so no test has to pop one up.
 - Found on the way: a window dragged, or a frame of several seconds, stops the program or gets it called not responding. Whether the window has a thread of its own is asked before it is built.
+
+### `snake-window` (Dec 28 2026)
+
+- `Window(480, 480)` opens a window, draws coloured squares, reads the arrow keys and space, and keeps a beat ([desktop-window.md](architecture/desktop-window.md)). `examples/snake.car` is the first game. The user wanted something playable first and the careful design with the plots, so its three steps were built in one go.
+- The struct `Window` is Caracal code, `window.car`, over five functions of the runtime. Its shape ran in the compiler as it was before anything was built, so only the way down to Windows had to be added.
+- Played by a script on a hidden window with real key messages: into a wall, started again, into another, closed. The rules alone, steering themselves, ate 22 times before the snake bit itself.
+- Found on the way: a `const` can't be a tuple, so the game's colours are variables; `private` and a check's own text aren't built either, which `window.car` would use.

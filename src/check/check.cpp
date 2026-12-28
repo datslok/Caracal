@@ -3,6 +3,7 @@
 #include "check/checker.h"
 #include "parse/parse.h"
 #include "parse/precedence.h"
+#include "program/window_functions.h"
 
 #include <algorithm>
 #include <format>
@@ -20,6 +21,13 @@ void defineBuiltIns(Context& context) {
         if (const std::optional<base::NameId> name = context.names.find(builtIn.text)) {
             const std::uint32_t id = builtIn.kind == BindingKind::interface ? context.addOrdered(*name) : builtIn.id;
             context.scopes.defineGlobal(*name, {.kind = builtIn.kind, .id = id, .builtIn = true, .definedAt = {}});
+        }
+    }
+    // Not among builtIns, so no message suggests one.
+    for (std::uint32_t id = 0; id < program::windowFunctions.size(); ++id) {
+        if (const std::optional<base::NameId> name = context.names.find(program::windowFunctions[id].name)) {
+            context.scopes.defineGlobal(
+                *name, {.kind = BindingKind::windowFunction, .id = id, .builtIn = true, .definedAt = {}});
         }
     }
 }

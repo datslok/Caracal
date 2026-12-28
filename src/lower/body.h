@@ -106,6 +106,8 @@ private:
     llvm::Value* negate(const program::Instruction& instruction);
     // A built-in maths function (lower/maths.cpp).
     llvm::Value* maths(const program::Instruction& instruction);
+    // desktop_window.cpp.
+    llvm::Value* windowFunction(const program::Instruction& instruction);
     llvm::Value* madeWhole(const program::Instruction& instruction, llvm::Value* value,
                            program::MathsFunction function);
     // The lowest and highest numbers of a type inside an interval's ends, and whether there are none.

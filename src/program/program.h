@@ -274,6 +274,9 @@ enum class Op : std::uint8_t {
     // A built-in maths function, `second` the MathsFunction, of `first`, a decimal; the instruction's type is the
     // answer's (docs/design/maths.md).
     maths,
+    // One of the runtime's functions for a window on the screen, `second` its place in windowFunctions
+    // (program/window_functions.h); its arguments start at `first` in Program::arguments, as many as it has parameters.
+    windowFunction,
     // An interval (docs/design/intervals.md) of its ends `first` and `second`, values of its element type, with
     // `openStart` and `openEnd` kept in it, as a variable may hold any of the four forms.
     makeInterval,

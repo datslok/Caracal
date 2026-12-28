@@ -6,6 +6,7 @@
 #include "lex/tokenized_file.h"
 #include "lower/lower.h"
 #include "parse/parse.h"
+#include "pipeline/window_file.h"
 
 #include <llvm/IR/LLVMContext.h>
 
@@ -30,7 +31,9 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     base::Interner names;
     const lex::TokenizedFile tokens = [&] {
         const auto lexing = times.time("lexing");
-        return lex::tokenize(files, *file, names, settings.lex, collector);
+        lex::TokenizedFile lexed = lex::tokenize(files, *file, names, settings.lex, collector);
+        joinWindowFile(lexed, files, names, settings.lex, collector);
+        return lexed;
     }();
     const parse::Tree tree = [&] {
         const auto parsing = times.time("parsing");

@@ -137,7 +137,7 @@ Short lessons, one page each, with programs to predict and then run. To run them
 15. [Interfaces](docs/learn/15-interfaces.md): one function for every type that can do something
 16. [Blanks](docs/learn/16-blanks.md): `[T]`, one function or struct for many types
 
-- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car), a [gas that checks its own law](examples/ideal_gas.car) and a [quantum wave through two slits](examples/interference.car)
+- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car), a [gas that checks its own law](examples/ideal_gas.car), [snake](examples/snake.car) and a [quantum wave through two slits](examples/interference.car)
 - **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
 
 ## What it's for
@@ -180,6 +180,7 @@ plot(t, θ)
 - **Lists that grow and shrink:** of numbers, structs or other lists, on their own or inside a struct; `xs.remove(last)` takes one out, and `xs.remove(0, keepOrder = false)` does it fast anywhere in a long list; `ships.removeWhere(s => s.fuel <= 0)` takes out every one it is true for. Lists compare whole, `xs == ys`, and by `xs < ys`, true where every pair is, in lists of lists too.
 - **Tables:** `print(grid, aligned = true)` lines up the columns.
 - **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
+- **A window to draw in:** coloured squares and the arrow keys, enough for [a game of snake](examples/snake.car).
 - **Slices:** a part of a list, used where it lies, with nothing copied:
 
 ```

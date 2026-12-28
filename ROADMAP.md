@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
-- **Next:** Decide first: whether the window has a thread of its own, then what its calls are named (GAME_WINDOW.md)
-- **Then:** A window that opens, shows one square and closes; its file apart, to move out once there is `import`
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+- **Next:** One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
+- **Then:** Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
 
 ---
 
@@ -51,12 +51,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
-    - [ ] Decide first: whether the window has a thread of its own, then what its calls are named (GAME_WINDOW.md)
-    - [ ] A window that opens, shows one square and closes; its file apart, to move out once there is `import`
-    - [ ] Decide first: how colours are written, then how keys are
-    - [ ] Keys read, squares in colours, a steady number of frames a second
-    - [ ] `examples/snake.car`; its rules run today, in `build/kept/snake/`
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
         - [ ] One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
@@ -153,6 +147,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
 - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
     - [ ] Acted on only if it fails again
+- [ ] A `const` can't be a tuple or a struct, `const green := (40, 200, 80)`, so no function sees a game's colours
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
 ## Phase 7: Threads, `shared` and text
@@ -240,6 +235,8 @@ Milestone: the pendulum plotted live while it swings.
 - [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 13, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
+    - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
+    - [ ] Decide first: whether a program with a window, started by a double click, opens a console too (GAME_WINDOW.md)
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
     - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live
 - [ ] Text on the axes

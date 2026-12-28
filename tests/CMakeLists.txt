@@ -172,6 +172,7 @@ add_executable(tests
     unwind_test.cpp
     machine_code.cpp
     debug_locations_test.cpp
+    desktop_window_test.cpp
     stack_table_test.cpp
     stack_print_test.cpp
     runtime_test.cpp

@@ -7,6 +7,7 @@ add_library(check STATIC
     choices.cpp
     constants.cpp
     defaults.cpp
+    desktop_window.cpp
     empty_intervals.cpp
     context.cpp
     options.cpp

@@ -6,6 +6,7 @@
 #include "lex/options.h"
 #include "lex/tokenized_file.h"
 #include "parse/parse.h"
+#include "pipeline/window_file.h"
 #include "program/program.h"
 #include "source/source_files.h"
 
@@ -33,6 +34,7 @@ inline std::unique_ptr<FrontEnd> runFrontEnd(std::string text, Through through =
     auto front = std::make_unique<FrontEnd>();
     front->file = *front->files.add("test.car", std::move(text), front->collector);
     front->tokens = lex::tokenize(front->files, front->file, front->names, options, front->collector);
+    pipeline::joinWindowFile(front->tokens, front->files, front->names, options, front->collector);
     front->tree = parse::parseFile(front->tokens, front->files, front->collector);
     if (through == Through::check) {
         front->program = check::checkFile(front->tree, front->tokens, front->names, options, checkOptions, front->files,
