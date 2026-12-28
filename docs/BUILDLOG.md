@@ -160,3 +160,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `session-end-dec-28` (Dec 28 2026)
 
 - Docs only: a mistake counted, reasons called tested when only partly so, and one claim from memory listed to be checked.
+
+### `checks-cost` (Dec 28 2026)
+
+- Docs only. Every benchmark row timed with checks left out: only the drum (index checks) and Fibonacci (overflow checks) pay for them ([CHECKS_COST.md](research/CHECKS_COST.md)).
+- In a small C++ copy of the drum's loop, the promise to LLVM and one test in front of the loop took it from 1.60 to 0.55 ns a point; each alone to 1.19 and 1.08.
+- Corrected: nearly half the bouncing balls have 17 heights, not 16 (told by the user), so Caracal asks for memory two or three times and C++ five or six. Counting again showed the README's "a little quicker" for C++ with the length told was wrong too: it had been given room for 16. Given 17 it is 1.6 times quicker.

@@ -42,9 +42,22 @@ One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ wi
 - **The rest is reading again where each row lies.** The machine code loads every row's address, and its length with the checks on, for each point. The loop writes decimals, and as far as LLVM knows, one could land on a list's own address and change it.
 - **C++ promises its compiler that it can't:** writing a `double` never changes a pointer (strict aliasing). LLVM's form of the promise is TBAA metadata *(from memory)*. Caracal makes none. Take it from Clang and it falls to 1.55, beside Caracal without index checks; take it and add the checks, and it is at 2.05, beside Caracal as it is.
 - **It also keeps LLVM from working on two points at once,** which is most of Clang's lead over GCC here.
-- **Caracal could make the same promise:** no line of Caracal can write a decimal over a list's own address. By Clang's times it would gain about a tenth with the index checks in, and half without them, so the two belong together: lengths that LLVM knows don't change are what lets it move a check out of a loop. Not tried in Caracal; where it belongs is the roadmap's step on what the checks cost.
+- **Caracal could make the same promise:** no line of Caracal can write a decimal over a list's own address. By Clang's times it would gain about a tenth with the index checks in, and half without them, so the two belong together: lengths that LLVM knows don't change are what lets it move a check out of a loop. Not tried in Caracal; a small copy of the loop, tried since, gains more ([CHECKS_COST.md](CHECKS_COST.md)).
 - **Overflow checks cost nothing here.** The drum's sines, right to the last digit, are about 0.2 ns of the 2.0.
 
 ## The other way round: the bouncing balls
 
-Each ball makes a list of its 16 bounces. Caracal's first block has room for 8 numbers (64 bytes), so it asks for memory twice; C++ grows from 1 to 2, 4, 8 and 16, five times. In one trial a ball took C++ 283 ns, Caracal 109, and C++ given room for 16 at the start 92: the win is fewer blocks, not a quicker loop.
+Each ball makes a list of its heights, the drop itself the first. The balls fall from 10 m up to 15 m, and one from about 12.6 m or higher bounces once more. Counted over all five million:
+
+| Heights | Balls | Caracal asks for memory | C++ asks |
+|---|---|---|---|
+| 16 | 2,621,774 | 2 times: room for 8, 16 | 5 times: 1, 2, 4, 8, 16 |
+| 17 | 2,378,226 | 3 times: and 32 | 6 times: and 32 |
+
+| ns a ball | Clang | GCC |
+|---|---|---|
+| C++ as it is | 185 | 189 |
+| C++ given room for 16 at the start | 59 | 60 |
+| C++ given room for 17 | 45 | 45 |
+
+Caracal takes 73. **The win is fewer blocks, not a quicker loop:** given room for the whole list, C++ is 1.6 times quicker. What Caracal would take with `reserve` wasn't timed.
