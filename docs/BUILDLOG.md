@@ -156,3 +156,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `readme-table` (Dec 28 2026)
 
 - Docs only: the README's table has all ten rows in place of the box alone, C++ the quicker of Clang and GCC, "level" within a tenth, and a reason for each win and loss.
+
+### `session-end-dec-28` (Dec 28 2026)
+
+- Docs only: a mistake counted, reasons called tested when only partly so, and one claim from memory listed to be checked.
