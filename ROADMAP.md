@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md)
-- **Next:** One table in `README.md`, each loss with its reason
-- **Then:** What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
+- **Next:** What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+- **Then:** Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
 
 ---
 
@@ -52,8 +52,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-    - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
-        - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap

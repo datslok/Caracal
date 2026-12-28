@@ -44,3 +44,7 @@ One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ wi
 - **It also keeps LLVM from working on two points at once,** which is most of Clang's lead over GCC here.
 - **Caracal could make the same promise:** no line of Caracal can write a decimal over a list's own address. By Clang's times it would gain about a tenth with the index checks in, and half without them, so the two belong together: lengths that LLVM knows don't change are what lets it move a check out of a loop. Not tried in Caracal; where it belongs is the roadmap's step on what the checks cost.
 - **Overflow checks cost nothing here.** The drum's sines, right to the last digit, are about 0.2 ns of the 2.0.
+
+## The other way round: the bouncing balls
+
+Each ball makes a list of its 16 bounces. Caracal's first block has room for 8 numbers (64 bytes), so it asks for memory twice; C++ grows from 1 to 2, 4, 8 and 16, five times. In one trial a ball took C++ 283 ns, Caracal 109, and C++ given room for 16 at the start 92: the win is fewer blocks, not a quicker loop.
