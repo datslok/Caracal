@@ -61,6 +61,7 @@ RULES = {
     "runs-going": "Claude's runs of caracal still going",
     "decision-unplanned": "A decision asked without `plan-change`",
     "left-plants": "A planted bug left in",
+    "no-delete-guard": "A PC without the delete guard",
     "undecided-mistakes": "Mistakes waiting for the user's answer",
     "personal-details": "Git's: a personal detail in a commit",
     "docs-check": "Git's: docs untrue or too big",

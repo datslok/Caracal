@@ -194,3 +194,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The struct `Window` is Caracal code, `window.car`, over five functions of the runtime. Its shape ran in the compiler as it was before anything was built, so only the way down to Windows had to be added.
 - Played by a script on a hidden window with real key messages: into a wall, started again, into another, closed. The rules alone, steering themselves, ate 22 times before the snake bit itself.
 - Found on the way: a `const` can't be a tuple, so the game's colours are variables; `private` and a check's own text aren't built either, which `window.car` would use.
+
+### `delete-guard-warning` (Dec 28 2026)
+
+- A session starting on a PC without the user's delete guard says so ([hooks.md](architecture/hooks.md)). The guard, a hook for every project, is in the user's private `claude-setup` repo, not here, as the worst delete is outside a project and can start from any. Weighed: the guard in this repo, which needs no setup but guards Caracal alone.
+- The session-start tests get user settings of their own, or their answer would hang on the PC they run on.
