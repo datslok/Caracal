@@ -101,10 +101,9 @@ class FetchGitTest(unittest.TestCase):
 
 
 class Pin(unittest.TestCase):
-    # LLVM libc is pinned: the commit a full 40-digit id, the tag naming the version.
+    # LLVM libc is pinned: the commit a full 40-digit id, never a branch or a tag, which could move.
     def test_llvm_libc_is_pinned(self):
         self.assertRegex(fetch_llvm_libc.COMMIT, re.compile("^[0-9a-f]{40}$"))
-        self.assertEqual(fetch_llvm_libc.TAG, f"llvmorg-{fetch_llvm_libc.VERSION}")
 
 
 if __name__ == "__main__":

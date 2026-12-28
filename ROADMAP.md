@@ -55,7 +55,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
         - [ ] Decimal powers made the nearest, before the table: `x³` misses 1 in 180 (powers.md)
             - [x] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
-            - [ ] Lasting tests against exact arithmetic, `powf` and `cos` too
+            - [ ] Lasting tests against exact arithmetic, `powf`, `sin` and `cos` too: `nearest-powers`
+            - [ ] LLVM's maths headers from its newest source, pinned, as no release has the fix: `nearest-powers`
+            - [ ] Small whole powers of our own, `x³`, `x⁻³`; `f32` tried first, kept only if quicker (powers.md)
             - [ ] The planets timed again
         - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes

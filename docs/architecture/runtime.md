@@ -1,6 +1,6 @@
 # The runtime
 
-Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/memory_test.cpp`, `tests/print_decimal_test.cpp`, `tests/print_options_test.cpp`, `tests/every_f32.cpp`, `tests/runtime_library_test.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tests/fake_stack.h`, `tests/stack_overflow_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`, `tools/fetch_git.py`, `tools/fetch_llvm_libc.py`, `tools/test_fetch_git.py`
+Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/memory_test.cpp`, `tests/print_decimal_test.cpp`, `tests/print_options_test.cpp`, `tests/every_f32.cpp`, `tests/runtime_library_test.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tests/fake_stack.h`, `tests/nearest_maths_test.cpp`, `tools/test_generate_nearest_maths.py`, `tests/stack_overflow_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`, `tools/fetch_git.py`, `tools/fetch_llvm_libc.py`, `tools/test_fetch_git.py`
 
 The code Caracal's programs carry beyond their own lines. Its small pieces (printing a whole number, run-time errors) are LLVM code written through `IRBuilder` in `src/lower/runtime.cpp`; its larger pieces are plain C++ in `src/runtime/` (the user's choice, Dec 2 2026, [building.md](../design/building.md)).
 
@@ -9,6 +9,13 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 - **No C library, no includes:** the files use only the language and GCC's and clang's builtins (`__builtin_bit_cast`, `__builtin_floor`, `unsigned __int128`), so the same text compiles for programs and for the compiler.
 - **Each function a program calls is `extern "C"`,** named `caracal…` in camelCase, so lowering finds it by its plain name.
 - **One outside piece, LLVM libc's maths** (the user's go, [building.md](../design/building.md)): its correctly rounded `pow`, `sin` and `cos`, and their f32 forms, as headers, included only through `src/runtime/llvm_libc.h`, which holds their settings: our namespace `caracal_llvm_libc`, `LIBC_FULL_BUILD` (LLVM's own error numbers and macros, none of a system's), no errno, no exception flags. Of the system's headers they need only the three the compiler itself brings, stddef.h, stdint.h and stdbool.h ([research](../research/POWERS.md) §1).
+
+## Held to the nearest
+
+`tests/nearest_maths_test.cpp` holds powers, sines and cosines, `f64` and `f32`, to answers worked out exactly, bit for bit: the compiler's build of them, then a program's.
+
+- **The answers** come from no maths library: a script, committed next, writes them into the build folder (generated/tests/nearest_maths.h, 12 s, once), a power from Python's own decimal arithmetic at 80 digits, a sine as a sum of whole numbers. MPFR gave the same on all 5,664 (Dec 28 2026).
+- **The hardest are kept,** 150 of 1,500 drawn of each kind: those whose answer lies closest to the middle between two decimals. Exact answers, exact middles, huge powers, tiny and largest answers are kinds of their own.
 
 ## LLVM libc's download
 
