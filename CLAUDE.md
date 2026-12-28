@@ -33,7 +33,7 @@ Same workflow as the user's GameEngine, and now the freshest version of it (loca
    - **Never two at once** (the user's, Dec 22 2026: hooks.md).
    - **Run them in the background and keep working** (the user's rule, Dec 19 2026); only `plant.py` and `random_programs.py` stay in front (`docs/architecture/hooks.md`).
 12. **Outside code: LLVM only** (the user's rule, Dec 1 2026). Anything else from outside needs the user's go and is added here.
-   - Given (`docs/design/building.md`): Unicode's data files, fetched at build time, pinned and checked (Dec 2 2026); Clang, LLVM's own, builds the runtime's bitcode and machine code (Dec 2 2026); LLVM libc's maths headers, fetched alike until ours replace them (Dec 4 2026); mimalloc, in the benchmark only (Dec 12 2026).
+   - Given (`docs/design/building.md`): Unicode's data files, fetched at build time, pinned and checked (Dec 2 2026); Clang, LLVM's own, builds the runtime's bitcode and machine code (Dec 2 2026); LLVM libc's maths headers, fetched alike until ours replace them (Dec 4 2026); in the benchmark only, mimalloc and numpy (Dec 2026).
 
 ## Conventions for the compiler's C++
 

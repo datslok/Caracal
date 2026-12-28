@@ -98,3 +98,11 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Elements taken out of a list, before sorting (the user's choice, Dec 27 2026; taking-out.md)
 - [x] The milestone: the particle box in `examples/`, the leak report empty (heap.md): `ideal-gas`
     - [x] As an ideal gas, its pressure at the walls against `P A = N k T` (the user's choice, Dec 28 2026)
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed**
+
+- [x] The box timed, the numbers in `README.md`, Python's and numpy's beside: `particle-box-benchmark` (benchmark.md)
+    - [x] Decided: plain Python and numpy both, numpy in the benchmark only
+    - [x] Tests: the gas taken from the example, answers compared, the table; every program's answer the same
+    - [x] `tools/benchmark.py`, the box in C++, Python and numpy in `benchmarks/`
+    - [x] The table in `README.md`

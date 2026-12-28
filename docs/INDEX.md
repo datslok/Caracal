@@ -4,6 +4,7 @@
 |---|---|
 | [DESIGN.md](DESIGN.md) | The language as decided so far: what Caracal is for, the topics, what's still open |
 | [design/building.md](design/building.md) | How it's built: LLVM, the C++23 compiler, the command line, ClowderOS, CPU and GPU |
+| [design/benchmark.md](design/benchmark.md) | What Caracal is timed against, and the outside code allowed for it |
 | [design/memory.md](design/memory.md) | Memory: ownership, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
 | [design/plain-names.md](design/plain-names.md) | Plain names: `first := ships[0]` once `ships[0]` changes, small or big; what is still open about it |
 | [design/heap.md](design/heap.md) | The heap: Caracal's own allocator, block sizes, the test build's checks, the leak report |
@@ -144,6 +145,7 @@
 | [research/ERROR_RECEIPTS.md](research/ERROR_RECEIPTS.md) | Error values that prove a message was told: Rust's `ErrorGuaranteed` and delayed bugs, Swift's fallback message, Clang |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/random-programs.md](architecture/random-programs.md) | Random programs run in Caracal and in Python and compared, for lists freed wrongly |
+| [architecture/benchmark.md](architecture/benchmark.md) | The particle box timed in Caracal, C++, Python and numpy |
 | [architecture/recorded-pass.md](architecture/recorded-pass.md) | A merge into `main` needs the suite's recorded pass on its very files: what counts, git's hooks, going without |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
