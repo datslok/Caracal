@@ -1,6 +1,6 @@
 # What the checks cost, and how to pay less
 
-Research for phase 4's step on overflow and index checks (ROADMAP.md), Dec 28 2026, on the laptop. Nothing here is built.
+Research for phase 4's step on overflow and index checks (ROADMAP.md), Dec 28 2026, on the laptop. The promise is built ([number-promise.md](../architecture/number-promise.md)), the test in front of a loop isn't.
 
 ## Every row of the benchmark, checks left out
 
@@ -42,6 +42,21 @@ The drum's inner step written in C++ as Caracal lowers it: a list is its element
 - **Each alone gains a quarter to a third; both together, almost three times.** With both, the checks cost nothing that shows.
 - **The cost of the test in front** is a second copy of the loop: the machine code of the whole small file went from 390 to 902 bytes. It grows with the innermost loops that index lists, not with the program.
 
+## The promise in Caracal itself
+
+Built the same day (`number-promise`) and timed against the compiler before it, best of 7 rounds, five runs of the drum:
+
+| | ns a point, each run |
+|---|---|
+| Before | 1.83, 1.82, 1.96, 2.06, 2.04 |
+| With the promise | 1.52, 1.65, 1.69, 1.72, 1.73 |
+
+- **9 to 17% quicker, where the copy gained a quarter.** Counted in the machine code of the program timed, a point took 8 reads of rows' addresses and lengths and 5 index checks, and now takes 5 and 3.
+- **What is left waits behind the checks.** An index check may stop the program before a later row is read, so LLVM may not read that row's address ahead of the loop unless it knows the memory is there. The test in front of the loop takes those checks away. The copy's rows were C++ references, which may be what told LLVM so there; not looked at.
+- **Tested by leaving the checks out,** with the promise in: 0.82 ns a point against 1.73 in the same run, two points at once, and no row looked up inside the loop. Before the promise, leaving them out gave 1.35. So that is about what the test in front of the loop can win here, beside Clang's 0.76 to 0.80 ([WHY_CPP_IS_QUICKER.md](WHY_CPP_IS_QUICKER.md)).
+- **Every other row of the benchmark is as it was,** within 2%.
+- **Compile time didn't change** by more than the noise: `membrane.car` took LLVM 51.2 and 54.1 ms before, 52.3 and 51.8 after (`compile_speed`, two runs each, best of 10 builds).
+
 ## Overflow checks
 
 - **They do stop LLVM working on several numbers at once:** adding up 1000 whole numbers takes 0.22 ns each with the check and 0.06 to 0.12 without.
@@ -57,5 +72,5 @@ The drum's inner step written in C++ as Caracal lowers it: a list is its element
 
 ## Not known yet
 
-- Whether Caracal itself gains as the small copy does: only the copy was tried.
-- How much compile time the marks and the second copy cost.
+- Whether Caracal itself gains from the test in front of a loop as the small copy does.
+- How much compile time the second copy costs.

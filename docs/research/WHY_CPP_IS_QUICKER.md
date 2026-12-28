@@ -24,6 +24,8 @@ One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ wi
 
 ## The drum: index checks, and rows looked up again at every point
 
+As it was before the promise below was built, the same day; since then: [CHECKS_COST.md](CHECKS_COST.md).
+
 | ns a point | The whole drum | The steps alone, no sines |
 |---|---|---|
 | Caracal | 2.0 | 1.78 |
@@ -40,9 +42,9 @@ One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ wi
 
 - **Index checks alone aren't enough to explain it,** as was thought: without them Caracal still takes nearly twice Clang's time.
 - **The rest is reading again where each row lies.** The machine code loads every row's address, and its length with the checks on, for each point. The loop writes decimals, and as far as LLVM knows, one could land on a list's own address and change it.
-- **C++ promises its compiler that it can't:** writing a `double` never changes a pointer (strict aliasing). LLVM's form of the promise is TBAA metadata *(from memory)*. Caracal makes none. Take it from Clang and it falls to 1.55, beside Caracal without index checks; take it and add the checks, and it is at 2.05, beside Caracal as it is.
+- **C++ promises its compiler that it can't:** writing a `double` never changes a pointer (strict aliasing). LLVM's form of the promise is TBAA metadata ([LangRef](https://llvm.org/docs/LangRef.html#tbaa-metadata)). Caracal made none. Take it from Clang and it falls to 1.55, beside Caracal without index checks; take it and add the checks, and it is at 2.05, beside Caracal as it is.
 - **It also keeps LLVM from working on two points at once,** which is most of Clang's lead over GCC here.
-- **Caracal could make the same promise:** no line of Caracal can write a decimal over a list's own address. By Clang's times it would gain about a tenth with the index checks in, and half without them, so the two belong together: lengths that LLVM knows don't change are what lets it move a check out of a loop. Not tried in Caracal; a small copy of the loop, tried since, gains more ([CHECKS_COST.md](CHECKS_COST.md)).
+- **Caracal could make the same promise:** no line of Caracal can write a decimal over a list's own address. By Clang's times it would gain about a tenth with the index checks in, and half without them, so the two belong together: lengths that LLVM knows don't change are what lets it move a check out of a loop. Built since ([number-promise.md](../architecture/number-promise.md)), with the checks in: 9 to 17%.
 - **Overflow checks cost nothing here.** The drum's sines, right to the last digit, are about 0.2 ns of the 2.0.
 
 ## The other way round: the bouncing balls

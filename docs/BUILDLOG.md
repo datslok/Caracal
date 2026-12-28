@@ -170,3 +170,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `count-in-timed-program` (Dec 28 2026)
 
 - Docs only: the mistake at 9, a claim reasoned and not measured. The user chose a rule: a number that explains a time is counted in the very program timed.
+
+### `number-promise` (Dec 28 2026)
+
+- LLVM is told that writing a number never changes a list's address or length ([number-promise.md](architecture/number-promise.md)). The drum is 9 to 17% quicker over five runs, every other row and the compile time as they were ([CHECKS_COST.md](research/CHECKS_COST.md)). In the README C++ goes from 2.6 to 2.3 times faster there.
+- Less than the copy's quarter: three of the drum's four rows are still looked up at each point, as an index check stands before each. That is the next step's, so nothing was added for it here: with the checks left out in a trial, the drum took 0.82 ns, not 1.73. The first test asked for none in the drum's own loop, and was changed to loops where only the promise decides.
+- Planted bugs caught: 4 of 4, two only after a new test. A struct holding numbers and a list, promised to be one of the two, went unnoticed, as replacing a struct frees its old list first, a call LLVM can't see into. Swapping two makes no call.
+- Safe where a freed block comes back for another type, as the heap's functions are finished machine code to LLVM.

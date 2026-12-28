@@ -220,7 +220,23 @@ llvm::Value* BodyLowerer::fromMemory(llvm::Value* value, Type type) {
 }
 
 llvm::Value* BodyLowerer::load(Type type, llvm::Value* address) {
-    return fromMemory(builder.CreateLoad(parts.types.inMemory(type), address), type);
+    llvm::LoadInst* loaded = builder.CreateLoad(parts.types.inMemory(type), address);
+    loaded->setAAMetadata(parts.types.promise(type));
+    return fromMemory(loaded, type);
+}
+
+// One of the three numbers of the list lying at `list` (Types::made).
+llvm::Value* BodyLowerer::loadListPart(Type listType, llvm::Value* list, unsigned part) {
+    llvm::Type* whole = parts.types.of(listType);
+    llvm::LoadInst* loaded =
+        builder.CreateLoad(whole->getStructElementType(part), builder.CreateStructGEP(whole, list, part));
+    loaded->setAAMetadata(parts.types.promise(listType));
+    return loaded;
+}
+
+void BodyLowerer::storeListPart(llvm::Value* value, Type listType, llvm::Value* list, unsigned part) {
+    builder.CreateStore(value, builder.CreateStructGEP(parts.types.of(listType), list, part))
+        ->setAAMetadata(parts.types.promise(listType));
 }
 
 // An interval's or a range's true or false, stored among its fields.
@@ -231,11 +247,12 @@ llvm::Value* BodyLowerer::flagOf(llvm::Value* whole, unsigned index) {
 // A large value is the address it is copied from, in one go.
 void BodyLowerer::store(llvm::Value* value, Type type, llvm::Value* address) {
     if (!parts.types.isLarge(type)) {
-        builder.CreateStore(toMemory(value, type), address);
+        builder.CreateStore(toMemory(value, type), address)->setAAMetadata(parts.types.promise(type));
         return;
     }
     const llvm::Align alignment = target->getDataLayout().getABITypeAlign(parts.types.of(type));
-    builder.CreateMemCpy(address, alignment, value, alignment, parts.types.bytes(type));
+    builder.CreateMemCpy(address, alignment, value, alignment, parts.types.bytes(type), false,
+                         parts.types.promise(type));
 }
 
 // A large value stays where it lies, unless that changes before the value's last use.
@@ -1496,7 +1513,7 @@ void BodyLowerer::copyListsAt(llvm::Value* place, Type type, const program::Inst
     if (!parts.program.types.holdsList(inner)) {
         return;
     }
-    llvm::Value* whole = builder.CreateLoad(parts.types.of(type), place);
+    llvm::Value* whole = load(type, place);
     llvm::Value* elements = builder.CreateExtractValue(whole, 0);
     llvm::Value* length = builder.CreateExtractValue(whole, 1);
     llvm::BasicBlock* before = builder.GetInsertBlock();
@@ -1540,7 +1557,7 @@ void BodyLowerer::emptyLists(llvm::Value* place, Type type) {
     }
     llvm::Type* whole = parts.types.of(type);
     if (parts.program.types.isList(type)) {
-        builder.CreateStore(llvm::Constant::getNullValue(whole), place);
+        store(llvm::Constant::getNullValue(whole), type, place);
         return;
     }
     const std::vector<Type>& partTypes = parts.program.types.shape(type).parts;
@@ -1694,12 +1711,13 @@ void BodyLowerer::writeWindow(const program::Instruction& instruction) {
     parts.runtime.windowLengthMismatch(builder, length, givenLength, place(instruction.at));
     enter(fine);
     parts.listFreeing.freeInside(builder, window, listType);
-    llvm::Type* element = parts.types.inMemory(parts.program.types.shape(listType).element);
+    const Type elementType = parts.program.types.shape(listType).element;
+    llvm::Type* element = parts.types.inMemory(elementType);
     const llvm::DataLayout& layout = target->getDataLayout();
     const llvm::Align alignment = layout.getABITypeAlign(element);
     llvm::Value* bytes = builder.CreateNUWMul(length, builder.getInt64(layout.getTypeAllocSize(element)));
     builder.CreateMemMove(builder.CreateExtractValue(window, 0), alignment, builder.CreateExtractValue(given, 0),
-                          alignment, bytes);
+                          alignment, bytes, false, parts.types.promise(elementType));
     parts.listFreeing.freeEmptied(builder, given, typeOfValue(instruction.second));
 }
 
@@ -1728,12 +1746,10 @@ void BodyLowerer::fillWindow(const program::Instruction& instruction) {
 // LLVM is told is rarely taken.
 void BodyLowerer::appendToList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
-    llvm::Type* listParts = parts.types.of(listType);
     const Type element = typeOfValue(instruction.second);
     llvm::Value* slot = slotOf(instruction.first);
-    llvm::Value* lengthPlace = builder.CreateStructGEP(listParts, slot, 1);
-    llvm::Value* length = builder.CreateLoad(builder.getInt64Ty(), lengthPlace);
-    llvm::Value* room = builder.CreateLoad(builder.getInt64Ty(), builder.CreateStructGEP(listParts, slot, 2));
+    llvm::Value* length = loadListPart(listType, slot, 1);
+    llvm::Value* room = loadListPart(listType, slot, 2);
     llvm::BasicBlock* grow = newBlock("grow");
     llvm::BasicBlock* append = newBlock("append");
     llvm::MDBuilder weights(builder.getContext());
@@ -1742,10 +1758,10 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
     parts.runtime.growList(builder, slot, listNote(instruction));
     builder.CreateBr(append);
     enter(append);
-    llvm::Value* elements = builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(listParts, slot, 0));
+    llvm::Value* elements = loadListPart(listType, slot, 0);
     store(valueOf(instruction.second), element,
           builder.CreateInBoundsGEP(parts.types.inMemory(element), elements, length));
-    builder.CreateStore(builder.CreateNUWAdd(length, builder.getInt64(1)), lengthPlace);
+    storeListPart(builder.CreateNUWAdd(length, builder.getInt64(1)), listType, slot, 1);
 }
 
 // The `after` elements past the gap move down over it by one `memmove`, which LLVM drops where there are none.
@@ -1754,7 +1770,8 @@ void BodyLowerer::closeGap(Type element, llvm::Value* gap, llvm::Value* after) {
     const llvm::DataLayout& layout = target->getDataLayout();
     const llvm::Align alignment = layout.getABITypeAlign(inMemory);
     llvm::Value* bytes = builder.CreateNUWMul(after, builder.getInt64(layout.getTypeAllocSize(inMemory)));
-    builder.CreateMemMove(gap, alignment, builder.CreateConstInBoundsGEP1_64(inMemory, gap, 1), alignment, bytes);
+    builder.CreateMemMove(gap, alignment, builder.CreateConstInBoundsGEP1_64(inMemory, gap, 1), alignment, bytes, false,
+                          parts.types.promise(element));
 }
 
 // The last of the `after` elements past the gap goes in it; with none, the last is the one taken out, put where it was
@@ -1777,8 +1794,7 @@ llvm::Value* BodyLowerer::movedOut(Type element, llvm::Value* place) {
 // Where an element of the list in a local lies, its position known to be one.
 llvm::Value* BodyLowerer::placeInList(std::uint32_t local, std::uint32_t position) {
     const Type listType = function.locals[program::LocalId{.value = local}].type;
-    llvm::Value* elements =
-        builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(parts.types.of(listType), slotOf(local), 0));
+    llvm::Value* elements = loadListPart(listType, slotOf(local), 0);
     return builder.CreateInBoundsGEP(parts.types.inMemory(parts.program.types.shape(listType).element), elements,
                                      valueOf(position));
 }
@@ -1798,8 +1814,7 @@ void BodyLowerer::moveElementDown(const program::Instruction& instruction) {
 
 llvm::Value* BodyLowerer::cutList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
-    builder.CreateStore(valueOf(instruction.second),
-                        builder.CreateStructGEP(parts.types.of(listType), slotOf(instruction.first), 1));
+    storeListPart(valueOf(instruction.second), listType, slotOf(instruction.first), 1);
     return instruction.type == Type::nothing ? nullptr : taken(instruction.type, slotOf(instruction.third));
 }
 
@@ -1807,9 +1822,8 @@ llvm::Value* BodyLowerer::cutList(const program::Instruction& instruction) {
 llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
     const Type element = instruction.type;
-    llvm::Type* listParts = parts.types.of(listType);
     llvm::Value* slot = slotOf(instruction.first);
-    llvm::Value* list = builder.CreateLoad(listParts, slot);
+    llvm::Value* list = load(listType, slot);
     llvm::Value* place = elementIn(list, listType, instruction.second, instruction.at);
     llvm::Value* taken = movedOut(element, place);
     llvm::Value* left = builder.CreateNUWSub(builder.CreateExtractValue(list, 1), builder.getInt64(1));
@@ -1835,7 +1849,7 @@ llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction
         builder.CreateBr(removed);
         enter(removed);
     }
-    builder.CreateStore(left, builder.CreateStructGEP(listParts, slot, 1));
+    storeListPart(left, listType, slot, 1);
     return taken;
 }
 
@@ -1961,14 +1975,12 @@ llvm::Value* BodyLowerer::handOver(const program::Instruction& instruction) {
     if (!parts.program.types.isList(instruction.type) || function.givesPlaces) {
         return handOverPlace(placeToReturn(instruction.first), place, instruction.type);
     }
-    llvm::Type* listType = parts.types.of(instruction.type);
     llvm::Value* result = valueOf(instruction.first);
-    llvm::Value* roomPlace = builder.CreateStructGEP(listType, place, 2);
-    llvm::Value* own = builder.CreateLoad(listType, place);
+    llvm::Value* own = load(instruction.type, place);
     llvm::Value* room = builder.CreateExtractValue(own, 2);
     llvm::Value* isOwn =
         builder.CreateICmpEQ(builder.CreateExtractValue(result, 0), builder.CreateExtractValue(own, 0));
-    builder.CreateStore(builder.CreateSelect(isOwn, builder.getInt64(0), room), roomPlace);
+    storeListPart(builder.CreateSelect(isOwn, builder.getInt64(0), room), instruction.type, place, 2);
     llvm::Value* taken = builder.CreateSelect(isOwn, room, builder.getInt64(0));
     return builder.CreateInsertValue(result, builder.CreateOr(builder.CreateExtractValue(result, 2), taken), 2);
 }
@@ -1976,10 +1988,8 @@ llvm::Value* BodyLowerer::handOver(const program::Instruction& instruction) {
 // `xs.clear()`: the length is 0, the room kept, and the lists inside a list of lists freed.
 void BodyLowerer::clearList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
-    parts.listFreeing.freeInside(builder, builder.CreateLoad(parts.types.of(listType), slotOf(instruction.first)),
-                                 listType);
-    builder.CreateStore(builder.getInt64(0),
-                        builder.CreateStructGEP(parts.types.of(listType), slotOf(instruction.first), 1));
+    parts.listFreeing.freeInside(builder, load(listType, slotOf(instruction.first)), listType);
+    storeListPart(builder.getInt64(0), listType, slotOf(instruction.first), 1);
 }
 
 bool BodyLowerer::freesWhenSkipped(std::uint32_t at) const {

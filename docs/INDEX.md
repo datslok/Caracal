@@ -176,6 +176,7 @@
 | [architecture/embedding.md](architecture/embedding.md) | Embedding: `use motion: Body`, reading through the part, building by lent fields, the warning |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
+| [architecture/number-promise.md](architecture/number-promise.md) | LLVM told that writing a number never changes a list's address or length: which reads and writes are marked, why it is safe |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `<`: the hidden function per pair of types, the lengths checked first, written lists and `[]`, chains |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |

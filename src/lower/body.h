@@ -270,6 +270,8 @@ private:
     void endPlaces();
     void store(llvm::Value* value, program::Type type, llvm::Value* address);
     llvm::Value* load(program::Type type, llvm::Value* address);
+    llvm::Value* loadListPart(program::Type listType, llvm::Value* list, unsigned part);
+    void storeListPart(llvm::Value* value, program::Type listType, llvm::Value* list, unsigned part);
     llvm::Value* toMemory(llvm::Value* value, program::Type type);
     llvm::Value* fromMemory(llvm::Value* value, program::Type type);
     llvm::Value* flagOf(llvm::Value* whole, unsigned index);

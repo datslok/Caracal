@@ -131,3 +131,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Every example timed against C++ and Python, not the box alone (benchmark.md)
     - [x] One table in `README.md`, each loss with its reason
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes**
+
+- [x] LLVM told that writing a number never changes a list's address or length: `number-promise`
