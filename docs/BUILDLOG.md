@@ -298,3 +298,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - C++ has its own `Complex` for the slits, as the example does: with `std::complex` it took 1.5 times as long (rough trial).
 - The slits' first check of answers counted next to nothing as equal, for the error after running time backwards, and missed a planted bug: after 2 steps the wall shows only in tiny numbers. Now all are compared strictly, and that error only as small or not.
 - Planted bugs caught: 12 of 12, after that one.
+- The suite failed once: `interference.car`, rewritten the same day, takes 6.7 s under `caracal run`, 4.3 without the checked heap (laptop), and passed the 10 s its test gave each example, tests running beside it. The test now gives 30, so the suite's own limit decides.

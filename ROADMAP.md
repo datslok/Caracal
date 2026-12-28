@@ -53,6 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
+        - [x] The examples' test waits as long as the suite does: `benchmark-rest`
         - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller

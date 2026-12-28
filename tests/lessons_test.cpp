@@ -160,7 +160,8 @@ TEST(everyExampleRunsCleanly) {
     for (const std::filesystem::path& example : examples) {
         const std::filesystem::path folder = freshFolder("example_" + example.stem().string());
         std::filesystem::copy_file(example, folder / example.filename());
-        const ProgramRun run = runCaracal(folder, L"run " + example.filename().wstring() + L" --set timeout=10");
+        // Beyond the run's own limit (--timeout), so that one decides: interference.car takes 6.7 s alone on a laptop.
+        const ProgramRun run = runCaracal(folder, L"run " + example.filename().wstring() + L" --set timeout=30");
         const std::string where = "examples/" + example.filename().string();
         if (run.exitCode != 0 || !run.errors.empty() || run.output.empty()) {
             test::recordFailure(where, 1, std::format("exit code {}, standard error:\n{}", run.exitCode, run.errors));
