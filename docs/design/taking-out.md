@@ -33,7 +33,8 @@ x := xs.remove(0, keepOrder = false)     # x is 10, xs is [40, 20, 30]
 ## As built
 
 - **The position has no name** (Dec 28 2026, told to the user, not reviewed), so it comes first: `xs.remove(keepOrder = false, 0)` is an error, as `0` stands in `keepOrder`'s place.
-- **`keepOrder` may be any bool,** worked out as the program runs too: `xs.remove(i, keepOrder = careful)`.
+- **`keepOrder` may be any bool,** worked out as the program runs too, after the position and before the list changes: `xs.remove(i, keepOrder = careful)`. `last` means the same there as in the position (told to the user, not reviewed).
+- **Taking out the last one leaves no gap,** so `xs.remove(last, keepOrder = false)` does what `xs.remove(last)` does.
 
 ## Later
 

@@ -26,3 +26,16 @@ grid.append(mine)
 # help: to keep both, copy it on line 18: `mine.copy()`
 # fix maybe: 18:17 (0) ".copy()"
 print(mine)
+# Not keeping the order, the last one moves: a name for it is as much in the way.
+moved := [[1], [2], [3]]
+seen := moved[last]
+# message at 1: looked-into: `seen` still looks into `moved`, so `moved` can't change size here; `seen` is used on line 24 (34)
+# help: do this after the last use of `seen`
+moved.remove(0, keepOrder = false)
+print(seen)
+held := mut moved[last]
+# message at 1: looked-into: `held` still looks into `moved`, so `moved` can't change size here; `held` is used on line 27 (34)
+# help: do this after the last use of `held`
+moved.remove(0, keepOrder = false)
+held[0] = 9
+print(moved)

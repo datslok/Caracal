@@ -340,3 +340,67 @@ crew.names.remove(0, keepOrder = false)
 )",
                "check failed: names.len() > 0");
 }
+
+// Cases of the blind reader's, its predictions the expected answers: every way to reach the list.
+TEST(removeNotKeepingTheOrderReachesAListWhereverItLies) {
+    CHECK_EQUAL(cleanOutput("removeQuickReach", R"(Bag := struct
+    items: List[i64]
+    remove(mut self, i: i64, keepOrder: bool = true) := self.items.remove(i, keepOrder)
+Ship := struct
+    use hold: Bag
+    id: i64
+take[T](mut xs: List[T]) -> T := xs.remove(0, keepOrder = false)
+
+grid := [[1, 2, 3], [4, 5]]
+row := mut grid[0]
+print(row.remove(0, keepOrder = false))
+row[0] = 9
+print(grid)
+rows := [[1, 2, 3], [4, 5, 6]]
+for numbers in mut rows do
+    numbers.remove(0, keepOrder = false)
+print(rows)
+bags := [Bag([1]), Bag([5, 6, 7])]
+print(bags[last].items.remove(0, false), bags)
+ship := Ship(hold = Bag([1, 2, 3]), id = 4)
+ship.items.remove(0, keepOrder = false)
+print(ship.hold)
+bag := Bag([5, 6, 7, 8])
+print(bag.remove(0, keepOrder = false), bag.remove(0), bag)
+halves := [1.5, 2.5, 3.5]
+lists := [[1], [2, 2], [3]]
+print(take(halves), take(lists), halves, lists)
+)"),
+                "1\n[[9, 2], [4, 5]]\n[[3, 2], [6, 5]]\n5 [Bag(items = [1]), Bag(items = [7, 6])]\n" +
+                    std::string("Bag(items = [3, 2])\n5 8 Bag(items = [6, 7])\n") +
+                    "1.5 [1] [3.5, 2.5] [[3], [2, 2]]\n");
+}
+
+// Beside others on its line, in a choice, in a loop, and `last` in `keepOrder`, a position in the same list.
+TEST(removeNotKeepingTheOrderBesideOthersOnItsLine) {
+    CHECK_EQUAL(cleanOutput("removeQuickBeside", R"(xs := [2, 10, 20, 30]
+print(xs.remove(xs.remove(0, false), false), xs)
+ys := [3, 0, 1]
+print([10, 20, 30, 40][ys.remove(last - 2, false)], ys)
+zs := [1, 2, 3, 4]
+a, b := zs.remove(0, false), zs.remove(0, false)
+print(a, b, zs)
+us := [10, 20, 30]
+print(if us[0] > 50 then us.remove(1, false) else us.remove(0, false), us)
+vs := [1, 1, 4, 1, 3]
+i := 0
+while i < vs.len() do
+    if vs[i] == 1 then
+        vs.remove(i, keepOrder = false)
+    else
+        i += 1
+print(vs)
+ws := [10, 20, 30, 40]
+ws.remove(0, keepOrder = last > 5)
+print(ws)
+grid := [[1], [2], [3]]
+grid.append(grid.remove(0, keepOrder = false))
+print(grid)
+)"),
+                "20 [30, 10]\n40 [1, 0]\n1 4 [3, 2]\n10 [30, 20]\n[3, 4]\n[40, 20, 30]\n[[3], [2], [1]]\n");
+}

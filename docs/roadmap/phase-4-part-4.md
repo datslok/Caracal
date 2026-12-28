@@ -77,3 +77,13 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Named with no --name given: ninja and cmake "Build", `tests.exe` "Tests", the Python tools as in `row_name`
     - [x] Those names in one place for the starter and the hook; `--name` still wins
     - [x] `ninja --quiet` refused in the starter, as it hides the count
+
+**Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md) > The quick way, `xs.remove(i, keepOrder = false)`, the last one put in the gap (the user's choice, Dec 28 2026)**
+
+- [x] Tests: every kind of element, the last one itself, a bool worked out as the program runs, its messages
+- [x] Built, its lines in the random programs and the cheat sheet: `quick-remove`
+
+**Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)**
+
+- [x] The quick way, `xs.remove(i, keepOrder = false)`, the last one put in the gap (the user's choice, Dec 28 2026)
+    - [x] The blind reader's cases as tests, a name still looking at the row that moves first: `quick-remove`

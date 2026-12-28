@@ -212,3 +212,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `trace-unbuilt-examples` (Dec 27 2026)
 
 - The fix for the mistake "a claim reasoned, not measured", at 8, the user's yes: `plan-change` has each example marked "not built yet" worked through by its own option's rule, as the compiler can't run it. No script can check this one, so it rests on Claude following the skill.
+
+### `quick-remove` (Dec 28 2026)
+
+- `xs.remove(i, keepOrder = false)`, the user's choice over a method of its own and over writing it by hand; the go in the same message.
+- Measured on the laptop, bullets of six f64s, the first one taken out and appended again 50,000 times: with the order kept 0.85, 7.6 and 81 us each for 1,000, 10,000 and 100,000 of them; the quick way under 0.1 us for all three, lost in the run's own noise.
+- `keepOrder` is an ordinary bool, not a word the compiler must see written: a known one makes one way only, another a branch.
+- The suggestion for a misspelt option was `print`'s own; both now share it.
+- Planted bugs caught: 6 of 6.
+- Blind reader (101,000 tokens with its look at the tests): 60 cases, none differed; three it left open. Its cases no test covered are tests now, first a name still looking at the row that moves into the gap.
+- Mixing it into the random programs moved every later pick, and a tool's test found one shape no more: it comes about 4 times in 1,000 programs, with or without this. It looks at 2,000 now.
