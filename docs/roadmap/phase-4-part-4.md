@@ -108,3 +108,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] The table in `README.md`
 - [x] The drum and Fibonacci, timed next, written with today's features: `examples-newer-features`
 - [x] The other examples written again from scratch with today's features: `remade-examples`
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md)**
+
+- [x] The tool times several examples: the box, the throw and the drum: `benchmark-examples`
