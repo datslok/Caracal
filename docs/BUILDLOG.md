@@ -140,3 +140,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Planted bugs caught: 6 of 6, one missed at first: the `f32`'s margin made far too small. Only 14 of a billion powers need it, so a search found them and they are a test.
 - An `f64`'s margin has no such test: its hard numbers are too rare to search for, so it rests on the working in SMALL_POWERS.md.
 - `fastPower(x, 3)` is now about 7 times faster than `x^3`, not 14.
+
+### `planets-timed-again` (Dec 28 2026)
+
+- Docs only. The planets take 14 ns a pair, not 25, and the cube is now right: C++ takes 0.36 (Clang) and 0.34 (GCC) of that, where it took 0.18 and 0.17. With `fastPower` 4.9 ns, level with C++.
+- The whole table, for the README, in one run: Caracal's time, then Clang's and GCC's against it (laptop, best of 7 rounds): the box 1.6 ns, 1.00 and 1.0; the ball 0.77, 1.1 and 1.0; the drum 1.8, 0.39 and 0.55; two slits 53, 1.1 and 1.0; a circle's area 2.0, 1.00 and 1.0; under a sine 18, 0.28 and 0.28; bouncing balls 76, 2.7 and 2.7; Fibonacci 1.2, 0.67 and 0.40.
+- numpy against Caracal: the box 17, the drum 9.3, two slits 5.0, the circle 5.7, the sine 0.93. Python: the box 300, the ball 200, the drum 95, two slits 32, planets 200, with `fastPower` 550, the circle 100, the sine 7.1, bouncing balls 58, Fibonacci 47.
