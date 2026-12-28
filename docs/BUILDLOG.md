@@ -310,3 +310,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The research and its trial: LLVM's newest `pow` missed the nearest on none of 14 kinds of number, up to a million each, against MPFR (signalling `nan`s aside); no release has it. A small whole power of our own, two decimals, halves the planets' time ([POWERS.md](research/POWERS.md) §9).
 - Found by the trial's "any bits": ours gives `-inf` for `2.5^1e30`, not only a last digit off.
+- LLVM's maths headers now come from its `main`, pinned. The new tests failed on the old ones first: 244 of 1,947 hard powers, 1 `f32` power, `sin(1.4e-307)`, `2.5^1e30`; all pass now.
+- The tests' answers use no maths library, so nothing outside joins the build; checked once against MPFR, all alike.
+- Planted bugs caught: 5 of 5, in the parts the old maths got right: both cosines, the `f32` sine and cube, and the script.

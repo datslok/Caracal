@@ -3,7 +3,7 @@
 /*
  * LLVM libc's correctly rounded maths, as headers under a namespace of our own, so LLVM neither rewrites nor folds
  * them as the C library's (docs/design/powers.md, docs/design/building.md). The one place its settings live.
- * Fetched at configure time, pinned to LLVM's release commit (tools/fetch_llvm_libc.py); everything else in the
+ * Fetched at configure time, pinned to one commit (tools/fetch_llvm_libc.py); everything else in the
  * runtime stays free of outside includes.
  */
 

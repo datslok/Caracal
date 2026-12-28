@@ -104,7 +104,7 @@ Found while asking why the planets lose to C++. 200,000 numbers uniform in [0, 1
 
 ## 9. The fix, tried (Dec 28 2026)
 
-Pinned 23.1.3 against LLVM's `main` of Dec 27 2026 (`c0d4a97f99`), both built with Clang 23.1.3 for x86-64-v2 and v3. The truth is MPFR 4.2.1's correctly rounded answer (`gmpy2`, in the trial only), compared bit for bit, a million numbers a row but for the last. v2 and v3 miss about as often.
+The pin then, 23.1.3, against LLVM's `main` of Dec 28 2026, the pin since (`c0d4a97f99`), both built with Clang 23.1.3 for x86-64-v2 and v3. The truth is MPFR 4.2.1's correctly rounded answer (`gmpy2`, in the trial only), compared bit for bit, a million numbers a row but for the last. v2 and v3 miss about as often.
 
 | `f64` answers not the nearest | Ours now | LLVM's newest | Windows |
 |---|---|---|---|

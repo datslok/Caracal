@@ -13,11 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch  # noqa: E402
 import fetch_git  # noqa: E402
 
-# The one place the version lives: the LLVM Caracal builds with. The commit is what the signed tag points to; the
-# fetch is by commit, so a tag moved later changes nothing.
-VERSION = "23.1.3"
-TAG = f"llvmorg-{VERSION}"
-COMMIT = "0d261d1ca552c95a8f007e061c787ac7132fbcbc"
+# The one place the version lives. LLVM's main, not the release Caracal builds with: no release up to 23.1.8 has the
+# correctly rounded pow (docs/research/POWERS.md section 9). A release again once one does.
+COMMIT = "c0d4a97f991185906495e98afd967911d9efbd83"
+COMMITTED = "Dec 28 2026"
 URL = "https://github.com/llvm/llvm-project.git"
 
 # What LLVM libc's maths headers include, and nothing else of its 45 MB (docs/research/POWERS.md section 1).
@@ -28,7 +27,7 @@ def main(arguments):
     folder = fetch.folder_argument(arguments, "fetch_llvm_libc.py")
     if folder is None:
         return 2
-    return fetch_git.fetch_folders(f"LLVM libc {VERSION}", URL, COMMIT, FOLDERS, folder / "llvm-libc")
+    return fetch_git.fetch_folders(f"LLVM libc of {COMMITTED}", URL, COMMIT, FOLDERS, folder / "llvm-libc")
 
 
 if __name__ == "__main__":
