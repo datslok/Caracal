@@ -177,3 +177,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Less than the copy's quarter: three of the drum's four rows are still looked up at each point, as an index check stands before each. That is the next step's, so nothing was added for it here: with the checks left out in a trial, the drum took 0.82 ns, not 1.73. The first test asked for none in the drum's own loop, and was changed to loops where only the promise decides.
 - Planted bugs caught: 4 of 4, two only after a new test. A struct holding numbers and a list, promised to be one of the two, went unnoticed, as replacing a struct frees its old list first, a call LLVM can't see into. Swapping two makes no call.
 - Safe where a freed block comes back for another type, as the heap's functions are finished machine code to LLVM.
+
+### `plan-snake` (Dec 28 2026)
+
+- Docs only: the user wants something to play with soon, so snake comes before the rest of phase 4, not in phase 11 with the plots. Only the window was missing; the game's own rules ran at the first try.
+- Their choice: the program has the loop, over a built-in `play(game)`, as nothing made only for games goes into Caracal ([window.md](design/window.md)).
