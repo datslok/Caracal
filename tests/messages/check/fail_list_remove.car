@@ -14,7 +14,7 @@ Bag := struct
     remove(mut self, n: i64) := self.size -= n
 
 xs := [1, 2, 3]
-# message at 4: wrong-argument-count: `remove` takes 1 argument, but was given 0 (6)
+# message at 4: wrong-argument-count: `remove` takes a position, and `keepOrder` if you like, but was given 0 arguments (6)
 xs.remove()
 # message at 11: unknown-parameter: `remove` has no parameter `position` (8)
 # help: take out `position =`
@@ -23,6 +23,31 @@ xs.remove(position = 1)
 # message at 11: mismatched-types: a position is a whole number, but this is a decimal (3)
 # help: make it whole with `floor`, `round` or `trunc`
 xs.remove(1.5)
+# Whether the order is kept is its second, with a name; the position has none.
+# message at 4: wrong-argument-count: `remove` takes a position, and `keepOrder` if you like, but was given 3 arguments (6)
+xs.remove(0, true, 1)
+# message at 14: unknown-parameter: `remove` has no parameter `keepOrdr` (8)
+# help: did you mean `keepOrder`?
+# fix maybe: 14 (8) "keepOrder"
+xs.remove(0, keepOrdr = false)
+# message at 14: unknown-parameter: `remove` has no parameter `position` (8)
+# help: take out `position =`
+# fix maybe: 14 (11) ""
+xs.remove(0, position = 1)
+# message at 30: given-twice: `0` stands in `keepOrder`'s place, but `keepOrder` is already given `false` (1)
+# help: put the position first: `remove(0, keepOrder = false)`
+xs.remove(keepOrder = false, 0)
+# message at 4: missing-argument: `remove` needs a position, such as `last` (6)
+xs.remove(keepOrder = false)
+# message at 33: given-twice: `keepOrder` is given twice (9)
+xs.remove(0, keepOrder = false, keepOrder = true)
+# message at 21: given-twice: `keepOrder` is given twice (9)
+xs.remove(0, false, keepOrder = true)
+# message at 14: not-a-bool: `1` is a whole number, not a bool (1)
+# help: compare it, as in `1 != 0`
+xs.remove(0, 1)
+# message at 26: unknown-name: `missing` isn't defined (7)
+xs.remove(0, keepOrder = missing)
 # message at 4: no-such-field: a list has no method `remov`; it has `append`, `remove`, `reserve`, `clear`, `shrinkToFit`, `copy` and `len` (5)
 # help: did you mean `remove`?
 # fix maybe: 4 (5) "remove"
@@ -39,7 +64,7 @@ xs[0 .. 1].remove(0)
 # fix maybe: 19 (0) ".copy()"
 shorten(xs[0 .. 1])
 for x in xs do
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 18 runs over it (12)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 28 runs over it (12)
     # help: put the elements to keep in another list, and use that one after the loop
     # help: to take elements out on the way, loop by position, as in `while i < xs.len()`
     xs.remove(0)
@@ -75,3 +100,21 @@ n.remove(last)
 missing.remove(last)
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (6)
 [1, 2].remove(0)
+# Not keeping the order, it changes the list all the same.
+# message at 1: slice-cant-resize: `xs[0 .. 1]` is a slice of `xs`, so it can't change size (10)
+xs[0 .. 1].remove(0, keepOrder = false)
+for x in xs do
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 48 runs over it (31)
+    # help: put the elements to keep in another list, and use that one after the loop
+    # help: to take elements out on the way, loop by position, as in `while i < xs.len()`
+    xs.remove(0, keepOrder = false)
+# message at 14: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 9 (0) ".copy()"
+print(xs == [xs.remove(0, keepOrder = false)])
+# message at 37: parameter-cant-change: `xs` is a parameter, which can't change (2)
+# help: copy it into a variable first, such as `remaining := xs.copy()`
+# help: to change the caller's own, write `mut xs: List[i64]`
+# fix maybe: 12 (0) "mut "
+quickTotal(xs: List[i64]) -> i64 := xs.remove(0, keepOrder = false)

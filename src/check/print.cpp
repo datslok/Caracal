@@ -141,7 +141,11 @@ BodyChecker::printArguments(const Operand& callee, const std::vector<Operand>& a
         }
         const auto row = std::ranges::find(optionNames, context.names.text(*argument.argumentName), &OptionName::text);
         if (row == optionNames.end()) {
-            return std::unexpected(reportUnknownOption(argument));
+            std::vector<std::string_view> options;
+            for (const OptionName& option : optionNames) {
+                options.push_back(option.text);
+            }
+            return std::unexpected(reportUnknownOption("print", argument, options));
         }
         std::optional<Operand>& option = sorted.of(row->option);
         if (option) {
@@ -165,20 +169,19 @@ BodyChecker::printArguments(const Operand& callee, const std::vector<Operand>& a
     return sorted;
 }
 
-diagnostics::Reported BodyChecker::reportUnknownOption(const Operand& argument) {
-    std::vector<std::string_view> candidates;
-    for (const OptionName& option : optionNames) {
-        candidates.push_back(option.text);
-    }
-    const std::optional<std::size_t> closest = closestName(context.names.text(*argument.argumentName), candidates);
+// An argument by a name that a built-in function's options lack, the closest of them suggested.
+diagnostics::Reported BodyChecker::reportUnknownOption(std::string_view function, const Operand& argument,
+                                                       const std::vector<std::string_view>& options) {
+    const std::string_view typed = context.names.text(*argument.argumentName);
+    const std::optional<std::size_t> closest = closestName(typed, options);
     if (!closest) {
-        return reportNoParameter("print", argument);
+        return reportNoParameter(function, argument);
     }
     return context.reportError(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
-                               std::format("`print` has no parameter `{}`", context.names.text(*argument.argumentName)),
-                               {{.text = std::format("did you mean `{}`?", candidates[*closest]),
+                               std::format("`{}` has no parameter `{}`", function, typed),
+                               {{.text = std::format("did you mean `{}`?", options[*closest]),
                                  .fix = diagnostics::Fix{.edits = {{.span = argument.argumentNameSpan,
-                                                                    .text = std::string(candidates[*closest])}}}}});
+                                                                    .text = std::string(options[*closest])}}}}});
 }
 
 // Whether the value can be printed, told if not; a tuple, struct or list is no column, so it takes no width.

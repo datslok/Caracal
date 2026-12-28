@@ -48,10 +48,19 @@ def python_lengths(caracal):
     return caracal
 
 
+# `xs.remove(i, keepOrder = false)` as `quick(xs, i)` (random_programs.py), the position a number or `last`.
+def python_quick_removes(caracal):
+    while taken := re.search(r"\.remove\((\w+), keepOrder = false\)", caracal):
+        start = value_start(caracal, taken.start())
+        position = "-1" if taken[1] == "last" else taken[1]
+        caracal = f"{caracal[:start]}quick({caracal[start:taken.start()]}, {position}){caracal[taken.end():]}"
+    return caracal
+
+
 # An expression or a statement in Python: `mut` dropped, an `if` line's `then` a `:`, an unnamed function a lambda, and
 # a length `len(xs)`.
 def in_python(caracal):
-    caracal = python_lengths(caracal)
+    caracal = python_quick_removes(python_lengths(caracal))
     caracal = caracal.replace(".remove(last)", ".pop()").replace(".remove(", ".pop(")
     caracal = re.sub(r"^(\s*while .*?) do ", r"\1: ", caracal)
     caracal = re.sub(r"^(\s*(?:el)?if .*?) then ", r"\1: ", caracal)
@@ -1219,7 +1228,8 @@ class Maker:
         return self.random.random() < share
 
     def taken(self, x, position):
-        return f"{x}.remove({position})"
+        quick = ", keepOrder = false" if self.chance(0.4) else ""
+        return f"{x}.remove({position}{quick})"
 
     # Numbers out of `x`: its last, one between two reads of its first, one into another list, and all but a few.
     def take_numbers_out(self, x, other):

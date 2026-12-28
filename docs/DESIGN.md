@@ -61,7 +61,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Choices](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
 | [Lists](design/lists.md) | Lists: an empty `[]`, literals, grids |
 | [Sorting](design/sorting.md) | `xs.sort()` and `xs.sorted()` |
-| [Taking out](design/taking-out.md) | `xs.remove(1)` and `xs.remove(last)` |
+| [Taking out](design/taking-out.md) | `xs.remove(1)`, `xs.remove(last)`, and `keepOrder = false`, the quick way |
 | [Struct lists](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [Printing lists](design/list-printing.md) | Short, long and huge lists, lists of structs, a grid's columns lined up |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
@@ -91,7 +91,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
 - *Comparing and sorting:* what `each xs in ys` means, with `x in xs`: anywhere in `ys`, or pair by pair ([comparisons](design/comparisons.md))
 - *Comparing and sorting:* how a sort of tuples is told what to go by, as `<` gives them no order; where `nan` goes; whether equal elements keep their order ([sorting](design/sorting.md))
-- *Taking out:* a quick way that changes the order; every element that fails a test, in one go; by value, `xs.remove(value = 3)`, and what it gives back; putting one in at a position ([research](research/TAKING_OUT.md))
+- *Taking out:* every element that fails a test, in one go; by value, `xs.remove(value = 3)`, and what it gives back; putting one in at a position ([research](research/TAKING_OUT.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
 

@@ -344,7 +344,8 @@ class MakingTest(unittest.TestCase):
         ordered = [["a"], ["a", "g", r"g\[\d\]"], ["a", r"s\.points", r"s\.rows", "p", "fleet"]]
         fits = r"(?:fits|rowsFit|pairsFit)\("
         for maker, places in enumerate(ordered):
-            made = "\n".join(line for seed in range(maker, 3000, 3) for line in made_text(seed).splitlines()
+            seeds = range(maker, 6000 if maker == 2 else 3000, 3)
+            made = "\n".join(line for seed in seeds for line in made_text(seed).splitlines()
                              if re.search(rf"^ .*{fits}", line))
             for place in places:
                 for shape in [rf"{place} [<>]=? raised\w*\(", rf"{place} [<>]=? (?!raised)"]:
@@ -432,6 +433,13 @@ class MakingTest(unittest.TestCase):
                                 ("[a.copy(), b][1].len() + (if c then a else b).len()",
                                  "len([a.copy(), b][1]) + len((if c then a else b))"),
                                 ("f([xs.len(), rows[xs.len() - 1].len()])", "f([len(xs), len(rows[len(xs) - 1])])")]:
+            self.assertEqual(random_lists.in_python(caracal), python)
+
+    def test_a_quick_remove_is_a_function_in_python(self):
+        for caracal, python in [("row = g.remove(last, keepOrder = false)", "row = quick(g, -1)"),
+                                ("print(g[1].remove(0, keepOrder = false), u.points.remove(2, keepOrder = false))",
+                                 "print(quick(g[1], 0), quick(u.points, 2))"),
+                                ("g.remove(last) + g.remove(1)", "g.pop() + g.pop(1)")]:
             self.assertEqual(random_lists.in_python(caracal), python)
 
     def test_blocks_are_indented_in_both_languages(self):
