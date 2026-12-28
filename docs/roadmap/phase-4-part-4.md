@@ -120,3 +120,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
 - [x] Lasting tests against exact arithmetic, `powf`, `sin` and `cos` too: `nearest-powers`
 - [x] LLVM's maths headers from its newest source, pinned, as no release has the fix: `nearest-powers`
+- [x] Small whole powers of our own, `x³` to `x⁸`, `x⁻²` to `x⁻⁶`, any `f32` one to 128 (powers.md)

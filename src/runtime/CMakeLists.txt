@@ -44,6 +44,7 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h
     ${CMAKE_CURRENT_SOURCE_DIR}/llvm_libc.h
     ${CMAKE_CURRENT_SOURCE_DIR}/magnitude.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/small_power.h
 )
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
