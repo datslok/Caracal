@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -13,6 +14,10 @@ import benchmark  # noqa: E402
 import tests_program  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Examples built and run beside each other: one after another they took 26 s. A compiler each, so far below the eight
+# a computer may be held to (compilers-at-once.txt).
+EXAMPLES_AT_ONCE = 4
 
 
 # An example of one piece of work a step, checked at 100 steps; the short run does 1.
@@ -34,8 +39,8 @@ def run_pretending(programs):
 
 class CaracalsProgramsTest(unittest.TestCase):
     # Each is the example itself with another size, so a changed example can't be timed as it was before.
-    def source(self, name, size):
-        example = next(example for example in benchmark.EXAMPLES if example.file == name)
+    def source(self, name, size, part=""):
+        example = next(example for example in benchmark.EXAMPLES if (example.file, example.part) == (name, part))
         return example.source(ROOT, size)
 
     def test_the_gas_is_the_examples_own_with_one_long_run(self):
@@ -52,6 +57,38 @@ class CaracalsProgramsTest(unittest.TestCase):
     def test_the_drum_stops_at_the_size_asked_for(self):
         self.assertIn("for size in [32, 64, 128] do", self.source("membrane", 128))
 
+    # The example's row first, its exact cube as it is; the second row differs by the cube alone.
+    def test_the_planets_fly_the_years_asked_for_with_the_exact_cube_and_the_fast_one(self):
+        exact, fast = [example.source(ROOT, 30) for example in benchmark.EXAMPLES if example.file == "planets"]
+        self.assertIn("while system.time < 30 do", exact)
+        self.assertIn("gap.length()³", exact)
+        self.assertIn("fastPower(gap.length(), 3)", fast)
+        self.assertEqual(fast.replace("fastPower(gap.length(), 3)", "gap.length()³"), exact)
+
+    def test_each_ball_bounces_as_the_example_does_from_a_height_of_its_own(self):
+        balls = self.source("bounce", 50)
+        self.assertIn("for ball in 1 .. 50 do\n", balls)
+        self.assertIn("\n    heights := [10.0 + ball * 1e-6]", balls)
+        self.assertIn("\n    while heights[last] * kept² >= 0.01 do heights.append(heights[last] * kept²)\n", balls)
+        self.assertEqual(balls.count("print("), 1)
+
+    def test_fibonacci_is_asked_for_one_number(self):
+        fib = self.source("fib", 25)
+        self.assertTrue(fib.endswith("\nprint(fib(25))\n"), fib)
+        self.assertEqual(fib.count("print("), 1)
+
+    def test_each_integral_is_the_examples_line_with_more_strips(self):
+        circle, sine = self.source("integrate", 7000, "circle"), self.source("integrate", 7000, "sine")
+        self.assertTrue(circle.endswith("\nprint(2 * integrate(x => √(1 - x²), -1, 1, 7000))\n"), circle)
+        self.assertTrue(sine.endswith("\nprint(integrate(sin, 0, π, 7000))\n"), sine)
+        self.assertEqual((circle.count("print("), sine.count("print(")), (1, 1))
+
+    def test_the_wave_takes_the_steps_asked_for(self):
+        wave = self.source("interference", 9)
+        self.assertIn("const steps := 9\n", wave)
+        self.assertNotIn("compare(", wave)
+        self.assertNotIn("decimals =", wave)
+
     def test_an_example_without_the_text_to_change_is_told(self):
         for text in ["print(1)\n", "dt := 1\ndt := 1\n"]:
             with self.assertRaisesRegex(benchmark.BenchmarkProblem, "projectile.car .* dt := 1"):
@@ -65,6 +102,11 @@ class AnswersTest(unittest.TestCase):
 
     def test_answers_apart_by_rounding_alone_are_the_same(self):
         self.check([pretend("Caracal"), pretend("C++", lambda size: (2.5 * (1 + 1e-13), 0.5))])
+
+    # As the little of a wave that is past a wall: a mistake may show nowhere else.
+    def test_answers_next_to_nothing_must_be_the_same_too(self):
+        with self.assertRaises(benchmark.BenchmarkProblem):
+            self.check([pretend("Caracal", lambda size: (3e-15, 1.0)), pretend("C++", lambda size: (8e-16, 1.0))])
 
     def test_another_answer_is_told_with_both(self):
         for other in [(2.5001, 0.5), (2.5, 0.5001), (float("nan"), 0.5), (2.5,)]:
@@ -89,6 +131,10 @@ class TimesTest(unittest.TestCase):
     def test_the_drums_work_is_every_size_up_to_the_largest(self):
         self.assertEqual(benchmark.drum_work(32), 68704)
         self.assertEqual(benchmark.drum_work(64), 68704 + 508032)
+
+    # fib(2) calls fib(1) and fib(0): three calls. fib(5) makes 15.
+    def test_fibonaccis_work_is_its_calls(self):
+        self.assertEqual([benchmark.fib_calls(n) for n in [0, 1, 2, 5]], [1, 1, 3, 15])
 
     # The programs take turns, so a slow moment of the machine doesn't fall on one alone.
     def test_the_quickest_of_the_rounds_counts_and_the_programs_take_turns(self):
@@ -133,13 +179,48 @@ class ProgramsTest(unittest.TestCase):
         if not built:
             self.skipTest("no caracal.exe is built")
         newest = max(built, key=lambda path: path.stat().st_mtime)
-        for example in benchmark.EXAMPLES:
-            with self.subTest(example.name), mock.patch.dict(os.environ, tests_program.environment()), \
-                    tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
+
+        def names_checked(example):
+            with tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
                 programs = benchmark.example_programs(ROOT, newest, Path(folder), example)
-                self.assertEqual([program.name for program in programs if program.name != "Python with numpy"],
-                                 ["Caracal", "C++, Clang", "C++, GCC", "Python"])
-                benchmark.check_answers(example, programs)
+                try:
+                    benchmark.check_answers(example, programs)
+                except benchmark.BenchmarkProblem as problem:
+                    return str(problem)
+            return [program.name for program in programs if program.name != "Python with numpy"]
+
+        with mock.patch.dict(os.environ, tests_program.environment()), ThreadPoolExecutor(EXAMPLES_AT_ONCE) as pool:
+            for example, names in zip(benchmark.EXAMPLES, pool.map(names_checked, benchmark.EXAMPLES)):
+                with self.subTest(example.name):
+                    self.assertEqual(names, ["Caracal", "C++, Clang", "C++, GCC", "Python"])
+
+    # Two rows may share a file, as the planets' do: one's programs must never be taken for the other's.
+    def test_each_example_is_built_in_a_folder_of_its_own(self):
+        folders = []
+
+        def programs(root, caracal, folder, example):
+            self.assertTrue(folder.is_dir())
+            folders.append(folder)
+            return []
+
+        with mock.patch.object(benchmark, "example_programs", programs), \
+                mock.patch.object(benchmark, "check_answers"), mock.patch.object(benchmark, "time_programs"), \
+                tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
+            benchmark.timed_examples(ROOT, Path("caracal"), Path(folder), rounds=1)
+        self.assertEqual(len(set(folders)), len(benchmark.EXAMPLES))
+
+    # A part of an example's file is named to the C++ compiler and to Python alike.
+    def test_a_part_is_asked_for_by_name(self):
+        built = []
+        with mock.patch.object(benchmark, "has_numpy", lambda: True), \
+                mock.patch.object(benchmark, "output_of", lambda command: built.append(command)), \
+                tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
+            programs = benchmark.example_programs(ROOT, Path("caracal"), Path(folder),
+                                                  pretend_example(part="sine", numpy=101))
+            commands = {program.name: program.command(100) for program in programs}
+        self.assertEqual(["-DPART=sine" in command for command in built], [False, True, True])
+        self.assertEqual(commands["Python"][-2:], [100, "sine"])
+        self.assertEqual(commands["Python with numpy"][-2:], [100, "sine"])
 
     def names_and_told(self, example, has_numpy):
         told = []
