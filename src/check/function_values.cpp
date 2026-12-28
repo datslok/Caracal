@@ -477,7 +477,9 @@ void BodyChecker::prepareCall(std::uint32_t node) {
     const OperandKind kind = operands[calleeAt].kind;
     const bool throughValue = typeOf(operands[calleeAt]) && context.program.types.isFunction(operands[calleeAt].type);
     const bool isStruct = kind == OperandKind::type || kind == OperandKind::structWithBlanks;
-    if (kind != OperandKind::function && kind != OperandKind::method && !isStruct && !throughValue) {
+    const bool takesCondition =
+        kind == OperandKind::listMethod && operands[calleeAt].id == static_cast<std::uint32_t>(ListMethod::removeWhere);
+    if (kind != OperandKind::function && kind != OperandKind::method && !isStruct && !throughValue && !takesCondition) {
         return;
     }
     for (std::size_t index = firstArgument; index < operands.size(); ++index) {
@@ -485,6 +487,12 @@ void BodyChecker::prepareCall(std::uint32_t node) {
     }
     if (throughValue) {
         operands[calleeAt] = calledThrough(operands[calleeAt], firstArgument);
+    }
+    if (takesCondition) {
+        // Its elements' type says what the condition is given.
+        if (const std::optional<ErrorCause> told = settleWhole(operands[calleeAt].writtenParts.front())) {
+            operands[calleeAt] = Operand::broken(*told, operands[calleeAt].span);
+        }
     }
 }
 

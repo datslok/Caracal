@@ -36,6 +36,7 @@ add_library(check STATIC
     powers.cpp
     print.cpp
     recursion.cpp
+    remove_where.cpp
     returns.cpp
     returned_lists.cpp
     returned_looks.cpp

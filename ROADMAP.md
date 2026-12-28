@@ -55,7 +55,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
         - [ ] `xs.removeWhere(x => x < 0)` built, giving back the ones that went (taking-out.md)
             - [x] Tests, seen to fail: every kind of element, where a list lies, beside others on its line, its messages
-            - [ ] Built, its lines in the random programs, the cheat sheet and lesson 9
+            - [x] Built, its lines in the random programs, the cheat sheet and lesson 9
             - [ ] A blind reader, planted bugs
         - [ ] Decide first: putting one in at a position
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

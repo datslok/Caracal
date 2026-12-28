@@ -129,6 +129,8 @@ private:
         case Op::makeList:
         case Op::copyList:
         case Op::removeFromList:
+        case Op::liftFromList:
+        case Op::cutList:
         case Op::makeTuple:
         case Op::call:
             return holdsList(instruction.type);
@@ -323,11 +325,23 @@ private:
         case Op::writePlace:
         case Op::appendToList:
         case Op::removeFromList:
+        case Op::liftFromList:
+        case Op::moveElementDown:
         case Op::reserveList:
         case Op::clearList:
         case Op::shrinkList:
             for (const Item item : ofLocal(instruction.first)) {
                 visit(item);
+            }
+            return;
+        case Op::cutList:
+            for (const Item item : ofLocal(instruction.first)) {
+                visit(item);
+            }
+            if (instruction.type != Type::nothing) {
+                for (const Item item : ofLocal(instruction.third)) {
+                    visit(item);
+                }
             }
             return;
         case Op::lookAtPart:

@@ -61,7 +61,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Choices](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
 | [Lists](design/lists.md) | Lists: an empty `[]`, literals, grids |
 | [Sorting](design/sorting.md) | `xs.sort()` and `xs.sorted()` |
-| [Taking out](design/taking-out.md) | `xs.remove(1)`, `xs.remove(last)`, and `keepOrder = false`, the quick way |
+| [Taking out](design/taking-out.md) | `xs.remove(1)`, `xs.remove(last)`, `keepOrder = false`, the quick way, and `xs.removeWhere(x => x < 0)` |
 | [Struct lists](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [Printing lists](design/list-printing.md) | Short, long and huge lists, lists of structs, a grid's columns lined up |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |

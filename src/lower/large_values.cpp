@@ -178,7 +178,8 @@ private:
             if (const std::optional<std::uint32_t> list = variableOf(instruction.first)) {
                 noteChange(*list, {}, index, false);
             }
-        } else if (instruction.op == Op::removeFromList) {
+        } else if (instruction.op == Op::removeFromList || instruction.op == Op::moveElementDown ||
+                   instruction.op == Op::cutList) {
             noteChange(instruction.first, {}, index, false);
         } else if (instruction.op == Op::appendToList) {
             // A full list moves before the new element is written, so one read from it must be a copy by then.

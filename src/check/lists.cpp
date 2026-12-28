@@ -501,8 +501,12 @@ std::optional<program::InstructionId> BodyChecker::listForElement(const Operand&
 namespace {
 
 // Each ListMethod's name, in its order.
-constexpr std::array<std::string_view, 7> listMethodNames = {
-    "append", parse::positionMethod, "reserve", "clear", "shrinkToFit", "copy", "len"};
+constexpr std::array<std::string_view, 8> listMethodNames = {"append", parse::positionMethod, "removeWhere", "reserve",
+                                                             "clear",  "shrinkToFit",         "copy",        "len"};
+
+// Other languages' names for `removeWhere`: its condition says what goes, or what stays.
+constexpr std::array<std::string_view, 4> namesForWhatGoes = {"removeAll", "removeIf", "eraseIf", "deleteIf"};
+constexpr std::array<std::string_view, 4> namesForWhatStays = {"filter", "retain", "retainAll", "keepIf"};
 
 std::string_view nameOf(ListMethod method) {
     return listMethodNames[static_cast<std::size_t>(method)];
@@ -533,10 +537,18 @@ Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, ba
                 .writtenParts = {list}};
     }
     std::vector<diagnostics::Help> help;
-    if (const std::optional<std::size_t> closest = closestName(wanted, listMethodNames)) {
-        help.push_back(
-            {.text = std::format("did you mean `{}`?", listMethodNames[*closest]),
-             .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(listMethodNames[*closest])}}}});
+    std::optional<std::string_view> meant;
+    if (std::ranges::contains(namesForWhatGoes, wanted)) {
+        meant = nameOf(ListMethod::removeWhere);
+    } else if (std::ranges::contains(namesForWhatStays, wanted)) {
+        // No fix: the same condition would take out what should stay.
+        help.push_back({.text = "`removeWhere` takes out the elements its condition holds for, so ask the opposite"});
+    } else if (const std::optional<std::size_t> closest = closestName(wanted, listMethodNames)) {
+        meant = listMethodNames[*closest];
+    }
+    if (meant) {
+        help.push_back({.text = std::format("did you mean `{}`?", *meant),
+                        .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(*meant)}}}});
     }
     return Operand::broken(context.reportError(diagnostics::Kind::noSuchField, nameSpan,
                                                std::format("a list has no method `{}`; it has {}", wanted,
@@ -551,6 +563,8 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
         return callAppend(callee, arguments, span);
     case ListMethod::remove:
         return callRemove(callee, arguments, span);
+    case ListMethod::removeWhere:
+        return callRemoveWhere(callee, arguments, span);
     case ListMethod::reserve:
         return callReserve(callee, arguments, span);
     case ListMethod::clear:
@@ -668,9 +682,7 @@ BodyChecker::removeArguments(const Operand& callee, const std::vector<Operand>& 
 }
 
 // `xs.remove(i)`: the element at `i` moved out and given back, the later ones each one place down, or the last one put
-// in the gap where the order needn't be kept (the user's choices, docs/design/taking-out.md). It changes the list in
-// the middle of a line, as a call of a function with `mut xs` does, so what the line has named before is read, or
-// refused, the same way.
+// in the gap where the order needn't be kept (the user's choices, docs/design/taking-out.md).
 Operand BodyChecker::callRemove(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
     const std::expected<RemoveArguments, ErrorCause> given = removeArguments(callee, arguments);
     if (!given) {
@@ -690,18 +702,10 @@ Operand BodyChecker::callRemove(const Operand& callee, const std::vector<Operand
     if (!keepOrder) {
         return Operand::broken(keepOrder.error(), span);
     }
-    readWaitingVariables();
-    const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span, SizeChange::removes);
+    const std::expected<std::uint32_t, ErrorCause> local = listToShorten(list, span);
     if (!local) {
         return Operand::broken(local.error(), span);
     }
-    std::vector<ReadBeside> readsBeside;
-    noteChangedUnreadOnLine(list, 0, readsBeside);
-    const Operand changed = {.kind = OperandKind::local, .span = list.span, .type = list.type, .id = *local};
-    if (!readsBeside.empty()) {
-        checkReadsApart(readsBeside, {changed}, {addressOf(changed)});
-    }
-    noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
     const Type element = context.program.types.shape(list.type).element;
     const program::InstructionId taken = emit({.op = Op::removeFromList,
                                                .type = element,
@@ -712,6 +716,24 @@ Operand BodyChecker::callRemove(const Operand& callee, const std::vector<Operand
     noteResized(*local, span);
     checkChanged(*local, {}, false, span);
     return valueOperand(taken, element, span);
+}
+
+// The local to take elements out by. It changes the list in the middle of a line, as a call of a function with `mut xs`
+// does, so what the line has named before is read, or refused, the same way.
+std::expected<std::uint32_t, ErrorCause> BodyChecker::listToShorten(const Operand& list, base::Span span) {
+    readWaitingVariables();
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span, SizeChange::removes);
+    if (!local) {
+        return local;
+    }
+    std::vector<ReadBeside> readsBeside;
+    noteChangedUnreadOnLine(list, 0, readsBeside);
+    const Operand changed = {.kind = OperandKind::local, .span = list.span, .type = list.type, .id = *local};
+    if (!readsBeside.empty()) {
+        checkReadsApart(readsBeside, {changed}, {addressOf(changed)});
+    }
+    noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
+    return local;
 }
 
 // `xs.reserve(n)`: room for `n` elements in all (the user's choice, docs/design/lists.md). Saying nothing of what the

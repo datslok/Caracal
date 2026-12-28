@@ -1,7 +1,10 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "compile_helpers.h"
+#include "program_text.h"
 
+#include <algorithm>
 #include <string>
 
 // `xs.remove(i)` takes out the element at a position and gives it back, moved, with `last` a position in that list
@@ -505,8 +508,10 @@ print(pairs.removeWhere(p => p[0] == 3), pairs)
 bigs := [big(1.0), big(2.0), big(3.0), big(4.0)]
 gone := bigs.removeWhere(b => b.f == 1 or b.a == 3)
 print(gone[0].a, gone[1].f, bigs[0].f, bigs[1].a, gone.len(), bigs.len())
+total(one: Big, two: Big) -> f64 := one.a * 10 + two.f
+print(total(bigs[0], bigs.removeWhere(b => b.a == 2)[0]), bigs[0].a)
 )"),
-                "[true, true] [false]\n[1, 3] [2]\n[(3, 4.5)] [(1, 2.5), (5, 6.5)]\n1.0 3.0 2.0 4.0 2 2\n");
+                "[true, true] [false]\n[1, 3] [2]\n[(3, 4.5)] [(1, 2.5), (5, 6.5)]\n1.0 3.0 2.0 4.0 2 2\n22.0 4.0\n");
 }
 
 // A list wherever it lies, in a function, a field, a row and a loop's row, and what it gives used at once.
@@ -593,4 +598,16 @@ crew.names.removeWhere(n => n == 4)
 )",
                "check failed: names.len() != 1");
     checkStops("removeWhereFails", "xs := [1, 0]\nxs.removeWhere(x => 6 // x == 6)\n", "division by zero");
+}
+
+// Alone on its line, no list is made for what went; the `[1, 2]` is the only one.
+TEST(removeWhereOnALineOfItsOwnMakesNoList) {
+    const auto listsMade = [](const std::string& line) {
+        const auto front = runFrontEnd("xs := [1, 2]\n" + line);
+        CHECK_EQUAL(front->collector.errorCount(), 0U);
+        return std::ranges::count_if(programText(front->program, front->names, "script"),
+                                     [](const std::string& text) { return text.contains("makeList"); });
+    };
+    CHECK_EQUAL(listsMade("xs.removeWhere(x => x > 1)\n"), 1);
+    CHECK_EQUAL(listsMade("gone := xs.removeWhere(x => x > 1)\nprint(gone)\n"), 2);
 }
