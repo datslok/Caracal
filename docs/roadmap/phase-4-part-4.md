@@ -114,3 +114,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] The tool times several examples: the box, the throw and the drum: `benchmark-examples`
 - [x] The planets, with `fastPower` beside, bounce, Fibonacci, the integrals and the interference: `benchmark-rest`
 - [x] The examples' test waits as long as the suite does: `benchmark-rest`
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md) > Decimal powers made the nearest, then quicker, before the table (powers.md)**
+
+- [x] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
+- [x] Lasting tests against exact arithmetic, `powf`, `sin` and `cos` too: `nearest-powers`
+- [x] LLVM's maths headers from its newest source, pinned, as no release has the fix: `nearest-powers`

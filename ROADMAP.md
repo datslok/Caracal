@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md) > Decimal powers made the nearest, before the table: `x³` misses 1 in 180 (powers.md)
-- **Next:** Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
-- **Then:** Lasting tests against exact arithmetic, `powf` and `cos` too
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md) > Decimal powers made the nearest, then quicker, before the table (powers.md)
+- **Next:** Small whole powers of our own, `x³`, `x⁻³`; `f32` tried first, kept only if quicker (powers.md)
+- **Then:** The planets timed again
 
 ---
 
@@ -53,9 +53,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
-        - [ ] Decimal powers made the nearest, before the table: `x³` misses 1 in 180 (powers.md)
-            - [ ] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
-            - [ ] Lasting tests against exact arithmetic, `powf` and `cos` too
+        - [ ] Decimal powers made the nearest, then quicker, before the table (powers.md)
+            - [ ] Small whole powers of our own, `x³`, `x⁻³`; `f32` tried first, kept only if quicker (powers.md)
             - [ ] The planets timed again
         - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes

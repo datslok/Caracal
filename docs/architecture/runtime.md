@@ -1,6 +1,6 @@
 # The runtime
 
-Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/memory_test.cpp`, `tests/print_decimal_test.cpp`, `tests/print_options_test.cpp`, `tests/every_f32.cpp`, `tests/runtime_library_test.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tests/fake_stack.h`, `tests/stack_overflow_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`, `tools/fetch_git.py`, `tools/fetch_llvm_libc.py`, `tools/test_fetch_git.py`
+Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/memory_test.cpp`, `tests/print_decimal_test.cpp`, `tests/print_options_test.cpp`, `tests/every_f32.cpp`, `tests/runtime_library_test.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tests/fake_stack.h`, `tests/nearest_maths_test.cpp`, `tools/generate_nearest_maths.py`, `tools/test_generate_nearest_maths.py`, `tests/stack_overflow_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`, `tools/fetch_git.py`, `tools/fetch_llvm_libc.py`, `tools/test_fetch_git.py`
 
 The code Caracal's programs carry beyond their own lines. Its small pieces (printing a whole number, run-time errors) are LLVM code written through `IRBuilder` in `src/lower/runtime.cpp`; its larger pieces are plain C++ in `src/runtime/` (the user's choice, Dec 2 2026, [building.md](../design/building.md)).
 
@@ -10,11 +10,18 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 - **Each function a program calls is `extern "C"`,** named `caracal…` in camelCase, so lowering finds it by its plain name.
 - **One outside piece, LLVM libc's maths** (the user's go, [building.md](../design/building.md)): its correctly rounded `pow`, `sin` and `cos`, and their f32 forms, as headers, included only through `src/runtime/llvm_libc.h`, which holds their settings: our namespace `caracal_llvm_libc`, `LIBC_FULL_BUILD` (LLVM's own error numbers and macros, none of a system's), no errno, no exception flags. Of the system's headers they need only the three the compiler itself brings, stddef.h, stdint.h and stdbool.h ([research](../research/POWERS.md) §1).
 
+## Held to the nearest
+
+`tests/nearest_maths_test.cpp` holds powers, sines and cosines, `f64` and `f32`, to answers worked out exactly, bit for bit: the compiler's build of them, then a program's.
+
+- **The answers** come from no maths library: `tools/generate_nearest_maths.py` writes them into the build folder (generated/tests/nearest_maths.h, 12 s, once), a power from Python's own decimal arithmetic at 80 digits, a sine as a sum of whole numbers. MPFR gave the same on all 5,664 (Dec 28 2026).
+- **The hardest are kept,** 150 of 1,500 drawn of each kind: those whose answer lies closest to the middle between two decimals. Exact answers, exact middles, huge powers, tiny and largest answers are kinds of their own.
+
 ## LLVM libc's download
 
-`tools/fetch_llvm_libc.py <folder>` puts three folders of LLVM 23.1.3's libc, src/\_\_support, hdr and include (21 MB, 1,660 files), into `<folder>/llvm-libc`. It runs when CMake configures, beside Unicode's download in `build/third_party/` ([unicode.md](unicode.md)); both builds take its libc folder as a system include folder, so its warnings never stop ours.
+`tools/fetch_llvm_libc.py <folder>` puts three folders of LLVM's libc, src/\_\_support, hdr and include (25 MB, 2,272 files), into `<folder>/llvm-libc`. It runs when CMake configures, beside Unicode's download in `build/third_party/` ([unicode.md](unicode.md)); both builds take its libc folder as a system include folder, so its warnings never stop ours.
 
-- **Pinned by commit:** the version, the tag and the commit it points to live in `fetch_llvm_libc.py` only. `tools/fetch_git.py` fetches that commit itself, not the tag, so a tag moved later changes nothing, and checks the commit it got.
+- **Pinned by commit,** one of LLVM's `main` from Dec 28 2026, as no release has the correct `pow` ([powers.md](../design/powers.md)); it lives in `fetch_llvm_libc.py` only. `tools/fetch_git.py` fetches that commit itself, never a branch or tag, which could move, and checks the commit it got.
 - **Checked by git:** every object fetched is checked against its id, and the ids chain up to the commit, so the commit fixes every byte.
 - **Small:** a shallow fetch leaving other files' contents out (`--depth 1 --filter=blob:none`), then a sparse checkout of the three folders: about 4 s. `.git` is deleted afterwards; the stamp, `caracal-version.txt` as for Unicode's ([unicode.md](unicode.md)), names the commit, so a later configure fetches nothing.
 - **Bytes as committed:** `core.autocrlf` and `core.eol` set for each git command, since Git for Windows turns LF into CRLF by default. Each command has a 300 s timeout (rule 11).

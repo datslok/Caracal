@@ -305,3 +305,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Docs only: why three rows of the benchmark differ, tested, and what was found on the way, decimal powers that miss the nearest (POWERS.md, §8).
 - Bouncing balls: a list's first room is 64 bytes, so 2 blocks a ball where C++ makes 5; C++ with one block of 16 takes 92 ns, Caracal 109, C++ as it is 283.
 - Fibonacci, ns a call: Caracal 1.67; Clang 1.10, with overflow checks 2.02; GCC 0.65, with them 0.76.
+
+### `nearest-powers` (Dec 28 2026)
+
+- The research and its trial: LLVM's newest `pow` missed the nearest on none of 14 kinds of number, up to a million each, against MPFR (signalling `nan`s aside); no release has it. A small whole power of our own, two decimals, halves the planets' time ([POWERS.md](research/POWERS.md) §9).
+- Found by the trial's "any bits": ours gives `-inf` for `2.5^1e30`, not only a last digit off.
+- LLVM's maths headers now come from its `main`, pinned. The new tests failed on the old ones first: 244 of 1,947 hard powers, 1 `f32` power, `sin(1.4e-307)`, `2.5^1e30`; all pass now.
+- The tests' answers use no maths library, so nothing outside joins the build; checked once against MPFR, all alike.
+- Planted bugs caught: 5 of 5, in the parts the old maths got right: both cosines, the `f32` sine and cube, and the script.

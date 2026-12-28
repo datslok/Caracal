@@ -101,3 +101,35 @@ Found while asking why the planets lose to C++. 200,000 numbers uniform in [0, 1
 - **Why:** §1 was read from LLVM's `main`. The `pow.h` we pin, 23.1.3's, ends after its fast path, with no Ziv's test and no `pow_accurate`. With and without FMA it gives different bits, so rule 9 fails on another processor too.
 - **`powf` wasn't checked.** `sin` was: 0 of 200,000 wrong against 200-bit maths, and the same bits with FMA and without on 5 million. `cos` wasn't.
 - **An idea for small whole powers, not tried:** a decimal is a 53-bit whole number times a power of two, so its cube has at most 159 bits and can be worked out exactly and rounded once; `x⁵` needs 265.
+
+## 9. The fix, tried (Dec 28 2026)
+
+The pin then, 23.1.3, against LLVM's `main` of Dec 28 2026, the pin since (`c0d4a97f99`), both built with Clang 23.1.3 for x86-64-v2 and v3. The truth is MPFR 4.2.1's correctly rounded answer (`gmpy2`, in the trial only), compared bit for bit, a million numbers a row but for the last. v2 and v3 miss about as often.
+
+| `f64` answers not the nearest | Ours now | LLVM's newest | Windows |
+|---|---|---|---|
+| `x³`, `x⁵`, `x^n`, `x^y` in everyday sizes | 5,300 to 5,500 each | 0 | 500 to 550 |
+| `x^-n`, n from 2 to 40 | 12,229 | 0 | 526 |
+| `10^y` | 17,462 | 0 | 495 |
+| Near 1, to a huge power | 142,265 | 0 | 242 |
+| Any bits to any bits | 357,103 | 0 | 4 |
+| Exact or halfway answers, 30,759 of them | 803 | 0 | 594 |
+
+- **Ours is plainly wrong for huge exponents,** in a built program: `2.5^1e30` prints `-inf` for `inf`, and `2.5^-1e30` prints `2.931620664205113e-258` for `0.0`.
+- **`powf`** misses 12 of 7,894 exact or halfway answers (`72361^1.5`) and 1 of a million `x^±1.5`, `x^2.5`; the newest none. **`sin`** misses 496 of 3 million without FMA, the first seen near 1e-307; the newest none. `cos`, `sinf` and `cosf` miss none in either.
+- **The newest's only difference from MPFR:** 7 `f64` and 104 `f32` powers of a `nan` to the power 0 gave `nan`, not 1: signalling `nan`s, by the code; MPFR has one kind of `nan`.
+- **No release has it:** `pow` became correctly rounded on `main` on Sep 19 2026 ([#222827](https://github.com/llvm/llvm-project/pull/222827)), `powf`'s exact cases on Oct 5 ([#226588](https://github.com/llvm/llvm-project/pull/226588)); 23.1.8's `pow.h` (Dec 15) is 23.1.3's to the byte.
+- **It fits our build:** the runtime's own flags, nothing asked from outside; GCC's build and Clang's gave the same bits on 5 million each of `pow`, `powf`, `sin` and `cos`. The code and tables of `decimal_power.cpp` grow from 23.6 to 39.9 KB.
+
+**Small whole powers of our own:** the power carried as two decimals, a value and its error, rounded once; where the error can't tell which side of the middle it is, the newest `pow` is asked. `x^n` for n = 3 to 8, 12, -2, -3 and -6: 0 of 1,750,000 wrong each, with FMA and without; asked 0 times in a million everyday numbers. It replaces §8's idea of whole numbers. `f32` wasn't tried.
+
+| Time a call (laptop) | v2, as now | with FMA |
+|---|---|---|
+| `x*x*x`, not the nearest | 1.0 ns | not tried |
+| Our own `x³`, `x⁵`, `x⁸`, `x¹²` | 6.5, 12.1, 11.7, 17.1 ns | 2.7, 3.7, 4.8, 6.6 ns |
+| Our own `x⁻³` | 13.4 ns | 5.4 ns |
+| `pow(x, 3)`: pinned, newest | 23.5, 25.6 ns | 21.8, 18.6 ns |
+| `powf(x, 3)`: pinned, newest | 20.5, 14.3 ns | 17.0, 11.3 ns |
+| Windows' `pow(x, 3)` | 16.9 ns | |
+
+**The planets, a pair of bodies, in C++ with each cube:** `r*r*r` 4.9 ns, Windows' `pow` 19.3, ours now 25.2, the newest 31.0, our own cube 12.3 (8.7 with FMA).

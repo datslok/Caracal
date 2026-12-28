@@ -10,6 +10,16 @@ add_library(test_framework STATIC
 )
 target_include_directories(test_framework PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
+# Powers, sines and cosines with the nearest answers, worked out exactly by a script (docs/architecture/runtime.md).
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(NEAREST_MATHS ${CMAKE_BINARY_DIR}/generated/tests/nearest_maths.h)
+add_custom_command(
+    OUTPUT ${NEAREST_MATHS}
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/generate_nearest_maths.py ${NEAREST_MATHS}
+    DEPENDS ${CMAKE_SOURCE_DIR}/tools/generate_nearest_maths.py
+    COMMENT "Working out the nearest powers and sines for the tests"
+)
+
 # Every test: one program, tests.exe.
 add_executable(tests
     framework_test.cpp
@@ -129,6 +139,8 @@ add_executable(tests
     wrap_test.cpp
     decimal_powers_test.cpp
     maths_functions_test.cpp
+    nearest_maths_test.cpp
+    ${NEAREST_MATHS}
     run_test.cpp
     run_command_test.cpp
     start_program_test.cpp

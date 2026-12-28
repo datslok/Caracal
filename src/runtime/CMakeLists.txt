@@ -48,7 +48,7 @@ set(RUNTIME_HEADERS
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-# LLVM libc's maths headers, fetched at configure time by git, pinned to LLVM's release commit, once for every build
+# LLVM libc's maths headers, fetched at configure time by git, pinned to one commit, once for every build
 # folder (the user's go, docs/design/building.md); included through llvm_libc.h. System headers, so their warnings
 # never stop the build. A new pin in the script configures again; its stamp rebuilds what includes them.
 set(LLVM_LIBC_PARENT ${CMAKE_SOURCE_DIR}/build/third_party)
