@@ -404,3 +404,193 @@ print(grid)
 )"),
                 "20 [30, 10]\n40 [1, 0]\n1 4 [3, 2]\n10 [30, 20]\n[3, 4]\n[40, 20, 30]\n[[3], [2], [1]]\n");
 }
+
+// `xs.removeWhere(x => x < 0)` takes out every element the function says true for, in one pass, and gives them back.
+TEST(removeWhereTakesOutEveryElementItsConditionHoldsFor) {
+    CHECK_EQUAL(cleanOutput("removeWhere", R"(xs := [3, -1, 4, -5, 9]
+gone := xs.removeWhere(x => x < 0)
+print(gone, xs)
+print(xs.removeWhere(x => x > 100), xs)
+print(xs.removeWhere(x => x == 3), xs)
+print(xs.removeWhere(x => x == 9), xs)
+xs.append(7)
+xs.append(8)
+print(xs.removeWhere(x => true), xs)
+print(xs.removeWhere(x => true), xs)
+xs.append(6)
+gone.append(5)
+print(xs, gone)
+)"),
+                "[-1, -5] [3, 4, 9]\n[] [3, 4, 9]\n[3] [4, 9]\n[9] [4]\n[4, 7, 8] []\n[] []\n[6] [-1, -5, 5]\n");
+}
+
+// Asked about each element once, from the first to the last, as the list was.
+TEST(removeWhereAsksOnceAboutEachInOrder) {
+    CHECK_EQUAL(cleanOutput("removeWhereOrder", R"(isOdd(n: i64) -> bool :=
+    print(n)
+    return n % 2 == 1
+
+xs := [1, 2, 3, 4, 5]
+xs.removeWhere(isOdd)
+print(xs)
+)"),
+                "1\n2\n3\n4\n5\n[2, 4]\n");
+}
+
+// The condition may be a function with a name, one kept in a variable, or one keeping variables of its own.
+TEST(removeWhereTakesAnyFunctionThatAnswersTrueOrFalse) {
+    CHECK_EQUAL(cleanOutput("removeWhereFunctions", R"(isSmall(x) := x < 3
+Limit := struct
+    low: i64
+    below(self, x: i64) -> bool := x < self.low
+
+xs := [1, 2, 3, 4, 5, 6]
+print(xs.removeWhere(isSmall), xs)
+high := 5
+isHigh := x => x > high
+print(xs.removeWhere(isHigh), xs)
+limit := Limit(4)
+print(xs.removeWhere(x => limit.below(x)), xs)
+halves := [0.5, 2.5, 3.5]
+print(halves.removeWhere(isSmall), halves)
+cut(mut xs: List[i64], f: i64 -> bool) -> List[i64] := xs.removeWhere(f)
+ys := [1, 2, 3]
+print(cut(ys, y => y != 2), ys)
+)"),
+                "[1, 2] [3, 4, 5, 6]\n[6] [3, 4, 5]\n[3] [4, 5]\n[0.5, 2.5] [3.5]\n[1, 3] [2]\n");
+}
+
+// Rows and structs holding lists are moved, never copied: each is owned once, by the list it ends in.
+TEST(removeWhereMovesRowsAndStructs) {
+    CHECK_EQUAL(cleanOutput("removeWhereRows", R"(Ship := struct
+    fuel: f64
+    points: List[i64]
+
+grid := [[1, 2], [], [3], [], [4, 5]]
+grid.removeWhere(row => row.len() == 0)
+print(grid)
+long := grid.removeWhere(row => row.len() > 1)
+long[0].append(9)
+grid[0].append(6)
+print(long, grid)
+ships := [Ship(0.0, [1]), Ship(2.0, [2, 2]), Ship(0.0, [3]), Ship(4.0, [])]
+dead := ships.removeWhere(s => s.fuel <= 0)
+dead[1].points.append(7)
+ships[0].points.append(8)
+for s in dead do print(s.points)
+for s in ships do print(s.fuel, s.points)
+ships.removeWhere(s => s.points.len() > 0)
+print(ships.len(), ships[0].fuel)
+)"),
+                std::string("[[1, 2], [3], [4, 5]]\n[[1, 2, 9], [4, 5]] [[3, 6]]\n[1]\n[3, 7]\n") +
+                    "2.0 [2, 2, 8]\n4.0 []\n1 4.0\n");
+}
+
+TEST(removeWhereWorksOnElementsOfEverySize) {
+    CHECK_EQUAL(outputAtEveryLimit("removeWhereSizes", R"(Big := struct
+    a: f64
+    b: f64
+    c: f64
+    d: f64
+    e: f64
+    f: f64
+
+big(x: f64) := Big(x, x, x, x, x, x)
+seen := [true, false, true]
+print(seen.removeWhere(s => s), seen)
+small: List[u8] = [1, 2, 3]
+print(small.removeWhere(n => n != 2), small)
+pairs := [(1, 2.5), (3, 4.5), (5, 6.5)]
+print(pairs.removeWhere(p => p[0] == 3), pairs)
+bigs := [big(1.0), big(2.0), big(3.0), big(4.0)]
+gone := bigs.removeWhere(b => b.f == 1 or b.a == 3)
+print(gone[0].a, gone[1].f, bigs[0].f, bigs[1].a, gone.len(), bigs.len())
+)"),
+                "[true, true] [false]\n[1, 3] [2]\n[(3, 4.5)] [(1, 2.5), (5, 6.5)]\n1.0 3.0 2.0 4.0 2 2\n");
+}
+
+// A list wherever it lies, in a function, a field, a row and a loop's row, and what it gives used at once.
+TEST(removeWhereReachesAListWhereverItLies) {
+    CHECK_EQUAL(cleanOutput("removeWhereReach", R"(Bag := struct
+    items: List[i64]
+    tidy(mut self) := self.items.removeWhere(x => x == 0)
+
+drop[T](mut xs: List[T], f: T -> bool) := xs.removeWhere(f)
+clean(mut xs) -> nothing :=
+    xs.removeWhere(x => x == 0)
+
+bag := Bag([0, 1, 0, 2])
+print(bag.tidy(), bag)
+print(bag.items.removeWhere(x => x == 1).len(), bag)
+grid := [[1, 0, 2], [0], [3]]
+print(grid[0].removeWhere(x => x == 0), grid)
+for row in mut grid do
+    row.removeWhere(x => x < 2)
+print(grid)
+print(drop(grid, row => row.len() == 0), grid)
+clean(bag.items)
+xs := [1, 2, 3, 4]
+for x in xs.removeWhere(x => x % 2 == 0) do print(x)
+print(xs.removeWhere(x => x > 0)[last], xs)
+rows := [[1], [2, 2]]
+rows.append(rows[1].removeWhere(x => x == 2))
+print(rows)
+)"),
+                std::string("[0, 0] Bag(items = [1, 2])\n1 Bag(items = [2])\n[0] [[1, 2], [0], [3]]\n") +
+                    "[[2], [], [3]]\n[[]] [[2], [3]]\n2\n4\n3 []\n[[1], [], [2, 2]]\n");
+}
+
+// In a choice, beside other uses on its line, after an `and`, and in a function that returns early.
+TEST(removeWhereBesideOthersOnItsLine) {
+    CHECK_EQUAL(cleanOutput("removeWhereBeside", R"(few(mut xs: List[i64]) -> List[i64] :=
+    if xs.len() > 3 then return xs.removeWhere(x => x > 1)
+    return []
+
+xs := [1, 2, 3, 4]
+print(xs[0] * 100 + xs.removeWhere(x => x < 3).len() * 10 + xs[0])
+print(xs.len(), xs.removeWhere(x => x == 3), xs.len())
+no := false
+print(no and xs.removeWhere(x => true).len() == 1, xs)
+gone := if no then xs.removeWhere(x => true) else xs.removeWhere(x => x == 5)
+print(gone, xs)
+ys := [1, 2, 3, 4]
+print(few(ys), few(ys), ys)
+a, b := [1, 2, 3], [4, 5, 6]
+c, d := a.removeWhere(x => x == 2), b.removeWhere(x => x != 5)
+print(a, b, c, d)
+total := 0
+for i in 1 .. 3 do
+    zs := [1, 2, 3, 4]
+    big := zs.removeWhere(z => z > i)
+    if i == 2 then continue
+    total += big.len() * 10 + zs.len()
+print(total)
+)"),
+                std::string("123\n2 [3] 1\nfalse [4]\n[] [4]\n[2, 3, 4] [] [1]\n[1, 3] [5] [2] [4, 6]\n") + "44\n");
+}
+
+TEST(removeWhereSettlesAWaitingList) {
+    CHECK_EQUAL(cleanOutput("removeWhereWaiting", R"(xs := [1, 2, 3]
+gone: List[i64] = xs.removeWhere(x => x == 2)
+zs := []
+zs.append(1.5)
+print(gone, xs, zs.removeWhere(z => z > 1), zs)
+)"),
+                "[2] [1, 3] [1.5] []\n");
+}
+
+// The struct's check runs once, after the last is out; one that fails and a condition that does stop the program.
+TEST(removeWhereStopsWhereAConditionOrACheckFails) {
+    checkStops("removeWhereCheck", R"(Crew := struct
+    names: List[i64]
+    check names.len() != 1
+
+crew := Crew([1, 2, 3])
+crew.names.removeWhere(n => n > 0)
+print(crew.names.len())
+crew.names = [4, 5]
+crew.names.removeWhere(n => n == 4)
+)",
+               "check failed: names.len() != 1");
+    checkStops("removeWhereFails", "xs := [1, 0]\nxs.removeWhere(x => 6 // x == 6)\n", "division by zero");
+}

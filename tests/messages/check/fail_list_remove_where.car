@@ -1,0 +1,47 @@
+# `xs.removeWhere(f)` (docs/design/taking-out.md): what is no condition, and where a list can't lose elements.
+total(xs: List[i64]) := xs.removeWhere(x => x > 0)
+part(mut xs: slice List[i64]) := xs.removeWhere(x => x > 0)
+push(mut row: List[i64]) -> bool :=
+    row.append(1)
+    return true
+hold(keep row: List[i64]) -> bool := row.len() > 0
+both(a: i64, b: i64) -> bool := a > b
+double(x: i64) -> i64 := x * 2
+
+xs := [1, 2, 3]
+xs.removeWhere()
+xs.removeWhere(x => x > 1, false)
+xs.removeWhere(f = x => x > 1)
+# Not a function, or one that doesn't answer true or false.
+xs.removeWhere(2)
+xs.removeWhere(xs[0] > 1)
+xs.removeWhere(x => x + 1)
+xs.removeWhere(double)
+xs.removeWhere(both)
+xs.removeWhere(sqrt)
+xs.removeWhere(missing)
+xs.removeWhere(x => x > missing)
+xs.removeWhere(x => x.size > 1)
+# It only looks at each element.
+grid := [[1], [2]]
+grid.removeWhere(push)
+grid.removeWhere(hold)
+# Other languages' names for it.
+xs.removeAll(x => x > 1)
+xs.removeIf(x => x > 1)
+xs.filter(x => x > 1)
+xs.retain(x => x > 1)
+xs.removeWher(x => x > 1)
+# A slice keeps its size, and so does a list some loop runs over.
+xs[0 .. 1].removeWhere(x => x > 1)
+for x in xs do
+    xs.removeWhere(y => y > 1)
+# Read earlier on the line.
+print(xs == xs.removeWhere(x => x > 1))
+print(xs[xs.removeWhere(x => x > 1).len()])
+grid[0].append(grid.removeWhere(row => row.len() > 5).len())
+# Nothing is known of it yet, and nothing to take from.
+none := []
+none.removeWhere(x => x > 1)
+[1, 2].removeWhere(x => x > 1)
+print(xs.removeWhere)
