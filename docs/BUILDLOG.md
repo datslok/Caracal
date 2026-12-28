@@ -233,3 +233,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Mixing it into the random programs made a rare shape of ordered lists rarer still, and the tool's test missed it; the test now looks for it across all the makers. 1,000 programs agree with Python.
 - Planted bugs caught: 9 of 9.
 - Blind reader (111,000 tokens with its look at the tests): 58 cases, no silent wrong answer. Four differed, none by the rule: a warning beside the right output, `test` used as a name, and two conditions looking at a list or a struct holding one. Its cases no test covered are tests now; one, a name still looking into the list, guards a line of the code no test had.
+
+### `roadmap-looking-functions` (Dec 28 2026)
+
+- A step of its own, right before sorting, for an unnamed function that looks at a list: the user's yes, after `removeWhere` met it. The roadmap only had the half where the function owns the list.

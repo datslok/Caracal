@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
 - **Next:** Decide first: putting one in at a position
-- **Then:** Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+- **Then:** Research unnamed functions looking at lists; one being changed stays an error (taking-out.md)
 
 ---
 
@@ -54,6 +54,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
         - [ ] Decide first: putting one in at a position
+    - [ ] An unnamed function used on the spot looks at a list, or a struct holding one (the user's choice, Dec 28 2026)
+        - [ ] Research unnamed functions looking at lists; one being changed stays an error (taking-out.md)
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
         - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
