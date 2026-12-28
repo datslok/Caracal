@@ -262,3 +262,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - One run of four had every program about 1.6 times slower, the ratios as before, so the ratios are what to compare.
 - The first check of answers, pressure and temperature, missed a planted bug: a particle mirrored to the wrong place hardly shows in them. The sum of all places joined them.
 - Planted bugs caught: 6 of 6, after that one.
+
+### `examples-newer-features` (Dec 28 2026)
+
+- `membrane.car` is a list of rows, not one long list with its positions worked out by hand, and names the rows it reads and the one it changes (the user's choice). Before it's timed, as the C++ and Python versions will copy it.
+- The whole program takes 0.61 s, where the long list took 0.75 and `u[j][i]` written out each time 0.71 (laptop, best of 5). Why wasn't looked at.
+- The same errors but for one last digit of ten, the terms being added in another order.
+- Tried and left out: its results as one aligned table, as every column gets the same decimals and the size read `32.0000000000`.
+- `fib.car` has its `if` on one line.

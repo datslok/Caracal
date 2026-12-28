@@ -106,3 +106,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Tests: the gas taken from the example, answers compared, the table; every program's answer the same
     - [x] `tools/benchmark.py`, the box in C++, Python and numpy in `benchmarks/`
     - [x] The table in `README.md`
+- [x] The drum and Fibonacci, timed next, written with today's features: `examples-newer-features`

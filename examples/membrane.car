@@ -10,7 +10,7 @@ Mode := struct
     value(self, x: f64, y: f64, t: f64) :=
         k := self.horizontal * π
         l := self.vertical * π
-        frequency := sqrt(k * k + l * l)
+        frequency := √(k² + l²)
         return self.amplitude * sin(k * x) * sin(l * y) * cos(frequency * t)
 
 exact(x: f64, y: f64, t: f64) :=
@@ -18,41 +18,35 @@ exact(x: f64, y: f64, t: f64) :=
     high := Mode(3, 2, 0.35)
     return low.value(x, y, t) + high.value(x, y, t)
 
-# Pad the interior with a ring of fixed zeros.
+# A grid of heights, its edge fixed at zero.
 sample(n: i64, shape: (f64, f64) -> f64) :=
     grid := []
-    grid.reserve((n + 1) * (n + 1))
     for j in 0 .. n do
+        row := []
         for i in 0 .. n do
-            height := 0.0
-            if 0 < i < n and 0 < j < n then
-                height = shape(i / n, j / n)
-            grid.append(height)
+            inside := 0 < i < n and 0 < j < n
+            row.append(if inside then shape(i / n, j / n) else 0.0)
+        grid.append(row)
     return grid
 
-# Five-point stencil. The factor h^-2 is included in the time step.
-stencil(u: List[f64], p: i64, stride: i64) :=
-    sides := u[p - 1] + u[p + 1]
-    ends := u[p - stride] + u[p + stride]
-    return sides + ends - 4 * u[p]
-
-# Overwrite the older layer. All neighbour reads use the current layer.
-advance(mut older: List[f64], current: List[f64], n: i64, factor: f64) :=
-    stride := n + 1
+# Overwrite the older layer, each point from the current one, `u`, and its four neighbours there.
+# The factor h^-2 is included in the time step.
+advance(mut older: List[List[f64]], u: List[List[f64]], n: i64, factor: f64) :=
     for j in 1 ..< n do
+        above, here, below := u[j - 1], u[j], u[j + 1]
+        old := mut older[j]
         for i in 1 ..< n do
-            p := j * stride + i
-            kick := factor * stencil(current, p, stride)
-            older[p] = 2 * current[p] - older[p] + kick
+            neighbours := here[i - 1] + here[i + 1] + above[i] + below[i]
+            old[i] = 2 * here[i] - old[i] + factor * (neighbours - 4 * here[i])
 
 # The discrete L2 error, including the cell area.
-errorNorm(u: List[f64], n: i64) :=
+errorNorm(u: List[List[f64]], n: i64) :=
     total := 0.0
     for j in 1 ..< n do
         for i in 1 ..< n do
-            residual := u[j * (n + 1) + i] - exact(i / n, j / n, 1.0)
-            total += residual * residual
-    return sqrt(total) / n
+            residual := u[j][i] - exact(i / n, j / n, 1.0)
+            total += residual²
+    return √(total) / n
 
 solve(n: i64) :=
     # dt = h/2. The first step gets half the kick for zero initial velocity.
