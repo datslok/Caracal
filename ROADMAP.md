@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-- **Next:** Every example timed against C++ and Python, not the box alone (benchmark.md)
-- **Then:** What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md)
+- **Next:** The planets, with `fastPower` beside, bounce, Fibonacci, the integrals and the interference
+- **Then:** One table in `README.md`, each loss with its reason
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
-        - [ ] The tool times several examples: the box, the throw and the drum: `benchmark-examples`
         - [ ] The planets, with `fastPower` beside, bounce, Fibonacci, the integrals and the interference
         - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes

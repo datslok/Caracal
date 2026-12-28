@@ -280,3 +280,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A struct holding the four lists was tried first: shorter calls, the same program otherwise, as quick as the old one.
 - Its `movie` switch, off by default, printed every tenth frame as rows of numbers. Gone (the user's yes): plotting will show the wave.
 - `membrane.car` does one step a round, then `old, u = u, old`: 0.53 s against 0.58.
+
+### `benchmark-examples` (Dec 28 2026)
+
+- The tool times several examples, not the box alone: the thrown ball is level with C++, 0.76 ns a step; the drum loses, 1.9 ns a point where Clang takes 0.38 of that and GCC 0.54 (laptop, best of 7 rounds).
+- The drum's gap is most likely the index checks: C++ with its library's checks on took 0.55 s, Caracal 0.57, C++ without them 0.24, and without vectorising 0.35 (rough trial).
+- The same trial for the rest, not in the tool yet, C++ the quicker of Clang and GCC: `sin` 3.4 times quicker in C++, `planets` 5, `fib` 2.8; the circle's area and the interference level; `bounce` 2.7 times quicker in Caracal.
+- `planets` loses by its exact cube alone: 0.89 s, 0.17 with `fastPower`, C++ 0.18 with `r * r * r` and 0.73 with `std::pow`.
+- The trial gave C++ the ball's steps a second while running, and it took twice Caracal's time, dividing by a number it didn't know; so C++ is now built for each size, as Caracal is.
+- Planted bugs caught: 8 of 8.
