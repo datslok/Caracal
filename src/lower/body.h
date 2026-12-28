@@ -196,6 +196,8 @@ private:
     void checkRowsMatch(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);
     llvm::Value* removeFromList(const program::Instruction& instruction);
+    void closeGap(program::Type element, llvm::Value* gap, llvm::Value* after);
+    void fillGap(program::Type element, llvm::Value* gap, llvm::Value* after);
     llvm::Constant* listNote(const program::Instruction& instruction);
     llvm::Constant* listNote(program::Type listType, base::Position at);
     void reserveList(const program::Instruction& instruction);

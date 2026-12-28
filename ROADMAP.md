@@ -55,7 +55,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
         - [ ] The quick way, `xs.remove(i, keepOrder = false)`, the last one put in the gap (the user's choice, Dec 28 2026)
             - [x] Tests: every kind of element, the last one itself, a bool worked out as the program runs, its messages
-            - [ ] Built, its lines in the random programs and the cheat sheet
+            - [x] Built, its lines in the random programs and the cheat sheet: `quick-remove`
         - [ ] Decide first: every element that fails a test, taken out in one go
         - [ ] Decide first: putting one in at a position
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

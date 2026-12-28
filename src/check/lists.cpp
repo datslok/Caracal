@@ -623,23 +623,73 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     return {.kind = OperandKind::nothing, .span = span};
 }
 
-// `xs.remove(i)`: the element at `i` moved out and given back, the later ones each one place down (the user's choice,
-// docs/design/taking-out.md). It changes the list in the middle of a line, as a call of a function with `mut xs` does,
-// so what the line has named before is read, or refused, the same way.
+// `xs.remove(i, keepOrder = false)`, each argument by its place or `keepOrder` by its name (docs/design/arguments.md);
+// the position has no name, as no built-in method's first argument has. The first mistake is told.
+std::expected<BodyChecker::RemoveArguments, ErrorCause>
+BodyChecker::removeArguments(const Operand& callee, const std::vector<Operand>& arguments) {
+    constexpr std::string_view option = "keepOrder";
+    const Operand* position = nullptr;
+    const Operand* keepOrder = nullptr;
+    for (std::size_t place = 0; place < arguments.size(); ++place) {
+        const Operand& argument = arguments[place];
+        if (argument.argumentName && context.names.text(*argument.argumentName) != option) {
+            return std::unexpected(reportUnknownOption(parse::positionMethod, argument, {option}));
+        }
+        if (argument.argumentName && keepOrder != nullptr) {
+            return std::unexpected(context.reportError(diagnostics::Kind::givenTwice, argument.argumentNameSpan,
+                                                       std::format("`{}` is given twice", option)));
+        }
+        if (!argument.argumentName && place == 1 && keepOrder != nullptr) {
+            return std::unexpected(context.reportError(
+                diagnostics::Kind::givenTwice, argument.span,
+                std::format("`{}` stands in `{}`'s place, but `{}` is already given `{}`",
+                            context.textOf(argument.span), option, option, context.textOf(keepOrder->span)),
+                {{.text = std::format("put the position first: `remove({}, {} = {})`", context.textOf(argument.span),
+                                      option, context.textOf(keepOrder->span))}}));
+        }
+        if (argument.argumentName || place == 1) {
+            keepOrder = &argument;
+        } else if (place == 0) {
+            position = &argument;
+        }
+    }
+    if (arguments.empty() || arguments.size() > 2) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::wrongArgumentCount, callee.span,
+            std::format("`remove` takes a position, and `{}` if you like, but was given {} arguments", option,
+                        arguments.size())));
+    }
+    if (position == nullptr) {
+        return std::unexpected(context.reportError(diagnostics::Kind::missingArgument, callee.span,
+                                                   "`remove` needs a position, such as `last`"));
+    }
+    return RemoveArguments{.position = *position,
+                           .keepOrder = keepOrder == nullptr ? std::nullopt : std::optional(*keepOrder)};
+}
+
+// `xs.remove(i)`: the element at `i` moved out and given back, the later ones each one place down, or the last one put
+// in the gap where the order needn't be kept (the user's choices, docs/design/taking-out.md). It changes the list in
+// the middle of a line, as a call of a function with `mut xs` does, so what the line has named before is read, or
+// refused, the same way.
 Operand BodyChecker::callRemove(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
-    if (const std::expected<void, ErrorCause> fine = unnamedArguments("remove", callee, arguments, 1); !fine) {
-        return Operand::broken(fine.error(), span);
+    const std::expected<RemoveArguments, ErrorCause> given = removeArguments(callee, arguments);
+    if (!given) {
+        return Operand::broken(given.error(), span);
     }
     Operand list = callee.writtenParts.front();
     // Giving an element back reads the list.
     if (const std::optional<ErrorCause> told = settleWhole(list)) {
         return Operand::broken(*told, span);
     }
-    const Operand& position = arguments.front();
-    if (const std::expected<void, ErrorCause> fine = isPosition(position); !fine) {
+    if (const std::expected<void, ErrorCause> fine = isPosition(given->position); !fine) {
         return Operand::broken(fine.error(), span);
     }
-    const program::InstructionId index = materialize(position, defaultType(position));
+    const program::InstructionId index = materialize(given->position, defaultType(given->position));
+    const std::expected<program::InstructionId, ErrorCause> keepOrder =
+        condition(given->keepOrder ? *given->keepOrder : boolOperand(true, span));
+    if (!keepOrder) {
+        return Operand::broken(keepOrder.error(), span);
+    }
     readWaitingVariables();
     const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span, SizeChange::removes);
     if (!local) {
@@ -653,8 +703,12 @@ Operand BodyChecker::callRemove(const Operand& callee, const std::vector<Operand
     }
     noteChangedUnderNames({.kind = OperandKind::local, .id = *local}, span);
     const Type element = context.program.types.shape(list.type).element;
-    const program::InstructionId taken = emit(
-        {.op = Op::removeFromList, .type = element, .first = *local, .second = index.value, .at = callee.span.start});
+    const program::InstructionId taken = emit({.op = Op::removeFromList,
+                                               .type = element,
+                                               .first = *local,
+                                               .second = index.value,
+                                               .third = keepOrder->value,
+                                               .at = callee.span.start});
     noteResized(*local, span);
     checkChanged(*local, {}, false, span);
     return valueOperand(taken, element, span);

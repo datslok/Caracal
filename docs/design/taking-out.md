@@ -30,4 +30,11 @@ x := xs.remove(0, keepOrder = false)     # x is 10, xs is [40, 20, 30]
 - **`last` is a position in the list whose method it is given to,** in a list's own `remove` as inside `[ ]` ([intervals](intervals.md)). A struct's own method called `remove` has none: `last` inside it belongs to the brackets around it, as in `xs[bag.remove(last)]`, and is an error where there are none.
 - **It changes the list, so it needs a variable or a part of one,** as every change does ([parameters](parameters.md)): `xs.copy().remove(last)` is an error.
 
+## As built
+
+- **The position has no name** (Dec 28 2026, told to the user, not reviewed), so it comes first: `xs.remove(keepOrder = false, 0)` is an error, as `0` stands in `keepOrder`'s place.
+- **`keepOrder` may be any bool,** worked out as the program runs too: `xs.remove(i, keepOrder = careful)`.
+
+## Later
+
 **By value, `xs.remove(value = 3)`,** is the user's idea for later, not decided: `remove(1)` gives the element, but by value there is little to give back, so one method would answer in two ways (the user found it "a good point").

@@ -1741,7 +1741,23 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
     builder.CreateStore(builder.CreateNUWAdd(length, builder.getInt64(1)), lengthPlace);
 }
 
-// The element read before the later ones move over it by one `memmove`, which LLVM drops for the last one.
+// The `after` elements past the gap move down over it by one `memmove`, which LLVM drops where there are none.
+void BodyLowerer::closeGap(Type element, llvm::Value* gap, llvm::Value* after) {
+    llvm::Type* inMemory = parts.types.inMemory(element);
+    const llvm::DataLayout& layout = target->getDataLayout();
+    const llvm::Align alignment = layout.getABITypeAlign(inMemory);
+    llvm::Value* bytes = builder.CreateNUWMul(after, builder.getInt64(layout.getTypeAllocSize(inMemory)));
+    builder.CreateMemMove(gap, alignment, builder.CreateConstInBoundsGEP1_64(inMemory, gap, 1), alignment, bytes);
+}
+
+// The last of the `after` elements past the gap goes in it; with none, the last is the one taken out, put where it was
+// without asking (LLVM allows a `memcpy` onto the same place).
+void BodyLowerer::fillGap(Type element, llvm::Value* gap, llvm::Value* after) {
+    llvm::Value* last = builder.CreateInBoundsGEP(parts.types.inMemory(element), gap, after);
+    store(parts.types.isLarge(element) ? last : load(element, last), element, gap);
+}
+
+// The element read before another is written over it; a bool known here makes only the way it asks for.
 llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
     const Type element = instruction.type;
@@ -1756,14 +1772,29 @@ llvm::Value* BodyLowerer::removeFromList(const program::Instruction& instruction
     } else {
         taken = load(element, place);
     }
-    llvm::Type* inMemory = parts.types.inMemory(element);
-    const llvm::DataLayout& layout = target->getDataLayout();
-    const llvm::Align alignment = layout.getABITypeAlign(inMemory);
     llvm::Value* left = builder.CreateNUWSub(builder.CreateExtractValue(list, 1), builder.getInt64(1));
     llvm::Value* position = widened(valueOf(instruction.second), typeOfValue(instruction.second));
-    llvm::Value* bytes =
-        builder.CreateNUWMul(builder.CreateNUWSub(left, position), builder.getInt64(layout.getTypeAllocSize(inMemory)));
-    builder.CreateMemMove(place, alignment, builder.CreateConstInBoundsGEP1_64(inMemory, place, 1), alignment, bytes);
+    llvm::Value* after = builder.CreateNUWSub(left, position);
+    llvm::Value* keepOrder = valueOf(instruction.third);
+    if (const auto* known = llvm::dyn_cast<llvm::ConstantInt>(keepOrder)) {
+        if (known->isOne()) {
+            closeGap(element, place, after);
+        } else {
+            fillGap(element, place, after);
+        }
+    } else {
+        llvm::BasicBlock* close = newBlock("closeGap");
+        llvm::BasicBlock* fill = newBlock("fillGap");
+        llvm::BasicBlock* removed = newBlock("removed");
+        builder.CreateCondBr(keepOrder, close, fill);
+        enter(close);
+        closeGap(element, place, after);
+        builder.CreateBr(removed);
+        enter(fill);
+        fillGap(element, place, after);
+        builder.CreateBr(removed);
+        enter(removed);
+    }
     builder.CreateStore(left, builder.CreateStructGEP(listParts, slot, 1));
     return taken;
 }

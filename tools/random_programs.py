@@ -90,6 +90,11 @@ class Part:
     def copy(self):
         return self.xs[self.start:self.stop]
 
+# `xs.remove(i, keepOrder = false)`.
+def quick(xs, i):
+    xs[i], xs[-1] = xs[-1], xs[i]
+    return xs.pop()
+
 def fill(part, value):
     for i in range(len(part)):
         part[i] = value

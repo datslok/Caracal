@@ -69,7 +69,6 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::writeLocal:
     case Op::writePlace:
     case Op::appendToList:
-    case Op::removeFromList:
     case Op::reserveList:
     case Op::forStart:
         visit(instruction.second);
@@ -153,6 +152,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         return;
     }
     case Op::lookAtElement:
+    case Op::removeFromList:
         visit(instruction.second);
         visit(instruction.third);
         return;

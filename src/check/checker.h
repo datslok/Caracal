@@ -1975,6 +1975,12 @@ private:
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callRemove(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    struct RemoveArguments {
+        Operand position;
+        std::optional<Operand> keepOrder = std::nullopt;
+    };
+    std::expected<RemoveArguments, ErrorCause> removeArguments(const Operand& callee,
+                                                               const std::vector<Operand>& arguments);
     const Operand* listOfLast() const;
     Operand callReserve(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
@@ -2594,7 +2600,8 @@ private:
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     std::expected<PrintArguments, ErrorCause> printArguments(const Operand& callee,
                                                              const std::vector<Operand>& arguments);
-    diagnostics::Reported reportUnknownOption(const Operand& argument);
+    diagnostics::Reported reportUnknownOption(std::string_view function, const Operand& argument,
+                                              const std::vector<std::string_view>& options);
     std::expected<void, diagnostics::Reported> printable(const Operand& value, bool hasWidth);
     struct Unprintable {
         diagnostics::Kind kind;
