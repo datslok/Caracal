@@ -73,6 +73,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Plotting](design/plotting.md) | Our own plotting library |
+| [A window](design/window.md) | A window to draw in: the program has the loop, nothing only for games built in |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try`; the compiler's messages |
 | [Lessons](design/lessons.md) | The "Learn Caracal" lessons: one short page a topic, tested examples |
 
@@ -150,6 +151,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Plotting:* † reading CSV and perhaps `.npy` files before it
 - *Plotting:* how a function of the system, such as Windows' for opening a window, is declared and called from Caracal, and what the compiler can check
 - *Plotting:* whether the processor or the graphics card works out the pixels, for millions of points live ([plotting](design/plotting.md))
+- *A window:* how it, its colours and its keys are written; whether it moves to the standard library once there is `import` ([window](design/window.md))
 - *Plotting:* text on the axes: letters drawn by us from a font, or by Windows
 - *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 13
 - *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))

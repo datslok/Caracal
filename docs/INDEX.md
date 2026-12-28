@@ -40,6 +40,7 @@
 | [design/modules.md](design/modules.md) | Modules and imports |
 | [design/tests.md](design/tests.md) | Tests |
 | [design/plotting.md](design/plotting.md) | Plotting |
+| [design/window.md](design/window.md) | A window to draw in: the program has the loop; what is still open |
 | [design/errors.md](design/errors.md) | Errors |
 | [design/lessons.md](design/lessons.md) | Lessons: one short page a topic, output blocks checked by tests |
 | [learn/01-first-program.md](learn/01-first-program.md) | Lesson 1: running a program, `print`, sums, decimals |
@@ -97,6 +98,7 @@
 | [research/SMALL_POWERS.md](research/SMALL_POWERS.md) | Small whole powers of our own, `x³` to `x⁸`: the method, how sure it is, how far up it stays quicker |
 | [research/CHECKS_COST.md](research/CHECKS_COST.md) | What index and overflow checks cost, row by row; the promise to LLVM and one test in front of a loop, tried on a copy of the drum's |
 | [research/WHY_CPP_IS_QUICKER.md](research/WHY_CPP_IS_QUICKER.md) | The benchmark's four rows that lose to C++, each reason tested: checks, FMA, rows looked up again at every point |
+| [research/GAME_WINDOW.md](research/GAME_WINDOW.md) | A window, keys and squares for snake: who has the loop in raylib, LÖVE and Pygame Zero, and what is asked of Windows |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/COMPARING_LISTS.md](research/COMPARING_LISTS.md) | `xs == ys` as one answer or one per element: Julia, Swift, numpy, Rust, Nim, MATLAB; where the talk with the user stands |

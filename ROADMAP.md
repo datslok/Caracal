@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
-- **Next:** One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
-- **Then:** Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
+- **In:** Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
+- **Next:** Research the rest: Windows' window and key calls, scaled screens, a test with no window popping up
+- **Then:** A window that opens, shows one square and closes; its file apart, to move out once there is `import`
 
 ---
 
@@ -51,6 +51,12 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [ ] Snake, played in a window of our own, before the rest of the phase (the user's ask, Dec 28 2026; window.md)
+    - [ ] Research the rest: Windows' window and key calls, scaled screens, a test with no window popping up
+    - [ ] A window that opens, shows one square and closes; its file apart, to move out once there is `import`
+    - [ ] Decide first: how colours are written, then how keys are
+    - [ ] Keys read, squares in colours, a steady number of frames a second
+    - [ ] `examples/snake.car`; its rules run today, in `build/kept/snake/`
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
         - [ ] One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
@@ -233,7 +239,7 @@ Milestone: the pendulum plotted live while it swings.
 - [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
 - [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 13, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
-- [ ] A window of our own, asked of Windows directly: opened, drawn to, its mouse and keys read; researched first
+- [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
     - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live
 - [ ] Text on the axes
