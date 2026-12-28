@@ -146,3 +146,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] A window that opens, shows one square and closes; its file apart, to move out once there is `import`
     - [x] Keys read, squares in colours, a steady number of frames a second
     - [x] `examples/snake.car`; its rules run today, in `build/kept/snake/`
+- [x] A session starting on a PC without the delete guard says so (hooks.md): `delete-guard-warning`

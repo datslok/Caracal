@@ -117,6 +117,9 @@ REFUSED_MARK = "build/hook-refused.txt"
 REFUSED_MARK_SECONDS = 600
 HELD_MARK_SECONDS = 5
 
+# The user's own hook for every project, from their claude-setup repo, as the user settings name it.
+DELETE_GUARD = "delete_guard.py"
+
 # Programs that start another program in the background, named as one of their words.
 STARTERS = {"start-process", "saps", "start"}
 
@@ -1250,9 +1253,20 @@ def left_plants(root):
     return sorted(path.relative_to(backup).as_posix() for path in backup.rglob("*") if path.is_file())
 
 
-# The session-start check (SessionStart): a plant left in, and mistakes at 3 whose fix still waits for the user's
-# answer, told to Claude
-# and shown to the user, so a proposal can't sit unseen in a table (docs/MISTAKES_FIXED.md).
+# Whether Claude Code's user settings on this PC lack the delete guard, a hook of the user's own for every project.
+# Settings that can't be read count as lacking it.
+def lacks_delete_guard():
+    folder = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    try:
+        groups = json.loads((folder / "settings.json").read_text(encoding="utf-8-sig"))["hooks"]["PreToolUse"]
+    except (OSError, ValueError, KeyError):
+        return True
+    return not any(DELETE_GUARD in hook.get("command", "") for group in groups for hook in group["hooks"])
+
+
+# The session-start check (SessionStart): a plant left in, a PC without the delete guard, and mistakes at 3 whose fix
+# still waits for the user's answer, told to Claude and shown to the user, so a proposal can't sit unseen in a table
+# (docs/MISTAKES_FIXED.md).
 def check_session_start(event):
     root = project_root()
     told = []
@@ -1261,6 +1275,11 @@ def check_session_start(event):
         told.append("A plant run was killed with a bug still in: first run 'python -I tools/run.py --name \"Planted "
                     "bugs\" -- python -I tools/plant.py --restore', which puts back " + ", ".join(planted) + ".")
         note(event, "reminded", "left-plants", told[-1])
+    if lacks_delete_guard():
+        told.append("This PC has no delete guard, the hook that keeps Claude from deleting outside the project: clone "
+                    "the claude-setup repo and run 'python -I install.py' in it, once per PC. Until then, take extra "
+                    "care with every recursive delete.")
+        note(event, "reminded", "no-delete-guard", told[-1])
     undecided = docs_check.undecided_mistakes(root)
     if undecided:
         told.append("Decision needed: mistakes at 3 or more with cases since the user's last answer. Ask the user "

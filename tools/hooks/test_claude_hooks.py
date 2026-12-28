@@ -1361,7 +1361,7 @@ class BackgroundRuns(unittest.TestCase):
 
 
 # The session-start check (SessionStart): mistakes at 3 still waiting for the user's answer, shown to both; a plant
-# left in.
+# left in; a PC without the delete guard.
 class UndecidedMistakesAtStart(unittest.TestCase):
     def project(self, mistakes):
         folder = tempfile.TemporaryDirectory()

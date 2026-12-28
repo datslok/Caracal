@@ -51,7 +51,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] A session starting on a PC without the delete guard says so (hooks.md): `delete-guard-warning`
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
         - [ ] One test in front of a loop, unchecked if every index fits; planned once that is measured (CHECKS_COST.md)
