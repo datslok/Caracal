@@ -95,6 +95,7 @@
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
 | [research/SMALL_POWERS.md](research/SMALL_POWERS.md) | Small whole powers of our own, `x³` to `x⁸`: the method, how sure it is, how far up it stays quicker |
+| [research/WHY_CPP_IS_QUICKER.md](research/WHY_CPP_IS_QUICKER.md) | The benchmark's four rows that lose to C++, each reason tested: checks, FMA, rows looked up again at every point |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/COMPARING_LISTS.md](research/COMPARING_LISTS.md) | `xs == ys` as one answer or one per element: Julia, Swift, numpy, Rust, Nim, MATLAB; where the talk with the user stands |
