@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md) > Decimal powers made the nearest, then quicker, before the table (powers.md)
-- **Next:** The planets timed again
-- **Then:** One table in `README.md`, each loss with its reason
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md)
+- **Next:** One table in `README.md`, each loss with its reason
+- **Then:** What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
 
 ---
 
@@ -53,8 +53,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
-        - [ ] Decimal powers made the nearest, then quicker, before the table (powers.md)
-            - [ ] The planets timed again
         - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller

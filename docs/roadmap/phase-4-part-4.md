@@ -121,3 +121,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Lasting tests against exact arithmetic, `powf`, `sin` and `cos` too: `nearest-powers`
 - [x] LLVM's maths headers from its newest source, pinned, as no release has the fix: `nearest-powers`
 - [x] Small whole powers of our own, `x³` to `x⁸`, `x⁻²` to `x⁻⁶`, any `f32` one to 128 (powers.md)
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md)**
+
+- [x] Decimal powers made the nearest, then quicker, before the table (powers.md)
+    - [x] The planets timed again
