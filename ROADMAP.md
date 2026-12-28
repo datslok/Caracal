@@ -53,6 +53,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
+        - [ ] The tool times several examples: the box, the throw and the drum: `benchmark-examples`
+        - [ ] The planets, with `fastPower` beside, bounce, Fibonacci, the integrals and the interference
+        - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap

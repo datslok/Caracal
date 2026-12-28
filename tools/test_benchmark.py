@@ -15,9 +15,16 @@ import tests_program  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 
-# A program that prints what `answer` gives for its steps, without starting anything.
-def pretend(name, answer=lambda steps: (2.5, 0.5), steps=100):
-    return benchmark.Program(name, lambda steps: [name, str(steps)], steps), answer
+# An example of one piece of work a step, checked at 100 steps; the short run does 1.
+def pretend_example(**changed):
+    usual = {"name": "Pretend", "piece": "one step", "file": "pretend", "source": lambda root, size: "",
+             "work": lambda size: size, "check": 100, "short": 1, "compiled": 101, "python": 101}
+    return benchmark.Example(**{**usual, **changed})
+
+
+# A program that prints what `answer` gives for its size, without starting anything.
+def pretend(name, answer=lambda size: (2.5, 0.5), size=100):
+    return benchmark.Program(name, lambda size: [name, str(size)], size), answer
 
 
 def run_pretending(programs):
@@ -25,44 +32,63 @@ def run_pretending(programs):
     return lambda command: " ".join(repr(number) for number in answers[command[0]](int(command[1])))
 
 
-class CaracalsBoxTest(unittest.TestCase):
+class CaracalsProgramsTest(unittest.TestCase):
+    # Each is the example itself with another size, so a changed example can't be timed as it was before.
+    def source(self, name, size):
+        example = next(example for example in benchmark.EXAMPLES if example.file == name)
+        return example.source(ROOT, size)
+
     def test_the_gas_is_the_examples_own_with_one_long_run(self):
-        example = "Gas := struct\n    time: f64\n\n# Four gases.\ngases := [fill(1)]\nprint(gases)\n"
-        box = benchmark.caracal_box(example, 300)
-        self.assertTrue(box.startswith("Gas := struct\n    time: f64\n"), box)
+        box = self.source("particle_box", 300)
+        self.assertIn("step(mut self, dt: f64) :=", box)
         self.assertIn("for i in 1 .. 300 do", box)
         self.assertNotIn("gases :=", box)
 
-    def test_an_example_without_the_line_it_is_cut_at_is_told(self):
-        with self.assertRaisesRegex(benchmark.BenchmarkProblem, "gases := "):
-            benchmark.caracal_box("print(1)\n", 300)
+    def test_the_throw_takes_the_steps_asked_for_and_still_prints_each_quarter_second(self):
+        throw = self.source("projectile", 4000)
+        self.assertIn("const dt := 0.00025 ", throw)
+        self.assertIn("if step % 1000 == 0 then", throw)
+
+    def test_the_drum_stops_at_the_size_asked_for(self):
+        self.assertIn("for size in [32, 64, 128] do", self.source("membrane", 128))
+
+    def test_an_example_without_the_text_to_change_is_told(self):
+        for text in ["print(1)\n", "dt := 1\ndt := 1\n"]:
+            with self.assertRaisesRegex(benchmark.BenchmarkProblem, "projectile.car .* dt := 1"):
+                benchmark.replaced("projectile", text, {"dt := 1": "dt := 2"})
 
 
 class AnswersTest(unittest.TestCase):
     def check(self, programs):
         with mock.patch.object(benchmark, "output_of", run_pretending(programs)):
-            benchmark.check_answers([program for program, _ in programs])
+            benchmark.check_answers(pretend_example(), [program for program, _ in programs])
 
     def test_answers_apart_by_rounding_alone_are_the_same(self):
-        self.check([pretend("Caracal"), pretend("C++", lambda steps: (2.5 * (1 + 1e-13), 0.5))])
+        self.check([pretend("Caracal"), pretend("C++", lambda size: (2.5 * (1 + 1e-13), 0.5))])
 
     def test_another_answer_is_told_with_both(self):
         for other in [(2.5001, 0.5), (2.5, 0.5001), (float("nan"), 0.5), (2.5,)]:
-            with self.assertRaisesRegex(benchmark.BenchmarkProblem, "got .* Caracal 2.5 0.5, after"):
-                self.check([pretend("Caracal"), pretend("C++", lambda steps: other)])
+            with self.assertRaisesRegex(benchmark.BenchmarkProblem, "Pretend: C.* got .* Caracal 2.5 0.5"):
+                self.check([pretend("Caracal"), pretend("C++", lambda size: other)])
 
-    def test_every_program_is_asked_for_the_same_steps(self):
+    def test_every_program_is_asked_for_the_same_size(self):
         asked = []
-        programs = [pretend(name, lambda steps: asked.append(steps) or (1.0, 1.0), steps)
-                    for name, steps in [("Caracal", 100), ("Python", 7)]]
+        programs = [pretend(name, lambda size: asked.append(size) or (1.0, 1.0), size)
+                    for name, size in [("Caracal", 100), ("Python", 7)]]
         self.check(programs)
-        self.assertEqual(asked, [benchmark.CHECK_STEPS] * 2)
+        self.assertEqual(asked, [100, 100])
 
 
 class TimesTest(unittest.TestCase):
-    # 1000 particles, 101 steps against 1: 100,000 particle steps in half a millisecond are 5 ns each.
+    # 1000 pieces a step, 101 steps against 1: 100,000 pieces in half a millisecond are 5 ns each.
     def test_starting_the_program_is_left_out(self):
-        self.assertAlmostEqual(benchmark.nanoseconds(long=0.0305, short=0.03, steps=101), 5.0)
+        example = pretend_example(work=lambda size: 1000 * size)
+        self.assertAlmostEqual(benchmark.nanoseconds(example, long=0.0305, short=0.03, size=101), 5.0)
+
+    # The drum's work grows with the cube of its size: (15² · 32 + 31² · 64) points, then 63² · 128 more.
+    def test_the_drums_work_is_every_size_up_to_the_largest(self):
+        self.assertEqual(benchmark.drum_work(32), 68704)
+        self.assertEqual(benchmark.drum_work(64), 68704 + 508032)
 
     # The programs take turns, so a slow moment of the machine doesn't fall on one alone.
     def test_the_quickest_of_the_rounds_counts_and_the_programs_take_turns(self):
@@ -75,51 +101,62 @@ class TimesTest(unittest.TestCase):
             order.append(command[0])
             return times[key].pop(0)
 
-        programs = [pretend(name, steps=101)[0] for name in "AB"]
+        example = pretend_example(work=lambda size: 1000 * size)
+        programs = [pretend(name, size=101)[0] for name in "AB"]
+        rounds = []
         with mock.patch.object(benchmark, "seconds_of", seconds):
-            timed = benchmark.time_programs(programs, rounds=3)
+            timed = benchmark.time_programs(example, programs, rounds=3, tell_round=lambda: rounds.append(1))
         self.assertAlmostEqual(timed["A"], 2000.0)
         self.assertAlmostEqual(timed["B"], 4000.0)
         self.assertEqual(order, ["A", "A", "B", "B"] * 3)
+        self.assertEqual(len(rounds), 3)
 
 
 class TableTest(unittest.TestCase):
-    def test_each_row_is_set_against_caracal(self):
-        times = {"Caracal": 1.52, "C++, Clang": 1.49, "numpy": 34.4, "Python": 577.0}
-        self.assertEqual(benchmark.table(times), "\n".join([
-            "| | One particle, one step | Time against Caracal's |",
-            "|---|---|---|",
-            "| Caracal | 1.5 ns | |",
-            "| C++, Clang | 1.5 ns | 0.98 times |",
-            "| numpy | 34 ns | 23 times |",
-            "| Python | 580 ns | 380 times |",
+    def test_each_example_is_a_row_set_against_caracal(self):
+        box = {"Caracal": 1.52, "C++, Clang": 1.49, "C++, GCC": 1.6, "Python with numpy": 34.4, "Python": 577.0}
+        throw = {"Caracal": 0.7, "C++, Clang": 0.28, "C++, GCC": 0.7, "Python": 140.0}
+        examples = [pretend_example(name="The box", piece="one particle, one step"), pretend_example(name="A throw")]
+        self.assertEqual(benchmark.table(list(zip(examples, [box, throw]))), "\n".join([
+            "| | What is timed | Caracal | C++, Clang | C++, GCC | Python with numpy | Python |",
+            "|---|---|---|---|---|---|---|",
+            "| The box | one particle, one step | 1.5 ns | 0.98 times | 1.1 times | 23 times | 380 times |",
+            "| A throw | one step | 0.70 ns | 0.40 times | 1.0 times | | 200 times |",
         ]))
 
 
 class ProgramsTest(unittest.TestCase):
-    # The real programs, built and run for a few steps: times are only worth comparing for the same work.
+    # The real programs, built and run at a small size: times are only worth comparing for the same work.
     def test_every_program_gets_caracals_answer(self):
         built = [path for path in (ROOT / "build" / preset / "caracal.exe" for preset in ("release", "debug"))
                  if path.exists()]
         if not built:
             self.skipTest("no caracal.exe is built")
         newest = max(built, key=lambda path: path.stat().st_mtime)
-        with mock.patch.dict(os.environ, tests_program.environment()), \
-                tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
-            programs = benchmark.box_programs(ROOT, newest, Path(folder))
-            self.assertEqual([program.name for program in programs if program.name != "Python with numpy"],
-                             ["Caracal", "C++, Clang", "C++, GCC", "Python"])
-            benchmark.check_answers(programs)
+        for example in benchmark.EXAMPLES:
+            with self.subTest(example.name), mock.patch.dict(os.environ, tests_program.environment()), \
+                    tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
+                programs = benchmark.example_programs(ROOT, newest, Path(folder), example)
+                self.assertEqual([program.name for program in programs if program.name != "Python with numpy"],
+                                 ["Caracal", "C++, Clang", "C++, GCC", "Python"])
+                benchmark.check_answers(example, programs)
 
-    def test_without_numpy_its_row_is_left_out_and_told(self):
+    def names_and_told(self, example, has_numpy):
         told = []
-        with mock.patch.object(benchmark, "has_numpy", lambda: False), \
-                mock.patch.object(benchmark, "output_of", lambda command: ""), \
+        with mock.patch.object(benchmark, "has_numpy", lambda: has_numpy), \
                 mock.patch("builtins.print", lambda *words, **_: told.append(" ".join(map(str, words)))):
-            with tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
-                programs = benchmark.box_programs(ROOT, Path("caracal"), Path(folder))
-        self.assertNotIn("Python with numpy", [program.name for program in programs])
-        self.assertIn("numpy", "".join(told))
+            programs = benchmark.example_programs(ROOT, Path("caracal"), Path("folder"), example)
+        return [program.name for program in programs], "".join(told)
+
+    def test_without_numpy_its_column_is_left_out_and_told(self):
+        names, told = self.names_and_told(pretend_example(numpy=101), has_numpy=False)
+        self.assertNotIn("Python with numpy", names)
+        self.assertIn("numpy", told)
+
+    def test_an_example_numpy_does_not_suit_has_none_and_nothing_is_told(self):
+        names, told = self.names_and_told(pretend_example(), has_numpy=True)
+        self.assertNotIn("Python with numpy", names)
+        self.assertEqual(told, "")
 
 
 if __name__ == "__main__":
