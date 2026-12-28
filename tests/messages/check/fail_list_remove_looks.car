@@ -39,3 +39,16 @@ held := mut moved[last]
 moved.remove(0, keepOrder = false)
 held[0] = 9
 print(moved)
+# `removeWhere` too, with a row's name and an element's.
+lines := [[1, 2], [3], [4, 5]]
+line := lines[2]
+# message at 1: looked-into: `line` still looks into `lines`, so `lines` can't change size here; `line` is used on line 33 (36)
+# help: do this after the last use of `line`
+lines.removeWhere(r => r.len() == 1)
+print(line)
+us := [1, 2, 3]
+u := mut us[2]
+# message at 1: looked-into: `u` still looks into `us`, so `us` can't change size here; `u` is used on line 37 (27)
+# help: do this after the last use of `u`
+us.removeWhere(x => x == 1)
+u = 50

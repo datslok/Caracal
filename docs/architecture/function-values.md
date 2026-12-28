@@ -26,7 +26,7 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 ## Calling one
 
-- **`prepareCall`** runs before each call is checked: a callee that is a function value is replaced by the function it is (`calledThrough`). A paused body runs it again and finds nothing to do.
+- **`prepareCall`** runs before each call is checked: a callee that is a function value is replaced by the function it is (`calledThrough`). A paused body runs it again and finds nothing to do. `removeWhere`'s condition is made a value here too ([taking-out.md](taking-out.md)).
 
 ## A written type, `f: f64 -> f64`
 

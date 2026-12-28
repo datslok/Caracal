@@ -24,7 +24,7 @@
 | [design/maths.md](design/maths.md) | Maths functions: `round`'s ties, decimals that don't fit a whole number, `sqrt` of negatives and complex roots |
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/sorting.md](design/sorting.md) | Sorting: `xs.sort()` and `xs.sorted()` |
-| [design/taking-out.md](design/taking-out.md) | Taking elements out of a list: `xs.remove(1)`, `xs.remove(last)` |
+| [design/taking-out.md](design/taking-out.md) | Taking elements out of a list: `xs.remove(1)`, `xs.remove(last)`, `xs.removeWhere(x => x < 0)` |
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/choices.md](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
@@ -174,7 +174,7 @@
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `<`: the hidden function per pair of types, the lengths checked first, written lists and `[]`, chains |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
-| [architecture/taking-out.md](architecture/taking-out.md) | How `xs.remove(i)` is built, and `last` in its brackets |
+| [architecture/taking-out.md](architecture/taking-out.md) | How `xs.remove(i)` is built, `last` in its brackets, and `xs.removeWhere(f)` |
 | [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
 | [architecture/windows.md](architecture/windows.md) | Slices, `u[1 .. 3]`, "windows" in the code: parsed, a look at its list, its ends checked while running, given to functions and back |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |

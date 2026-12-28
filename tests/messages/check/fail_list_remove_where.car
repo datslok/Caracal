@@ -101,3 +101,18 @@ none.removeWhere(x => x > 1)
 # message at 10: not-a-value: `removeWhere` is a method, not a value (11)
 # help: call it with `()`
 print(xs.removeWhere)
+lines := [[1, 2], [3], [4, 5]]
+us := [1, 2, 3]
+some := mut us[0 .. 1]
+# message at 1: slice-cant-resize: `some` is a slice of `us`, so it can't change size (4)
+some.removeWhere(x => x > 1)
+# What it gives has no name to change, and `last` is no position here.
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (26)
+us.removeWhere(x => x > 1).remove(last)
+# message at 26: last-outside-brackets: `last` is a list's last position, so it goes inside `[ ]`, as in `xs[last]` (4)
+us.removeWhere(x => x == last)
+# The list being changed: refused for good once an unnamed function can keep a list.
+# message at 26: not-built-yet: keeping a list in an unnamed function isn't built yet (2)
+us.removeWhere(x => x == us[0])
+# message at 32: not-built-yet: keeping a list in an unnamed function isn't built yet (5)
+lines[0].removeWhere(x => x == lines[1][0])

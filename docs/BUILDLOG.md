@@ -222,3 +222,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Planted bugs caught: 6 of 6.
 - Blind reader (101,000 tokens with its look at the tests): 60 cases, none differed; three it left open. Its cases no test covered are tests now, first a name still looking at the row that moves into the gap.
 - Mixing it into the random programs moved every later pick, and a tool's test found one shape no more: it comes about 4 times in 1,000 programs, with or without this. It looks at 2,000 now.
+
+### `remove-by-test` (Dec 28 2026)
+
+- `xs.removeWhere(x => x < 0)`, the user's own name, over `remove` with a condition, `removeAll`, `removeEvery`, `removeEach` and `keepOnly`. It gives back what it took out, the user's choice: what you remove you can see, whatever its size or kind.
+- One pass, written into the body that calls it, every element moved and none copied. On a line of its own no list is made of what went.
+- Measured on the laptop, half of n six-field structs taken out: a loop with `remove(i)` 0.26 ms, 26 ms and 2.0 s for 1,000, 10,000 and 100,000 of them; `removeWhere` on its own line 0.4, 17 and 151 us, near the run's own noise; with the answer kept 63 us, 57 us and 3.5 ms.
+- Found while building: a condition can't look at any list, nor at a struct holding one, as no unnamed function can keep one yet. That also refuses the list being changed, which must stay refused once they can.
+- `filter` and `retain` are told to ask the opposite, with no fix: "did you mean `removeWhere`" would have taken out the wrong ones.
+- Mixing it into the random programs made a rare shape of ordered lists rarer still, and the tool's test missed it; the test now looks for it across all the makers. 1,000 programs agree with Python.
+- Planted bugs caught: 9 of 9.
+- Blind reader (111,000 tokens with its look at the tests): 58 cases, no silent wrong answer. Four differed, none by the rule: a warning beside the right output, `test` used as a name, and two conditions looking at a list or a struct holding one. Its cases no test covered are tests now; one, a name still looking into the list, guards a line of the code no test had.

@@ -545,6 +545,59 @@ print(rows)
                     "[[2], [], [3]]\n[[]] [[2], [3]]\n2\n4\n3 []\n[[1], [], [2, 2]]\n");
 }
 
+// Through a name with `mut`, one an `if` picked and a function giving back a row; the blind reader's cases.
+TEST(removeWhereReachesAListThroughNames) {
+    CHECK_EQUAL(cleanOutput("removeWhereNames", R"(row(mut grid: List[List[i64]], i: i64) -> mut List[i64] := grid[i]
+
+grid := [[1, 2, 3], [4, 5], [3, 4, 5]]
+first := mut grid[0]
+first.removeWhere(x => x == 2)
+print(first, grid)
+n := 5
+picked := if n > 3 then mut grid[1] else mut grid[0]
+print(picked.removeWhere(x => x % 2 == 0), grid)
+print(row(grid, 2).removeWhere(x => x != 4), grid)
+print(grid.removeWhere(r => r[last] == 4), grid)
+)"),
+                std::string("[1, 3] [[1, 3], [4, 5], [3, 4, 5]]\n[4] [[1, 3], [5], [3, 4, 5]]\n") +
+                    "[3, 5] [[1, 3], [5], [4]]\n[[4]] [[1, 3], [5]]\n");
+}
+
+// What went is a list of its own: it replaces the list it came from, fills another field, grows from empty, and is
+// looped over while the first grows.
+TEST(removeWhereGivesAListOfItsOwn) {
+    CHECK_EQUAL(cleanOutput("removeWhereOwn", R"(Fleet := struct
+    alive: List[i64]
+    dead: List[i64]
+
+Bag := struct
+    items: List[i64]
+    removeWhere(mut self, n: i64) := self.items.removeWhere(x => x == n)
+
+xs := [3, -1, 4, -5]
+xs = xs.removeWhere(x => x < 0)
+print(xs)
+grid := [[1], [2, 3], [4]]
+grid = grid.removeWhere(r => r.len() == 1)
+print(grid)
+fleet := Fleet([5, 0, 7, 0], [])
+fleet.dead = fleet.alive.removeWhere(f => f == 0)
+print(fleet)
+ys := [3, -1, 4, -5]
+for y in ys.removeWhere(y => y < 0) do
+    ys.append(-y)
+print(ys)
+none := ys.removeWhere(y => y > 100)
+none.append(8)
+ys.append(9)
+print(none, ys)
+bag := Bag([1, 2, 1])
+print(bag.removeWhere(1), bag)
+)"),
+                std::string("[-1, -5]\n[[1], [4]]\nFleet(alive = [5, 7], dead = [0, 0])\n[3, 4, 1, 5]\n") +
+                    "[8] [3, 4, 1, 5, 9]\n[1, 1] Bag(items = [2])\n");
+}
+
 // In a choice, beside other uses on its line, after an `and`, and in a function that returns early.
 TEST(removeWhereBesideOthersOnItsLine) {
     CHECK_EQUAL(cleanOutput("removeWhereBeside", R"(few(mut xs: List[i64]) -> List[i64] :=

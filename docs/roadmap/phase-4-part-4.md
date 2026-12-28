@@ -87,3 +87,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] The quick way, `xs.remove(i, keepOrder = false)`, the last one put in the gap (the user's choice, Dec 28 2026)
     - [x] The blind reader's cases as tests, a name still looking at the row that moves first: `quick-remove`
+- [x] `xs.removeWhere(x => x < 0)` built, giving back the ones that went (taking-out.md)
+    - [x] Tests, seen to fail: every kind of element, where a list lies, beside others on its line, its messages
+    - [x] Built, its lines in the random programs, the cheat sheet and lesson 9
+    - [x] A blind reader, planted bugs
