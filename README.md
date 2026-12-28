@@ -107,7 +107,7 @@ Short lessons, one page each, with programs to predict and then run. To run them
 15. [Interfaces](docs/learn/15-interfaces.md): one function for every type that can do something
 16. [Blanks](docs/learn/16-blanks.md): `[T]`, one function or struct for many types
 
-- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car) and a [quantum wave through two slits](examples/interference.car)
+- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car), a [gas that checks its own law](examples/ideal_gas.car) and a [quantum wave through two slits](examples/interference.car)
 - **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
 
 ## What it's for
@@ -163,7 +163,7 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** a thousand particles bouncing in a box, timed against C++. Then sorting, trees and random numbers, and after those threads and text.
+**Next:** the [particles in a box](examples/ideal_gas.car), timed against C++. Then sorting, trees and random numbers, and after those threads and text.
 
 **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 

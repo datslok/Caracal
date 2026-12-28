@@ -167,3 +167,36 @@ TEST(everyExampleRunsCleanly) {
         }
     }
 }
+
+// The particle box tests itself on 1,000 particles: none outside, each as fast as it started, exactly, as a wall only
+// turns a speed round. Then every gas's pressure is within 1% of the gas law's. A leak would end with exit code 102.
+TEST(theIdealGasStaysInItsBoxAndFollowsTheGasLaw) {
+    const std::string checks = R"(
+gas := fill(1000, Vec2(2, 1), 1.0)
+start := gas.copy()
+while gas.time < 20 do
+    gas.step(0.01)
+outside := 0
+changed := 0
+for i in 0 ..< gas.particles.len() do
+    p := gas.particles[i]
+    v := start.particles[i].velocity
+    if not (0 <= p.position.x <= 2 and 0 <= p.position.y <= 1) then outside += 1
+    if p.velocity.x^2 != v.x^2 or p.velocity.y^2 != v.y^2 then changed += 1
+offTheLaw := 0
+for g in gases do
+    ratio := g.pressure() * g.area() / (g.particles.len() * g.temperature())
+    if not (0.99 < ratio < 1.01) then offTheLaw += 1
+print(gases.len(), outside, changed, offTheLaw)
+)";
+    const std::filesystem::path folder = freshFolder("ideal_gas_checked");
+    std::ofstream(folder / "gas.car", std::ios::binary)
+        << bytesOf(repoFolder() / "examples" / "ideal_gas.car") << checks;
+    const ProgramRun run = runCaracal(folder, L"run gas.car --set color=never --set timeout=10");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+    // Four gases; no particle outside, none changed, no gas off the law.
+    if (!run.output.ends_with(textLines({"]", "4 0 0 0"}))) {
+        test::recordFailure("examples/ideal_gas.car", 1, "it printed:" + run.output);
+    }
+}

@@ -96,3 +96,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Lists, slices and `last`
     - [x] Elements taken out of a list, before sorting (the user's choice, Dec 27 2026; taking-out.md)
+- [x] The milestone: the particle box in `examples/`, the leak report empty (heap.md): `ideal-gas`
+    - [x] As an ideal gas, its pressure at the walls against `P A = N k T` (the user's choice, Dec 28 2026)
