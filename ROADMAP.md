@@ -54,7 +54,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
         - [ ] Decimal powers made the nearest, before the table: `x³` misses 1 in 180 (powers.md)
-            - [ ] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
+            - [x] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
             - [ ] Lasting tests against exact arithmetic, `powf` and `cos` too
             - [ ] The planets timed again
         - [ ] One table in `README.md`, each loss with its reason
