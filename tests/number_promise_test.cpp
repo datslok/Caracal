@@ -1,0 +1,194 @@
+#include "test.h"
+
+#include "build_helpers.h"
+#include "compile_helpers.h"
+#include "lower/lower.h"
+
+#include <llvm/Analysis/LoopInfo.h>
+#include <llvm/IR/Dominators.h>
+#include <llvm/IR/Instructions.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+#include <llvm/Passes/PassBuilder.h>
+
+#include <algorithm>
+#include <string>
+
+// LLVM is told that writing a number never changes a list's address or length (docs/architecture/number-promise.md):
+// the first test that it uses it, the others that it holds wherever a program changes both.
+
+namespace {
+
+// The drum's step (examples/membrane.car): in the inner loop only numbers change.
+const std::string drumStep = R"(advance(mut old: List[List[f64]], u: List[List[f64]], factor: f64) :=
+    for j in 1 ..< u.len() - 1 do
+        above, here, below := u[j - 1], u[j], u[j + 1]
+        next := mut old[j]
+        for i in 1 ..< here.len() - 1 do
+            neighbours := here[i - 1] + here[i + 1] + above[i] + below[i]
+            next[i] = 2 * here[i] - next[i] + factor * (neighbours - 4 * here[i])
+
+u := []
+for j in 0 .. 9 do
+    row := []
+    for i in 0 .. 9 do
+        row.append(i * 0.5 + j)
+    u.append(row)
+old := u.copy()
+advance(old, u, 0.25)
+print(old[3][4])
+)";
+
+void optimise(llvm::Module& module) {
+    llvm::LoopAnalysisManager loops;
+    llvm::FunctionAnalysisManager functions;
+    llvm::CGSCCAnalysisManager callGraphs;
+    llvm::ModuleAnalysisManager modules;
+    llvm::PassBuilder builder;
+    builder.registerModuleAnalyses(modules);
+    builder.registerCGSCCAnalyses(callGraphs);
+    builder.registerFunctionAnalyses(functions);
+    builder.registerLoopAnalyses(loops);
+    builder.crossRegisterProxies(loops, functions, callGraphs, modules);
+    builder.buildPerModuleDefaultPipeline(llvm::OptimizationLevel::O2).run(module, modules);
+}
+
+struct InnerLoops {
+    // Those that both read and write decimals.
+    int count = 0;
+    int addressesRead = 0;
+};
+
+InnerLoops innerLoopsOf(llvm::Module& module) {
+    InnerLoops found;
+    for (llvm::Function& function : module) {
+        if (function.isDeclaration() || !function.getName().starts_with("caracal.")) {
+            continue;
+        }
+        llvm::DominatorTree reaches(function);
+        const llvm::LoopInfo loops(reaches);
+        for (const llvm::Loop* loop : loops.getLoopsInPreorder()) {
+            int written = 0;
+            int read = 0;
+            int addresses = 0;
+            for (const llvm::BasicBlock* block : loop->blocks()) {
+                for (const llvm::Instruction& instruction : *block) {
+                    const auto* store = llvm::dyn_cast<llvm::StoreInst>(&instruction);
+                    const auto* load = llvm::dyn_cast<llvm::LoadInst>(&instruction);
+                    written += store != nullptr && store->getValueOperand()->getType()->isFPOrFPVectorTy() ? 1 : 0;
+                    read += load != nullptr && load->getType()->isFPOrFPVectorTy() ? 1 : 0;
+                    addresses += load != nullptr && load->getType()->isPointerTy() ? 1 : 0;
+                }
+            }
+            if (loop->isInnermost() && written > 0 && read > 0) {
+                ++found.count;
+                found.addressesRead += addresses;
+            }
+        }
+    }
+    return found;
+}
+
+} // namespace
+
+TEST(aLoopWritingNumbersReadsNoListsAddressAgain) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(drumStep);
+    REQUIRE_EQUAL(front->collector.errorCount(), 0U);
+    llvm::LLVMContext context;
+    const lower::LoweredProgram program =
+        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
+    optimise(*program.module);
+    const InnerLoops loops = innerLoopsOf(*program.module);
+    CHECK(loops.count > 0);
+    CHECK_EQUAL(loops.addressesRead, 0);
+}
+
+TEST(rowsChangedInALoopWritingNumbersAreSeen) {
+    const ProgramRun run = buildAndRun("rowsChangedAmongNumbers", R"(grid := [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
+other := [[10.0, 20.0], [30.0, 40.0], [50.0, 60.0]]
+counts := [2, 2, 2]
+for turn in 1 .. 4 do
+    for i in 0 .. 2 do
+        grid[i][0] = grid[i][1] + turn
+        counts[i] = 7
+        grid[i], other[i] = other[i], grid[i]
+        grid[i][1] = grid[i][0] * 2
+        grid[i].append(1.0 * grid[i].len())
+        counts[i] = grid[i].len()
+        other[2 - i] = [1.0 * turn, 1.0 * i]
+        other[2 - i][1] = other[2 - i][0] + grid[i][last]
+print(grid)
+print(other)
+print(counts)
+)");
+    CHECK_EQUAL(run.exitCode, 0);
+    CHECK_EQUAL(run.output, std::string(R"([[3.0, 6.0, 2.0], [3.0, 6.0, 2.0], [4.0, 8.0, 2.0]]
+[[4.0, 6.0], [4.0, 6.0], [10.0, 6.0, 2.0]]
+[3, 3, 3]
+)"));
+}
+
+TEST(aStructsNumbersAndListsChangeTogether) {
+    const ProgramRun run = buildAndRun("structsOfBoth", R"(Small := struct
+    size: i64
+    points: List[i64]
+
+Big := struct
+    size: i64
+    points: List[i64]
+    rows: List[List[i64]]
+    ready: bool
+
+total := 0
+smalls := [Small(1, [1]), Small(2, [2, 3])]
+bigs := [Big(1, [1], [[1]], false), Big(2, [2, 3], [[2], [3, 4]], true)]
+for turn in 1 .. 5 do
+    for i in 0 .. 1 do
+        total += smalls[i].points[last] + bigs[i].rows[last][0]
+        smalls[i] = Small(turn, [turn, total, i])
+        smalls[i].points[0] += smalls[i].points.len()
+        total += smalls[i].points[0] + smalls[i].size
+        bigs[i].size = smalls[i].points[1]
+        bigs[i].points = [bigs[i].size, turn]
+        bigs[i].points[1] += bigs[i].points.len()
+        bigs[i].rows.append([bigs[i].points[1], total])
+        bigs[i].rows[0][0] = bigs[i].rows.len()
+        total += (bigs[i].rows[last][1] % 100) + bigs[i].rows[0][0]
+    smalls[0], smalls[1] = smalls[1], smalls[0]
+    bigs[0], bigs[1] = bigs[1], bigs[0]
+print(total)
+for small in smalls do
+    print(small.size, small.points[0], small.points[1], small.points[2])
+for big in bigs do
+    print(big.size, big.points[0], big.points[1], big.ready)
+    print(big.rows)
+)");
+    CHECK_EQUAL(run.exitCode, 0);
+    CHECK_EQUAL(run.output, std::string(R"(617
+5 8 542 1
+5 8 452 0
+542 542 7 true
+[[7], [3, 4], [3, 27], [4, 68], [5, 251], [6, 324], [7, 555]]
+452 452 7 false
+[[6], [3, 7], [4, 150], [5, 217], [6, 370], [7, 465]]
+)"));
+}
+
+// A freed block comes back for a list of another type, so what were numbers become addresses.
+TEST(aBlockUsedAgainForAnotherTypeIsRead) {
+    const ProgramRun run = buildAndRun("blockUsedAgain", R"(total := 0
+for turn in 1 .. 200 do
+    numbers := [turn, turn + 1, turn + 2]
+    numbers[1] += numbers[0]
+    total += numbers[1]
+    rows := [[numbers[2]]]
+    rows[0][0] += turn
+    total += rows[0][0]
+    lengths := [rows.len(), rows[0].len(), total % 7]
+    total += lengths[0] + lengths[1] + lengths[2]
+print(total)
+)");
+    CHECK_EQUAL(run.exitCode, 0);
+    CHECK_EQUAL(run.output, std::string(R"(82003
+)"));
+}
