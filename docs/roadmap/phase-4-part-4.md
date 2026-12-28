@@ -91,3 +91,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Tests, seen to fail: every kind of element, where a list lies, beside others on its line, its messages
     - [x] Built, its lines in the random programs, the cheat sheet and lesson 9
     - [x] A blind reader, planted bugs
+
+**Phase 4**
+
+- [x] Lists, slices and `last`
+    - [x] Elements taken out of a list, before sorting (the user's choice, Dec 27 2026; taking-out.md)

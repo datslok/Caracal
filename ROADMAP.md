@@ -14,9 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-- **Next:** Decide first: putting one in at a position
-- **Then:** Research unnamed functions looking at lists; one being changed stays an error (taking-out.md)
+- **Next:** The milestone: the particle box in `examples/`, the leak report empty (heap.md)
+- **Then:** The numbers in `README.md`, Python's beside them
 
 ---
 
@@ -51,31 +50,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] Lists, slices and `last`
-    - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [ ] Decide first: putting one in at a position
-    - [ ] An unnamed function used on the spot looks at a list, or a struct holding one (the user's choice, Dec 28 2026)
-        - [ ] Research unnamed functions looking at lists; one being changed stays an error (taking-out.md)
-    - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
-        - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
-        - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
-        - [ ] `xs.sort()` and `xs.sorted()` built, mixing them up an error both ways (sorting.md)
-        - [ ] Decide, after `x in xs`: taking out by value, `xs.remove(value = 3)`, what it gives back
-    - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
-        - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
-    - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
-        - [ ] A function walking down a tree gives back a part at any depth: what its calls hold must not grow without end
-    - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing
-    - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
-        - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
-        - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
-        - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
-    - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
-- [ ] `abs`, `min` and `max`, built in, moved here from phase 8 (the user's choice, Dec 15 2026; maths.md)
-    - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
-    - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`
-- [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
-    - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] The numbers in `README.md`, Python's beside them
@@ -86,7 +60,39 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Our allocator timed against mimalloc, in the benchmark only (building.md), and against Windows' `malloc`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 
-## Phase 5: Bugs
+## Phase 5: Everyday lists and functions
+
+Milestone: the box's particles bounce off each other too, each finding its neighbours through a tree.
+
+A phase of its own, as the particle box needs none of it (the user's choice, Dec 28 2026). Before the bugs, so that their hunt covers it too.
+
+- [ ] An element put into a list at a position (taking-out.md)
+    - [ ] Decide first: how it is written
+- [ ] An unnamed function used on the spot looks at a list, or a struct holding one (the user's choice, Dec 28 2026)
+    - [ ] Research unnamed functions looking at lists; one being changed stays an error (taking-out.md)
+- [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
+    - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
+    - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
+    - [ ] `xs.sort()` and `xs.sorted()` built, mixing them up an error both ways (sorting.md)
+    - [ ] Decide, after `x in xs`: taking out by value, `xs.remove(value = 3)`, what it gives back
+- [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
+    - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
+- [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
+    - [ ] A function walking down a tree gives back a part at any depth: what its calls hold must not grow without end
+- [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing
+- [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
+    - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
+    - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
+    - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
+- [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
+- [ ] `abs`, `min` and `max`, built in (maths.md)
+    - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
+    - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`
+- [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
+    - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
+- [ ] The milestone: the particle box with collisions, in `examples/`
+
+## Phase 6: Bugs
 
 Milestone: every bug and gap listed here fixed or decided, and a long run of the random programs finding none.
 
@@ -142,7 +148,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] Acted on only if it fails again
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
-## Phase 6: Threads, `shared` and text
+## Phase 7: Threads, `shared` and text
 
 Milestone: the particle box on all the processor's cores, a line of text telling how it goes.
 
@@ -168,9 +174,9 @@ Milestone: the particle box on all the processor's cores, a line of text telling
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
-- [ ] Bug round, the phase's last step: bugs and gaps found after phase 5
+- [ ] Bug round, the phase's last step: bugs and gaps found after phase 6
 
-## Phase 7: Errors, modules and tests
+## Phase 8: Errors, modules and tests
 
 Milestone: a project of several files whose tests pass with `caracal test`.
 
@@ -195,7 +201,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
 
-## Phase 8: Maths on whole lists, and grids
+## Phase 9: Maths on whole lists, and grids
 
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
@@ -212,19 +218,19 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan` and their like (maths.md)
 - [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
-## Phase 9: REPL, notebooks and hot reloading
+## Phase 10: REPL, notebooks and hot reloading
 
 Milestone: a running simulation picks up an edited function.
 
 - [ ] One JIT, the compiler's own (Mojo nearly lost its REPL to two); libraries cached compiled (Julia's lesson)
 - [ ] Decide first: a later cell using `a` after an earlier one's `b := a` moved it (DESIGN.md)
 
-## Phase 10: Plotting
+## Phase 11: Plotting
 
 Milestone: the pendulum plotted live while it swings.
 
 - [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
-- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 12, Dec 14 2026)
+- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 13, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] A window of our own, asked of Windows directly: opened, drawn to, its mouse and keys read; researched first
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
@@ -234,13 +240,13 @@ Milestone: the pendulum plotted live while it swings.
 - [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
 
-## Phase 11: Learn website
+## Phase 12: Learn website
 
 Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
 
 - [ ] A message's second `lesson:` line, the page's address (errors.md)
 
-## Phase 12: Standard library and other systems
+## Phase 13: Standard library and other systems
 
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 

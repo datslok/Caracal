@@ -237,3 +237,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `roadmap-looking-functions` (Dec 28 2026)
 
 - A step of its own, right before sorting, for an unnamed function that looks at a list: the user's yes, after `removeWhere` met it. The roadmap only had the half where the function owns the list.
+
+### `everyday-lists-phase` (Dec 28 2026)
+
+- Phase 4 ends at the particle box and its benchmark. What was still open in it, lists, functions as values, `abs`, `min`, `max` and random numbers, is phase 5, the user's choice; the old phases 5 to 12 are now 6 to 13. Older entries here and finished steps keep the numbers of their day.
+- The phase kept growing, and a rough box of 1,001 particles showed that it needs none of those: it ran on what is built, 1,000 steps in 0.26 s with its compiling (laptop), nothing leaked. This gives up two earlier choices of the user's, random numbers (Dec 12) and `abs` (Dec 15) before the box.
+- Before the bugs, not after: their hunt then covers the new features too, and sorting comes sooner. Against it: the known bugs wait longer, mostly refusals and unclear messages in rare programs.
