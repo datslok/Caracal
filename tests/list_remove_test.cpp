@@ -238,3 +238,105 @@ TEST(removeOutsideTheListStopsTheProgram) {
     checkStops("removeStale", "xs := [1, 2]\nxs.remove(xs.remove(last))\n",
                "index 2 is out of range for a list of length 1");
 }
+
+// `keepOrder = false` puts the last element in the gap; the last one itself leaves none.
+TEST(removeNotKeepingTheOrderPutsTheLastInTheGap) {
+    CHECK_EQUAL(cleanOutput("removeQuick", R"(xs := [10, 20, 30, 40, 50]
+print(xs.remove(1, keepOrder = false), xs)
+print(xs.remove(0, false), xs)
+print(xs.remove(last, keepOrder = false), xs)
+print(xs.remove(last - 1, keepOrder = false), xs)
+print(xs.remove(0, keepOrder = false), xs)
+xs.append(60)
+print(xs)
+ys := [1, 2, 3, 4]
+print(ys.remove(0, keepOrder = true), ys)
+print(ys.remove(0, true), ys)
+)"),
+                "20 [10, 50, 30, 40]\n10 [40, 50, 30]\n30 [40, 50]\n40 [50]\n50 []\n[60]\n1 [2, 3, 4]\n2 [3, 4]\n");
+}
+
+// Any bool will do, worked out as the program runs, after the position and before anything is taken out.
+TEST(removeAsksWhetherToKeepTheOrderAsTheProgramRuns) {
+    CHECK_EQUAL(cleanOutput("removeAsked",
+                            R"(takeFirst(mut xs, careful) := xs.remove(0, keepOrder = careful)
+xs := [1, 2, 3, 4, 5, 6]
+for careful in [false, true, false] do
+    print(takeFirst(xs, careful), xs)
+ys := [1, 2, 3, 4]
+print(ys.remove(0, keepOrder = ys[last] > 4), ys)
+zs := [1, 2, 3, 4]
+print(zs.remove(0, keepOrder = zs.remove(0) == 1), zs)
+)"),
+                "1 [6, 2, 3, 4, 5]\n6 [2, 3, 4, 5]\n2 [5, 3, 4]\n1 [4, 2, 3]\n2 [3, 4]\n");
+}
+
+// The one taken out and the one in the gap are each owned once, dropped or not.
+TEST(removeNotKeepingTheOrderMovesRowsAndStructs) {
+    CHECK_EQUAL(cleanOutput("removeQuickRows", R"(Ship := struct
+    fuel: f64
+    points: List[i64]
+
+grid := [[1, 2], [3], [4, 5]]
+row := grid.remove(0, keepOrder = false)
+row.append(9)
+print(row, grid)
+grid[0].append(6)
+print(grid)
+grid.remove(0, keepOrder = false)
+print(grid)
+ships := [Ship(1.0, [1]), Ship(2.0, [2, 2]), Ship(3.0, [3])]
+ship := ships.remove(0, keepOrder = false)
+ship.points.append(7)
+ships[0].points.append(8)
+print(ship.points, ships.len(), ships[0].points, ships[1].points)
+)"),
+                "[1, 2, 9] [[4, 5], [3]]\n[[4, 5, 6], [3]]\n[[3]]\n[1, 7] 2 [3, 8] [2, 2]\n");
+}
+
+TEST(removeNotKeepingTheOrderWorksOnElementsOfEverySize) {
+    CHECK_EQUAL(outputAtEveryLimit("removeQuickSizes", R"(Big := struct
+    a: f64
+    b: f64
+    c: f64
+    d: f64
+    e: f64
+    f: f64
+
+big(x: f64) := Big(x, x, x, x, x, x)
+total(one: Big, two: Big) -> f64 := one.a * 10 + two.f
+
+seen := [true, false, false]
+print(seen.remove(0, keepOrder = false), seen)
+small: List[u8] = [1, 2, 3]
+print(small.remove(0, keepOrder = false), small)
+pairs := [(1, 2.5), (3, 4.5), (5, 6.5)]
+print(pairs.remove(0, keepOrder = false), pairs)
+bigs := [big(1.0), big(2.0), big(3.0)]
+print(total(bigs[0], bigs.remove(0, keepOrder = false)))
+print(bigs[0].f, bigs[1].f)
+gone := bigs.remove(last, keepOrder = false)
+print(gone.f, bigs[0].f, bigs.len())
+)"),
+                "true [false, false]\n1 [3, 2]\n(1, 2.5) [(5, 6.5), (3, 4.5)]\n11.0\n3.0 2.0\n2.0 3.0 1\n");
+}
+
+TEST(removeNotKeepingTheOrderChecksAsRemoveDoes) {
+    CHECK_EQUAL(cleanOutput("removeQuickWaiting", R"(xs := [1, 2, 3]
+x: i64 = xs.remove(0, keepOrder = false)
+print(x, xs)
+)"),
+                "1 [3, 2]\n");
+    checkStops("removeQuickPast", "xs := [1, 2]\nprint(xs.remove(2, keepOrder = false))\n",
+               "index 2 is out of range for a list of length 2");
+    checkStops("removeQuickEmpty", "xs: List[i64] = []\nxs.remove(last, keepOrder = false)\n",
+               "index -1 is out of range for a list of length 0");
+    checkStops("removeQuickCheck", R"(Crew := struct
+    names: List[i64]
+    check names.len() > 0
+
+crew := Crew([1])
+crew.names.remove(0, keepOrder = false)
+)",
+               "check failed: names.len() > 0");
+}
