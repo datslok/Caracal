@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md)
-- **Next:** One table in `README.md`, each loss with its reason
-- **Then:** What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Every example timed against C++ and Python, not the box alone (benchmark.md) > Decimal powers made the nearest, before the table: `x³` misses 1 in 180 (powers.md)
+- **Next:** Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
+- **Then:** Lasting tests against exact arithmetic, `powf` and `cos` too
 
 ---
 
@@ -53,11 +53,16 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Every example timed against C++ and Python, not the box alone (benchmark.md)
+        - [ ] Decimal powers made the nearest, before the table: `x³` misses 1 in 180 (powers.md)
+            - [ ] Research: a general power that is right, and one for small whole powers, with a rough trial (POWERS.md)
+            - [ ] Lasting tests against exact arithmetic, `powf` and `cos` too
+            - [ ] The planets timed again
         - [ ] One table in `README.md`, each loss with its reason
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
+        - [ ] The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
     - [ ] Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 

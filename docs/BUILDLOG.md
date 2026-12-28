@@ -299,3 +299,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The slits' first check of answers counted next to nothing as equal, for the error after running time backwards, and missed a planted bug: after 2 steps the wall shows only in tiny numbers. Now all are compared strictly, and that error only as small or not.
 - Planted bugs caught: 12 of 12, after that one.
 - The suite failed once: `interference.car`, rewritten the same day, takes 6.7 s under `caracal run`, 4.3 without the checked heap (laptop), and passed the 10 s its test gave each example, tests running beside it. The test now gives 30, so the suite's own limit decides.
+
+### `powers-not-nearest` (Dec 28 2026)
+
+- Docs only: why three rows of the benchmark differ, tested, and what was found on the way, decimal powers that miss the nearest (POWERS.md, §8).
+- Bouncing balls: a list's first room is 64 bytes, so 2 blocks a ball where C++ makes 5; C++ with one block of 16 takes 92 ns, Caracal 109, C++ as it is 283.
+- Fibonacci, ns a call: Caracal 1.67; Clang 1.10, with overflow checks 2.02; GCC 0.65, with them 0.76.
