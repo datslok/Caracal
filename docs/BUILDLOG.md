@@ -289,3 +289,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `planets` loses by its exact cube alone: 0.89 s, 0.17 with `fastPower`, C++ 0.18 with `r * r * r` and 0.73 with `std::pow`.
 - The trial gave C++ the ball's steps a second while running, and it took twice Caracal's time, dividing by a number it didn't know; so C++ is now built for each size, as Caracal is.
 - Planted bugs caught: 8 of 8.
+
+### `benchmark-rest` (Dec 28 2026)
+
+- All ten rows, Caracal's time and then Clang's and GCC's against it (laptop, best of 7 rounds): the box 1.4 ns, 0.97 and 1.0; the ball 0.70, 0.99 and 1.1; the drum 1.8, 0.38 and 0.54; two slits 51, 1.0 and 0.97; planets 25, 0.18 and 0.17; with `fastPower` 4.7, 0.99 and 0.94; a circle's area 2.0, 1.0 and 1.0; under a sine 17, 0.30 and 0.29; bouncing balls 75, 2.6 and 2.6; Fibonacci 1.1, 0.65 and 0.38.
+- numpy is quicker than Caracal at the sine alone, 0.89; else 4.3 to 18 times slower. Python takes 7 times as long at the sine, 28 to 540 elsewhere.
+- Why the sine, Fibonacci and the bouncing balls differ wasn't looked at: likely the correct rounding, the overflow checks, and Windows' `malloc` against our allocator.
+- C++ has its own `Complex` for the slits, as the example does: with `std::complex` it took 1.5 times as long (rough trial).
+- The slits' first check of answers counted next to nothing as equal, for the error after running time backwards, and missed a planted bug: after 2 steps the wall shows only in tiny numbers. Now all are compared strictly, and that error only as small or not.
+- Planted bugs caught: 12 of 12, after that one.

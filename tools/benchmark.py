@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -46,7 +47,7 @@ class BenchmarkProblem(Exception):
 
 # One row of the table. A program's size says how much it does: steps, or the finest grid. `file` names its programs in
 # benchmarks/, `source` writes Caracal's, and `work` gives how many pieces a size does. The long run is of the size
-# `compiled`, `numpy` or `python`, so each takes about a second or less.
+# `compiled`, `numpy` or `python`, so each takes about a second or less. `part` picks one of several in a file.
 @dataclass(frozen=True)
 class Example:
     name: str
@@ -59,6 +60,7 @@ class Example:
     compiled: int
     python: int
     numpy: int | None = None  # none where whole arrays at once don't suit it
+    part: str = ""
 
 
 # `command` gives the command running that size; `size` is the long run's.
@@ -143,6 +145,84 @@ def drum_work(largest):
     return sum((size - 1) ** 2 * 2 * size for size in [16, *drum_sizes(largest)])
 
 
+# The size is the years flown. Where every body ends, and Mercury's laps.
+def planets_source(root, years):
+    text = replaced("planets", example_text(root, "planets"), {"system.time < 12 ": f"system.time < {years} "})
+    return cut_before("planets", text, "# Each planet's distance") + """places := 0.0
+for body in system.bodies do places += body.position.x + body.position.y
+print(places, system.bodies[1].laps.len())
+"""
+
+
+# The example's own cube is the nearest number to the true one; this shows what that costs.
+def fast_planets_source(root, years):
+    return replaced("planets", planets_source(root, years), {"gap.length()³": "fastPower(gap.length(), 3)"})
+
+
+# Six bodies pull each other in 15 pairs, 2000 steps a year.
+def planets_work(years):
+    return 15 * 2000 * years
+
+
+# The size is the balls, each dropped from a hair higher than the last, so no two do the same sums. The example's own
+# lines, but for its printing, one step in.
+def bounce_source(root, balls):
+    text = replaced("bounce", example_text(root, "bounce"),
+                    {"[10.0]": "[10.0 + ball * 1e-6]", "print(heights.len())\nprint(heights, decimals = 3)\n": ""})
+    start = cut_before("bounce", text, "# Every peak")
+    ball = cut_before("bounce", text, "# Endless bounces")[len(start):].rstrip()
+    return f"""{start}total := 0.0
+for ball in 1 .. {balls} do
+{textwrap.indent(ball, "    ")}
+    total += path
+print(total)
+"""
+
+
+def fib_source(root, n):
+    return cut_before("fib", example_text(root, "fib"), "for i in 0 .. 10 do") + f"print(fib({n}))\n"
+
+
+# Each call but the last two kinds makes two more, so fib(n) takes 2 F(n + 1) - 1 calls.
+def fib_calls(n):
+    a, b = 0, 1
+    for _ in range(n + 1):
+        a, b = b, a + b
+    return 2 * a - 1
+
+
+# The size is the strips. One of the example's lines, printed in full.
+def integral_source(line):
+    def source(root, strips):
+        text = example_text(root, "integrate")
+        whole = f"print({line}, 1000), decimals = 6)"
+        if text.count(whole) != 1:
+            raise problem_in("integrate", text.count(whole), whole)
+        return cut_before("integrate", text, "print(integrate(sin") + f"print({line}, {strips}))\n"
+
+    return source
+
+
+# The size is the steps. What the screen saw at each height is added up times the height, so a pattern moved is another
+# answer. Every digit is printed: after a few steps hardly anything is past the wall, and a mistake there shows only
+# in it. The error after running time backwards is rounding alone, so only whether it is small is an answer.
+def interference_source(root, steps):
+    text = replaced("interference", example_text(root, "interference"),
+                    {"steps := 320": f"steps := {steps}", "total, passed, decimals = 12)": "total, passed)",
+                     "print(2, √(residual), decimals = 16)": "print(2, if √(residual) < 1e-9 then 1 else 0)"})
+    return cut_before("interference", text, "# Both patterns") + """for mode in 1 .. 3 do
+    seen := experiment(mode)
+    total := 0.0
+    for y in 0 ..< height do total += y * seen[y]
+    print(total)
+"""
+
+
+# Three experiments, and the third run backwards too, each over every point.
+def interference_work(steps):
+    return 4 * 256 * 241 * steps
+
+
 EXAMPLES = [
     Example(name="[Particles in a box](examples/ideal_gas.car)", piece="one particle, one step", file="particle_box",
             source=box_source, work=lambda steps: BOX_PARTICLES * steps,
@@ -152,6 +232,22 @@ EXAMPLES = [
             check=1000, short=1000, compiled=100_000_000, python=1_000_000),
     Example(name="[A drum](examples/membrane.car)", piece="one point, one step", file="membrane",
             source=drum_source, work=drum_work, check=32, short=32, compiled=512, numpy=512, python=128),
+    Example(name="[Two slits](examples/interference.car)", piece="one point, one step", file="interference",
+            source=interference_source, work=interference_work, check=2, short=1, compiled=80, numpy=20, python=4),
+    Example(name="[Planets](examples/planets.car)", piece="one pair, one step", file="planets",
+            source=planets_source, work=planets_work, check=1, short=1, compiled=1200, python=12),
+    Example(name="Planets, with `fastPower`", piece="one pair, one step", file="planets",
+            source=fast_planets_source, work=planets_work, check=1, short=1, compiled=1200, python=12),
+    Example(name="[A circle's area](examples/integrate.car)", piece="one strip", file="integrate", part="circle",
+            source=integral_source("2 * integrate(x => √(1 - x²), -1, 1"), work=lambda strips: strips,
+            check=1000, short=1000, compiled=200_000_000, numpy=10_000_000, python=5_000_000),
+    Example(name="[The area under a sine](examples/integrate.car)", piece="one strip", file="integrate", part="sine",
+            source=integral_source("integrate(sin, 0, π"), work=lambda strips: strips,
+            check=1000, short=1000, compiled=50_000_000, numpy=10_000_000, python=5_000_000),
+    Example(name="[Bouncing balls](examples/bounce.car)", piece="one ball, a list of its bounces", file="bounce",
+            source=bounce_source, work=lambda balls: balls, check=100, short=1, compiled=5_000_000, python=200_000),
+    Example(name="[Fibonacci](examples/fib.car)", piece="one call", file="fib", source=fib_source, work=fib_calls,
+            check=15, short=10, compiled=42, python=31),
 ]
 
 
@@ -193,19 +289,21 @@ def caracal_program(root, caracal, folder, example):
 # C++'s too, so that both compilers know the size as they optimise: dividing by a number known then is much quicker.
 def cpp_program(root, folder, example, name):
     compiler = CPP_COMPILERS[name]
+    part = [f"-DPART={example.part}"] if example.part else []
 
     def command(size):
         built = folder / f"{example.file}_{compiler}_{size}.exe"
         if not built.exists():
-            output_of([compiler, *CPP_OPTIONS, f"-DSIZE={size}", root / "benchmarks" / f"{example.file}.cpp",
+            output_of([compiler, *CPP_OPTIONS, f"-DSIZE={size}", *part, root / "benchmarks" / f"{example.file}.cpp",
                        "-o", built])
         return [built]
 
     return Program(name, command, example.compiled)
 
 
-def python_program(root, name, script, size):
-    return Program(name, lambda asked: [sys.executable, "-I", root / "benchmarks" / script, asked], size)
+def python_program(root, example, name, script, size):
+    part = [example.part] if example.part else []
+    return Program(name, lambda asked: [sys.executable, "-I", root / "benchmarks" / script, asked, *part], size)
 
 
 # Every program of one example, each size built when first asked for; Caracal's first, as the others are set against it.
@@ -214,10 +312,10 @@ def example_programs(root, caracal, folder, example):
                 *(cpp_program(root, folder, example, name) for name in CPP_COMPILERS)]
     if example.numpy is not None:
         if has_numpy():
-            programs.append(python_program(root, NUMPY, f"{example.file}_numpy.py", example.numpy))
+            programs.append(python_program(root, example, NUMPY, f"{example.file}_numpy.py", example.numpy))
         else:
             print(f"numpy isn't installed for this Python, so it is left out of: {example.name}")
-    return [*programs, python_program(root, PYTHON, f"{example.file}.py", example.python)]
+    return [*programs, python_program(root, example, PYTHON, f"{example.file}.py", example.python)]
 
 
 def same_answer(one, other):
@@ -280,8 +378,10 @@ def timed_examples(root, caracal, folder, rounds):
         begun += 1
 
     rows = []
-    for example in EXAMPLES:
-        programs = example_programs(root, caracal, folder, example)
+    for place, example in enumerate(EXAMPLES):
+        own = folder / str(place)  # two examples may share a file's name
+        own.mkdir()
+        programs = example_programs(root, caracal, own, example)
         check_answers(example, programs)
         rows.append((example, time_programs(example, programs, rounds, tell_round)))
     return rows

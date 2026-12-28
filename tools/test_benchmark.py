@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -13,6 +14,10 @@ import benchmark  # noqa: E402
 import tests_program  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Examples built and run beside each other: one after another they took 26 s. A compiler each, so far below the eight
+# a computer may be held to (compilers-at-once.txt).
+EXAMPLES_AT_ONCE = 4
 
 
 # An example of one piece of work a step, checked at 100 steps; the short run does 1.
@@ -82,6 +87,7 @@ class CaracalsProgramsTest(unittest.TestCase):
         wave = self.source("interference", 9)
         self.assertIn("const steps := 9\n", wave)
         self.assertNotIn("compare(", wave)
+        self.assertNotIn("decimals =", wave)
 
     def test_an_example_without_the_text_to_change_is_told(self):
         for text in ["print(1)\n", "dt := 1\ndt := 1\n"]:
@@ -97,9 +103,10 @@ class AnswersTest(unittest.TestCase):
     def test_answers_apart_by_rounding_alone_are_the_same(self):
         self.check([pretend("Caracal"), pretend("C++", lambda size: (2.5 * (1 + 1e-13), 0.5))])
 
-    # The interference's error after running time backwards is rounding alone: about 1e-15, never the same twice.
-    def test_answers_next_to_nothing_are_the_same(self):
-        self.check([pretend("Caracal", lambda size: (3e-15, 1.0)), pretend("C++", lambda size: (8e-16, 1.0))])
+    # As the little of a wave that is past a wall: a mistake may show nowhere else.
+    def test_answers_next_to_nothing_must_be_the_same_too(self):
+        with self.assertRaises(benchmark.BenchmarkProblem):
+            self.check([pretend("Caracal", lambda size: (3e-15, 1.0)), pretend("C++", lambda size: (8e-16, 1.0))])
 
     def test_another_answer_is_told_with_both(self):
         for other in [(2.5001, 0.5), (2.5, 0.5001), (float("nan"), 0.5), (2.5,)]:
@@ -172,13 +179,20 @@ class ProgramsTest(unittest.TestCase):
         if not built:
             self.skipTest("no caracal.exe is built")
         newest = max(built, key=lambda path: path.stat().st_mtime)
-        for example in benchmark.EXAMPLES:
-            with self.subTest(example.name), mock.patch.dict(os.environ, tests_program.environment()), \
-                    tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
+
+        def names_checked(example):
+            with tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
                 programs = benchmark.example_programs(ROOT, newest, Path(folder), example)
-                self.assertEqual([program.name for program in programs if program.name != "Python with numpy"],
-                                 ["Caracal", "C++, Clang", "C++, GCC", "Python"])
-                benchmark.check_answers(example, programs)
+                try:
+                    benchmark.check_answers(example, programs)
+                except benchmark.BenchmarkProblem as problem:
+                    return str(problem)
+            return [program.name for program in programs if program.name != "Python with numpy"]
+
+        with mock.patch.dict(os.environ, tests_program.environment()), ThreadPoolExecutor(EXAMPLES_AT_ONCE) as pool:
+            for example, names in zip(benchmark.EXAMPLES, pool.map(names_checked, benchmark.EXAMPLES)):
+                with self.subTest(example.name):
+                    self.assertEqual(names, ["Caracal", "C++, Clang", "C++, GCC", "Python"])
 
     # Two rows may share a file, as the planets' do: one's programs must never be taken for the other's.
     def test_each_example_is_built_in_a_folder_of_its_own(self):
@@ -199,8 +213,9 @@ class ProgramsTest(unittest.TestCase):
     def test_a_part_is_asked_for_by_name(self):
         built = []
         with mock.patch.object(benchmark, "has_numpy", lambda: True), \
-                mock.patch.object(benchmark, "output_of", lambda command: built.append(command)):
-            programs = benchmark.example_programs(ROOT, Path("caracal"), Path("folder"),
+                mock.patch.object(benchmark, "output_of", lambda command: built.append(command)), \
+                tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
+            programs = benchmark.example_programs(ROOT, Path("caracal"), Path(folder),
                                                   pretend_example(part="sine", numpy=101))
             commands = {program.name: program.command(100) for program in programs}
         self.assertEqual(["-DPART=sine" in command for command in built], [False, True, True])
