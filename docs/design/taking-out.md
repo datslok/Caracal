@@ -30,6 +30,18 @@ x := xs.remove(0, keepOrder = false)     # x is 10, xs is [40, 20, 30]
 - **`last` is a position in the list whose method it is given to,** in a list's own `remove` as inside `[ ]` ([intervals](intervals.md)). A struct's own method called `remove` has none: `last` inside it belongs to the brackets around it, as in `xs[bag.remove(last)]`, and is an error where there are none.
 - **It changes the list, so it needs a variable or a part of one,** as every change does ([parameters](parameters.md)): `xs.copy().remove(last)` is an error.
 
+**The user's choice, Dec 28 2026: `xs.removeWhere(x => x < 0)` takes out every element the test holds for** (the user's own name). Not built yet:
+
+```
+xs := [3, -1, 4, -5, 9]
+xs.removeWhere(x => x < 0)                # xs is [3, 4, 9]
+ships.removeWhere(s => s.fuel <= 0)
+```
+
+**Why:** `where` says that a condition follows, as in `where T: Adds` ([functions](functions.md)), and a condition holds for as many as it holds for, so nobody expects it to stop at the first (the user's reason). Weighed: `xs.remove(x => x < 0)`, no second name, but `remove(1)` gives one element, so one method would answer in two ways; `xs.removeAll(…)`, Swift's and Kotlin's name, but without a test it looks like `clear`; `xs.removeEvery(…)`, the user's idea too, which says that all go but not that a test follows; `xs.removeEach(…)`, but `each xs > 0` asks about all of them; and `xs.keepOnly(x => x >= 0)`, the test saying what stays, as in maths' {x ∈ xs | x ≥ 0}, but "remove the dead ships" has to be turned around. Left out: `filter`, which doesn't say whether the test picks what stays or what goes.
+
+- **What it gives back** is still to decide.
+
 ## As built
 
 - **The position has no name** (Dec 28 2026, told to the user, not reviewed), so it comes first: `xs.remove(keepOrder = false, 0)` is an error, as `0` stands in `keepOrder`'s place.
