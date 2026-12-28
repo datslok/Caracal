@@ -94,6 +94,7 @@
 | [research/RETURNED_LISTS.md](research/RETURNED_LISTS.md) | A function giving back one of its big inputs, `biggest(a, b)`, in six languages: a look, a copy or an error |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
+| [research/SMALL_POWERS.md](research/SMALL_POWERS.md) | Small whole powers of our own, `x³` to `x⁸`: the method, how sure it is, how far up it stays quicker |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/COMPARING_LISTS.md](research/COMPARING_LISTS.md) | `xs == ys` as one answer or one per element: Julia, Swift, numpy, Rust, Nim, MATLAB; where the talk with the user stands |
@@ -214,6 +215,7 @@
 | [buildlog/phase-4-part-14.md](buildlog/phase-4-part-14.md) | The build log's fourteenth part for phase 4: `measure-same-element` to `typed-looks` |
 | [buildlog/phase-4-part-15.md](buildlog/phase-4-part-15.md) | The build log's fifteenth part for phase 4: `typed-slice-names` to `typed-looks`, the word built |
 | [buildlog/phase-4-part-16.md](buildlog/phase-4-part-16.md) | The build log's sixteenth part for phase 4: `merge-needs-pass` to `empty-lists-stop`, Dec 24 to 25 |
+| [buildlog/phase-4-part-17.md](buildlog/phase-4-part-17.md) | The build log's seventeenth part for phase 4: `tuple-order` to `trace-unbuilt-examples`, Dec 24 to 27 |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |
