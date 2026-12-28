@@ -1,67 +1,58 @@
-# A square drum with fixed edges. Wave speed and side length are both one.
-# Compare a two-mode vibration with the exact solution at t = 1.
-# The initial velocity is zero. The modes beat at different frequencies.
+# A square drum with fixed edges, its side and the speed of its waves both one.
+# Two ways of vibrating at once, each at its own frequency, compared with the exact answer at t = 1.
 
 Mode := struct
-    horizontal: f64
-    vertical: f64
+    across: i64                           # half waves from side to side
+    down: i64
     amplitude: f64
 
-    value(self, x: f64, y: f64, t: f64) :=
-        k := self.horizontal * π
-        l := self.vertical * π
-        frequency := √(k² + l²)
-        return self.amplitude * sin(k * x) * sin(l * y) * cos(frequency * t)
+    height(self, x: f64, y: f64, t: f64) :=
+        k, l := self.across * π, self.down * π
+        return self.amplitude * sin(k * x) * sin(l * y) * cos(√(k² + l²) * t)
 
-exact(x: f64, y: f64, t: f64) :=
-    low := Mode(1, 1, 1.0)
-    high := Mode(3, 2, 0.35)
-    return low.value(x, y, t) + high.value(x, y, t)
+exact(x: f64, y: f64, t: f64) := Mode(1, 1, 1.0).height(x, y, t) + Mode(3, 2, 0.35).height(x, y, t)
 
-# A grid of heights, its edge fixed at zero.
-sample(n: i64, shape: (f64, f64) -> f64) :=
-    grid := []
+# The drum as it starts: n steps along each side, the edge at rest.
+drum(n: i64) :=
+    u := []
     for j in 0 .. n do
         row := []
         for i in 0 .. n do
             inside := 0 < i < n and 0 < j < n
-            row.append(if inside then shape(i / n, j / n) else 0.0)
-        grid.append(row)
-    return grid
+            row.append(if inside then exact(i / n, j / n, 0.0) else 0.0)
+        u.append(row)
+    return u
 
-# Overwrite the older layer, each point from the current one, `u`, and its four neighbours there.
-# The factor h^-2 is included in the time step.
-advance(mut older: List[List[f64]], u: List[List[f64]], n: i64, factor: f64) :=
-    for j in 1 ..< n do
+# One step in time: each point of `old` becomes the next one, from `u` and its four neighbours there.
+advance(mut old: List[List[f64]], u: List[List[f64]], factor: f64) :=
+    for j in 1 ..< u.len() - 1 do
         above, here, below := u[j - 1], u[j], u[j + 1]
-        old := mut older[j]
-        for i in 1 ..< n do
+        next := mut old[j]
+        for i in 1 ..< here.len() - 1 do
             neighbours := here[i - 1] + here[i + 1] + above[i] + below[i]
-            old[i] = 2 * here[i] - old[i] + factor * (neighbours - 4 * here[i])
+            next[i] = 2 * here[i] - next[i] + factor * (neighbours - 4 * here[i])
 
-# The discrete L2 error, including the cell area.
-errorNorm(u: List[List[f64]], n: i64) :=
+# How far the drum is from the exact answer at t = 1, over its whole area.
+error(u: List[List[f64]]) :=
+    n := u.len() - 1
     total := 0.0
     for j in 1 ..< n do
         for i in 1 ..< n do
-            residual := u[j][i] - exact(i / n, j / n, 1.0)
-            total += residual²
+            total += (u[j][i] - exact(i / n, j / n, 1.0))²
     return √(total) / n
 
+# Steps of half a grid step in time, so (dt/h)² = 1/4. The first gets half of that, as the drum starts at rest.
 solve(n: i64) :=
-    # dt = h/2. The first step gets half the kick for zero initial velocity.
-    even := sample(n, (x, y) => exact(x, y, 0.0))
-    odd := even.copy()
-    advance(odd, even, n, 0.125)
-    advance(even, odd, n, 0.25)
-    for pair in 1 ..< n do
-        advance(odd, even, n, 0.25)
-        advance(even, odd, n, 0.25)
-    return errorNorm(even, n)
+    u := drum(n)
+    old := u.copy()
+    for step in 1 .. 2 * n do
+        advance(old, u, if step == 1 then 0.125 else 0.25)
+        old, u = u, old
+    return error(u)
 
-# Each doubling should reduce the error by a factor close to four.
+# Each doubling should make the error about four times smaller.
 previous := solve(16)
 for size in [32, 64, 128, 256, 512] do
-    error := solve(size)
-    print(size, error, previous / error, decimals = 10)
-    previous = error
+    now := solve(size)
+    print(size, now, previous / now, decimals = 10)
+    previous = now

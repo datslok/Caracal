@@ -1,22 +1,17 @@
 # A ball dropped from 10 m bounces, each bounce keeping 80% of its speed and so 64% of its height.
-# The peak heights go into a list until they fall below 1 cm, then the list is looped over.
 
 const kept := 0.8                 # the share of speed a bounce keeps
 
-heights := []                     # an empty list: its first element makes it a List[f64]
-height := 10.0                    # m
-while height >= 0.01 do
-    heights.append(height)
-    height *= kept^2
+# Every peak down to 1 cm.
+heights := [10.0]                 # m
+while heights[last] * kept² >= 0.01 do heights.append(heights[last] * kept²)
 
 print(heights.len())
 print(heights, decimals = 3)
 
-# The whole path: down from the first height, then up and down again for each bounce after it.
-path := 0.0
-for h in heights do
-    path += 2 * h
-path -= heights[0]
+# The whole path: up and down again for every peak, but the first is only fallen from.
+path := -heights[0]
+for h in heights do path += 2 * h
 
 # Endless bounces would add up to h (1 + e²) / (1 - e²), a geometric series; the list stops a hair short.
-print(path, heights[0] * (1 + kept^2) / (1 - kept^2), decimals = 3)
+print(path, heights[0] * (1 + kept²) / (1 - kept²), decimals = 3)

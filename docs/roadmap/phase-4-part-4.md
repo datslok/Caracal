@@ -107,3 +107,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] `tools/benchmark.py`, the box in C++, Python and numpy in `benchmarks/`
     - [x] The table in `README.md`
 - [x] The drum and Fibonacci, timed next, written with today's features: `examples-newer-features`
+- [x] The other examples written again from scratch with today's features: `remade-examples`

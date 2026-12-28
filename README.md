@@ -52,7 +52,7 @@ Here's how two bodies pull on each other in the [solar system example](examples/
 ```
 pull(mut a: Body, mut b: Body, dt: f64) :=
     gap := b.position - a.position
-    push := gap * (G * dt / gap.length()^3)
+    push := gap * (G * dt / gap.length()³)
     a.velocity += push * b.mass
     b.velocity -= push * a.mass
 ```

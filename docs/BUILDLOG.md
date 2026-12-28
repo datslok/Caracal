@@ -270,3 +270,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The same errors but for one last digit of ten, the terms being added in another order.
 - Tried and left out: its results as one aligned table, as every column gets the same decimals and the size read `32.0000000000`.
 - `fib.car` has its `if` on one line.
+
+### `remade-examples` (Dec 28 2026)
+
+- Seven of the nine examples written again from scratch, as the user asked whether changing single lines was how they'd be written today. For the two slits it wasn't. `fib.car` and `ideal_gas.car` stay.
+- Each prints exactly what the old one did, every digit, and leaks nothing.
+- `interference.car` solves one line of points at a time, a row where it lies or a column copied out and back, where four lists went through every function with a start and a stride. 190 lines are 162.
+- It is slower, 4.0 s against 3.3 (laptop, best of 4). Room reserved for its lists gives back about half, 3.7 s, and was left out for the reader's sake; the rest wasn't looked at.
+- A struct holding the four lists was tried first: shorter calls, the same program otherwise, as quick as the old one.
+- Its `movie` switch, off by default, printed every tenth frame as rows of numbers. Gone (the user's yes): plotting will show the wave.
+- `membrane.car` does one step a round, then `old, u = u, old`: 0.53 s against 0.58.
