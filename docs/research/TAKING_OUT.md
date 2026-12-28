@@ -50,6 +50,6 @@ Checked Dec 28 2026 through a web search's summaries, unless marked.
 
 - How taking out the last one, and one at a position, are written: `xs.remove(last)` and `xs.remove(1)` (the user's choice, Dec 27 2026).
 - The quick way that changes the order: `xs.remove(0, keepOrder = false)` (the user's choice, Dec 28 2026).
-- Every element a test holds for, in one go: `xs.removeWhere(x => x < 0)` (the user's choice, Dec 28 2026). Open: what it gives back.
+- Every element a test holds for, in one go: `xs.removeWhere(x => x < 0)`, giving back the ones that went (the user's choices, Dec 28 2026).
 - By value, once `x in xs` is decided: `xs.remove(value = 3)` is the user's idea. Open: what it gives back, whether one or every such value goes, and what happens when there is none.
 - How one is put in at a position, `insert`.

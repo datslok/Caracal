@@ -40,7 +40,14 @@ ships.removeWhere(s => s.fuel <= 0)
 
 **Why:** `where` says that a condition follows, as in `where T: Adds` ([functions](functions.md)), and a condition holds for as many as it holds for, so nobody expects it to stop at the first (the user's reason). Weighed: `xs.remove(x => x < 0)`, no second name, but `remove(1)` gives one element, so one method would answer in two ways; `xs.removeAll(…)`, Swift's and Kotlin's name, but without a test it looks like `clear`; `xs.removeEvery(…)`, the user's idea too, which says that all go but not that a test follows; `xs.removeEach(…)`, but `each xs > 0` asks about all of them; and `xs.keepOnly(x => x >= 0)`, the test saying what stays, as in maths' {x ∈ xs | x ≥ 0}, but "remove the dead ships" has to be turned around. Left out: `filter`, which doesn't say whether the test picks what stays or what goes.
 
-- **What it gives back** is still to decide.
+**The user's choice, Dec 28 2026: `removeWhere` gives back the elements it took out,** a list of them. Not built yet:
+
+```
+xs := [3, -1, 4, -5, 9]
+gone := xs.removeWhere(x => x < 0)        # gone is [-1, -5], xs is [3, 4, 9]
+```
+
+**Why:** "when you remove something you can see exactly what you removed", and that shouldn't depend on its size or on what kind of thing it is (the user's reason); `xs.remove(i)` gives its element alike. Weighed: nothing, as in Swift, the simplest, and giving something back later breaks no program, but whoever needs what went writes the loop by hand; and how many went, as in C++, no second list ever made, but the elements themselves are lost.
 
 ## As built
 

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Lists, slices and `last` > Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-- **Next:** Decide first: what `xs.removeWhere(x => x < 0)` gives back
-- **Then:** `xs.removeWhere(x => x < 0)` built (taking-out.md)
+- **Next:** `xs.removeWhere(x => x < 0)` built, giving back the ones that went (taking-out.md)
+- **Then:** Decide first: putting one in at a position
 
 ---
 
@@ -53,8 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Lists, slices and `last`
     - [ ] Elements taken out of a list and put in, before sorting (the user's choice, Dec 27 2026; taking-out.md)
-        - [ ] Decide first: what `xs.removeWhere(x => x < 0)` gives back
-        - [ ] `xs.removeWhere(x => x < 0)` built (taking-out.md)
+        - [ ] `xs.removeWhere(x => x < 0)` built, giving back the ones that went (taking-out.md)
         - [ ] Decide first: putting one in at a position
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
