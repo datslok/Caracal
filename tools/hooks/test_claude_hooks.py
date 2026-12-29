@@ -1341,8 +1341,9 @@ class SuiteBesideACommit(unittest.TestCase):
     COMMIT = "git add -A && git commit -qm 'A step'"
 
     # What the check says to the last of the calls, each (message, command): its exit code and stderr. A session's file
-    # holds each call of a message on a line of its own, under one id, as here.
-    def check(self, *calls, project=None):
+    # holds each call of a message on a line of its own, under one id, as here. The suite runs these tests, so what
+    # really runs isn't looked at.
+    def check(self, *calls):
         with tempfile.TemporaryDirectory() as folder:
             transcript = Path(folder) / "session.jsonl"
             entries = [{"type": "assistant", "message": {"id": message, "content": [
@@ -1351,8 +1352,22 @@ class SuiteBesideACommit(unittest.TestCase):
             transcript.write_text("\n".join(json.dumps(entry) for entry in entries) + "\n", encoding="utf-8")
             event = {"tool_use_id": f"call{len(calls) - 1}", "transcript_path": str(transcript),
                      "tool_input": {"command": calls[-1][1]}}
-            result = run_hook("commands", event, project)
-        return result.returncode, result.stderr
+            return self.answer(event)
+
+    def answer(self, event):
+        (Path(TESTS_PROJECT.name) / claude_hooks.HEAVY_MARK).unlink(missing_ok=True)
+        quiet = [(7, "explorer.exe", "explorer.exe")]
+        with unittest.mock.patch.object(claude_hooks, "all_processes", return_value=quiet):
+            with unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                try:
+                    claude_hooks.check_commands(event)
+                except SystemExit as stop:
+                    return stop.code, stderr.getvalue()
+        return 0, stderr.getvalue()
+
+    def setUp(self):
+        clear_mark()
+        self.addCleanup(clear_mark)
 
     # However long the commit took: calls of one message run one after another, the suite's hook 6 s after the commit's
     # when this happened, so no time tells them apart.
@@ -1374,20 +1389,16 @@ class SuiteBesideACommit(unittest.TestCase):
                       [("a", "echo git commit"), ("a", self.SUITE)]]:
             self.assertEqual(self.check(*calls), (0, ""), calls)
 
-    # Sent again once the answer is read, it isn't held a second time as a step after a refusal.
+    # Sent again at once, it isn't held a second time as a step after a refusal.
     def test_the_suite_sent_again_passes(self):
-        with tempfile.TemporaryDirectory() as project:
-            self.assertEqual(self.check(("a", self.COMMIT), ("a", self.SUITE), project=project)[0], 2)
-            held = Path(project) / claude_hooks.REFUSED_MARK
-            before = time.time() - claude_hooks.HELD_MARK_SECONDS - 1
-            os.utime(held, (before, before))
-            self.assertEqual(self.check(("b", self.SUITE), project=project), (0, ""))
+        self.assertEqual(self.check(("a", self.COMMIT), ("a", self.SUITE))[0], 2)
+        self.assertEqual(self.check(("b", self.SUITE)), (0, ""))
 
     # Another command beside a commit is nothing to this check, and a session that can't be read lets the suite run.
     def test_other_calls_and_an_unread_session_pass(self):
         self.assertEqual(self.check(("a", self.COMMIT), ("a", "git status -s"))[0], 0)
         event = {"tool_use_id": "x", "transcript_path": "no/such/file.jsonl", "tool_input": {"command": self.SUITE}}
-        self.assertEqual(run_hook("commands", event).returncode, 0)
+        self.assertEqual(self.answer(event), (0, ""))
 
 
 # The commands check: runs that must stay in the foreground.

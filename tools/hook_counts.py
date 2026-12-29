@@ -34,6 +34,7 @@ MOST_SHOWN = 100
 # Each rule's name in the log and its row's words.
 RULES = {
     "held-back": "Held back once after another refusal",
+    "suite-beside-commit": "The suite sent beside a commit",
     "background-run": "Plants or random programs in the background",
     "forbidden-flags": "A flag that breaks the tests",
     "untagged-run": "caracal without its tag",

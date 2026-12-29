@@ -233,3 +233,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The first test passed before the code: LLVM sees by itself that two elements of one list lie a whole number of structs apart. It takes them from two lists now.
 - Planted bugs caught: 4 of 4. 3000 random programs right.
 - No blind reader: no rule of the language changed.
+
+### `mistake-suite-beside-commit` (Dec 29 2026)
+
+- The user found a dead progress window. The record showed why: the suite had been sent beside a commit whose reminder asked for one more change, so it was stopped as its window opened. A step sent beside the one it needed, for the third time; they chose a hook ([hooks.md](architecture/hooks.md)) over a line in the `merge-branch` skill, which has to be remembered.
+- The rule offered, "within 5 seconds of a commit", would have missed that very case: calls of one message run one after another, the suite's hook 6 s after the commit's. The hook reads in the session's file which calls share a message, so a suite sent by itself is never held.
+- Tried live: a stand-in for the suite beside a commit was held. Sent again at once it was held a second time, by the mark a refusal leaves, so this hook leaves none.
+- Its tests first failed beside any heavy run, as they would have in the suite: they no longer look at what really runs.
+- Planted bugs caught: 4 of 4.
