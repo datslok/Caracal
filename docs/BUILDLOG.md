@@ -275,5 +275,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ### `numpy-everywhere` (Dec 29 2026)
 
-- numpy timed for all ten rows, the user's choice after asking why four examples had none ([benchmark.md](design/benchmark.md)). It takes 14 times Caracal's time for the thrown ball, 63 and 190 for the planets, 7.1 for Fibonacci, and beats Caracal at the bouncing balls, 0.69.
+- numpy timed for all ten rows, the user's choice after asking why four examples had none ([benchmark.md](design/benchmark.md)). It takes 14 times Caracal's time for the thrown ball, 63 and 190 for the planets, 7.1 for Fibonacci, and beats Caracal at the bouncing balls, 0.69. As it keeps their heights another way, the README says every program solves the same problem, no longer that it does the same work (an outside review the user passed on).
 - Planted bugs caught: 3 of 3.
