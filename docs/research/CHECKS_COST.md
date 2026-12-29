@@ -88,4 +88,6 @@ A trial compiler, never committed, with a pass of our own run after LLVM has inl
 - **How a test is made:** the first and last index against the length, as an index moves evenly in between. A row's length may be read ahead only once the checks before it have passed, so the tests are asked one after another.
 - **A trap in timing it:** `cache.use=false` still hands back the first program built from a source by the same compiler, so a trial's off and on need a source file each.
 
+**Built and timed again, Dec 29 2026,** the benchmark run twice: the drum took 0.71 and 0.79 ns a point, Clang 0.94 times that in both. No other row changed by more than a tenth from the README's table of the day before.
+
 **How others do it:** Java's HotSpot tests the first and last index before the loop too, but if one fails it goes on in its interpreter; that is what makes it legal there: "range checks deoptimize rather than throw" ([Red Hat](https://developers.redhat.com/articles/2022/03/16/range-check-elimination-loops-openjdks-hotspot-jvm)). Caracal has no interpreter to fall back on, so the checked copy of the loop takes its place. LLVM's IRCE "splits a loop's iteration space into three disjoint ranges" ([source](https://llvm.org/doxygen/InductiveRangeCheckElimination_8cpp_source.html)), up to three copies.

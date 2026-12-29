@@ -153,3 +153,9 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] The tests: the same output and errors with the setting on and off
 - [x] Lists whose length is known before the loop
 - [x] Rows of a grid, their lengths and addresses read ahead once the checks before them pass
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed**
+
+- [x] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+    - [x] One test in front of a loop, unchecked if every index fits (CHECKS_COST.md, branch `test-before-loop`)
+        - [x] Every row of the benchmark timed again, and the README's table
