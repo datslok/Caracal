@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-- **Next:** Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`
+- **Next:** Built, where fields lie decided in one place, for the GPU to change later
 - **Then:** Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
 
 ---
@@ -52,7 +52,8 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-    - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
+    - [ ] A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`
+        - [ ] Built, where fields lie decided in one place, for the GPU to change later
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
         - [ ] The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
@@ -253,6 +254,7 @@ Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" run
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
 - [ ] Calling C libraries, researched and decided first: Vulkan (NVIDIA's driver), for ClowderOS's apps and compositor
+    - [ ] Decide first: the word for a struct whose fields lie exactly as asked, for C and the GPU (building.md)
 - [ ] The rest of files; dictionaries, sets (syntax.md); Linux system calls; ClowderOS
     - [ ] Decide first: hashing a struct by itself, for dictionary keys (STRUCTS.md)
 - [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first

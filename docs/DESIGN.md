@@ -84,10 +84,6 @@ It has three jobs, and every decision is weighed against all three:
 
 Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the step that needs it, in the same order as here. A new one gets its line there the same day.
 
-### Phase 4: the benchmark
-
-- *Benchmark:* a struct's fields in memory as written, or sorted to be smaller, decided with sizes and times
-
 ### Phase 5: everyday lists and functions
 
 - **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), with these holes found in the decided rules (Dec 8 2026):
@@ -157,5 +153,5 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 13
 - *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))
 - *Units of measure:* new units, units in parameter types, angles ([numbers](design/numbers.md))
-- *One source for CPU and GPU:* the GPU call's spelling ([building](design/building.md))
+- *One source for CPU and GPU:* the GPU call's spelling; the word for a struct whose fields lie exactly as asked, for the GPU and C ([building](design/building.md))
 - *Before the first public release:* whether the compiler keeps compiling old versions, or only converts them ([research](research/LANGUAGE_VERSIONS.md))

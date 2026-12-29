@@ -159,3 +159,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [x] One test in front of a loop, unchecked if every index fits (CHECKS_COST.md, branch `test-before-loop`)
         - [x] Every row of the benchmark timed again, and the README's table
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`**
+
+- [x] Decided, with sizes and times (STRUCTS_IN_LLVM.md); its tests

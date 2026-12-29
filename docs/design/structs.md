@@ -48,6 +48,8 @@ c.moveBy(Vec2(1, 0))
 - **A dot calls only the struct's own methods, and a calculation always has brackets,** `c.area()`: [calls](calls.md).
 - **As built** (told to the user, Dec 8 2026): `self` is always the first parameter and needs no type; fields and methods may come in any order; a struct needs at least one field.
 
+- **Fields are sorted in memory where that makes the struct smaller** (the user's choice, Dec 29 2026), tuples' parts too; where it saves nothing they lie as written. Only memory changes: building, printing and comparing go by the written order. **Why:** fields are written in the order that reads best, and a list of a million enemies of 40 bytes, not 56, is gone through in 4.1 ns each, not 5.5. Against it: busy fields written side by side may end up apart ([measured](../research/STRUCTS_IN_LLVM.md)). Weighed: as written (Swift), where every struct asks its writer to think of bytes. The GPU and C will ask for a word meaning "exactly so", decided with them ([building](building.md)).
+
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
 
 ## Building one

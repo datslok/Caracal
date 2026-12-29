@@ -58,6 +58,7 @@ add_executable(tests
     types_test.cpp
     interval_test.cpp
     large_struct_test.cpp
+    field_order_test.cpp
     range_test.cpp
     list_equality_inside_test.cpp
     list_order_blocks_test.cpp

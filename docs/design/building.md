@@ -115,6 +115,7 @@ moveAll(particles, dt)                # on the CPU
 gpu.run(moveAll, particles, dt)       # the same function on the GPU (spelling not decided)
 ```
 
+- **A struct's fields may lie in another order than written** ([structs](structs.md)), but the GPU reads each at an exact place. So where fields lie is decided in one place in the compiler, for a word on the struct to change when the GPU or C comes (the user's ask, Dec 29 2026). The word isn't decided, nor whether the GPU's rules and C's need one each.
 - **The compiler checks GPU limits:** code sent to the GPU can't open files or grow lists.
 - **"Works well" is measured when it's built:** fast, with clear errors; if not, GPU code stays in a separate shader language.
 
