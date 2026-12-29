@@ -211,3 +211,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Three of the new tests couldn't fail for the reason they named: the row's own check was asked first and already refused. The danger is a row whose check LLVM took out, as an `if` or `break` before it proves it; they are written so now, and the exact rules are tested on a loop in LLVM's own language.
 - 530 random loops over uneven grids, a loop copied in 484 of the programs and 321 stopping with an error, did the same with it on and off. Planted bugs caught: 10 of 10.
 - The benchmark again: the drum from 1.7 to 0.79 ns a point, from 2.3 times slower than C++ to level. The first run was timed with MSYS2's Python by mistake, quicker than Anaconda's and without numpy, and thrown away.
+
+### `fast-maths-note` (Dec 29 2026)
+
+- Docs only: a setting for faster, less exact maths was talked through and dropped for now ([powers.md](design/powers.md)). Nothing was built or timed for it.
