@@ -121,7 +121,7 @@ numpy is made for long arrays. The planets are only six bodies, so there it spen
 
 Caracal checks that every index is inside its list, and the drum is level even so: before a loop starts, the program asks once whether they will all fit, and if so it leaves the checks out.
 
-Every program does the same work and gets the same answer, but for rounding. "Level" means within a tenth, and C++ is the quicker of Clang and GCC, both with `-O2`. The times are from a laptop with a Ryzen 7 7735HS. [How it's measured](docs/architecture/benchmark.md), so you can run it yourself, and [how the reasons were tested](docs/research/WHY_CPP_IS_QUICKER.md).
+Every program solves the same problem and gets the same answer, apart from rounding. "Level" means within a tenth, and C++ is the quicker of Clang and GCC, both with `-O2`. The times are from a laptop with a Ryzen 7 7735HS. [How it's measured](docs/architecture/benchmark.md), so you can run it yourself, and [how the reasons were tested](docs/research/WHY_CPP_IS_QUICKER.md).
 
 ## Learn Caracal
 
