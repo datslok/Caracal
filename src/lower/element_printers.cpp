@@ -52,10 +52,10 @@ llvm::Function* ElementPrinters::made(Type type, bool hasDecimals) {
         return function;
     }
     const program::BuiltType& shape = table.shape(type);
-    for (std::size_t part = 0; part < shape.parts.size(); ++part) {
+    for (std::uint32_t part = 0; part < shape.parts.size(); ++part) {
         runtime.gatherText(builder, gathered, textBeforePart(shape, names, part));
         const Type partType = shape.parts[part];
-        llvm::Value* address = builder.CreateStructGEP(types.of(type), element, static_cast<unsigned>(part));
+        llvm::Value* address = types.partAt(builder, type, element, part);
         gather(builder, address, partType, gathered, decimals, hasDecimals);
     }
     runtime.gatherText(builder, gathered, ")");

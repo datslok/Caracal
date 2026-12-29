@@ -215,3 +215,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `fast-maths-note` (Dec 29 2026)
 
 - Docs only: a setting for faster, less exact maths was talked through and dropped for now ([powers.md](design/powers.md)). Nothing was built or timed for it.
+
+### `struct-field-order` (Dec 29 2026)
+
+- A struct's fields, and a tuple's parts, are sorted in memory where that makes it smaller ([field-order.md](architecture/field-order.md)). A million enemies of mixed fields, gone through in order: 5.5 to 4.1 ns each ([measured](research/STRUCTS_IN_LLVM.md)).
+- Both orders were timed first, written by hand in Caracal, so the choice was made before the compiler changed. The one case made to be bad for sorting lost 11%.
+- Lowering handed a part's written number straight to LLVM in 12 places; all now ask `Types`. The GPU and C will want their own order, which has one place to go.
+- Planted bugs caught: 7 of 7.
+- No blind reader: a program can't show where its fields lie, so there is nothing to predict.

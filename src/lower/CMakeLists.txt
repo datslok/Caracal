@@ -3,6 +3,7 @@ add_library(lower STATIC
     debug_locations.cpp
     desktop_window.cpp
     element_printers.cpp
+    field_order.cpp
     heap.cpp
     large_values.cpp
     list_freeing.cpp
