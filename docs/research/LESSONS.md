@@ -33,7 +33,7 @@ How other languages write their first lessons, how they test the code in their d
 - **Elixir's doctests:** code after `iex>`, the expected value on the next line, exceptions as `** (RuntimeError) msg`; values only, "doctest will not try to capture the output" ([ExUnit.DocTest](https://ex-unit.hexdocs.pm/ExUnit.DocTest.html)).
 - **Zig's language reference:** its "code samples are compiled and tested as part of the main test suite"; each example file ends with a marker such as `// exe=succeed`, `// exe=fail` or `// syntax` ([hello.zig](https://raw.githubusercontent.com/ziglang/zig/master/doc/langref/hello.zig), [reference](https://ziglang.org/documentation/master)).
 - **Gleam's tour:** how its examples are tested *(unconfirmed)*.
-- **For Caracal:** `>>>` sessions don't fit, since Caracal runs files, not a REPL (until phase 10). The output-comparing kinds (Go, Python) fit a language whose first programs print.
+- **For Caracal:** `>>>` sessions don't fit, since Caracal runs files, not a REPL (until phase 11). The output-comparing kinds (Go, Python) fit a language whose first programs print.
 
 ## What teaching research says
 
@@ -43,5 +43,5 @@ How other languages write their first lessons, how they test the code in their d
 
 ## Options for Caracal
 
-- **A lesson's shape:** one topic per short page (Go, Gleam), which becomes phase 12's "Try it yourself" pages directly; or one chapter building a single program (Rust's ch. 2), a stronger story but long and hard to split later; or short pages in PRIMM's order (predict, run, change) with exercises on their own page (w3schools, Exercism).
+- **A lesson's shape:** one topic per short page (Go, Gleam), which becomes phase 13's "Try it yourself" pages directly; or one chapter building a single program (Rust's ch. 2), a stronger story but long and hard to split later; or short pages in PRIMM's order (predict, run, change) with exercises on their own page (w3schools, Exercism).
 - **Marking the expected output:** a separate fence right after the code, its exact output or exact message, which the website can show as "Output:" or hide for predicting; or Go's comment at the end of the code (`# Output: 55`), one block but the answer sits inside the code the reader edits; plus attributes on the fence for the exceptions (an exit code, a program that must not compile), as Rust and Zig do.

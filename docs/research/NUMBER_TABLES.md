@@ -1,6 +1,6 @@
 # Numbers in tables: digits after the dot, lined-up columns
 
-Research for phase 3's last building step, "numbers lined up in a table's columns" (Dec 8 2026). Already decided: what `print` shows by itself, the shortest digits that read back ([numbers.md](../design/numbers.md)). Text waits for phase 7; `print` took one value when this was written. Each claim comes from the page linked; *(run)* was tried in Python on this machine.
+Research for phase 3's last building step, "numbers lined up in a table's columns" (Dec 8 2026). Already decided: what `print` shows by itself, the shortest digits that read back ([numbers.md](../design/numbers.md)). Text waits for phase 8; `print` took one value when this was written. Each claim comes from the page linked; *(run)* was tried in Python on this machine.
 
 ## 1. Asking for two digits after the dot
 

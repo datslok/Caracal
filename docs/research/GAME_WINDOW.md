@@ -58,7 +58,21 @@ Windows talks to a window only when its program asks for messages, in `window.sh
 - **A slow frame:** after several seconds without asking, Windows calls the window not responding and puts a ghost in its place ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-peekmessagew)).
 - **Dragging the window stops the program:** Windows runs a loop of its own until the window is let go ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove)). For games the known ways round it are a timer that goes on drawing, or a thread of its own, called the smoothest ([one developer's report](https://gamedev.net/forums/topic/287698/)).
 
-**To decide before the window is built:** the window on the program's own thread, simplest, where both happen; or on a second thread of Caracal's own, where the window always answers and the simulation goes on, for a lock around the pixels and keys, and a thread before phase 7. Neither was tried.
+**To decide before the window is built:** the window on the program's own thread, simplest, where both happen; or on a second thread of Caracal's own, where the window always answers and the simulation goes on, for a lock around the pixels and keys, and a thread before phase 8. Neither was tried.
+
+## Simulations drawn with snake's window
+
+Tried Dec 29 2026 (laptop) for the basic plots, phase 5, with the window hidden, 120 frames asked for at 60 a second. Each took 2.3 to 2.4 s in all, its compiling counted, so all three kept about that pace:
+
+- the ideal gas, 1,000 particles as squares;
+- the drum, 129 by 129 points, a coloured square each;
+- a pendulum's angle against time, up to 121 points, by a plot of 14 lines written in Caracal: dots, no axes.
+
+**How others do it,** from search results, the pages not read in full:
+
+- **VPython**, for physics teaching: a curve is made once, then given a point a step, `a.plot(x, sin(x))` in a loop beside `rate(30)`; its graph opens by itself ([docs](https://glowscript.org/docs/VPythonDocs/graph.html)).
+- **Round numbers on an axis:** Heckbert's method, steps of 1, 2 or 5 times a power of ten ([1990](https://www.ri.cmu.edu/publications/nice-numbers-for-graph-labels)). With few numbers its axis can reach far past the data ([Talbot and others, 2010](https://www.tableau.com/sites/default/files/2023-01/infovis2010-talbot-tickmarks.pdf)).
+- **Smooth lines:** Wu's method shades the two dots nearest the line, for lines one dot wide; thicker ones need more ([Wikipedia](https://en.wikipedia.org/wiki/Xiaolin_Wu%27s_line_algorithm)).
 
 ## Not looked at yet
 

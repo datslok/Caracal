@@ -6,7 +6,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 
 ## Three layers
 
-- **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 8).
+- **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
 - **Five functions of the runtime,** which `window.car` calls by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Pressed` and `Show`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
