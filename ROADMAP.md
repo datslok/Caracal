@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
 - **Next:** Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
-- **Then:** The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
+- **Then:** Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
 
 ---
 
@@ -53,6 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
+    - [ ] Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
         - [ ] The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
     - [ ] Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
@@ -68,6 +69,7 @@ A phase of its own, as the particle box needs none of it (the user's choice, Dec
     - [ ] Decide first: how it is written
 - [ ] An unnamed function used on the spot looks at a list, or a struct holding one (the user's choice, Dec 28 2026)
     - [ ] Research unnamed functions looking at lists; one being changed stays an error (taking-out.md)
+        - [ ] Also where the call itself changes it, `apply(i => xs[i], xs)`, or `noalias` is wrong (NO_OVERLAP.md)
 - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
     - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
     - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
@@ -156,6 +158,7 @@ Milestone: the particle box on all the processor's cores, a line of text telling
 - [ ] `shared` and `weak`; arenas (memory.md)
     - [ ] Decide first: what `shared` may change while two names hold one object
     - [ ] Decide first: a struct with a `shared` field, copied in silence or big (memory.md)
+    - [ ] No `noalias` on what is `shared`, as two names may reach it (NO_OVERLAP.md)
     - [ ] Decide first: a "nothing" value, which a `weak` name gives once its object is gone (names.md)
     - [ ] Decide: a list of mixed types, `List[HasArea]` (STRUCTS.md)
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
