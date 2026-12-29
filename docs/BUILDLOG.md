@@ -223,3 +223,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Lowering handed a part's written number straight to LLVM in 12 places; all now ask `Types`. The GPU and C will want their own order, which has one place to go.
 - Planted bugs caught: 7 of 7.
 - No blind reader: a program can't show where its fields lie, so there is nothing to predict.
+
+### `no-overlap` (Dec 29 2026)
+
+- LLVM is told that what a function is given by its address is reached no other way, `noalias` ([no-overlap.md](architecture/no-overlap.md)). Two structs changing each other: about twice as fast. Of seven other loops six are the same machine code as before; the benchmark's rows and compile time are level ([NO_OVERLAP.md](research/NO_OVERLAP.md)).
+- A trial compiler came first and showed that the loop the step was waiting for, `u[order[k]][i]`, gains nothing from it: the promise stops at a list's address. Number types kept apart do that, 3.5 times as fast: a step of its own now.
+- Dropped: each list's elements marked as its own, which gained nothing more and is false once two lists trade in a loop.
+- One loop seemed 14% slower; its machine code was the same, and timed again it was level.
+- The first test passed before the code: LLVM sees by itself that two elements of one list lie a whole number of structs apart. It takes them from two lists now.
+- Planted bugs caught: 4 of 4. 3000 random programs right.
+- No blind reader: no rule of the language changed.

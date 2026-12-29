@@ -1,6 +1,6 @@
 # Telling LLVM what can't overlap
 
-Research for phase 4's step on `noalias` (ROADMAP.md), Dec 29 2026, on the laptop. Not built. What the attribute is among the others: [STRUCTS_IN_LLVM.md](STRUCTS_IN_LLVM.md).
+Research for phase 4's step on `noalias` (ROADMAP.md), Dec 29 2026, on the laptop. By name is built ([no-overlap.md](../architecture/no-overlap.md)), by number type not yet. What the attribute is among the others: [STRUCTS_IN_LLVM.md](STRUCTS_IN_LLVM.md).
 
 When a loop writes to one place and reads another, LLVM must know they are apart before it may read once instead of every round, or work on several numbers at once. Caracal's rules often know; this is about saying so.
 
@@ -29,7 +29,7 @@ A trial compiler, never committed, best of 7 rounds, in ms. Every program printe
 - **By list adds nothing** the other two don't give in these loops, and is the unsafe one.
 - **Particles in columns, six lists of numbers, seemed 14% slower by name.** They aren't: timed again it was level, and the two programs' machine code differs only in the length of the file's name. A single difference of that size on the laptop says nothing.
 - **Why the plain list loops don't gain:** *(inferred)* LLVM compares the lists' addresses once before the loop, which costs too little to see.
-- **Not measured:** compile time.
+- **Compile time** by name, once built: LLVM's part of five examples within 3% of before, best of 15.
 
 ## Tried for wrong answers
 

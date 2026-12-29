@@ -134,17 +134,18 @@ Big(a = 117.0, b = 75.0, c = 236.0, d = 4.0, e = 5.0, n = 306)
 )"));
 }
 
-// A function value keeps its own copy of the struct the call changes: 1.0, not the 5.0 written first.
+// A function value keeps its own copy of the struct the call changes: 2 * 1 + 10, not with the 5.0 written first.
 TEST(aStructAFunctionKeptIsReadAsItWas) {
     CHECK_EQUAL(outputAtEveryLimit("structKeptByAFunction", big + R"(apply(f: f64 -> f64, mut s: Big) :=
     s.a = 5.0
-    s.b = f(1.0) + s.a
-    print(f(1.0), s.b)
+    s.b = f(2.0) + s.a
+    print(f(2.0), s.b)
 
 s := Big(1, 2, 3, 4, 5, 6)
-apply(x => x * s.a, s)
+t := Big(10, 20, 30, 40, 50, 60)
+apply(x => x * s.a + t.a, s)
 )"),
-                std::string("1.0 6.0\n"));
+                std::string("12.0 17.0\n"));
 }
 
 // The two places trade what they hold, not where they lie; a function calling itself hands both on.

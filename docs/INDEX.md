@@ -182,6 +182,7 @@
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/field-order.md](architecture/field-order.md) | A struct's fields sorted in memory where that is smaller: the one place deciding it, how a part finds its field, the GPU later |
 | [architecture/number-promise.md](architecture/number-promise.md) | LLVM told that writing a number never changes a list's address or length: which reads and writes are marked, why it is safe |
+| [architecture/no-overlap.md](architecture/no-overlap.md) | LLVM told that what a function is given by its address is reached no other way (`noalias`): why it holds, what must keep it |
 | [architecture/checks-ahead.md](architecture/checks-ahead.md) | One test before a loop, then a copy without index checks: which loops, how it asks, its settings |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `<`: the hidden function per pair of types, the lengths checked first, written lists and `[]`, chains |

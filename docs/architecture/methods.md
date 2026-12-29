@@ -14,4 +14,4 @@ How a call reaches a struct's method, and how a function changes the caller's va
 - **Left to right** (`readWaitingVariables`): a name's value is read only when something uses it, so `x + bump(x)` would add the new `x`. Before a call with a `mut` parameter, every variable still waiting in the line is read (`Operand::readAs`), and before an `and` or `or`, whose right side may never run. Each is read once; programs without `mut` do none of it (`Context::anyMut`).
 - **The call stack** names the struct, `Box.split` (`Function::structName`).
 - **`keep self`** is `keep` on the first parameter, read as on any other (`wordOf`), so a call `ship.scrap()` moves `ship` as `scrap(ship)` would ([lists.md](lists.md)). An interface's method lending `self`, met by one keeping it, is told with the help "ask for `keep self`" (`interfaces.cpp`).
-- **Not yet:** `noalias` and the other promises to LLVM (ROADMAP.md).
+- **LLVM is told** that what is given by its address overlaps nothing else, `noalias` ([no-overlap.md](no-overlap.md)).
