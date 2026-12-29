@@ -35,7 +35,7 @@ TEST(learnHoldsEveryLessonAsItIsWritten) {
     const std::vector<std::filesystem::path> files = sortedFiles(repoFolder() / "docs" / "learn", ".md");
     REQUIRE_EQUAL(driver::lessons().size(), files.size());
     for (std::size_t index = 0; index < files.size(); ++index) {
-        // 05-loops.md is the lesson loops.
+        // 06-loops.md is the lesson loops.
         CHECK_EQUAL(driver::lessons()[index].name, files[index].stem().string().substr(3));
         CHECK_EQUAL(driver::lessons()[index].markdown, bytesOf(files[index]));
     }
@@ -63,6 +63,10 @@ TEST(mistakesACopyMendsNameTheLessonOnCopies) {
 TEST(mistakesOnlySlicesHaveNameTheirLesson) {
     CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::sliceCantResize), "slices");
     CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::sliceLengthMismatch), "slices");
+}
+
+TEST(aTupleWithoutBracketsNamesTheLessonOnTuples) {
+    CHECK_EQUAL(diagnostics::lesson(diagnostics::Kind::tupleNeedsBrackets), "tuples");
 }
 
 TEST(learnAloneListsTheLessons) {
@@ -110,7 +114,7 @@ TEST(learnTurnsAPageIntoTerminalText) {
                    "",
                    "- **A list's line** that is far too long for a terminal eighty characters wide goes on below.",
                    "",
-                   "**Next:** [Reading an error](06-errors.md)"});
+                   "**Next:** [Reading an error](07-errors.md)"});
     CHECK_EQUAL(driver::terminalText(page),
                 textLines({"Loops",
                            "=====",

@@ -47,19 +47,20 @@
 | [learn/01-first-program.md](learn/01-first-program.md) | Lesson 1: running a program, `print`, sums, decimals |
 | [learn/02-variables.md](learn/02-variables.md) | Lesson 2: variables, `:=`, `=` and `+=`, whole numbers and decimals |
 | [learn/03-functions.md](learn/03-functions.md) | Lesson 3: functions, `return`, the Fibonacci numbers slow and fast |
-| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else`, `if c then a else b` |
-| [learn/05-loops.md](learn/05-loops.md) | Lesson 5: `for`, `while`, `break`, `continue` |
-| [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
-| [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
-| [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
-| [learn/09-lists.md](learn/09-lists.md) | Lesson 9: a list's values, `append`, `remove`, `last`, a loop over it, an index out of range |
-| [learn/10-copies.md](learn/10-copies.md) | Lesson 10: the ship of Theseus: a plain name, `mut`, `.copy()`, and a list handed over |
-| [learn/11-slices.md](learn/11-slices.md) | Lesson 11: a part of a list, `train[1 .. 3]`, changing it, `mut xs: slice List[i64]`, why it can't grow |
-| [learn/12-functions-as-values.md](learn/12-functions-as-values.md) | Lesson 12: giving a function to a function, `x => x^2`, the variables it keeps |
-| [learn/13-structs.md](learn/13-structs.md) | Lesson 13: your own types, fields, printing, `==`, methods and `mut` |
-| [learn/14-operators.md](learn/14-operators.md) | Lesson 14: `+`, `*` and `<` on your own types, each order its own line |
-| [learn/15-interfaces.md](learn/15-interfaces.md) | Lesson 15: interfaces, `implements`, a field asked for, `ThisType` |
-| [learn/16-blanks.md](learn/16-blanks.md) | Lesson 16: `[T: Ordered]`, `Pair[T]`, a method's `where` |
+| [learn/04-tuples.md](learn/04-tuples.md) | Lesson 4: two answers from one function, unpacking, named parts, `a, b = b, a` |
+| [learn/05-choices.md](learn/05-choices.md) | Lesson 5: `if`, `elif`, `else`, `if c then a else b` |
+| [learn/06-loops.md](learn/06-loops.md) | Lesson 6: `for`, `while`, `break`, `continue` |
+| [learn/07-errors.md](learn/07-errors.md) | Lesson 7: reading a message, a typo, a run-time error |
+| [learn/08-maths.md](learn/08-maths.md) | Lesson 8: `sqrt`, `sin`, `cos`, rounding, `clamp` |
+| [learn/09-tables.md](learn/09-tables.md) | Lesson 9: `print` of several values, `decimals` and `width` |
+| [learn/10-lists.md](learn/10-lists.md) | Lesson 10: a list's values, `append`, `remove`, `last`, a loop over it, an index out of range |
+| [learn/11-copies.md](learn/11-copies.md) | Lesson 11: the ship of Theseus: a plain name, `mut`, `.copy()`, and a list handed over |
+| [learn/12-slices.md](learn/12-slices.md) | Lesson 12: a part of a list, `train[1 .. 3]`, changing it, `mut xs: slice List[i64]`, why it can't grow |
+| [learn/13-functions-as-values.md](learn/13-functions-as-values.md) | Lesson 13: giving a function to a function, `x => x^2`, the variables it keeps |
+| [learn/14-structs.md](learn/14-structs.md) | Lesson 14: your own types, fields, printing, `==`, methods and `mut` |
+| [learn/15-operators.md](learn/15-operators.md) | Lesson 15: `+`, `*` and `<` on your own types, each order its own line |
+| [learn/16-interfaces.md](learn/16-interfaces.md) | Lesson 16: interfaces, `implements`, a field asked for, `ThisType` |
+| [learn/17-blanks.md](learn/17-blanks.md) | Lesson 17: `[T: Ordered]`, `Pair[T]`, a method's `where` |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check, test or compiler now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
@@ -144,7 +145,7 @@
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [research/READING_THROUGH_NAMES.md](research/READING_THROUGH_NAMES.md) | `first := ships[0]`, then `ships[0]` changed: the old value when a `Ship` is small, the new one when it holds a list; what was run and timed |
-| [research/SHIP_OF_THESEUS.md](research/SHIP_OF_THESEUS.md) | The idea behind lesson 10, on `.copy()` and `mut`, with its first draft: the ship that sails on, or the ship as it was |
+| [research/SHIP_OF_THESEUS.md](research/SHIP_OF_THESEUS.md) | The idea behind lesson 11, on `.copy()` and `mut`, with its first draft: the ship that sails on, or the ship as it was |
 | [research/WRITTEN_MUT_PLAN.md](research/WRITTEN_MUT_PLAN.md) | How `-> mut List[i64]` and `-> mut slice List[i64]` were built, following `-> look`, step by step |
 | [research/PLAIN_NAMES_PLAN.md](research/PLAIN_NAMES_PLAN.md) | How the plain names' error and check are to be built in the checker, in three steps |
 | [research/PROGRESS_WINDOW.md](research/PROGRESS_WINDOW.md) | Every heavy run shown in a window with a bar, as in GameEngine: how it does it, and the plan here |
@@ -236,4 +237,5 @@
 | [roadmap/phase-4-part-1.md](roadmap/phase-4-part-1.md) | Finished steps of phase 4, ownership and structs, its first part: `readme-rewrite` to the first lists |
 | [roadmap/phase-4-part-2.md](roadmap/phase-4-part-2.md) | Phase 4's second part: lists, from `reserve` to `change-windows` |
 | [roadmap/phase-4-part-3.md](roadmap/phase-4-part-3.md) | Phase 4's third part: from `window-writes` to `empty-lists-stop` |
-| [roadmap/phase-4-part-4.md](roadmap/phase-4-part-4.md) | Phase 4's fourth part, still growing: from `tuple-order` on |
+| [roadmap/phase-4-part-4.md](roadmap/phase-4-part-4.md) | Phase 4's fourth part: from `tuple-order` to the end |
+| [roadmap/phase-5-part-1.md](roadmap/phase-5-part-1.md) | Phase 5's finished steps, still growing: from `tuple-lesson` on |

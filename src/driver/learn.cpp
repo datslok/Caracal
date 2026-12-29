@@ -62,7 +62,7 @@ std::string wrapped(std::string_view line) {
     return text + "\n";
 }
 
-// `**Next:** [Loops](05-loops.md)` as the command showing it.
+// `**Next:** [Loops](06-loops.md)` as the command showing it.
 std::string nextLesson(std::string_view line) {
     const std::size_t start = line.find("](") + std::string_view("](05-").size();
     return std::format("Next: caracal learn {}\n", line.substr(start, line.rfind(".md)") - start));

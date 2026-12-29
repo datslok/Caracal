@@ -45,3 +45,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - 15 links in this log's older parts led nowhere, written as if from `docs/`; mended.
 - Tuples, built in phase 3, had no lesson; the user chose a page of their own as number 4 ([lessons.md](design/lessons.md)), the first step of phase 5.
 - Finished steps kept their substeps, though the `docs-review` skill says to cut them: they hold decisions and branch names, and no longer weigh on `ROADMAP.md`.
+
+### `tuple-lesson` (Dec 29 2026)
+
+- Lesson 4, tuples: `split(200)` giving hours and minutes, unpacked, kept whole, its parts named; then `a, b = b, a`, which rids lesson 3's fast Fibonacci of its `next`. The user saw the page before it was built and took it as it was. Every program and exercise on it was run first.
+- Lesson 3 keeps its longer `fib`, as the new page shortens it. Left out for length: tuples in tuples, `==` and `<`, `.values()`, and when to use a struct instead.
+- Lessons 4 to 16 became 5 to 17. Older parts of this log and finished roadmap steps keep the numbers of their day; `lessons.md` and `MISTAKES.md` now name a moved lesson by its topic, so the next move leaves them true.
+- `tuple-needs-brackets` names the lesson; its test failed first.

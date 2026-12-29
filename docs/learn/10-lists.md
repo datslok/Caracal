@@ -27,7 +27,7 @@ print(heights.len())
 - **`heights[1] = 1.5`** changes one, and **`append`** adds one at the end.
 - **`heights.len()`** is how many there are.
 
-A list holds one type, never a mix: numbers, bools, other lists ([the next lesson](10-copies.md) has one), or a type of your own.
+A list holds one type, never a mix: numbers, bools, other lists ([the next lesson](11-copies.md) has one), or a type of your own.
 
 ## Growing one in a loop
 
@@ -235,4 +235,4 @@ Three marks sit at positions 0, 1 and 2, so there is no position 3. Write `0 ..<
 - Is `[1, 5] < [2, 5]` true? Predict first. What about `<=`?
 - Write `right(answers: List[i64], key: List[i64])`, which counts how many answers are right. What happens if someone skipped the last question?
 
-**Next:** [The same ship](10-copies.md)
+**Next:** [The same ship](11-copies.md)

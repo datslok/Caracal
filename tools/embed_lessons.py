@@ -15,11 +15,11 @@ def cpp_string(line: bytes) -> str:
     return '"' + "".join(chr(byte) if plain(byte) else f"\\{byte:03o}" for byte in line) + '"'
 
 
-# `loops` for 05-loops.md.
+# `loops` for 06-loops.md.
 def lesson_name(path: str) -> str:
     found = re.fullmatch(r"\d\d-([a-z-]+)\.md", Path(path).name)
     if not found:
-        raise ValueError(f"{path}: a lesson is named like 05-loops.md")
+        raise ValueError(f"{path}: a lesson is named like 06-loops.md")
     return found.group(1)
 
 

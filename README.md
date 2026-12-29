@@ -130,19 +130,20 @@ Short lessons, one page each, with programs to predict and then run. To run them
 1. [Your first program](docs/learn/01-first-program.md): running it, sums, decimals
 2. [Variables](docs/learn/02-variables.md): `:=` makes one, `=` changes it
 3. [Functions](docs/learn/03-functions.md): written as in maths
-4. [Choices](docs/learn/04-choices.md): `if`, `true` and `false`
-5. [Loops](docs/learn/05-loops.md): `for` and `while`
-6. [Reading an error](docs/learn/06-errors.md): what the messages tell you
-7. [Maths functions](docs/learn/07-maths.md): roots, sines, rounding
-8. [Tables](docs/learn/08-tables.md): numbers in neat columns
-9. [Lists](docs/learn/09-lists.md): many values under one name, and loops over them
-10. [The same ship](docs/learn/10-copies.md): `mut` follows a change, `.copy()` keeps the old value
-11. [Slices](docs/learn/11-slices.md): a part of a list, read or changed where it lies
-12. [Functions as values](docs/learn/12-functions-as-values.md): `x => x^2`, and giving one function to another
-13. [Structs](docs/learn/13-structs.md): your own types, with fields and methods
-14. [Operators](docs/learn/14-operators.md): `+` and `<` for your own types
-15. [Interfaces](docs/learn/15-interfaces.md): one function for every type that can do something
-16. [Blanks](docs/learn/16-blanks.md): `[T]`, one function or struct for many types
+4. [Tuples](docs/learn/04-tuples.md): several values in one, `a, b = b, a`
+5. [Choices](docs/learn/05-choices.md): `if`, `true` and `false`
+6. [Loops](docs/learn/06-loops.md): `for` and `while`
+7. [Reading an error](docs/learn/07-errors.md): what the messages tell you
+8. [Maths functions](docs/learn/08-maths.md): roots, sines, rounding
+9. [Tables](docs/learn/09-tables.md): numbers in neat columns
+10. [Lists](docs/learn/10-lists.md): many values under one name, and loops over them
+11. [The same ship](docs/learn/11-copies.md): `mut` follows a change, `.copy()` keeps the old value
+12. [Slices](docs/learn/12-slices.md): a part of a list, read or changed where it lies
+13. [Functions as values](docs/learn/13-functions-as-values.md): `x => x^2`, and giving one function to another
+14. [Structs](docs/learn/14-structs.md): your own types, with fields and methods
+15. [Operators](docs/learn/15-operators.md): `+` and `<` for your own types
+16. [Interfaces](docs/learn/16-interfaces.md): one function for every type that can do something
+17. [Blanks](docs/learn/17-blanks.md): `[T]`, one function or struct for many types
 
 - **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car), a [gas that checks its own law](examples/ideal_gas.car), [snake](examples/snake.car) and a [quantum wave through two slits](examples/interference.car)
 - **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.

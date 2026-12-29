@@ -139,4 +139,4 @@ The operator may also end the line, as in `kinetic +`. The rest of a long `if` i
 - Write `biggest(a, b)`, which gives the larger of two numbers, in one line.
 - Print whether a number is even, as `true` or `false`, with no `if` at all.
 
-**Next:** [Loops](05-loops.md)
+**Next:** [Loops](06-loops.md)

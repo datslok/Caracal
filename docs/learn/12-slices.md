@@ -103,4 +103,4 @@ There is no room for a new carriage after number 2, as number 3 is already coupl
 - Write `train[3 ..] = [1, 2, 3]`. What does the message say, and why?
 - Take the word `slice` out of `board`. What does Caracal suggest?
 
-**Next:** [Functions as values](12-functions-as-values.md)
+**Next:** [Functions as values](13-functions-as-values.md)
