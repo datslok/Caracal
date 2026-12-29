@@ -23,7 +23,7 @@ EXAMPLES_AT_ONCE = 4
 # An example of one piece of work a step, checked at 100 steps; the short run does 1.
 def pretend_example(**changed):
     usual = {"name": "Pretend", "piece": "one step", "file": "pretend", "source": lambda root, size: "",
-             "work": lambda size: size, "check": 100, "short": 1, "compiled": 101, "python": 101}
+             "work": lambda size: size, "check": 100, "short": 1, "compiled": 101, "python": 101, "numpy": 101}
     return benchmark.Example(**{**usual, **changed})
 
 
@@ -187,12 +187,13 @@ class ProgramsTest(unittest.TestCase):
                     benchmark.check_answers(example, programs)
                 except benchmark.BenchmarkProblem as problem:
                     return str(problem)
-            return [program.name for program in programs if program.name != "Python with numpy"]
+            return [program.name for program in programs]
 
+        wanted = [name for name in benchmark.COLUMNS if name != "Python with numpy" or benchmark.has_numpy()]
         with mock.patch.dict(os.environ, tests_program.environment()), ThreadPoolExecutor(EXAMPLES_AT_ONCE) as pool:
             for example, names in zip(benchmark.EXAMPLES, pool.map(names_checked, benchmark.EXAMPLES)):
                 with self.subTest(example.name):
-                    self.assertEqual(names, ["Caracal", "C++, Clang", "C++, GCC", "Python"])
+                    self.assertEqual(names, wanted)
 
     # Two rows may share a file, as the planets' do: one's programs must never be taken for the other's.
     def test_each_example_is_built_in_a_folder_of_its_own(self):
@@ -216,7 +217,7 @@ class ProgramsTest(unittest.TestCase):
                 mock.patch.object(benchmark, "output_of", lambda command: built.append(command)), \
                 tempfile.TemporaryDirectory(prefix="caracal-benchmark-") as folder:
             programs = benchmark.example_programs(ROOT, Path("caracal"), Path(folder),
-                                                  pretend_example(part="sine", numpy=101))
+                                                  pretend_example(part="sine"))
             commands = {program.name: program.command(100) for program in programs}
         self.assertEqual(["-DPART=sine" in command for command in built], [False, True, True])
         self.assertEqual(commands["Python"][-2:], [100, "sine"])
@@ -230,13 +231,13 @@ class ProgramsTest(unittest.TestCase):
         return [program.name for program in programs], "".join(told)
 
     def test_without_numpy_its_column_is_left_out_and_told(self):
-        names, told = self.names_and_told(pretend_example(numpy=101), has_numpy=False)
+        names, told = self.names_and_told(pretend_example(), has_numpy=False)
         self.assertNotIn("Python with numpy", names)
         self.assertIn("numpy", told)
 
-    def test_an_example_numpy_does_not_suit_has_none_and_nothing_is_told(self):
+    def test_with_numpy_nothing_is_told(self):
         names, told = self.names_and_told(pretend_example(), has_numpy=True)
-        self.assertNotIn("Python with numpy", names)
+        self.assertEqual(names, benchmark.COLUMNS)
         self.assertEqual(told, "")
 
 

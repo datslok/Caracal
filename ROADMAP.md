@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **Next:** Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
-- **Then:** A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
+- **Next:** `numpy-everywhere`: every example timed in numpy too, no gap in the README's table (benchmark.md)
+- **Then:** Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
 
 ---
 
@@ -50,6 +50,7 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [ ] `numpy-everywhere`: every example timed in numpy too, no gap in the README's table (benchmark.md)
 - [ ] Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
 
 ## Phase 5: Basic plots and animations
