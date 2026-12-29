@@ -1,6 +1,6 @@
 # Telling LLVM what can't overlap
 
-Research for phase 4's step on `noalias` (ROADMAP.md), Dec 29 2026, on the laptop. By name is built ([no-overlap.md](../architecture/no-overlap.md)), by number type not yet. What the attribute is among the others: [STRUCTS_IN_LLVM.md](STRUCTS_IN_LLVM.md).
+Research for phase 4's step on `noalias` (ROADMAP.md), Dec 29 2026, on the laptop. Built: by name ([no-overlap.md](../architecture/no-overlap.md)) and by number type ([number-promise.md](../architecture/number-promise.md)). What the attribute is among the others: [STRUCTS_IN_LLVM.md](STRUCTS_IN_LLVM.md).
 
 When a loop writes to one place and reads another, LLVM must know they are apart before it may read once instead of every round, or work on several numbers at once. Caracal's rules often know; this is about saying so.
 
@@ -8,7 +8,7 @@ When a loop writes to one place and reads another, LLVM must know they are apart
 
 - **By name, `noalias` on a parameter.** Memory reached through it and changed during the call is reached no other way: "If there are other accesses not based on the argument or return value, the behavior is undefined" ([LangRef](https://llvm.org/docs/LangRef.html#noalias)). The overlap rule ([parameters](../design/parameters.md)) promises that of what a function is given by address.
 - **It stops at a list's three numbers.** The rules for "based on" name address arithmetic and casts, not an address read from memory ([LangRef](https://llvm.org/docs/LangRef.html#pointeraliasing)). A `mut` list is given by the address of its address, length and room, so its elements are outside the promise.
-- **By number type.** A place holding an `f64` never holds an `i64`, so a write to one can't change the other. That is C++'s strict aliasing, LLVM's TBAA marks. Caracal has two kinds of mark today, a list's three numbers and all other numbers ([number-promise.md](../architecture/number-promise.md)); this would split the second by type, with a whole struct or tuple meeting all of them.
+- **By number type.** A place holding an `f64` never holds an `i64`, so a write to one can't change the other. That is C++'s strict aliasing, LLVM's TBAA marks. Caracal had two kinds of mark, a list's three numbers and all other numbers; this splits the second by type, with a whole struct or tuple meeting all of them.
 - **By list,** each list's elements marked as its own (`alias.scope`). Not true for a whole function: after `u, v = v, u` in a loop, `u`'s elements lie where `v`'s did a round before.
 
 ## What each gains
@@ -26,6 +26,7 @@ A trial compiler, never committed, best of 7 rounds, in ms. Every program printe
 | Matrices, `c[i][j] += a[i][k] * b[k][j]` | 90 | 90 | 90 | 102 |
 
 - **The benchmark's ten rows** are as they were, within 5%, with any of the three.
+- **By number type, once built** (best of 9): the first loop 193 to 56 ms, the seven others and the benchmark's ten rows within 3%, but for one list into another, 1000 long, 161 to 149, not looked into.
 - **By list adds nothing** the other two don't give in these loops, and is the unsafe one.
 - **Particles in columns, six lists of numbers, seemed 14% slower by name.** They aren't: timed again it was level, and the two programs' machine code differs only in the length of the file's name. A single difference of that size on the laptop says nothing.
 - **Why the plain list loops don't gain:** *(inferred)* LLVM compares the lists' addresses once before the loop, which costs too little to see.

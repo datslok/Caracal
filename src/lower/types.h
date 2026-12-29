@@ -44,9 +44,9 @@ public:
     // lies in, then where each struct lies, null for none. Its place comes after the parameters.
     llvm::StructType* told(const program::Function& function);
     std::uint64_t bytes(program::Type type);
-    // The promise to LLVM on each read and write of memory holding it: writing numbers and bools never changes a list's
-    // address, length or room, nor the other way round (docs/architecture/number-promise.md). None for a value holding
-    // both.
+    // The promise to LLVM on each read and write of memory holding it: writing a number or bool never changes one of
+    // another type, nor a list's address, length or room, nor the other way round
+    // (docs/architecture/number-promise.md). None for a value holding both numbers and a list.
     llvm::AAMDNodes promise(program::Type type);
 
 private:
@@ -54,6 +54,7 @@ private:
         llvm::Type* type = nullptr;
         // How many numbers and bools it holds, parts of parts too.
         std::uint64_t numbers = 1;
+        llvm::MDNode* promise = nullptr;
         bool isLarge = false;
         // Of a tuple or struct: which field each part is.
         std::vector<unsigned> fields = {};
@@ -62,12 +63,14 @@ private:
     llvm::Type* made(program::Type type);
     llvm::Type* madeOfParts(program::Type type, Known& entry);
     std::uint64_t numbersIn(program::Type type);
+    llvm::MDNode* promiseOf(program::Type type);
 
     const program::TypeTable& table;
     llvm::LLVMContext& context;
     const llvm::DataLayout& layout;
     const Options& options;
-    llvm::MDNode* onlyNumbers;
+    // Kinds of memory: any number or bool, each type's own below it, and what a list lies as.
+    llvm::MDNode* numbers;
     llvm::MDNode* onlyList;
     // By the type's number.
     std::vector<Known> all;

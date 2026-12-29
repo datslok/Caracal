@@ -248,3 +248,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Tried first with what is built: the gas, the drum and a pendulum's plot all ran in snake's window ([GAME_WINDOW.md](research/GAME_WINDOW.md)).
 - The full plotting phase stays. Its milestone, the pendulum plotted live, moved here; its new one is a million points read from a file and plotted live.
 - A `const` holding a colour moved here from the bugs, as every drawing example wants one.
+
+### `number-types-apart` (Dec 29 2026)
+
+- LLVM is told that writing a number never changes one of another type ([number-promise.md](architecture/number-promise.md)). `v[i] += 0.5 * u[order[k]][i]`, rows picked by a list of whole numbers, is 3.4 times as fast, 193 to 56 ms (laptop); the benchmark's rows are level ([NO_OVERLAP.md](research/NO_OVERLAP.md)).
+- The gain comes through the checks ahead of a loop: `order[k]` can now be read before it, so the copy without checks has no lookup left.
+- LLVM's part of compiling, best of 15: the drum 76 to 84 ms and snake 69 to 73, three other examples level. Why wasn't looked into.
+- Planted bugs caught: 4 of 4.
+- No blind reader: no rule of the language changed.
