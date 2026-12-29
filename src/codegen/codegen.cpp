@@ -1,5 +1,6 @@
 #include "codegen/codegen.h"
 
+#include "codegen/checks_ahead.h"
 #include "codegen/link.h"
 #include "codegen/stack_table.h"
 
@@ -77,7 +78,7 @@ std::unique_ptr<llvm::TargetMachine> windowsMachine(const Options& options) {
                                     llvm::TargetOptions(), std::nullopt, std::nullopt, codeGenLevel(options.optimize)));
 }
 
-void optimise(llvm::Module& module, llvm::TargetMachine& machine, int optimize) {
+void optimise(llvm::Module& module, llvm::TargetMachine& machine, const Options& options) {
     llvm::LoopAnalysisManager loops;
     llvm::FunctionAnalysisManager functions;
     llvm::CGSCCAnalysisManager callGraphs;
@@ -88,8 +89,10 @@ void optimise(llvm::Module& module, llvm::TargetMachine& machine, int optimize) 
     builder.registerFunctionAnalyses(functions);
     builder.registerLoopAnalyses(loops);
     builder.crossRegisterProxies(loops, functions, callGraphs, modules);
-    llvm::ModulePassManager passes = optimize == 0 ? builder.buildO0DefaultPipeline(llvm::OptimizationLevel::O0)
-                                                   : builder.buildPerModuleDefaultPipeline(passLevel(optimize));
+    askChecksAhead(builder, options);
+    llvm::ModulePassManager passes = options.optimize == 0
+                                         ? builder.buildO0DefaultPipeline(llvm::OptimizationLevel::O0)
+                                         : builder.buildPerModuleDefaultPipeline(passLevel(options.optimize));
     passes.run(module, modules);
 }
 
@@ -112,7 +115,7 @@ diagnostics::Diagnostic cannotWrite(const std::filesystem::path& path, std::stri
 }
 
 // LLVM's optimiser, then the functions made visible to the stack table's object.
-void prepare(llvm::Module& module, llvm::TargetMachine& machine, int optimize) {
+void prepare(llvm::Module& module, llvm::TargetMachine& machine, const Options& options) {
     module.setTargetTriple(machine.getTargetTriple());
     module.setDataLayout(machine.createDataLayout());
     std::string problems;
@@ -121,7 +124,7 @@ void prepare(llvm::Module& module, llvm::TargetMachine& machine, int optimize) {
         throw std::logic_error("lowering made broken LLVM code: " + problems);
     }
     requireUnwindTables(module);
-    optimise(module, machine, optimize);
+    optimise(module, machine, options);
     exposeFunctionsToTheStackTable(module);
 }
 
@@ -203,7 +206,7 @@ bool buildExecutable(lower::LoweredProgram& program, const Options& options, con
     llvm::SmallVector<char, 0> objectBytes;
     {
         const auto llvmStage = times.time("LLVM");
-        prepare(*program.module, *machine, options.optimize);
+        prepare(*program.module, *machine, options);
         objectBytes = emitObject(*program.module, *machine);
         if (!writeFile(object, objectBytes, collector)) {
             return false;

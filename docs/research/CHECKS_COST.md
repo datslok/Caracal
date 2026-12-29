@@ -1,6 +1,6 @@
 # What the checks cost, and how to pay less
 
-Research for phase 4's step on overflow and index checks (ROADMAP.md), Dec 28 2026, on the laptop. The promise is built ([number-promise.md](../architecture/number-promise.md)), the test in front of a loop isn't.
+Research for phase 4's step on overflow and index checks (ROADMAP.md), Dec 28 2026, on the laptop. The promise is built ([number-promise.md](../architecture/number-promise.md)), and so is the test in front of a loop ([checks-ahead.md](../architecture/checks-ahead.md)).
 
 ## Every row of the benchmark, checks left out
 
@@ -70,7 +70,24 @@ Built the same day (`number-promise`) and timed against the compiler before it, 
 - **Swift** has a pass of its own: "Remove redundant checks in basic blocks and hoist redundant checks out of loops" ([BoundsCheckOpts.cpp](https://github.com/swiftlang/swift/blob/main/lib/SILOptimizer/LoopTransforms/BoundsCheckOpts.cpp)).
 - **LLVM's own passes:** `-O2` in 23.1.3 runs constraint elimination, but not IRCE, the pass that splits a loop so its middle needs no checks (`opt -print-pipeline-passes`). Put in by hand, it saw one of the drum loop's checks and left the rest.
 
-## Not known yet
+## The test in front of a loop, tried in Caracal itself
 
-- Whether Caracal itself gains from the test in front of a loop as the small copy does.
-- How much compile time the second copy costs.
+A trial compiler, never committed, with a pass of our own run after LLVM has inlined and simplified, before its vectoriser. The same compiler with the pass off beside it, best of 7 rounds.
+
+| | Without | With |
+|---|---|---|
+| A drum | 1.60 ns a point | **0.77** (Clang: 0.76 to 0.80) |
+| `v[j][i]` from four neighbours `u[j - 1][i]` | 290 ms | 88 ms |
+| Matrices multiplied, `c[i][j] += a[i][k] * b[k][j]` | 294 ms | 70 ms |
+| The benchmark's other nine rows | | the same, within 2% |
+
+- **LLVM alone already manages** the plainest loops, `a[i] = a[i] + b[i]` over a list whose length it knows: nothing gained, nothing lost, lists of 3 included.
+- **Errors stayed the same:** a list too short, a start below 0 and one short row in the middle stopped with the same message and the same lines printed before it.
+- **Size:** the drum's program grew by 1.5 KB of 59, the two slits' by 1 KB, the other rows' not at all.
+- **Compile time:** LLVM's part grew most for the two slits, 109 to 122 ms, and the drum, 61 to 70 ms; most examples stayed within the noise. The trial works out everything about a function again after each loop it copies, so this is an upper end.
+- **How a test is made:** the first and last index against the length, as an index moves evenly in between. A row's length may be read ahead only once the checks before it have passed, so the tests are asked one after another.
+- **A trap in timing it:** `cache.use=false` still hands back the first program built from a source by the same compiler, so a trial's off and on need a source file each.
+
+**Built and timed again, Dec 29 2026,** the benchmark run twice: the drum took 0.71 and 0.79 ns a point, Clang 0.94 times that in both. No other row changed by more than a tenth from the README's table of the day before.
+
+**How others do it:** Java's HotSpot tests the first and last index before the loop too, but if one fails it goes on in its interpreter; that is what makes it legal there: "range checks deoptimize rather than throw" ([Red Hat](https://developers.redhat.com/articles/2022/03/16/range-check-elimination-loops-openjdks-hotspot-jvm)). Caracal has no interpreter to fall back on, so the checked copy of the loop takes its place. LLVM's IRCE "splits a loop's iteration space into three disjoint ranges" ([source](https://llvm.org/doxygen/InductiveRangeCheckElimination_8cpp_source.html)), up to three copies.

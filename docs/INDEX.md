@@ -30,6 +30,7 @@
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/choices.md](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
 | [design/lists.md](design/lists.md) | Lists: an empty `[]`, literals, grids |
+| [design/index-checks.md](design/index-checks.md) | Index checks: every index is checked, a loop's all at once before it where they fit |
 | [design/struct-lists.md](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [design/list-printing.md](design/list-printing.md) | Printing lists: short, long and huge ones, lists of structs, a grid's columns lined up |
 | [design/structs.md](design/structs.md) | Structs and methods |
@@ -96,7 +97,7 @@
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
 | [research/SMALL_POWERS.md](research/SMALL_POWERS.md) | Small whole powers of our own, `x³` to `x⁸`: the method, how sure it is, how far up it stays quicker |
-| [research/CHECKS_COST.md](research/CHECKS_COST.md) | What index and overflow checks cost, row by row; the promise to LLVM and one test in front of a loop, tried on a copy of the drum's |
+| [research/CHECKS_COST.md](research/CHECKS_COST.md) | What index and overflow checks cost, row by row; the promise to LLVM and one test in front of a loop, tried on a copy of the drum's and in Caracal |
 | [research/WHY_CPP_IS_QUICKER.md](research/WHY_CPP_IS_QUICKER.md) | The benchmark's four rows that lose to C++, each reason tested: checks, FMA, rows looked up again at every point |
 | [research/GAME_WINDOW.md](research/GAME_WINDOW.md) | A window, keys and squares for snake: who has the loop in raylib, LÖVE and Pygame Zero, what is asked of Windows, scaled screens, tests with no window seen, a busy program |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
@@ -179,6 +180,7 @@
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/number-promise.md](architecture/number-promise.md) | LLVM told that writing a number never changes a list's address or length: which reads and writes are marked, why it is safe |
+| [architecture/checks-ahead.md](architecture/checks-ahead.md) | One test before a loop, then a copy without index checks: which loops, how it asks, its settings |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `<`: the hidden function per pair of types, the lengths checked first, written lists and `[]`, chains |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |

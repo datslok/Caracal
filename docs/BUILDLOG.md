@@ -199,3 +199,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - A session starting on a PC without the user's delete guard says so ([hooks.md](architecture/hooks.md)). The guard, a hook for every project, is in the user's private `claude-setup` repo, not here, as the worst delete is outside a project and can start from any. Weighed: the guard in this repo, which needs no setup but guards Caracal alone.
 - The session-start tests get user settings of their own, or their answer would hang on the PC they run on.
+
+### `test-before-loop` (Dec 29 2026)
+
+- Before an innermost loop the program asks whether all its index checks will pass, and runs a copy without them if so ([checks-ahead.md](architecture/checks-ahead.md)). A trial compiler came first: the drum from 1.60 to 0.77 ns a point, Clang's time ([CHECKS_COST.md](research/CHECKS_COST.md)).
+- The trial knew only loops whose own end comes last. LLVM often moves the first check in front of a loop, and then a check comes last: found as the tests ask whether each loop was copied, not only whether it runs right.
+- Such a test compares two builds, and those always differed, as a program holds its source's folder. Two older tests, that `optimize` and `processor` reach LLVM, could never fail for that reason. All now build in one folder (`programBytes`).
+- Planted bugs caught: 6 of 6, two only after the tests were changed: a wrapped step and a first index past the end were each caught by another part of the question.
+- 600 random loops, 412 of them stopping with an error, did the same with it on, off and with nothing copied: a script run once, not kept.
+- Rows of a grid: a grid's four-neighbour loop went from 290 to 86 ms, matrices multiplied from 295 to 73, the whole drum program from 494 to 232. The trial left the rows' addresses to LLVM's own pass for moving things out of loops, run once more; the step now reads them ahead itself, as it already knows which are safe.
+- Three of the new tests couldn't fail for the reason they named: the row's own check was asked first and already refused. The danger is a row whose check LLVM took out, as an `if` or `break` before it proves it; they are written so now, and the exact rules are tested on a loop in LLVM's own language.
+- 530 random loops over uneven grids, a loop copied in 484 of the programs and 321 stopping with an error, did the same with it on and off. Planted bugs caught: 10 of 10.
+- The benchmark again: the drum from 1.7 to 0.79 ns a point, from 2.3 times slower than C++ to level. The first run was timed with MSYS2's Python by mistake, quicker than Anaconda's and without numpy, and thrown away.

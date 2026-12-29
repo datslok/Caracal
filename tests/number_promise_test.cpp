@@ -3,13 +3,13 @@
 #include "build_helpers.h"
 #include "compile_helpers.h"
 #include "lower/lower.h"
+#include "optimise_helpers.h"
 
 #include <llvm/Analysis/LoopInfo.h>
 #include <llvm/IR/Dominators.h>
 #include <llvm/IR/Instructions.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
-#include <llvm/Passes/PassBuilder.h>
 
 #include <algorithm>
 #include <string>
@@ -47,20 +47,6 @@ count(ship)
 print(grid)
 print(ship)
 )";
-
-void optimise(llvm::Module& module) {
-    llvm::LoopAnalysisManager loops;
-    llvm::FunctionAnalysisManager functions;
-    llvm::CGSCCAnalysisManager callGraphs;
-    llvm::ModuleAnalysisManager modules;
-    llvm::PassBuilder builder;
-    builder.registerModuleAnalyses(modules);
-    builder.registerCGSCCAnalyses(callGraphs);
-    builder.registerFunctionAnalyses(functions);
-    builder.registerLoopAnalyses(loops);
-    builder.crossRegisterProxies(loops, functions, callGraphs, modules);
-    builder.buildPerModuleDefaultPipeline(llvm::OptimizationLevel::O2).run(module, modules);
-}
 
 struct InnerLoops {
     // Those that both read and write decimals.
@@ -106,7 +92,7 @@ TEST(aLoopWritingNumbersReadsNoListsAddressAgain) {
     llvm::LLVMContext context;
     const lower::LoweredProgram program =
         lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
-    optimise(*program.module);
+    optimiseModule(*program.module);
     const InnerLoops loops = innerLoopsOf(*program.module);
     CHECK(loops.count > 0);
     CHECK_EQUAL(loops.addressesRead, 0);

@@ -47,11 +47,11 @@ TEST(optimizeZeroRunsTheSame) {
 
 // The setting reaches LLVM: optimising changes the machine code.
 TEST(optimizeChangesTheProgram) {
-    const Built plain = build("optimizePlain", "print(42)\n", 0);
-    const Built optimised = build("optimizeOptimised", "print(42)\n", 2);
-    REQUIRE_EQUAL(plain.messages, Lines{});
-    REQUIRE_EQUAL(optimised.messages, Lines{});
-    CHECK(bytesOf(plain.executable) != bytesOf(optimised.executable));
+    pipeline::Settings plain;
+    plain.codegen.optimize = 0;
+    CHECK(programBytes("optimizeChanges", "print(42)\n", plain) ==
+          programBytes("optimizeChanges", "print(42)\n", plain));
+    CHECK(programBytes("optimizeChanges", "print(42)\n", plain) != programBytes("optimizeChanges", "print(42)\n", {}));
 }
 
 // The processor setting reaches LLVM: rounding down a decimal is SSE4.1's roundsd on x86-64-v2, AVX's vroundsd on
@@ -61,12 +61,12 @@ TEST(theProcessorSettingReachesLLVM) {
     // Unoptimised, as -O2 works the sum out while compiling and leaves no instruction to differ.
     pipeline::Settings settings;
     settings.codegen.optimize = 0;
-    const Built usual = buildWith("processorUsual", source, settings);
     settings.codegen.processor = codegen::Processor::x86_64_v3;
     const Built newer = buildWith("processorNewer", source, settings);
-    REQUIRE_EQUAL(usual.messages, Lines{});
     REQUIRE_EQUAL(newer.messages, Lines{});
-    CHECK(bytesOf(usual.executable) != bytesOf(newer.executable));
+    pipeline::Settings older = settings;
+    older.codegen.processor = codegen::Processor::x86_64_v2;
+    CHECK(programBytes("processorBytes", source, older) != programBytes("processorBytes", source, settings));
     CHECK_EQUAL(runProgram(newer.executable).output, "1\n");
 }
 

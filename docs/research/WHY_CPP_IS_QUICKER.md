@@ -1,6 +1,6 @@
 # Where C++ is quicker, and why
 
-Four rows of [the benchmark](../architecture/benchmark.md) lose to C++. Each reason was tested by taking it away, on the laptop, Dec 28 2026, best of 7 rounds. Caracal's checks were left out by a trial compiler, never committed.
+Four rows of [the benchmark](../architecture/benchmark.md) lost to C++ when this was tested; the drum has been level since Dec 29 2026. Each reason was tested by taking it away, on the laptop, Dec 28 2026, best of 7 rounds. Caracal's checks were left out by a trial compiler, never committed.
 
 ## The planets: the correctly rounded cube
 
@@ -24,7 +24,7 @@ One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ wi
 
 ## The drum: index checks, and rows looked up again at every point
 
-As it was before the promise below was built, the same day; since then: [CHECKS_COST.md](CHECKS_COST.md).
+As it was before the promise below was built, the same day, and one test in front of the loop, the day after. With both it takes 0.7 to 0.8 ns a point, as Clang does ([CHECKS_COST.md](CHECKS_COST.md)).
 
 | ns a point | The whole drum | The steps alone, no sines |
 |---|---|---|

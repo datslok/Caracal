@@ -92,16 +92,16 @@ Here are ten pieces of work from the [examples](examples/), timed in Caracal, C+
 
 | One piece of work | Caracal | C++ | numpy | Python |
 |---|---|---|---|---|
-| [Particles in a box](examples/ideal_gas.car), one step of one | 1.6 ns | level | 17 times slower | 300 times slower |
-| [A ball thrown](examples/projectile.car), one step | 0.77 ns | level | | 200 times slower |
-| [Two slits](examples/interference.car), one step of one point | 53 ns | level | 5 times slower | 32 times slower |
-| [A circle's area](examples/integrate.car), one strip | 2.0 ns | level | 5.7 times slower | 100 times slower |
-| [Bouncing balls](examples/bounce.car), one ball | 76 ns | 2.7 times slower | | 58 times slower |
-| [Planets](examples/planets.car), one step of one pair | 14 ns | 2.9 times faster | | 200 times slower |
-| Planets, with `fastPower` | 4.9 ns | level | | 550 times slower |
-| [A drum](examples/membrane.car), one step of one point | 1.7 ns | 2.3 times faster | 11 times slower | 110 times slower |
-| [Fibonacci](examples/fib.car), one call | 1.2 ns | 2.5 times faster | | 47 times slower |
-| [The area under a sine](examples/integrate.car), one strip | 18 ns | 3.6 times faster | level | 7.1 times slower |
+| [Particles in a box](examples/ideal_gas.car), one step of one | 1.5 ns | level | 18 times slower | 290 times slower |
+| [A ball thrown](examples/projectile.car), one step | 0.73 ns | level | | 200 times slower |
+| [A drum](examples/membrane.car), one step of one point | 0.79 ns | level | 24 times slower | 240 times slower |
+| [Two slits](examples/interference.car), one step of one point | 53 ns | level | 4.7 times slower | 32 times slower |
+| [A circle's area](examples/integrate.car), one strip | 2.0 ns | level | 7.2 times slower | 91 times slower |
+| [Bouncing balls](examples/bounce.car), one ball | 77 ns | 2.6 times slower | | 56 times slower |
+| [Planets](examples/planets.car), one step of one pair | 13 ns | 3 times faster | | 190 times slower |
+| Planets, with `fastPower` | 4.8 ns | level | | 530 times slower |
+| [Fibonacci](examples/fib.car), one call | 1.2 ns | 2.5 times faster | | 48 times slower |
+| [The area under a sine](examples/integrate.car), one strip | 18 ns | 3.4 times faster | 1.4 times faster | 7.2 times slower |
 
 Where Caracal wins:
 
@@ -110,9 +110,10 @@ Where Caracal wins:
 Where C++ wins:
 
 - **Planets:** `x³` in Caracal is the decimal nearest to the true cube, and the C++ just multiplies. So does `fastPower`, when you'd rather have the speed.
-- **The drum:** Caracal checks that every index is inside its list, and those checks make it look up again, at every point, where three of its four rows lie. Checking once, before the loop, is ours to build next.
 - **Fibonacci:** Caracal checks that every sum fits its type. GCC also copies the function into itself, which saves many of the calls.
 - **The area under a sine:** `sin` gives the nearest decimal too, and doesn't yet use the instruction newer processors have for multiplying and adding at once.
+
+Caracal checks that every index is inside its list, and the drum is level even so: before a loop starts, the program asks once whether they will all fit, and if so it leaves the checks out.
 
 Every program does the same work and gets the same answer, but for rounding. "Level" means within a tenth, and C++ is the quicker of Clang and GCC, both with `-O2`. The times are from a laptop with a Ryzen 7 7735HS. [How it's measured](docs/architecture/benchmark.md), so you can run it yourself, and [how the reasons were tested](docs/research/WHY_CPP_IS_QUICKER.md).
 

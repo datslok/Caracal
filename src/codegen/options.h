@@ -17,6 +17,10 @@ struct Options {
     // LLVM's -O level: 2 by default, as Caracal promises C++'s speed and on small programs it costs almost nothing
     // (docs/design/building.md); 0 compiles fastest.
     int optimize = 2;
+    // One test before a loop, then a copy of it without index checks (docs/architecture/checks-ahead.md): off, every
+    // index is checked as it comes. The largest loop copied counts LLVM's instructions, not lines.
+    bool checkLoopsAhead = true;
+    int largestLoopCopied = 300;
     Processor processor = Processor::x86_64_v2;
     // The program's stack, the same on every system (the user's choice, docs/design/building.md): reserved, not used,
     // so memory is taken only as a recursion reaches it.
