@@ -23,14 +23,20 @@ set(RUNTIME_MACHINE_CODE_SOURCES
     leak_stacks.cpp
     lists.cpp
     stack_table.cpp
-    trigonometry.cpp
+    trigonometry_unfused.cpp
 )
 set(RUNTIME_SOURCES ${RUNTIME_BITCODE_SOURCES} ${RUNTIME_MACHINE_CODE_SOURCES})
-# Only in programs: the compiler's own C library has these.
+# Only in programs: the compiler's own C library has the first two, and it folds sines without FMA, to the same bits.
 set(RUNTIME_PROGRAM_ONLY_SOURCES
     memory.cpp
     stack_probe.cpp
+    processor.cpp
+    trigonometry.cpp
+    trigonometry_fused.cpp
 )
+# Built with fused multiply-adds, so run only after asking the processor (processor.h). FMA alone, not all of
+# x86-64-v3: as quick (docs/research/MATHS_FUNCTIONS.md), and less to ask for.
+set(RUNTIME_FUSED_SOURCES trigonometry_fused.cpp)
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/allocator.h
@@ -39,6 +45,7 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_stacks.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lists.h
     ${CMAKE_CURRENT_SOURCE_DIR}/picture.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/processor.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_aligned.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_list.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_rows.h
@@ -134,9 +141,13 @@ add_library(runtime_bitcode STATIC ${RUNTIME_GENERATED}/bitcode.cpp)
 set(RUNTIME_OBJECT_FILES)
 foreach(source ${RUNTIME_MACHINE_CODE_SOURCES} ${RUNTIME_PROGRAM_ONLY_SOURCES})
     get_filename_component(name ${source} NAME_WE)
+    set(processor_flags)
+    if(source IN_LIST RUNTIME_FUSED_SOURCES)
+        set(processor_flags -mfma)
+    endif()
     add_custom_command(
         OUTPUT ${RUNTIME_GENERATED}/${name}.obj
-        COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} -fasynchronous-unwind-tables -ffunction-sections -fdata-sections -c
+        COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} ${processor_flags} -fasynchronous-unwind-tables -ffunction-sections -fdata-sections -c
             ${CMAKE_CURRENT_SOURCE_DIR}/${source} -o ${RUNTIME_GENERATED}/${name}.obj
         DEPENDS ${source} ${RUNTIME_HEADERS}
         COMMENT "Compiling the runtime's ${source} to machine code"

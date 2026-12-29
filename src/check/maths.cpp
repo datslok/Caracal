@@ -42,9 +42,9 @@ Decimal decimalAnswerOf(MathsFunction function, Decimal number) {
     case MathsFunction::sine:
     case MathsFunction::cosine:
         if constexpr (std::is_same_v<Decimal, float>) {
-            return sine ? runtime::caracalSineF32(number) : runtime::caracalCosineF32(number);
+            return sine ? runtime::caracalSineF32Unfused(number) : runtime::caracalCosineF32Unfused(number);
         } else {
-            return sine ? runtime::caracalSine(number) : runtime::caracalCosine(number);
+            return sine ? runtime::caracalSineUnfused(number) : runtime::caracalCosineUnfused(number);
         }
     default:
         throw std::logic_error("not a maths function giving a decimal");

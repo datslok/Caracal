@@ -6,9 +6,11 @@ Four rows of [the benchmark](../architecture/benchmark.md) lost to C++ when this
 
 With `fastPower` in its place Caracal is level with C++: 4.9 ns a pair, not 14 ([SMALL_POWERS.md](SMALL_POWERS.md)).
 
-## The sine: no FMA yet, then the rest
+## The sine: FMA, then the rest
 
-One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ with Windows' `sin` 7.6 ([MATHS_FUNCTIONS.md](MATHS_FUNCTIONS.md) §8). FMA is about two thirds of the gap. Whether the last 6 ns are the price of correct rounding or of a less tuned `sin` wasn't tested.
+As it was before Caracal's sine used FMA, built since ([MATHS_FUNCTIONS.md](MATHS_FUNCTIONS.md) §8).
+
+One strip takes Caracal 24.9 ns, the same exact sine built with FMA 13.7, C++ with Windows' `sin` 7.6 ([MATHS_FUNCTIONS.md](MATHS_FUNCTIONS.md) §8). FMA is about two thirds of the gap: with it built, the benchmark has 9.6 ns against 5.2. Whether the last 6 ns are the price of correct rounding or of a less tuned `sin` wasn't tested.
 
 ## Fibonacci: overflow checks, and GCC's copies
 

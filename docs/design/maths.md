@@ -23,7 +23,7 @@ Part of [Caracal's design](../DESIGN.md): `sqrt`, `sin`, `cos`, `floor`, `round`
 
 ## Sines and cosines
 
-- **`sin` and `cos` are correctly rounded,** the nearest `f64` or `f32` to the true value, the same bits on every machine (the user's choice, Dec 6 2026), as `^` is ([powers.md](powers.md)): LLVM libc's, as headers under our own name. **Why:** any two correct implementations agree, so a later `sin` of Caracal's own prints the same numbers; measured, 15 ns a call where Windows' takes 9 and misses the nearest in 3% of cases, 6 ns with FMA, faster than Windows'; `f32`'s faster than Windows' either way. Skipping the accurate pass gains only 10% and misses a few. A fast one by name, as `fastPower`, may follow if ever needed.
+- **`sin` and `cos` are correctly rounded,** the nearest `f64` or `f32` to the true value, the same bits on every machine (the user's choice, Dec 6 2026), as `^` is ([powers.md](powers.md)): LLVM libc's, as headers under our own name. **Why:** any two correct implementations agree, so a later `sin` of Caracal's own prints the same numbers; measured, 15 ns a call where Windows' takes 9 and misses the nearest in 3% of cases, 6 ns with FMA, faster than Windows' there (on the laptop 8 ns to Windows' 4), and a program uses FMA where the processor has it, since Dec 29 2026 ([runtime.md](../architecture/runtime.md)); `f32`'s faster than Windows' either way. Skipping the accurate pass gains only 10% and misses a few. A fast one by name, as `fastPower`, may follow if ever needed.
 
 ## Keeping a number inside limits
 

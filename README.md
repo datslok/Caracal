@@ -101,7 +101,7 @@ Here are ten pieces of work from the [examples](examples/), timed in Caracal, C+
 | [Planets](examples/planets.car), one step of one pair | 13 ns | 3 times faster | | 190 times slower |
 | Planets, with `fastPower` | 4.8 ns | level | | 530 times slower |
 | [Fibonacci](examples/fib.car), one call | 1.2 ns | 2.5 times faster | | 48 times slower |
-| [The area under a sine](examples/integrate.car), one strip | 18 ns | 3.4 times faster | 1.4 times faster | 7.2 times slower |
+| [The area under a sine](examples/integrate.car), one strip | 9.6 ns | 1.9 times faster | 1.6 times slower | 13 times slower |
 
 Where Caracal wins:
 
@@ -111,7 +111,7 @@ Where C++ wins:
 
 - **Planets:** `x³` in Caracal is the decimal nearest to the true cube, and the C++ just multiplies. So does `fastPower`, when you'd rather have the speed.
 - **Fibonacci:** Caracal checks that every sum fits its type. GCC also copies the function into itself, which saves many of the calls.
-- **The area under a sine:** `sin` gives the nearest decimal too, and doesn't yet use the instruction newer processors have for multiplying and adding at once.
+- **The area under a sine:** `sin` gives the nearest decimal too, where Windows' misses it by a last digit about 3 times in 100.
 
 Caracal checks that every index is inside its list, and the drum is level even so: before a loop starts, the program asks once whether they will all fit, and if so it leaves the checks out.
 

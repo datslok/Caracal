@@ -1,6 +1,7 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "nearest_maths_helpers.h"
 #include "runtime/runtime.h"
 #include "runtime/small_power.h"
 #include "tests/nearest_maths.h"
@@ -20,28 +21,6 @@
 // written numbers, then a program's.
 
 namespace {
-
-template <typename Decimal>
-bool sameNumber(Decimal a, Decimal b) {
-    return a == b && std::signbit(a) == std::signbit(b);
-}
-
-// Holds the function to every row, showing the first few that miss.
-template <typename Rows, typename Function>
-void checkNearest(const std::string& name, const Rows& rows, Function function) {
-    std::size_t misses = 0;
-    for (const auto& row : rows) {
-        const auto actual = function(row.x, row.y);
-        if (sameNumber(actual, row.answer)) {
-            continue;
-        }
-        if (++misses <= 3) {
-            CHECK_EQUAL(std::format("{} of {} and {}: {}", name, row.x, row.y, actual),
-                        std::format("{} of {} and {}: {}", name, row.x, row.y, row.answer));
-        }
-    }
-    CHECK_EQUAL(std::format("{} of {} missed", misses, rows.size()), std::format("0 of {} missed", rows.size()));
-}
 
 // The power as `x^k` with a whole k goes, where the exponent is whole; else the plain one.
 template <typename Decimal>
@@ -180,10 +159,11 @@ TEST(smallPowersNeedNoGeneralPower) {
 }
 
 TEST(sinesAndCosinesAreTheNearest) {
-    checkNearest("the sine", sineAnswers, [](double x, double) { return runtime::caracalSine(x); });
-    checkNearest("the cosine", cosineAnswers, [](double x, double) { return runtime::caracalCosine(x); });
-    checkNearest("the f32 sine", sineAnswersF32, [](float x, float) { return runtime::caracalSineF32(x); });
-    checkNearest("the f32 cosine", cosineAnswersF32, [](float x, float) { return runtime::caracalCosineF32(x); });
+    checkNearest("the sine", sineAnswers, [](double x, double) { return runtime::caracalSineUnfused(x); });
+    checkNearest("the cosine", cosineAnswers, [](double x, double) { return runtime::caracalCosineUnfused(x); });
+    checkNearest("the f32 sine", sineAnswersF32, [](float x, float) { return runtime::caracalSineF32Unfused(x); });
+    checkNearest("the f32 cosine", cosineAnswersF32,
+                 [](float x, float) { return runtime::caracalCosineF32Unfused(x); });
 }
 
 TEST(aProgramsPowersAreTheNearest) {
