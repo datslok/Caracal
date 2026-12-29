@@ -241,3 +241,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Tried live: a stand-in for the suite beside a commit was held. Sent again at once it was held a second time, by the mark a refusal leaves, so this hook leaves none.
 - Its tests first failed beside any heavy run, as they would have in the suite: they no longer look at what really runs.
 - Planted bugs caught: 4 of 4.
+
+### `basic-plots-phase` (Dec 29 2026)
+
+- Docs only: a small phase of basic plots and animations between the particle box and everyday lists, the user's idea, so the examples can be watched. It is phase 5; the old phases 5 to 13 are now 6 to 14. Older entries here and finished steps keep the numbers of their day.
+- Tried first with what is built: the gas, the drum and a pendulum's plot all ran in snake's window ([GAME_WINDOW.md](research/GAME_WINDOW.md)).
+- The full plotting phase stays. Its milestone, the pendulum plotted live, moved here; its new one is a million points read from a file and plotted live.
+- A `const` holding a colour moved here from the bugs, as every drawing example wants one.

@@ -84,13 +84,18 @@ It has three jobs, and every decision is weighed against all three:
 
 Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the step that needs it, in the same order as here. A new one gets its line there the same day.
 
-### Phase 5: everyday lists and functions
+### Phase 5: basic plots and animations
+
+- *Shapes:* how a line and a circle are written, their colours and a line's thickness ([window](design/window.md))
+- *Plots:* how a basic plot is written, alone in its window and beside a drawing ([plotting](design/plotting.md))
+
+### Phase 6: everyday lists and functions
 
 - **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), with these holes found in the decided rules (Dec 8 2026):
   - *Functions as values, `shared`:* the `mut` overlap rule covers one call's arguments only: not what a function value captured, or two `shared` names of one object (a slice, decided Dec 17 2026, [intervals](design/intervals.md)); with LLVM's `noalias` each would be a wrong program
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
-  - *Phase 8, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
-  - *Phase 10, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
+  - *Phase 9, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
+  - *Phase 11, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
 - *Comparing and sorting:* what `each xs in ys` means, with `x in xs`: anywhere in `ys`, or pair by pair ([comparisons](design/comparisons.md))
 - *Comparing and sorting:* how a sort of tuples is told what to go by, as `<` gives them no order; where `nan` goes; whether equal elements keep their order ([sorting](design/sorting.md))
@@ -98,7 +103,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
 
-### Phase 5: after lists
+### Phase 6: after lists
 
 Those marked † come from an outside review of the roadmap, each researched at its own step (the user's choice, Dec 12 2026).
 
@@ -106,7 +111,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Random numbers:* † which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
 - *Random numbers:* the bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
 
-### Phase 7: threads, `shared` and text
+### Phase 8: threads, `shared` and text
 
 - *Threads:* † threads, parallel loops and tasks, before `shared`: whether its count must be safe between threads, which is slower, follows from them
 - *Threads:* the allocator with threads, decided with concurrency (the user's choice, Dec 12 2026; until then the allocator gets nothing beyond what lists need, heap.md): Zig's shared slots, mimalloc's per-thread heaps with a per-chunk list for other threads' frees (which the per-chunk lists leave room for), or snmalloc's messages ([research](research/ALLOCATOR.md))
@@ -123,7 +128,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
   - Unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named ([research](research/NUMBER_RULES.md))
 - *`caracal check`:* whether a program found in the cache gives its warnings again, as Cargo does *(from memory)*; until decided it gives none ([how](architecture/command-line.md))
 
-### Phase 8: errors, modules and tests
+### Phase 9: errors, modules and tests
 
 - *A type's own cleanup:* how it is written ([memory](design/memory.md) decides when it runs)
 - *Projects:* a project's settings file: its name and format
@@ -136,7 +141,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
   - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
   - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 
-### Phase 9 and later
+### Phase 10 and later
 
 - *Arrays:* the maths grid `d[i, j]`: its type's name, and whether it always prints as a table ([lists](design/lists.md), [printing](design/list-printing.md))
 - *Arrays:* a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` ([arrays](design/arrays.md))
@@ -150,7 +155,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Plotting:* whether the processor or the graphics card works out the pixels, for millions of points live ([plotting](design/plotting.md))
 - *A window:* how it, its colours and its keys are written; whether it moves to the standard library once there is `import` ([window](design/window.md))
 - *Plotting:* text on the axes: letters drawn by us from a font, or by Windows
-- *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 13
+- *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 14
 - *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))
 - *Units of measure:* new units, units in parameter types, angles ([numbers](design/numbers.md))
 - *One source for CPU and GPU:* the GPU call's spelling; the word for a struct whose fields lie exactly as asked, for the GPU and C ([building](design/building.md))

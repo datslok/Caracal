@@ -58,7 +58,24 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 
-## Phase 5: Everyday lists and functions
+## Phase 5: Basic plots and animations
+
+Milestone: a pendulum swinging beside its own live plot.
+
+Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 12 may replace anything here.
+
+- [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
+- [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
+    - [ ] Decide first: how they are written, colours and a line's thickness too (window.md)
+    - [ ] The ideal gas moving on screen, its calculation and checks kept
+- [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
+    - [ ] Decide first: how a plot is written, alone in its window and beside a drawing
+    - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+- [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
+- [ ] A lesson on drawing and plotting
+- [ ] The milestone: the pendulum beside its plot, in `examples/`
+
+## Phase 6: Everyday lists and functions
 
 Milestone: the box's particles bounce off each other too, each finding its neighbours through a tree.
 
@@ -91,7 +108,7 @@ A phase of its own, as the particle box needs none of it (the user's choice, Dec
     - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box with collisions, in `examples/`
 
-## Phase 6: Bugs
+## Phase 7: Bugs
 
 Milestone: every bug and gap listed here fixed or decided, and a long run of the random programs finding none.
 
@@ -145,10 +162,9 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
 - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
     - [ ] Acted on only if it fails again
-- [ ] A `const` can't be a tuple or a struct, `const green := (40, 200, 80)`, so no function sees a game's colours
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
-## Phase 7: Threads, `shared` and text
+## Phase 8: Threads, `shared` and text
 
 Milestone: the particle box on all the processor's cores, a line of text telling how it goes.
 
@@ -175,9 +191,9 @@ Milestone: the particle box on all the processor's cores, a line of text telling
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
-- [ ] Bug round, the phase's last step: bugs and gaps found after phase 6
+- [ ] Bug round, the phase's last step: bugs and gaps found after phase 7
 
-## Phase 8: Errors, modules and tests
+## Phase 9: Errors, modules and tests
 
 Milestone: a project of several files whose tests pass with `caracal test`.
 
@@ -202,7 +218,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
 
-## Phase 9: Maths on whole lists, and grids
+## Phase 10: Maths on whole lists, and grids
 
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
@@ -219,19 +235,19 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan` and their like (maths.md)
 - [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
-## Phase 10: REPL, notebooks and hot reloading
+## Phase 11: REPL, notebooks and hot reloading
 
 Milestone: a running simulation picks up an edited function.
 
 - [ ] One JIT, the compiler's own (Mojo nearly lost its REPL to two); libraries cached compiled (Julia's lesson)
 - [ ] Decide first: a later cell using `a` after an earlier one's `b := a` moved it (DESIGN.md)
 
-## Phase 11: Plotting
+## Phase 12: Plotting
 
-Milestone: the pendulum plotted live while it swings.
+Milestone: a million points read from a file and plotted live.
 
 - [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
-- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 13, Dec 14 2026)
+- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 14, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
     - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
@@ -243,13 +259,13 @@ Milestone: the pendulum plotted live while it swings.
 - [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
 
-## Phase 12: Learn website
+## Phase 13: Learn website
 
 Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
 
 - [ ] A message's second `lesson:` line, the page's address (errors.md)
 
-## Phase 13: Standard library and other systems
+## Phase 14: Standard library and other systems
 
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
