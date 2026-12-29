@@ -33,10 +33,15 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, T
         if (types.takesResultPlace(program, function)) {
             parameters.push_back(llvm::PointerType::get(context, 0));
         }
+        std::vector<unsigned> byAddress;
         for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
             const program::Local& local = function.locals[program::LocalId{.value = parameter}];
-            parameters.push_back(types.isByAddress(program, function, parameter) ? llvm::PointerType::get(context, 0)
-                                                                                 : types.of(local.type));
+            if (types.isByAddress(program, function, parameter)) {
+                byAddress.push_back(static_cast<unsigned>(parameters.size()));
+                parameters.push_back(llvm::PointerType::get(context, 0));
+            } else {
+                parameters.push_back(types.of(local.type));
+            }
         }
         if (function.toldHolders) {
             parameters.push_back(llvm::PointerType::get(context, 0));
@@ -48,6 +53,10 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, T
         functions.push_back(llvm::Function::Create(llvm::FunctionType::get(returned, parameters, false),
                                                    llvm::Function::InternalLinkage,
                                                    isScript ? "caracal.script" : "caracal.function", module));
+        // The overlap rule's promise (docs/architecture/no-overlap.md): a wrong one is a wrong program.
+        for (const unsigned parameter : byAddress) {
+            functions.back()->addParamAttr(parameter, llvm::Attribute::NoAlias);
+        }
         if (largeResult) {
             functions.back()->addParamAttr(
                 0, llvm::Attribute::getWithStructRetType(context, types.of(function.returnType)));

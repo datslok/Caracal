@@ -516,7 +516,7 @@ grow(u, a, hidden(1), hidden(7))
 }
 
 // Nothing is written: a number written in the loop could be the one in `order`, for all LLVM knows (ROADMAP.md,
-// `noalias`).
+// number types apart).
 TEST(aRowChosenByAListIsAskedAheadToo) {
     const std::string loops = R"(firstAbove(limit: f64, u: List[List[f64]], order: List[i64], k: i64, n: i64) :=
     for i in 0 ..< n do

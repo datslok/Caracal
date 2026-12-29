@@ -19,7 +19,7 @@ Before an innermost loop the program asks once whether the checks in it will all
   ```
 
 - **Read ahead only if the first round is sure to read it** and nothing in the loop changes it. After a check not asked, a `break`, a call that may stop the program, or inside an `if`, a row stays looked up round by round. Past the loop's own end it is first asked that there is a round.
-- **Not read ahead yet:** a whole number from a list, as in `u[order[k]][i]`, in a loop that writes numbers: LLVM can't tell the two lists apart (ROADMAP.md, `noalias`).
+- **Not read ahead yet:** a whole number from a list, as in `u[order[k]][i]`, in a loop that writes numbers: LLVM can't tell the two lists apart (ROADMAP.md, number types apart).
 - **The checks' ways out are taken from the copy,** not only never used: a loop left at its own end alone is the easiest for LLVM's vectoriser.
 - **Settings:** `checkLoopsAhead` (on) and `largestLoopCopied` (300, chosen by eye: the drum's loop has about 35).
 - **Cost:** grows with the loops copied; the others are looked at once.

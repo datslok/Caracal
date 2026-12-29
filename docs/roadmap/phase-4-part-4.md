@@ -168,3 +168,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`
     - [x] Built, where fields lie decided in one place, for the GPU to change later
+- [x] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
