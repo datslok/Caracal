@@ -181,7 +181,7 @@ plot(t, θ)
 **Works today,** on Windows:
 
 - **Numbers:** whole numbers and decimals of every size, from `i8` to `f64`, and the everyday maths functions.
-- **The basics:** variables and constants, of numbers or tuples, `if`, loops and intervals (`1 .. n`).
+- **The basics:** variables and constants, of numbers, tuples or structs, `if`, loops and intervals (`1 .. n`).
 - **Functions:** default and named arguments, and functions as values, `x => x^2`.
 - **Your own types:** tuples, compared whole, `low < p < high`, and structs with methods and operators. A struct can lend another's fields and methods, `use motion: Body`.
 - **One function for many types:** interfaces, and blanks, `Pair[T]`.

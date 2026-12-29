@@ -10,3 +10,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Tuples (syntax.md): `const-tuples`
     - [x] A number read from one stays a written number, `x: u8 = green[0]` (syntax.md)
+- [x] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`

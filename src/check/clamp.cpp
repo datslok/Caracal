@@ -2,6 +2,7 @@
 // is all written.
 
 #include "check/checker.h"
+#include "check/folding.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,7 +21,7 @@ namespace {
 // The number kept inside, as the program works it out in the decimal type: a left-out end moved to the next decimal
 // inside it (the user's choice); none when nothing is left inside, a nan end included.
 template <typename Decimal>
-std::optional<Decimal> clampedDecimal(Decimal number, Decimal start, Decimal end, bool openStart, bool openEnd) {
+std::optional<Decimal> keptInside(Decimal number, Decimal start, Decimal end, bool openStart, bool openEnd) {
     const Decimal infinity = std::numeric_limits<Decimal>::infinity();
     const Decimal low = openStart ? std::nextafter(start, infinity) : start;
     const Decimal high = openEnd ? std::nextafter(end, -infinity) : end;
@@ -36,6 +37,14 @@ bool isNumberOperand(const Operand& operand) {
 }
 
 } // namespace
+
+std::optional<double> clampedDecimal(double number, double start, double end, bool openStart, bool openEnd) {
+    return keptInside(number, start, end, openStart, openEnd);
+}
+
+std::optional<float> clampedDecimal(float number, float start, float end, bool openStart, bool openEnd) {
+    return keptInside(number, start, end, openStart, openEnd);
+}
 
 /*
  * `clamp` takes a number and an interval (the user's choice). The number and the ends have one type, as a sum's two
