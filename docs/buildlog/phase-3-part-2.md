@@ -101,13 +101,13 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 ### `compare-f32-f64` (Dec 4 2026)
 
 - An `f32` and an `f64` compare by true value (the user's choice A): the `f32` widened by one `fpext`, exact. Sums of the two stay an error.
-- Checked first: Julia and numpy widen the same way, so `0.1 == 0.1f0` is false there too ([COMPARISONS.md](research/COMPARISONS.md)).
+- Checked first: Julia and numpy widen the same way, so `0.1 == 0.1f0` is false there too ([COMPARISONS.md](../research/COMPARISONS.md)).
 - The "can't mix" message test used `f32 < f64` as its example; it now uses `f32 + f64` and a true-or-false value `==` an f64.
 - Plant caught: comparing in `f32` instead (the f64 rounded down), which made the two 0.1s equal.
 
 ### `warn-always-true-in-range` (Dec 4 2026)
 
-- A written number inside the range warns too when every value gives the same answer (the user's choice A): `lives >= 0`, `lives <= 255` on a `u8`; after research showing Rust warns by default, GCC in `-Wextra`, Clang off for noise in macros ([COMPARISONS.md](research/COMPARISONS.md)).
+- A written number inside the range warns too when every value gives the same answer (the user's choice A): `lives >= 0`, `lives <= 255` on a `u8`; after research showing Rust warns by default, GCC in `-Wextra`, Clang off for noise in macros ([COMPARISONS.md](../research/COMPARISONS.md)).
 - One rule in place of "out of range": `v op bound` is always true if the type's hardest end passes, always false if its easiest end fails; that end is the reason the message gives. Equality still warns only out of range.
 - No example or lesson warned; nothing in them compared at a type's end.
 - Decimals never warn so: `x <= inf` is false for `nan`.
@@ -123,7 +123,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `fetch-llvm-libc` (Dec 4 2026)
 
-- LLVM publishes no archive of its C library, only the whole source (179 MB); a shallow, partial, sparse git fetch of the three folders the maths headers use downloads 12.6 MB in about 4 s, half of it the whole repository's folder listings, and leaves 21 MB (the user's choice, [building.md](design/building.md)).
+- LLVM publishes no archive of its C library, only the whole source (179 MB); a shallow, partial, sparse git fetch of the three folders the maths headers use downloads 12.6 MB in about 4 s, half of it the whole repository's folder listings, and leaves 21 MB (the user's choice, [building.md](../design/building.md)).
 - The headers' own way in for other projects, `shared/math.h`, forces the system's `<errno.h>`, which doesn't exist freestanding; `src/__support/math/` with `LIBC_FULL_BUILD` and errno off compiles for both builds and calls nothing outside.
 - Git for Windows turns LF into CRLF by default (`core.autocrlf true` system-wide here); each command sets it off, and a test checks the bytes.
 - A function named `fetch` would have hidden the module `fetch` it uses, caught before the first run: `fetch_folders`.
@@ -133,7 +133,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `power-decimal` (Dec 4 2026)
 
-- First checked whether Clang's default contracted multiply-adds could make LLVM libc's bits depend on the processor: fused, unfused and `-ffp-contract=off` agreed on 30 million inputs each and ran equally fast, so the runtime is now built with contraction off, the same by construction ([POWERS.md](research/POWERS.md) §1).
+- First checked whether Clang's default contracted multiply-adds could make LLVM libc's bits depend on the processor: fused, unfused and `-ffp-contract=off` agreed on 30 million inputs each and ran equally fast, so the runtime is now built with contraction off, the same by construction ([POWERS.md](../research/POWERS.md) §1).
 - Folding calls the same runtime functions the program calls, built by GCC; correct rounding makes GCC's and clang's builds agree. A written decimal folds in both types, so `t * 10^-3` with an `f32` `t` uses the f32 nearest 0.001.
 - The shortcuts live in lowering, on a constant exponent: x*x, 1/x, 1, x and the square root guarded as LLVM guards it (`(-0.0)^0.5` is `0.0`, `(-inf)^0.5` is `inf`).
 - A written whole exponent is an i64, or a u64 past it; past a u64 it is refused as any written number too large for its type. The span includes the brackets: `(2^64)`.

@@ -181,3 +181,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
 - [x] `numpy-everywhere`: every example timed in numpy too, no gap in the README's table (benchmark.md)
+- [x] Close the phase: its milestone run, its lessons checked, the docs reviewed: `docs-review-phase4`

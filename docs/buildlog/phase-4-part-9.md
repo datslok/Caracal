@@ -141,7 +141,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `parallel-tests` (Dec 15 2026)
 
-- The user found the suite slow: 147 s of C++ tests, one at a time on 16 threads. Split over 8 copies of `tests.exe` they take 28 s, over 12 23 s ([PARALLEL_TESTS.md](research/PARALLEL_TESTS.md)); the user chose 8 at once, timing tests alone at the end, one step at a time.
+- The user found the suite slow: 147 s of C++ tests, one at a time on 16 threads. Split over 8 copies of `tests.exe` they take 28 s, over 12 23 s ([PARALLEL_TESTS.md](../research/PARALLEL_TESTS.md)); the user chose 8 at once, timing tests alone at the end, one step at a time.
 - First step: `whatAProgramLeavesRunningEndsWithIt` failed side by side, 59 of 80 runs on a loaded machine. Closing a job only tells Windows to end its programs; the test looked at once. It and `theTimeoutStopsTheProgramAndAllItStarted` now wait up to 5 s, far less than the 30 s `ping` runs by itself: 80 of 80 passed.
 - Planted bugs caught: 2 of 2, a job that no longer ends what is left in it, and a timeout ending only the program.
 

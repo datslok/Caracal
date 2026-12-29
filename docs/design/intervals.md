@@ -89,7 +89,7 @@ for i in 5 <..< 6 do           # warning: no whole number lies between its ends
 x in 5 <..< 6                # quiet: 5.5 is in it
 ```
 
-**Why:** a range stepping the wrong way is as much a slip as `10 .. 1`; one plain rule, "you wrote something empty", at no run-time cost. Clippy warns only for a start past its end, and for equal ends in a loop ([research](../research/RANGES.md)). It found `N..N` useful in a slice, so slices may need an exception, decided with them.
+**Why:** a range stepping the wrong way is as much a slip as `10 .. 1`; one plain rule, "you wrote something empty", at no run-time cost. Clippy warns only for a start past its end, and for equal ends in a loop ([research](../research/RANGES.md)). It found `N..N` useful in a slice, so slices may need an exception: still open, and until then `u[3 .. 2]` warns too.
 
 **Rule (the user's, Dec 4 2026): only numbers written in place warn; a `const`'s don't,** as with a written zero divisor ([numbers](numbers.md)):
 
@@ -195,4 +195,4 @@ addTo(u, u[3 .. 5])           # error: `u[3 .. 5]` is part of `u`
 
 **Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< t.len()`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
-**Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
+**Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean only "is of type".

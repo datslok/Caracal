@@ -111,6 +111,10 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Random numbers:* † which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
 - *Random numbers:* the bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
 
+### Phase 7: bugs
+
+- *Slices:* whether an empty one with written ends, `u[3 .. 2]`, warns as a loop does ([intervals](design/intervals.md)); until decided it does
+
 ### Phase 8: threads, `shared` and text
 
 - *Threads:* † threads, parallel loops and tasks, before `shared`: whether its count must be safe between threads, which is slower, follows from them
@@ -126,6 +130,8 @@ Those marked † come from an outside review of the roadmap, each researched at 
   - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))
   - A field's type from its default, `mass := 1.0`, or always written ([research](research/STRUCTS.md))
   - Unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named ([research](research/NUMBER_RULES.md))
+  - Two operators with a blank that both take the same sides: refused where defined, or where used ([structs](design/structs.md)); until decided where used
+  - Whether an interface may ask for `x in 0 .. 1` or `n -> T` ([interfaces](design/interfaces.md))
 - *`caracal check`:* whether a program found in the cache gives its warnings again, as Cargo does *(from memory)*; until decided it gives none ([how](architecture/command-line.md))
 
 ### Phase 9: errors, modules and tests
@@ -144,6 +150,8 @@ Those marked † come from an outside review of the roadmap, each researched at 
 ### Phase 10 and later
 
 - *Arrays:* the maths grid `d[i, j]`: its type's name, and whether it always prints as a table ([lists](design/lists.md), [printing](design/list-printing.md))
+- *Arrays:* `x.column`, `x.row` and `R.T` have no brackets ([arrays](design/arrays.md)), but a later rule gives every calculation its brackets ([calls](design/calls.md)): which holds
+- *Arrays:* a loop inside brackets, `sum(s.area() for s in shapes)`, used in one example ([functions](design/functions.md))
 - *Arrays:* a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` ([arrays](design/arrays.md))
 - *Arrays:* large arrays of a fixed size: whether there are any, and if so moved or copied ([memory](design/memory.md))
 - *Arrays:* a decimal range by its number of points (numpy's `linspace`) ([research](research/NUMBER_RULES.md))

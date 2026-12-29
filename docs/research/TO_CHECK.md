@@ -29,7 +29,6 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Rust's Clippy warns on a conversion to the same type, `unnecessary_cast`; rustc doesn't (Dec 4 2026) | numbers.md, `->` to the same type |
 | C and Python allow true or false to convert to a number and back; Rust only `bool as i64` (Dec 4 2026) | DESIGN.md "Still open", `->` with true or false |
 | Programs and shells often use exit code 2 for wrong arguments (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
-| C++ lets a function with a deduced return type call itself once a `return` above has settled the type (Dec 2 2026) | functions.md, a written number returned above |
 | Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | x86-64-v2's extras (SSE4.1, SSE4.2, POPCNT) are in PCs from about 2008 on (Dec 2 2026) | building.md, x86-64-v2 by default; PRINT_DECIMALS.md, decision D |
 | LLVM drops a comparison it can prove, so `c.radius = abs(x)` needs no `check` test (Dec 11 2026) | checks.md, a change checked again |
@@ -47,9 +46,9 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Swift converts a named tuple to an unnamed type and back, `let t: (Int, Int) = (x: 1, y: 2)` (Dec 6 2026) | tuples.md, names part of the type |
 | Swift, Rust and C++ want every return of an inferred function alike or its type written, none joining tuple names across returns; Rust shortens long types in messages as `Cons<Cons<…>>` (Dec 6 2026, from memory) | tuples.md, returned names join; functions.md, types cut past 3 |
 | Rust's help for `fn f() -> _` suggests the type the body gives (Dec 6 2026, from memory) | functions.md, the recursion help's return type |
-| Elixir's `@behaviour` line is checked by its compiler; Java, TypeScript and PHP write `implements`; Swift's protocols ask for properties and its calculated ones look stored; Rust's and Go's interfaces ask for no fields (Dec 8 2026, from memory) | structs.md, fitting an interface |
+| Elixir's `@behaviour` line is checked by its compiler; Java, TypeScript and PHP write `implements`; Swift's protocols ask for properties and its calculated ones look stored; Rust's and Go's interfaces ask for no fields (Dec 8 2026, from memory) | interfaces.md, fitting one |
 | MATLAB writes `end` for the last position, as Julia does; in C++ `end` is one past the last (Dec 8 2026, from memory) | intervals.md, why `last` |
-| Hylo's `let row = grid[1]` looks and its `inout` changes the element in place; Julia's `f(p::Pair)` takes a `Pair` of any types, and its `+(a::P{T}, b::P{T}) where T` names `T` only at the end (Dec 9 2026, from memory) | DESIGN.md, "Still open"; structs.md |
+| Hylo's `let row = grid[1]` looks and its `inout` changes the element in place; Julia's `f(p::Pair)` takes a `Pair` of any types, and its `+(a::P{T}, b::P{T}) where T` names `T` only at the end (Dec 9 2026, from memory) | memory.md, looks; structs.md |
 | Rust lets a method of a generic type have a `where` of its own (Dec 9 2026, from memory) | structs.md |
 | numpy gives `inf` for `5.0 // 0.0` and `nan` for `5.0 % 0.0` (Dec 15 2026) | numbers.md, dividing by zero |
 | Rust writes a function type changing its input `fn(&mut Vec<f64>) -> i64`; how Mojo writes `mut` inside a `def(...)` type was not found (Dec 17 2026, from memory) | FUNCTION_VALUES.md, function-values.md |

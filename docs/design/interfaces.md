@@ -101,7 +101,7 @@ describe(shape: HasArea) :=
 - **What asks for a written decimal takes a whole number too,** `2 * x` beside `0.5 * x`.
 - **A method asked for takes no argument by name,** as each struct names its parameters itself.
 - **`x^-1` is refused:** for a whole number it is a decimal, whatever the interface says `^` gives.
-- **Not yet, as no interface can ask for them:** `sqrt(x)`, `x in 0 .. 1`, and `n -> T` with a variable.
+- **Not yet, as no interface can ask for them:** `x in 0 .. 1`, and `n -> T` with a variable. `sqrt(x)` is asked for as a method, `sqrt(self) -> ThisType`.
 - **`print(x, width = 8)`** is allowed, and an error at a call giving a struct.
 
 **Rule (the user's, Dec 8 2026): an interface may ask for a field,** as for a method:

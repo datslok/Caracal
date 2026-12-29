@@ -4,7 +4,7 @@ A programming language that reads like Python, is written like maths notation an
 
 Same workflow as the user's GameEngine, and now the freshest version of it (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
-**Status:** phases 0 to 3 done; phase 4, ownership and structs, is current. Research: `docs/research/LANGUAGE_PLAN.md`.
+**Status:** phases 0 to 4 done; phase 5, basic plots and animations, is current. Research: `docs/research/LANGUAGE_PLAN.md`.
 
 ## Decided big picture (details and dates: `docs/DESIGN.md`)
 

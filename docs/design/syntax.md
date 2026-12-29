@@ -170,7 +170,7 @@ if a < b > c then          # error: the comparisons point opposite ways; write a
 ## Brackets: boxes, sets and dictionaries
 
 ```
-particles := List[Particle]()                 # [ ] : a box's label, what it holds
+particles: List[Particle] = []                # [ ] : a box's label, what it holds
 primes := {2, 3, 5, 7}                        # { } : a set, as on paper
 constants := {"g" => 9.81, "c" => 3e8}        # { } with => : a dictionary
 constants["g"]                                # [ ] : looking something up

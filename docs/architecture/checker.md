@@ -29,9 +29,15 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `placeholders.cpp` | What a function taking an interface may do ([interface-check.md](interface-check.md)) |
 | `struct_blanks.cpp` | Structs with blanks, `Pair[T]` ([struct-blanks.md](struct-blanks.md)) |
 | `own_operators.cpp`, `own_order.cpp` | Operators on your own types, and `<` with the three it gives ([own-operators.md](own-operators.md)) |
-| `recursion.cpp` | A call of itself before any `return`: its message, the first line that fixes it, and the base case to move up |
-| `tuples.cpp` | Tuples made, a part read or changed |
+| `recursion.cpp` | A call of itself before any `return`: its message and its fixes |
+| `tuples.cpp`, `tuple_values.cpp` | Tuples made, a part read or changed, and `t.values()` ([tuples.md](tuples.md)) |
+| `methods.cpp`, `embedding.cpp` | Methods called ([methods.md](methods.md)), and a part's lent by `use` ([embedding.md](embedding.md)) |
 | `lists.cpp` | Lists made from their elements, read by position, `last` and `len`; what waits says so |
+| `list_equality.cpp`, `list_lengths.cpp`, `list_order.cpp` | Whole lists by `==` and `<` ([list-equality.md](list-equality.md)) |
+| `remove_where.cpp` | `xs.removeWhere(f)` ([taking-out.md](taking-out.md)) |
+| `windows.cpp`, `window_apart.cpp`, `window_calls.cpp`, `windows_given_back.cpp`, `checks_given_back.cpp` | Slices ([windows.md](windows.md)) |
+| `desktop_window.cpp` | `Window(480, 480)` ([desktop-window.md](desktop-window.md)) |
+| `broken_types.cpp`, `options.cpp` | A mistake's type; the settings |
 | `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, its type settled by its first typed use, what was emitted meanwhile retyped |
 | `given_broken.cpp` | One of either given a mistake, `xs.append(typo)`: the mistake is told alone ([lists.md](lists.md)) |
 | `missing_colon.cpp` | `a = 5` with no `a`: told once, `a` then a broken name |
@@ -44,7 +50,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `window_changes.cpp` | A window among them, `u[1 ..], n = [7, 8], 5` ([windows.md](windows.md)) |
 | `swaps.cpp` | Places holding lists, two or more, trading what they hold ([tuples.md](tuples.md)) |
 | `constants.cpp` | `const`: a formula's number, taken back out of the program |
-| `looks.cpp`, `plain_names.cpp`, `follow.h` | Looks that change, plain names, changed copies never read, and the walk over a finished body's branches and loops ([looks.md](looks.md)) |
+| `looks.cpp`, `branch_looks.cpp`, `typed_looks.cpp`, `plain_names.cpp`, `follow.h` | Looks that change, plain names, changed copies never read, and the walk over a finished body's branches and loops ([looks.md](looks.md)) |
 | `function_values.cpp`, `changed_since.cpp` | Functions as values, and the warning for a variable changed since ([function-values.md](function-values.md)) |
 | `scopes.cpp` | Which name means what |
 | `suggest.cpp` | "Did you mean": the distance between names |
@@ -66,7 +72,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 - **One binding per name** (`scopes.h`): a name can't be defined again while it lives, so a table indexed by the name's number gives its one meaning, and a list of what each open block defined undoes it at the block's end. A lookup costs one index, however large the program.
 - **Bindings:** a local, a function, `print`, a maths function, a box (`Interval`, `Range`), `inf`, `nan` and `pi` (operands like a written decimal), a const, a type (`i64`, `f64`, `f32`, `u8` and the rest), a name left over from some branches of an `if` (`defined-in-some-branches` when used), or a broken definition, which every use accepts in silence.
 - **Functions don't see the script's variables:** the script's names are found before any body, so a function using one hears why (`script-variable-in-function`).
-- **"Did you mean"** (`suggest.cpp`): Rust's way. A name differing only in ASCII capitals comes first. Otherwise, the closest within a third of the typed name's characters (none for one letter), counted by restricted Damerau-Levenshtein, where swapping neighbours is one edit. Ties go to the earliest candidate: the built-in names first, then the names in reach, in the order they were defined (rule 9). It runs only for an unknown name, over the names in reach. The suggestion is a help line with a `maybe` fix; so is "to change it, write `x = v`" for a variable defined again, and a decimal divided by a written zero gets a `sure` one, the same value spelled `inf`, `-inf` or `nan`.
+- **"Did you mean"** (`suggest.cpp`): Rust's way. A name differing only in ASCII capitals comes first. Otherwise, the closest within a third of the typed name's characters (at least one, but none for one letter), counted by restricted Damerau-Levenshtein, where swapping neighbours is one edit. Ties go to the earliest candidate: the built-in names first, then the names in reach, in the order they were defined (rule 9). It runs only for an unknown name, over the names in reach. The suggestion is a help line with a `maybe` fix; so is "to change it, write `x = v`" for a variable defined again, and a decimal divided by a written zero gets a `sure` one, the same value spelled `inf`, `-inf` or `nan`.
 
 ## Types
 
@@ -94,8 +100,8 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too, after an `if` as well if one branch broke it and every branch names it (`leaveAfterIf`).
 - **Each silence holds its cause** (`ErrorCause`, [research](../research/ERROR_RECEIPTS.md)): the receipt of the message told (`Reported`, which only the collector makes), or `Unknown`, for what waits for a call in a body nothing called or checked where written (`unknown()` refuses elsewhere). An error operand is made only by `Operand::broken`, a broken name only by `Binding::broken`, both taking a cause; the docs check refuses any other making. Each flag that silences later checks holds the first cause too (`brokenSignature`, `brokenDefaults`), and an error made of another passes its cause on. A type that couldn't be worked out is a broken type, `Type::error` or `Type::unknown`, made only by `BrokenTypes::make` from its cause and giving it back (`causeOf`; `broken_types.h`): a parameter's or field's type read wrong, a field holding its own struct, a return type. So no reader fetches a cause from beside a type, and reading a broken field gives an error operand at once. A message told later, once its notes are known (a copy's, a recursion's, a struct's `implements`), gives its receipt now from a promise (`Collector::hold`), kept by telling it or dropped for the receipt of the message that covers it; one left owing when checking ends is a compiler bug (`unkept`).
-- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `unused-value` (a line that only works out a value; a call is fine), `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `unknown-parameter`, `given-twice`, `missing-argument`, `default-uses-later-parameter`, `mismatched-types`, `cant-convert`, `not-a-bool`, `number-doesnt-fit`, `division-by-zero`, `always-true-or-false`, `decimal-division-by-zero` and `negative-square-root` (warnings), `empty-clamp`, `zero-step`, `empty-interval` and `empty-range` (warnings), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `resized-in-loop` (`lists.md`), `copies-too-deep`, `const-loop`, `not-constant` (naming the call, variable or parameter, or the script's variable, that needs the program running), `const-cant-change`, `not-built-yet`; tuples': `tuples.md`.
-- **Not built yet:** printing or comparing an interval or a range, `@=`, a `for` loop over anything else, functions inside blocks, decimal ranges, indexing all but a tuple or a list, and most of a list's uses (above). Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
+- **Its messages,** with their severity and lesson, are in `src/diagnostics/kinds.def`. `unused-value` is a line that only works out a value (a call is fine); `not-constant` names what needs the program running.
+- **Not built yet:** printing or comparing an interval, a range or a function, `@` and `@=`, a `for` loop over anything else, functions, structs and interfaces inside blocks, decimal ranges, `in` on a list, `grid[i, j]`, a slice with a step, a list changed whole by arithmetic, a struct holding a list of its own kind, `each`, `private`. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed
 

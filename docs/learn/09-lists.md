@@ -27,7 +27,7 @@ print(heights.len())
 - **`heights[1] = 1.5`** changes one, and **`append`** adds one at the end.
 - **`heights.len()`** is how many there are.
 
-A list holds one type: all numbers, or all bools, never a mix.
+A list holds one type, never a mix: numbers, bools, other lists ([the next lesson](10-copies.md) has one), or a type of your own.
 
 ## Growing one in a loop
 

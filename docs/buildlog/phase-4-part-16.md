@@ -32,20 +32,20 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `comparing-lists-research` (Dec 24 2026)
 
-- How other languages compare whole lists and each element, saved before the decision, which the user put off to a new session ([research](research/COMPARING_LISTS.md)).
+- How other languages compare whole lists and each element, saved before the decision, which the user put off to a new session ([research](../research/COMPARING_LISTS.md)).
 
 ### `comparing-lists-decided` (Dec 24 2026)
 
-- `xs == ys` is one answer for the whole list, the user's choice: `==` is a test, not an operation. Nothing built yet; how each element is tested is the next decision ([comparisons](design/comparisons.md)).
+- `xs == ys` is one answer for the whole list, the user's choice: `==` is a test, not an operation. Nothing built yet; how each element is tested is the next decision ([comparisons](../design/comparisons.md)).
 
 ### `each-element` (Dec 24 2026)
 
-- `each xs > 0` tests each element, the user's choice over the dot, `.>`; it covers one test, and more needs brackets, by the rules already there ([comparisons](design/comparisons.md)). Nothing built yet.
+- `each xs > 0` tests each element, the user's choice over the dot, `.>`; it covers one test, and more needs brackets, by the rules already there ([comparisons](../design/comparisons.md)). Nothing built yet.
 - `each` was called free to use before a search found it as a function's name in lesson 12 and in tests; it becomes a keyword and they are renamed, a step of its own.
 
 ### `each-keyword` (Dec 24 2026)
 
-- `each` is a keyword before its tests are built, as every decided word is ([names](design/names.md)): used as a name it is told so, and `each xs > 0` says it isn't built yet.
+- `each` is a keyword before its tests are built, as every decided word is ([names](../design/names.md)): used as a name it is told so, and `each xs > 0` says it isn't built yet.
 - Lesson 12's function `each` is `callOnAll`, the user's yes: `forEach` would stand beside `for` and `each` as a third thing.
 - In the tests it is `call` or `item`, four letters too, so no column in an expected message moved.
 - Planted bugs caught: 2 of 2.
@@ -82,7 +82,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `list-equality-plan` (Dec 24 2026)
 
-- The plan for building `==` on lists, saved for the next session ([research](research/COMPARING_LISTS.md)); making it turned up `(x, 1) == (0.1, 1)`, false with `x: f32 = 0.1`.
+- The plan for building `==` on lists, saved for the next session ([research](../research/COMPARING_LISTS.md)); making it turned up `(x, 1) == (0.1, 1)`, false with `x: f32 = 0.1`.
 
 ### `check-left-out-reasons` (Dec 24 2026)
 
@@ -126,7 +126,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `list-equality-blocks` (Dec 24 2026)
 
-- `==` on lists timed beside C++: level for decimals, up to 2.3 times slower for `i64`, 7 for `u8`. Lists of one number type now go a block at a time ([numbers](research/COMPARING_LISTS.md)): 1000 elements 1.25 to 3.5 times faster than C++.
+- `==` on lists timed beside C++: level for decimals, up to 2.3 times slower for `i64`, 7 for `u8`. Lists of one number type now go a block at a time ([numbers](../research/COMPARING_LISTS.md)): 1000 elements 1.25 to 3.5 times faster than C++.
 - The plan was bytes, as Rust does. A trial showed blocks nearly as good or better, and right for decimals too, so the user was asked again.
 - The first version made short lists up to twice as slow, and lists differing at once 5 ns slower, where the user had been told about 1. Found by timing just those; now the first pair is compared alone, and fewer than 16 elements go one by one.
 - A guess that didn't hold: index checks stopping LLVM's vector code. The C++ trial with them added was as fast.

@@ -4,7 +4,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `error-receipts`, step 1 (Dec 9 2026)
 
-- The user chose Strict: every error value carries a receipt, with no IOU, after three error values came with no message. Rust's `ErrorGuaranteed` was the model ([research](research/ERROR_RECEIPTS.md)).
+- The user chose Strict: every error value carries a receipt, with no IOU, after three error values came with no message. Rust's `ErrorGuaranteed` was the model ([research](../research/ERROR_RECEIPTS.md)).
 - A copy's message waits until every copy is checked, so its receipt is a promise to the collector: kept by telling it, or dropped only for another receipt. An assert at the end catches one left owing; a planted forgotten drop fired it at once.
 - What used to be "true" for "told already" (`failedWhereWritten`, `brokenDefaults`) now holds the receipt of that message, so a skipped copy message points at the one that covers it.
 - A scratch copy's mistake inside a default used to be dropped in silence; it is now covered by the default's receipt, or told if the default's check told nothing. No test's messages changed.
@@ -24,7 +24,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `unknown-types` (Dec 11 2026)
 
-- A type that couldn't be worked out was `nothing`, or empty, its cause fetched from beside it; the session before, such a `.value()` stopped the compiler. The user chose Rust's way: `Type::error` and `Type::unknown`, made only by `BrokenTypes::make` from a cause, which `causeOf` gives back ([research](research/ERROR_RECEIPTS.md)).
+- A type that couldn't be worked out was `nothing`, or empty, its cause fetched from beside it; the session before, such a `.value()` stopped the compiler. The user chose Rust's way: `Type::error` and `Type::unknown`, made only by `BrokenTypes::make` from a cause, which `causeOf` gives back ([research](../research/ERROR_RECEIPTS.md)).
 - A receipt is empty, so the error type needs no per-type record: the first receipt kept stands for all. The docs check refuses any spelling of the two but a comparison or a `case`, stricter than for operands, as a type is a whole value.
 - Converted: parameters' and fields' types read wrong, a field holding its own struct, written and worked-out return types; `brokenReturn` and `returnUnknown` went. Messages unchanged.
 - Left: broken locals keep their map, guarded where made; untyped stand-ins stay `nothing` with `unknown()`, no reader fetching a cause beside them now.

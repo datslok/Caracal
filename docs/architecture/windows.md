@@ -4,7 +4,7 @@ Covers: `src/check/windows.cpp`, `src/check/window_calls.cpp`, `src/check/window
 
 **A window is what the language calls a slice:** the code, and so this doc, keeps the older word; messages and design docs say "slice" (the user's go, Dec 22 2026).
 
-How `u[1 .. 3]` is read and changed through ([the rules](../design/intervals.md), [memory](../design/memory.md)). Rows, structs and numbers changed through what a function gives back are on `ROADMAP.md`.
+How `u[1 .. 3]` is read and changed through ([the rules](../design/intervals.md), [memory](../design/memory.md)). Rows, structs and numbers changed through what a function gives back: [returned-lists.md](returned-lists.md).
 
 - **Parsed** as any index: `u[1 .. 3]` holds an interval. An end left out is a leaf on the `..` (`noStart`, `noEnd`, [parser.md](parser.md)), taken only beside `..`, `..<` with no start and `<..` with no end; `u[2 ..<]` and `u[<.. 3]` are `slice-open-end`.
 - **Checked** in `index`: `[ ]` holding an interval is a window (`isWindowEnds`), its ends of any whole type. `noStart` is a written 0, `noEnd` is `last`. A range there (`by`) is `not-built-yet`.

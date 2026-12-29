@@ -12,10 +12,10 @@ The top open step is the next one; a change of order is made here first (the use
 
 ## Now
 
-- **Phase:** 4: Ownership and structs
-- **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **Next:** Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
-- **Then:** A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
+- **Phase:** 5: Basic plots and animations
+- **Milestone:** a pendulum swinging beside its own live plot.
+- **Next:** A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
+- **Then:** Decide first: how they are written, colours and a line's thickness too (window.md)
 
 ---
 
@@ -33,8 +33,7 @@ The top open step is the next one; a change of order is made here first (the use
 | [1: Tooling](docs/roadmap/phase-1.md) | Dec 1 2026 | `caracal --version`, and a test seen to fail and pass |
 | [2: First program](docs/roadmap/phase-2.md) | Dec 1–2 2026 | `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column |
 | [3: Numbers and functions](docs/roadmap/phase-3.md) | Dec 2–8 2026 | A projectile simulation printing a table (`examples/projectile.car`) |
-
-Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](docs/roadmap/phase-4-part-2.md), [3](docs/roadmap/phase-4-part-3.md), [4](docs/roadmap/phase-4-part-4.md).
+| 4: Ownership and structs, parts [1](docs/roadmap/phase-4-part-1.md), [2](docs/roadmap/phase-4-part-2.md), [3](docs/roadmap/phase-4-part-3.md), [4](docs/roadmap/phase-4-part-4.md) | Dec 8–29 2026 | A thousand particles bouncing in a box, the leak report empty (`examples/ideal_gas.car`) |
 
 ---
 
@@ -45,12 +44,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 - **Examples:** `examples/` grows each phase; they teach people and agents alike.
 - **Compile time measured** from phase 2 on (Rust's top complaint); **error messages** are a feature, each with a test.
 - Each phase gets its detailed steps when it starts.
-
-## Phase 4: Ownership and structs
-
-Milestone: a thousand particles bouncing in a box, the leak report empty.
-
-- [ ] Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
 
 ## Phase 5: Basic plots and animations
 
@@ -84,6 +77,7 @@ A phase of its own, as the particle box needs none of it (the user's choice, Dec
     - [ ] Decide first: how a sort is told what to go by, tuples too, and largest first (sorting.md)
     - [ ] Decide first: where a sort puts `nan`, and whether equal elements keep their order (sorting.md)
     - [ ] `xs.sort()` and `xs.sorted()` built, mixing them up an error both ways (sorting.md)
+    - [ ] Decide, with `x in xs`: what `each xs in ys` means, anywhere in `ys` or pair by pair (comparisons.md)
     - [ ] Decide, after `x in xs`: taking out by value, `xs.remove(value = 3)`, what it gives back
 - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
     - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
@@ -119,7 +113,19 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
 - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`
     - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
+    - [ ] The same for a struct with a blank: `p: Pair[f64] = if c then Pair(1, 2) else Pair(3, 4)`
+- [ ] `t: (List[i64], i64) = ([], 1)` is told the empty list's type is unknown, though the line writes it
+- [ ] A function or a parameter named `Window` clashes with the built-in one, told at a line of `window.car`
+- [ ] A comma after the last parameter, `f(x: i64,) := x`, is taken; undecided, so an error until then (DESIGN.md)
+- [ ] Decide: whether an empty slice with written ends, `u[3 .. 2]`, warns as a loop does (intervals.md)
 - [ ] Misleading messages, each found by hand
+    - [ ] `total, other := 1, 2` with `total` there already: the fix writes `total = 1, 2`, an error itself
+    - [ ] `xs.removeWhere(…)` in a loop over `xs` is told to use `removeWhere`
+    - [ ] `u[3 .. 2]` is told to write `3 .. 2 by -1`, which no slice takes yet
+    - [ ] `u[.. by 2]` and `grid[.., 0]` expect "an expression", where `u[0 .. 4 by 2]` says "isn't built yet"
+    - [ ] `rows := []`, `rows[0].append(1)`: the help writes `List[f64]`, where only a list of lists fits
+    - [ ] `(5).copy()` is told of a struct's field; on a variable it works
+    - [ ] `check r >= 0, "a radius can't be negative"`: four messages, the first the right one
     - [ ] `return` alone, its value indented below: three messages for one mistake
     - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
     - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
@@ -142,6 +148,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
     - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run
     - [ ] `toldLater`, marked "taken out before merging", is still in: `checker.h`, `interfaces.cpp`
+    - [ ] A comment in `node_kinds.def` puts a parameter's `mut` after the name; it stands before it
     - [ ] No build warnings: four missing initializers in two tests, CMake's reserved target name `codegen`
     - [ ] The messages' lessons in a table of their own: naming one rebuilds 203 of 292 files, 8 min 22 s (laptop)
 - [ ] Two functions calling each other: `one(u, 2)[0] = 99` is refused, "`one` may give back a new one"
@@ -174,6 +181,7 @@ Milestone: the particle box on all the processor's cores, a line of text telling
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
     - [ ] Decide: a printed number's format: an exponent asked for, numbers inside text (numbers.md)
     - [ ] Decide: a struct's own way of printing, and whether `use` lends it (embedding.md)
+    - [ ] A `check`'s own message, after a comma (checks.md)
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
     - [ ] Defining `@`, with matrices
 - [ ] Small questions no other step needs, one at a time (DESIGN.md "Still open")
@@ -182,6 +190,8 @@ Milestone: the particle box on all the processor's cores, a line of text telling
     - [ ] Decide: a function ending by calling itself endlessly, which hangs at `-O2`
     - [ ] Decide: a field's type taken from its default, `mass := 1.0` (STRUCTS.md)
     - [ ] Decide: unpacking a tuple by name; parameters given only by name or only by position
+    - [ ] Decide: two operators with a blank taking the same sides, refused where defined or where used (structs.md)
+    - [ ] Decide: whether an interface may ask for `x in 0 .. 1` or `n -> T` (interfaces.md)
 - [ ] `caracal check`: the messages without building or running (building.md)
     - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
@@ -201,6 +211,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
     - [ ] Decide: a warning for a public function without `-> T` in a project
 - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)
 - [ ] `assert`, stopping with the call stack (errors.md, tests.md)
+- [ ] `xs.tryReserve(n)`, an error instead of a stop when memory runs out (heap.md)
 - [ ] A project's layers, checked by the compiler (modules.md)
 - [ ] Looping over a struct's fields while compiling, `fieldsOf` (structs.md)
 - [ ] The formatter (syntax.md, names.md)
@@ -222,6 +233,10 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 - [ ] Maths on whole lists, `xs + ys`, broadcasting, fusion and its three rules, `@`
     - [ ] `each xs > 0` built, with its bracket errors (comparisons.md)
     - [ ] Decide first: the grid `d[i, j]`, its type's name and how it prints (lists.md, list-printing.md)
+    - [ ] `x.column`, `x.row` and `grid.reshape(…)` (arrays.md)
+        - [ ] Decide first: brackets on `x.column` and `R.T`, as every other calculation has them (calls.md)
+    - [ ] Slices with a step, `x[.. by 2]` (intervals.md)
+    - [ ] Decide: a loop inside brackets, `sum(s.area() for s in shapes)` (functions.md)
     - [ ] Decide first: a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` (arrays.md)
     - [ ] Decide first: large arrays of a fixed size, whether there are any, and if so moved or copied (memory.md)
     - [ ] Decimal ranges built, `0.0 .. 1.0 by 0.1` (the user's choice, Dec 24 2026; intervals.md)
@@ -240,6 +255,7 @@ A phase of its own, after the maths it speeds up (the user's choice, Dec 29 2026
 - [ ] `exp`, `log`, `tan` and their like with FMA, chosen while running as the sine is (runtime.md)
 - [ ] Several sines at once for a whole list, only if the digits stay the same; researched first
 - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
+- [ ] What a struct's `check` costs in a hot loop, measured (checks.md)
 - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 - [ ] Slowdowns seen but not looked into
     - [ ] LLVM's part of compiling since number types apart: the drum 76 to 84 ms, snake 69 to 73 (laptop)
@@ -263,6 +279,7 @@ Milestone: a million points read from a file and plotted live.
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
     - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
     - [ ] Decide first: whether a program with a window, started by a double click, opens a console too (GAME_WINDOW.md)
+    - [ ] Decide: whether the window moves to the standard library, once there is `import` (window.md)
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
     - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live
 - [ ] Text on the axes

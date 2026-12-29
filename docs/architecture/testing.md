@@ -150,7 +150,7 @@ Run by hand in a terminal, `tests.exe` writes a line per test as it starts, so t
 
 ## What Ocelot has that Caracal left out
 
-Reference pictures, `--save-references` and `--set` (Caracal draws nothing yet), and a program per layer (`tests.exe` links in seconds so far).
+Reference pictures, `--save-references` and `--set` (what a window draws isn't compared with pictures yet), and a program per layer (`tests.exe` links in seconds so far).
 
 ## Tests of the framework
 

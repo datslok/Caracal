@@ -140,7 +140,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `decimals-in-their-type` (Dec 3 2026)
 
-- Decimals of written numbers worked out in the type they meet, as the program would, not exactly (the user's choice after the research, [NUMBER_TYPES.md](research/NUMBER_TYPES.md)): a constant carries its f64 and its f32, each step done in both, the type met picks one. Two values, as there are two decimal types: the cost grows with the types, not the formula.
+- Decimals of written numbers worked out in the type they meet, as the program would, not exactly (the user's choice after the research, [NUMBER_TYPES.md](../research/NUMBER_TYPES.md)): a constant carries its f64 and its f32, each step done in both, the type met picks one. Two values, as there are two decimal types: the cost grows with the types, not the formula.
 - `x: f32 = 0.1 * 0.1` was `0.01` (an f64 product rounded) and is now `0.010000001`, the same as through a variable; 68 of 192 small sums tried differed so.
 - A single `/`, as `1 / 120`, gave the same either way: an f64 step rounded to f32 is the f32 step (53 bits hold 2 * 24 + 2); only formulas of several steps changed.
 - Found while planning: `//` and `%` on two f32s at run time crashed the compiler (the f64 library functions called with floats). The f32 forms now go through the f64 ones.
