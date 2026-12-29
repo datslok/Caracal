@@ -515,8 +515,6 @@ grow(u, a, hidden(1), hidden(7))
     CHECK(run.errors.find("index 6 is out of range for a list of length 6") != std::string::npos);
 }
 
-// Nothing is written: a number written in the loop could be the one in `order`, for all LLVM knows (ROADMAP.md,
-// number types apart).
 TEST(aRowChosenByAListIsAskedAheadToo) {
     const std::string loops = R"(firstAbove(limit: f64, u: List[List[f64]], order: List[i64], k: i64, n: i64) :=
     for i in 0 ..< n do
@@ -534,6 +532,27 @@ print(firstAbove(2.0, u, order, hidden(1), hidden(4)))
     const ProgramRun run = runBothWays("aheadOrder", loops);
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
     CHECK_EQUAL(run.output, std::string("2 1\n"));
+    CHECK(run.errors.find("index 2 is out of range for a list of length 2") != std::string::npos);
+}
+
+// A decimal written in the loop is never the whole number in `order` (docs/architecture/number-promise.md).
+TEST(aRowChosenByAListIsAskedAheadWhileDecimalsAreWritten) {
+    const std::string loops = R"(add(mut a: List[f64], u: List[List[f64]], order: List[i64], k: i64, n: i64) :=
+    for i in 0 ..< n do a[i] = a[i] + u[order[k]][i]
+
+u := made([2, 4])
+a := made([4])[0].copy()
+order := [hidden(1), hidden(1) - 1]
+add(a, u, order, hidden(1) - 1, hidden(4))
+print(a)
+add(a, u, order, hidden(1), hidden(4))
+)";
+    const Copies copies = copiesIn(loops);
+    CHECK(copies.count > 0);
+    CHECK_EQUAL(copies.checks, 0);
+    const ProgramRun run = runBothWays("aheadOrderWritten", loops);
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n"));
     CHECK(run.errors.find("index 2 is out of range for a list of length 2") != std::string::npos);
 }
 

@@ -218,3 +218,84 @@ print(total)
     CHECK_EQUAL(run.output, std::string(R"(82003
 )"));
 }
+
+// Each number type is a kind of memory of its own, a struct or tuple written whole is all of them: promised to be only
+// one, what was read of the others before the swap would be kept.
+TEST(numbersOfEveryTypeSwappedWholeAreReadAgain) {
+    CHECK_EQUAL(outputAtEveryLimit("numbersSwappedWhole", R"(Small := struct
+    a: f64
+    n: i64
+
+Large := struct
+    a: f64
+    n: i64
+    b: f32
+    k: u8
+    ready: bool
+    c: f64
+    m: i32
+
+swapSmall(mut xs: List[Small]) :=
+    a, n := xs[0].a, xs[0].n
+    xs[0], xs[1] = xs[1], xs[0]
+    print(a, n, xs[0].a, xs[0].n)
+
+swapLarge(mut xs: List[Large]) :=
+    a, n, b, k, ready, m := xs[0].a, xs[0].n, xs[0].b, xs[0].k, xs[0].ready, xs[0].m
+    xs[0], xs[1] = xs[1], xs[0]
+    print(a, n, b, k, ready, m)
+    a, n, b, k, ready, m = xs[0].a, xs[0].n, xs[0].b, xs[0].k, xs[0].ready, xs[0].m
+    print(a, n, b, k, ready, m)
+
+# Each number written alone between two reads of the whole.
+partly(mut xs: List[Large]) :=
+    first := xs[1]
+    xs[1].n += 1
+    xs[1].a += 0.5
+    xs[1].ready = not xs[1].ready
+    xs[1].k += 1
+    second := xs[1]
+    print(first.n, first.a, first.ready, first.k, second.n, second.a, second.ready, second.k)
+
+swapPairs(mut xs: List[(i64, f64)]) :=
+    n, a := xs[0][0], xs[0][1]
+    xs[0], xs[1] = xs[1], xs[0]
+    print(n, a, xs[0][0], xs[0][1])
+
+smalls := [Small(1, 3), Small(2, 4)]
+swapSmall(smalls)
+larges := [Large(1, 2, 3, 4, true, 5, 6), Large(7, 8, 9, 10, false, 11, 12)]
+swapLarge(larges)
+partly(larges)
+pairs := [(1, 0.5), (2, 1.5)]
+swapPairs(pairs)
+)"),
+                std::string(R"(1.0 3 2.0 4
+1.0 2 3.0 4 true 6
+7.0 8 9.0 10 false 12
+2 1.0 true 4 3 1.5 false 5
+1 0.5 2 1.5
+)"));
+}
+
+// The freed block of one number type comes back for the next.
+TEST(aBlockUsedAgainForAnotherNumberTypeIsRead) {
+    CHECK_EQUAL(outputAtEveryLimit("blockOfAnotherNumber", R"(total := 0.0
+count := 0
+for turn in 1 .. 200 do
+    decimals := [turn * 0.5, turn * 0.25, 1.0]
+    decimals[1] += decimals[0]
+    total += decimals[1]
+    whole := [turn, turn + 1, turn % 3]
+    whole[1] += whole[2]
+    count += whole[1]
+    flags := [turn % 2 == 0, turn % 3 == 0]
+    flags[0] = not flags[1]
+    if flags[0] then count += 1
+    again := [total, 2.0, 0.5]
+    again[2] += again[1]
+    total += again[2]
+print(total, count)
+)"),
+                std::string("15575.0 20635\n"));
+}
