@@ -57,3 +57,8 @@ print(green[3], size)
 const listed := (1, [2])
 # message at 20: not-constant: a const is worked out from numbers and other consts, but this calls `half` (9)
 const drawn := (1, half(2.0))
+
+# A `mut` name for a part of one.
+const box := ((1, 2), 300)
+inner := mut box[0]
+small: u8 = box[1]

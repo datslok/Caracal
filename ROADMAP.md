@@ -53,6 +53,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
     - [x] Tuples (syntax.md): `const-tuples`
+        - [ ] A number read from one stays a written number, `x: u8 = green[0]` (syntax.md)
     - [ ] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
     - [ ] Snake's colours made `const`s
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first

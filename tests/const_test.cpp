@@ -195,6 +195,39 @@ TEST(aConstTupleIsMadeOfOtherConsts) {
                 checkedProgram("f() :=\n    x := (1, 2)\n", "f"));
 }
 
+// A number read out of a written tuple stays a written number (the user's go, docs/design/syntax.md).
+TEST(aConstTuplesPartStaysAWrittenNumber) {
+    const std::string pair = "const pair := (0.1, (300, 2^100))\n";
+    CHECK_EQUAL(checkedProgram(pair + "x: f32 = 0.5\ny := x == pair[0]\n"),
+                checkedProgram("x: f32 = 0.5\ny := x == 0.1\n"));
+    CHECK_EQUAL(checkedProgram(pair + "x: u16 = pair[1][0]\n"), checkedProgram("x: u16 = 300\n"));
+    CHECK_EQUAL(checkedProgram(pair + "n := pair[1][1] // 2^90\n"), checkedProgram("n := 1024\n"));
+    CHECK_EQUAL(checkedProgram(pair + "z := pair[0]\n"), checkedProgram("z := 0.1\n"));
+    CHECK_EQUAL(checkedProgram("const size := (wide := 480, tall := 320)\nconst half := size.wide / 2\nx := half\n"),
+                checkedProgram("x := 240.0\n"));
+    CHECK_EQUAL(checkedProgram("x: u8 = (40, 200)[0]\n"), checkedProgram("x: u8 = 40\n"));
+    CHECK_EQUAL(checkedProgram("const inner := (1, (2, 0.5))\nx: (u8, f32) = inner[1]\n"),
+                checkedProgram("x: (u8, f32) = (2, 0.5)\n"));
+    // One with a type has it still.
+    CHECK_EQUAL(messages("const c: (f32, u8) = (0.5, 3)\nx: f64 = c[0]\n"), (Messages{"mismatched-types"}));
+    CHECK_EQUAL(messages("p := (0.1, 0.2)\nx: f32 = p[0]\n"), (Messages{"mismatched-types"}));
+}
+
+// What a written tuple holds beside the part read is still worked out: a call made, a list moved in and freed.
+TEST(aWrittenTuplesOtherPartsAreWorkedOut) {
+    const ProgramRun run = buildAndRun("otherParts", R"(shout(n: i64) :=
+    print(n)
+    return n
+big := true
+xs := [1, 2]
+half: f32 = (shout(7), 0.5)[1]
+print(half, ([3, 4], 5)[1], (xs, 6)[1], (if big then 1 else 2, 8)[1], (8, if big then 1 else 2)[1])
+)");
+    CHECK_EQUAL(run.output, "7\n0.5 5 6 8 1\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 TEST(aTypedConstTupleKeepsItsType) {
     CHECK_EQUAL(checkedProgram("const c: (f32, u8) = (0.1, 200)\nx := c\n"),
                 checkedProgram("x := (0.1 -> f32, 200 -> u8)\n"));

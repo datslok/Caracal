@@ -115,6 +115,19 @@ soft(green)                 # (40.0, 200.0, 80.0)
 green[0] = 5                # error: `green` is a const, which can't change
 ```
 
+**The user's go, Dec 29 2026: a number read out of a written tuple stays a written number,** by a const's name or in place, `green[0]` as `(40, 200, 80)[0]`:
+
+```
+const pair := (0.1, 0.2)
+const size := (480, 320)
+x: f32 = 0.1
+x == pair[0]                # true: pair[0] is a plain 0.1
+const half := size[0] // 2  # 240
+z := pair[0]                # an f64, as z := 0.1 is
+```
+
+A variable's part has its type, `p[0]` an f64 after `p := pair`, and so has a const's with its type written, `const c: (f32, u8) = (0.5, 3)`. **Why:** a const acts as its value written in its place, so its parts do too; typed when read, `x == pair[0]` was false without a word.
+
 **The user's choice, Dec 29 2026: a `const` struct breaking its own `check` is an error while compiling,** used or not. **Why:** anything that can be sorted out while compiling should be (the user's reason). A `check` calling a function of the program's own can't be worked out then yet, so such a struct can't be a `const` for now; allowing it later breaks no program.
 
 ## Intervals, ranges and slices use `..`
