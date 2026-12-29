@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`
-- **Next:** Built, where fields lie decided in one place, for the GPU to change later
-- **Then:** Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
+- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
+- **Next:** Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
+- **Then:** The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
 
 ---
 
@@ -52,8 +52,6 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-    - [ ] A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`
-        - [ ] Built, where fields lie decided in one place, for the GPU to change later
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
         - [ ] The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)

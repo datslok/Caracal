@@ -6,6 +6,7 @@
 
 #include <llvm/IR/DataLayout.h>
 #include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/Metadata.h>
 #include <llvm/IR/Type.h>
 
@@ -28,6 +29,11 @@ public:
     // As it lies in memory, also inside a tuple, a struct or a list: a bool is a byte, 0 or 1, so every bit of it is
     // written and copying memory copies nothing undefined (Clang's way, docs/research/BOOLEANS.md).
     llvm::Type* inMemory(program::Type type);
+    // Which of LLVM's fields a part of a tuple or struct is: they may lie in another order than written
+    // (docs/architecture/field-order.md), so a part's own number never goes to LLVM.
+    unsigned field(program::Type whole, std::uint32_t part);
+    // Where the part lies in the tuple or struct lying at `place`.
+    llvm::Value* partAt(llvm::IRBuilder<>& builder, program::Type whole, llvm::Value* place, std::uint32_t part);
     bool isLarge(program::Type type);
     // Whether the function is given its parameter's address: `mut`, large, or one it may give back by its place.
     bool isByAddress(const program::Program& program, const program::Function& function, std::uint32_t parameter);
@@ -49,9 +55,12 @@ private:
         // How many numbers and bools it holds, parts of parts too.
         std::uint64_t numbers = 1;
         bool isLarge = false;
+        // Of a tuple or struct: which field each part is.
+        std::vector<unsigned> fields = {};
     };
     const Known& known(program::Type type);
     llvm::Type* made(program::Type type);
+    llvm::Type* madeOfParts(program::Type type, Known& entry);
     std::uint64_t numbersIn(program::Type type);
 
     const program::TypeTable& table;

@@ -38,5 +38,6 @@ Timed on the laptop, both orders written by hand in Caracal, best of 5, ns an el
 | 1,000,000, in order | 5.50 / 4.07 | 11.98 / 10.48 |
 | 1,000,000, jumping | 17.91 / 15.10 | 20.88 / 23.18 |
 
-- **Sorting pays once the list is past the cache,** up to 35%, and costs 11% in the one case made to be bad for it. The few percent either way on small lists may be noise: one run.
+- **Sorting pays once the list is past the cache,** up to 35%, and costs 11% in the one case made to be bad for it. On small lists jumped around in, the sorted `Enemy` is 4 to 8% slower, and was again once the compiler sorted; why wasn't looked at.
+- **Built, both ways of writing it take the sorted one's time:** within 3%, but for one row at 6%.
 - **No struct in `examples/` changes size,** their fields being nearly all 8 bytes.

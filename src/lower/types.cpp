@@ -1,5 +1,7 @@
 #include "lower/types.h"
 
+#include "lower/field_order.h"
+
 #include <algorithm>
 
 #include <llvm/IR/DerivedTypes.h>
@@ -35,6 +37,14 @@ llvm::Type* Types::of(Type type) {
 
 llvm::Type* Types::inMemory(Type type) {
     return type == Type::boolean ? llvm::Type::getInt8Ty(context) : of(type);
+}
+
+unsigned Types::field(Type whole, std::uint32_t part) {
+    return known(whole).fields[part];
+}
+
+llvm::Value* Types::partAt(llvm::IRBuilder<>& builder, Type whole, llvm::Value* place, std::uint32_t part) {
+    return builder.CreateStructGEP(of(whole), place, field(whole, part));
 }
 
 bool Types::isLarge(Type type) {
@@ -74,7 +84,7 @@ llvm::AAMDNodes Types::promise(Type type) {
 const Types::Known& Types::known(Type type) {
     Known& entry = all[static_cast<std::size_t>(type)];
     if (entry.type == nullptr) {
-        entry.type = made(type);
+        entry.type = table.hasParts(type) ? madeOfParts(type, entry) : made(type);
         entry.numbers = numbersIn(type);
         entry.isLarge =
             table.hasParts(type) && (bytes(type) > static_cast<std::uint64_t>(options.largestValueBytes) ||
@@ -95,15 +105,22 @@ std::uint64_t Types::numbersIn(Type type) {
     return program::isBuilt(type) ? of(type)->getStructNumElements() : 1;
 }
 
-llvm::Type* Types::made(Type type) {
-    if (table.hasParts(type)) {
-        // A tuple or a struct: its parts in order, as LLVM's literal struct, one per shape.
-        std::vector<llvm::Type*> parts;
-        for (const Type part : table.shape(type).parts) {
-            parts.push_back(inMemory(part));
-        }
-        return llvm::StructType::get(context, parts);
+// A tuple or a struct: its parts as they lie in memory, as LLVM's literal struct, one per shape.
+llvm::Type* Types::madeOfParts(Type type, Known& entry) {
+    std::vector<llvm::Type*> parts;
+    for (const Type part : table.shape(type).parts) {
+        parts.push_back(inMemory(part));
     }
+    entry.fields.resize(parts.size());
+    std::vector<llvm::Type*> fields;
+    for (const unsigned part : orderInMemory(parts, layout)) {
+        entry.fields[part] = static_cast<unsigned>(fields.size());
+        fields.push_back(parts[part]);
+    }
+    return llvm::StructType::get(context, fields);
+}
+
+llvm::Type* Types::made(Type type) {
     if (table.isList(type)) {
         // Where its elements are, how many, room for how many (the user's choice, docs/design/lists.md).
         llvm::Type* i64 = llvm::Type::getInt64Ty(context);

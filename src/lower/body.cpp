@@ -272,9 +272,9 @@ llvm::Value* BodyLowerer::read(Type type, llvm::Value* address) {
 llvm::Value* BodyLowerer::partOf(llvm::Value* whole, Type type, std::uint32_t part) {
     const Type partType = parts.program.types.shape(type).parts[part];
     if (!parts.types.isLarge(type)) {
-        return fromMemory(builder.CreateExtractValue(whole, part), partType);
+        return fromMemory(builder.CreateExtractValue(whole, parts.types.field(type, part)), partType);
     }
-    llvm::Value* address = builder.CreateStructGEP(parts.types.of(type), whole, part);
+    llvm::Value* address = parts.types.partAt(builder, type, whole, part);
     return parts.types.isLarge(partType) ? address : load(partType, address);
 }
 
@@ -703,7 +703,7 @@ llvm::Value* BodyLowerer::liesThere(const program::GivenLiesAt& given, base::Pos
     for (const program::PlaceStep& step : given.steps) {
         const program::BuiltType& shape = parts.program.types.shape(type);
         if (!step.elements) {
-            place = builder.CreateStructGEP(parts.types.of(type), place, step.part);
+            place = parts.types.partAt(builder, type, place, step.part);
             type = shape.parts[step.part];
             continue;
         }
@@ -1434,16 +1434,16 @@ llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
         const std::vector<Type>& partTypes = parts.program.types.shape(instruction.type).parts;
         for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
             store(valueOf(parts.program.arguments[instruction.first + part].value), partTypes[part],
-                  builder.CreateStructGEP(parts.types.of(instruction.type), made, part));
+                  parts.types.partAt(builder, instruction.type, made, part));
         }
         return made;
     }
     llvm::Value* tuple = llvm::PoisonValue::get(parts.types.of(instruction.type));
     const std::vector<Type>& partTypes = parts.program.types.shape(instruction.type).parts;
-    for (std::size_t part = 0; part < partTypes.size(); ++part) {
+    for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
         const program::InstructionId value = parts.program.arguments[instruction.first + part];
         tuple = builder.CreateInsertValue(tuple, toMemory(valueOf(value.value), partTypes[part]),
-                                          static_cast<unsigned>(part));
+                                          parts.types.field(instruction.type, part));
     }
     return tuple;
 }
@@ -1506,7 +1506,7 @@ void BodyLowerer::copyListsAt(llvm::Value* place, Type type, const program::Inst
     if (!parts.program.types.isList(type)) {
         const std::vector<Type>& partTypes = parts.program.types.shape(type).parts;
         for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
-            copyListsAt(builder.CreateStructGEP(parts.types.of(type), place, part), partTypes[part], copying);
+            copyListsAt(parts.types.partAt(builder, type, place, part), partTypes[part], copying);
         }
         return;
     }
@@ -1564,7 +1564,7 @@ void BodyLowerer::emptyLists(llvm::Value* place, Type type) {
     }
     const std::vector<Type>& partTypes = parts.program.types.shape(type).parts;
     for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
-        emptyLists(builder.CreateStructGEP(whole, place, part), partTypes[part]);
+        emptyLists(parts.types.partAt(builder, type, place, part), partTypes[part]);
     }
 }
 
@@ -1909,7 +1909,7 @@ llvm::Value* BodyLowerer::lyingWhere(std::uint32_t value) {
     case Op::listElement:
         return elementAddress(read.first, read.second, read.at);
     case Op::tuplePart:
-        return builder.CreateStructGEP(parts.types.of(typeOfValue(read.first)), lyingWhere(read.first), read.second);
+        return parts.types.partAt(builder, typeOfValue(read.first), lyingWhere(read.first), read.second);
     default:
         throw std::logic_error("a value a function may give back lies nowhere");
     }
@@ -2434,10 +2434,13 @@ llvm::Value* BodyLowerer::placeOf(std::uint32_t local, std::uint32_t path) {
 // The same part in another place holding what the local does.
 llvm::Value* BodyLowerer::partPlace(llvm::Value* place, std::uint32_t local, std::uint32_t path) {
     std::vector<llvm::Value*> steps = {builder.getInt32(0)};
-    for (std::uint32_t step = 0; step < parts.program.paths[path]; ++step) {
-        steps.push_back(builder.getInt32(parts.program.paths[path + 1 + step]));
-    }
     const Type whole = function.locals[program::LocalId{.value = local}].type;
+    Type type = whole;
+    for (std::uint32_t step = 0; step < parts.program.paths[path]; ++step) {
+        const std::uint32_t part = parts.program.paths[path + 1 + step];
+        steps.push_back(builder.getInt32(parts.types.field(type, part)));
+        type = parts.program.types.shape(type).parts[part];
+    }
     return builder.CreateInBoundsGEP(parts.types.of(whole), place, steps);
 }
 

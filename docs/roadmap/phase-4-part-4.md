@@ -163,3 +163,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`**
 
 - [x] Decided, with sizes and times (STRUCTS_IN_LLVM.md); its tests
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed**
+
+- [x] A struct's fields sorted in memory where that makes it smaller (structs.md): `struct-field-order`
+    - [x] Built, where fields lie decided in one place, for the GPU to change later

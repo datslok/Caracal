@@ -103,8 +103,8 @@ llvm::Function* ListFreeing::madeForParts(Type type) {
     for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
         if (table.holdsList(partTypes[part])) {
             free(builder,
-                 isLarge ? lyingAt(builder, builder.CreateStructGEP(whole, function->getArg(0), part), partTypes[part])
-                         : builder.CreateExtractValue(function->getArg(0), part),
+                 isLarge ? lyingAt(builder, types.partAt(builder, type, function->getArg(0), part), partTypes[part])
+                         : builder.CreateExtractValue(function->getArg(0), types.field(type, part)),
                  partTypes[part]);
         }
     }
