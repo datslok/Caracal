@@ -14,7 +14,7 @@ docs/learn/
 ```
 
 - **A few paragraphs and one to three small programs,** each in PRIMM's order: predict what it prints, run it and see, then change it ("make it print the first 20").
-- **Why:** each page becomes one "Try it yourself" page of phase 13's website with no rewriting, and a topic is easy to find again. PRIMM is the one order here tested by research: across 13 schools and 493 pupils its classes beat a control group. Not one chapter building one program (the Rust Book's guessing game): a strong story, but long, cut up later for the website, with a topic like `if` hidden in its middle ([research](../research/LESSONS.md)).
+- **Why:** each page becomes one "Try it yourself" page of phase 14's website with no rewriting, and a topic is easy to find again. PRIMM is the one order here tested by research: across 13 schools and 493 pupils its classes beat a control group. Not one chapter building one program (the Rust Book's guessing game): a strong story, but long, cut up later for the website, with a topic like `if` hidden in its middle ([research](../research/LESSONS.md)).
 
 **Phase 4's own types take four pages** (the user's choice, Dec 9 2026): structs, operators, interfaces, then blanks (`sum[T: Adds]`, `Pair[T]`). **Why:** each stays one topic, easy to find again, `caracal learn interfaces`; interfaces alone fill a page. Weighed: three, operators and interfaces on one page, as they're used together, but too crowded.
 

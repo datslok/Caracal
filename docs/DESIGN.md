@@ -95,7 +95,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`:* the `mut` overlap rule covers one call's arguments only: not what a function value captured, or two `shared` names of one object (a slice, decided Dec 17 2026, [intervals](design/intervals.md)); with LLVM's `noalias` each would be a wrong program
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 9, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
-  - *Phase 11, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
+  - *Phase 12, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
 - *Slices given back:* whether a function's body may tell that a `mut` call can't change its list's size, so `cell(u, 0) = cell(u, 1)` runs; until decided any `mut` call may, as only the first line counts ([parameters](design/parameters.md)); a first line saying `mut u: slice List[i64]` now can tell it
 - *Comparing and sorting:* what `each xs in ys` means, with `x in xs`: anywhere in `ys`, or pair by pair ([comparisons](design/comparisons.md))
 - *Comparing and sorting:* how a sort of tuples is told what to go by, as `<` gives them no order; where `nan` goes; whether equal elements keep their order ([sorting](design/sorting.md))
@@ -155,7 +155,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Plotting:* whether the processor or the graphics card works out the pixels, for millions of points live ([plotting](design/plotting.md))
 - *A window:* how it, its colours and its keys are written; whether it moves to the standard library once there is `import` ([window](design/window.md))
 - *Plotting:* text on the axes: letters drawn by us from a font, or by Windows
-- *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 14
+- *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 15
 - *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))
 - *Units of measure:* new units, units in parameter types, angles ([numbers](design/numbers.md))
 - *One source for CPU and GPU:* the GPU call's spelling; the word for a struct whose fields lie exactly as asked, for the GPU and C ([building](design/building.md))

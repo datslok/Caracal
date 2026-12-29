@@ -14,9 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
-- **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-- **Next:** Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
-- **Then:** Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
+- **Next:** Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
+- **Then:** A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
 
 ---
 
@@ -51,16 +50,13 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
-- [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-    - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
-    - [ ] Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
-    - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
+- [ ] Close the phase: its milestone run, its lessons checked, the docs reviewed (`docs-review` skill)
 
 ## Phase 5: Basic plots and animations
 
 Milestone: a pendulum swinging beside its own live plot.
 
-Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 12 may replace anything here.
+Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
@@ -167,6 +163,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 Milestone: the particle box on all the processor's cores, a line of text telling how it goes.
 
 - [ ] Threads and parallel loops, before `shared`, whose count they shape; researched first (the user's choice, Dec 12 2026)
+    - [ ] Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
     - [ ] Decide: the allocator with threads, three ways known ([ALLOCATOR.md](docs/research/ALLOCATOR.md))
 - [ ] `shared` and `weak`; arenas (memory.md)
     - [ ] Decide first: what `shared` may change while two names hold one object
@@ -233,19 +230,35 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan` and their like (maths.md)
 - [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
-## Phase 11: REPL, notebooks and hot reloading
+## Phase 11: Speed
+
+Milestone: the README's table timed again, each row level with C++ or its reason known.
+
+A phase of its own, after the maths it speeds up (the user's choice, Dec 29 2026). Each speed-up shows its gain in a trial before it is built.
+
+- [ ] `x³` and an `f32`'s `x^y` with FMA, the same digits (SMALL_POWERS.md, POWERS.md)
+- [ ] `exp`, `log`, `tan` and their like with FMA, chosen while running as the sine is (runtime.md)
+- [ ] Several sines at once for a whole list, only if the digits stay the same; researched first
+- [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
+- [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
+- [ ] Slowdowns seen but not looked into
+    - [ ] LLVM's part of compiling since number types apart: the drum 76 to 84 ms, snake 69 to 73 (laptop)
+    - [ ] Structs with sorted fields 4 to 8% slower, jumping around small lists (STRUCTS_IN_LLVM.md)
+- [ ] Go looking for more: programs timed, what is slow in each found; each one gets its line here
+
+## Phase 12: REPL, notebooks and hot reloading
 
 Milestone: a running simulation picks up an edited function.
 
 - [ ] One JIT, the compiler's own (Mojo nearly lost its REPL to two); libraries cached compiled (Julia's lesson)
 - [ ] Decide first: a later cell using `a` after an earlier one's `b := a` moved it (DESIGN.md)
 
-## Phase 12: Plotting
+## Phase 13: Plotting
 
 Milestone: a million points read from a file and plotted live.
 
 - [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
-- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 14, Dec 14 2026)
+- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 15, Dec 14 2026)
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
     - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
@@ -257,13 +270,13 @@ Milestone: a million points read from a file and plotted live.
 - [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
 
-## Phase 13: Learn website
+## Phase 14: Learn website
 
 Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
 
 - [ ] A message's second `lesson:` line, the page's address (errors.md)
 
-## Phase 14: Standard library and other systems
+## Phase 15: Standard library and other systems
 
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 

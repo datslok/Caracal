@@ -195,9 +195,9 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** more measuring, of what the checks and the memory cost. Then basic plots and animations, so the examples can be watched. After those sorting, trees and random numbers, then threads and text.
+**Next:** basic plots and animations, so the examples can be watched. After those sorting, trees and random numbers, then threads and text.
 
-**Later:** modules, whole-array maths, the full plotting library, then Linux and ClowderOS.
+**Later:** modules, whole-array maths, a phase for making everything faster, the full plotting library, then Linux and ClowderOS.
 
 ## Build and run
 
