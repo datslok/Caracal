@@ -43,4 +43,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Decided things and open questions that stood on no roadmap line got one: slices with a step, `x.column` and `reshape`, `xs.tryReserve`, a `check`'s message and its cost, seven "Decide" lines. 12 small bugs and misleading messages went to phase 7.
 - Lessons: some 40 sentences and exercises run by hand, two stale, on what a list may hold and on `keep`.
 - 15 links in this log's older parts led nowhere, written as if from `docs/`; mended.
+- Tuples, built in phase 3, had no lesson; the user chose a page of their own as number 4 ([lessons.md](design/lessons.md)), the first step of phase 5.
 - Finished steps kept their substeps, though the `docs-review` skill says to cut them: they hold decisions and branch names, and no longer weigh on `ROADMAP.md`.
