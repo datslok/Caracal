@@ -59,7 +59,7 @@ class Example:
     short: int
     compiled: int
     python: int
-    numpy: int | None = None  # none where whole arrays at once don't suit it
+    numpy: int
     part: str = ""
 
 
@@ -223,21 +223,22 @@ def interference_work(steps):
     return 4 * 256 * 241 * steps
 
 
+# Where numpy works in blocks (30,000 steps or balls), the check goes past the first.
 EXAMPLES = [
     Example(name="[Particles in a box](examples/ideal_gas.car)", piece="one particle, one step", file="particle_box",
             source=box_source, work=lambda steps: BOX_PARTICLES * steps,
             check=100, short=1, compiled=200_000, numpy=20_000, python=2_000),  # 100 steps are about 700 bounces
     Example(name="[A ball thrown](examples/projectile.car)", piece="one step", file="projectile",
             source=throw_source, work=lambda steps_a_second: FLIGHT_SECONDS * steps_a_second,
-            check=1000, short=1000, compiled=100_000_000, python=1_000_000),
+            check=100_000, short=1000, compiled=100_000_000, numpy=20_000_000, python=1_000_000),
     Example(name="[A drum](examples/membrane.car)", piece="one point, one step", file="membrane",
             source=drum_source, work=drum_work, check=32, short=32, compiled=512, numpy=512, python=128),
     Example(name="[Two slits](examples/interference.car)", piece="one point, one step", file="interference",
             source=interference_source, work=interference_work, check=2, short=1, compiled=80, numpy=20, python=4),
     Example(name="[Planets](examples/planets.car)", piece="one pair, one step", file="planets",
-            source=planets_source, work=planets_work, check=1, short=1, compiled=1200, python=12),
+            source=planets_source, work=planets_work, check=1, short=1, compiled=1200, numpy=24, python=12),
     Example(name="Planets, with `fastPower`", piece="one pair, one step", file="planets",
-            source=fast_planets_source, work=planets_work, check=1, short=1, compiled=1200, python=12),
+            source=fast_planets_source, work=planets_work, check=1, short=1, compiled=1200, numpy=24, python=12),
     Example(name="[A circle's area](examples/integrate.car)", piece="one strip", file="integrate", part="circle",
             source=integral_source("2 * integrate(x => √(1 - x²), -1, 1"), work=lambda strips: strips,
             check=1000, short=1000, compiled=200_000_000, numpy=10_000_000, python=5_000_000),
@@ -245,9 +246,10 @@ EXAMPLES = [
             source=integral_source("integrate(sin, 0, π"), work=lambda strips: strips,
             check=1000, short=1000, compiled=50_000_000, numpy=10_000_000, python=5_000_000),
     Example(name="[Bouncing balls](examples/bounce.car)", piece="one ball, a list of its bounces", file="bounce",
-            source=bounce_source, work=lambda balls: balls, check=100, short=1, compiled=5_000_000, python=200_000),
+            source=bounce_source, work=lambda balls: balls, check=50_000, short=1, compiled=5_000_000,
+            numpy=5_000_000, python=200_000),
     Example(name="[Fibonacci](examples/fib.car)", piece="one call", file="fib", source=fib_source, work=fib_calls,
-            check=15, short=10, compiled=42, python=31),
+            check=15, short=10, compiled=42, numpy=35, python=31),
 ]
 
 
@@ -310,11 +312,10 @@ def python_program(root, example, name, script, size):
 def example_programs(root, caracal, folder, example):
     programs = [caracal_program(root, caracal, folder, example),
                 *(cpp_program(root, folder, example, name) for name in CPP_COMPILERS)]
-    if example.numpy is not None:
-        if has_numpy():
-            programs.append(python_program(root, example, NUMPY, f"{example.file}_numpy.py", example.numpy))
-        else:
-            print(f"numpy isn't installed for this Python, so it is left out of: {example.name}")
+    if has_numpy():
+        programs.append(python_program(root, example, NUMPY, f"{example.file}_numpy.py", example.numpy))
+    else:
+        print(f"numpy isn't installed for this Python, so it is left out of: {example.name}")
     return [*programs, python_program(root, example, PYTHON, f"{example.file}.py", example.python)]
 
 
