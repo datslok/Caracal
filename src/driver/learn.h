@@ -8,7 +8,7 @@ namespace driver {
 
 // A "Learn Caracal" lesson, put inside caracal when it is built (docs/design/lessons.md).
 struct Lesson {
-    // `loops` for docs/learn/05-loops.md, as `caracal learn loops` names it.
+    // `loops` for docs/learn/06-loops.md, as `caracal learn loops` names it.
     std::string_view name;
     std::string_view markdown;
 };

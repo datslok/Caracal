@@ -99,4 +99,4 @@ A single number is so small that it is simply copied: after `first := planks[0]`
 - Change a plank through `theseus`, as in `theseus[1] = 1`. Does the harbour see it? Does the museum?
 - Take away `print(theseus)` in the first program. Why is there no error now?
 
-**Next:** [Slices](11-slices.md)
+**Next:** [Slices](12-slices.md)

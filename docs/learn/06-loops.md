@@ -63,4 +63,4 @@ for i in 1 .. 10 do
 - Print the numbers from 10 down to 1. (Hint: a `while` loop, and `-=`.)
 - How many years does a doubling take to pass a million? Predict first.
 
-**Next:** [Reading an error](06-errors.md)
+**Next:** [Reading an error](07-errors.md)

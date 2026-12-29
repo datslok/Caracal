@@ -3,19 +3,20 @@ set(LESSONS
     01-first-program.md
     02-variables.md
     03-functions.md
-    04-choices.md
-    05-loops.md
-    06-errors.md
-    07-maths.md
-    08-tables.md
-    09-lists.md
-    10-copies.md
-    11-slices.md
-    12-functions-as-values.md
-    13-structs.md
-    14-operators.md
-    15-interfaces.md
-    16-blanks.md
+    04-tuples.md
+    05-choices.md
+    06-loops.md
+    07-errors.md
+    08-maths.md
+    09-tables.md
+    10-lists.md
+    11-copies.md
+    12-slices.md
+    13-functions-as-values.md
+    14-structs.md
+    15-operators.md
+    16-interfaces.md
+    17-blanks.md
 )
 list(TRANSFORM LESSONS PREPEND ${CMAKE_SOURCE_DIR}/docs/learn/)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

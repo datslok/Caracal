@@ -68,4 +68,4 @@ for i in 1 .. 3 do
 - `x^3` gives the decimal nearest to the true cube. `fastPower(x, 3)` only multiplies, which is faster but may be a few last digits off. Print both for `x := 1.3`.
 - Run `examples/projectile.car`, a ball thrown at 45 degrees. Which angle throws it farthest?
 
-**Next:** [Tables](08-tables.md)
+**Next:** [Tables](09-tables.md)
