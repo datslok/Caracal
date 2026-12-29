@@ -52,3 +52,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Lesson 3 keeps its longer `fib`, as the new page shortens it. Left out for length: tuples in tuples, `==` and `<`, `.values()`, and when to use a struct instead.
 - Lessons 4 to 16 became 5 to 17. Older parts of this log and finished roadmap steps keep the numbers of their day; `lessons.md` and `MISTAKES.md` now name a moved lesson by its topic, so the next move leaves them true.
 - `tuple-needs-brackets` names the lesson; its test failed first.
+
+### `const-tuples` (Dec 29 2026)
+
+- A `const` may be a tuple of numbers, `true`, `false` and other consts, each use as if written there ([consts.md](architecture/consts.md)). The user's go; a struct follows, its broken `check` told while compiling. I had offered "told while running" as an option for that, though their rule of Dec 2 already ruled it out.
+- **A part read stays a written number,** `x: u8 = green[0]`, and so does `(40, 200)[0]` without a const. First built with the part typed when read, as written tuples had been since phase 3; then `x == pair[0]`, `x` an f32 and `pair` `(0.1, 0.2)`, was false in silence.
+- **The blind reader** found that at once: 60 programs, 15 not as predicted, 12 of them this, and 12 agree since. The others: one also meets an `if` picking between two written tuples, on the roadmap already; one used `by` as a name; one printed as predicted, with a warning. It took about 121,000 tokens, and 14,000 more to compare its cases with the tests: those no test covered are now `aConstTupleMeetsEachPlaceAsWritten`.
+- It also showed that `mut box[0]` on a const didn't say it was a const; it does now, and so does a `mut` argument, for numbers too.
+- **A check taken out and put back:** `needsRunning` looked dead, as a planted bug in it was missed; once a part could be read without making its tuple, `const one := (n, 1)[1]` got through, and a call there would have been lost. The test written for the missed plant caught it.
+- A script's tuple that a function can't see is offered as a const, unless a line changes it or a part of it.
+- Planted bugs: 8 caught of 9, the missed one the check above, caught once it was back.

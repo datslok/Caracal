@@ -594,6 +594,16 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
  */
 Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Span span) {
     const Type type = context.program.types.shape(tuple.type).parts[part];
+    if (tuple.kind == OperandKind::writtenTuple && isReadyInParts(tuple)) {
+        // Still as written, `(40, 200)[0]` as 40, so it meets a type as it would alone (docs/design/syntax.md).
+        Operand read = tuple.writtenParts[part];
+        read.span = span;
+        read.constName = tuple.constName;
+        read.partName = std::nullopt;
+        read.partTyped = false;
+        read.inConstTuple = false;
+        return read;
+    }
     if (tuple.kind != OperandKind::local && !tuple.placeLocal) {
         const program::InstructionId whole = materialize(tuple, tuple.type);
         Operand read =
@@ -612,6 +622,17 @@ Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Sp
     Operand read = readPlaceAt({.local = tuple.placeLocal.value_or(tuple.id), .path = std::move(path)}, type, span);
     read.byLook = tuple.byLook;
     return read;
+}
+
+// Whether each part of a written tuple is there without making the tuple: numbers and values already worked out. A list
+// needs it made, to be freed with it, and an `if`'s pick to have its sides settled.
+bool BodyChecker::isReadyInParts(const Operand& operand) const {
+    if (operand.kind == OperandKind::writtenTuple) {
+        return context.program.types.isTuple(operand.type) &&
+               std::ranges::all_of(operand.writtenParts, [&](const Operand& part) { return isReadyInParts(part); });
+    }
+    return isConstant(operand) ||
+           (operand.kind == OperandKind::value && !context.program.types.holdsList(operand.type));
 }
 
 // The part at that place, read there, keeping where it is.

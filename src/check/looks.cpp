@@ -174,6 +174,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
     if (const std::optional<diagnostics::Reported> told = reportNoWayBack(value)) {
         return std::unexpected(*told);
     }
+    if (value.constName) {
+        return changeableLocal(value);
+    }
     if (!elementPlace(value) && !value.placeLocal) {
         return std::unexpected(context.reportError(
             diagnostics::Kind::mutNeedsVariable, value.span,

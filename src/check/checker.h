@@ -1646,6 +1646,7 @@ private:
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, std::string_view changer = {});
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
+    bool needsRunning(std::uint32_t formulaStart);
     std::optional<Operand> heldByConst(const Operand& value);
     std::optional<Operand> heldByInstruction(program::InstructionId id);
     Operand constUsed(const Operand& held, base::Span span);
@@ -2146,6 +2147,7 @@ private:
     Operand callValues(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand lookAtValues(const Operand& tuple, program::Type type, base::Span span);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
+    bool isReadyInParts(const Operand& operand) const;
     std::uint32_t addPath(const std::vector<std::uint32_t>& path);
     // structs.cpp (docs/design/structs.md).
     const FunctionInfo& structInfo(program::Type type) const;

@@ -101,6 +101,8 @@ TEST(aConstZeroDoesntWarn) {
 TEST(twoConstsWorkedOutFromEachOtherAreALoop) {
     CHECK_EQUAL(messages("const a := b\nconst b := a\nprint(a)\n"), (Messages{"const-loop"}));
     CHECK_EQUAL(messages("const a := a + 1\n"), (Messages{"const-loop"}));
+    CHECK_EQUAL(messages("const a := (1, b)\nconst b := (2, a)\nprint(a)\n"), (Messages{"const-loop"}));
+    CHECK_EQUAL(messages("const a := (1, a[0])\nprint(a)\n"), (Messages{"const-loop"}));
 }
 
 TEST(aConstsNameIsTakenOnce) {
@@ -262,6 +264,8 @@ TEST(aConstTupleCantChange) {
     const std::string more = "more(mut t: (i64, i64)) := t[0] += 1\nadd(mut n: i64) := n += 1\n";
     CHECK_EQUAL(onlyMessage("const c := (1, 2)\n" + more + "more(c)\n"),
                 "const-cant-change: `more` changes `c`, a const, which can't change");
+    CHECK_EQUAL(onlyMessage("const c := ((1, 2), 3)\n" + more + "more(c[0])\n"),
+                "const-cant-change: `more` changes `c`, a const, which can't change");
     CHECK_EQUAL(onlyMessage("const c := (1, 2)\n" + more + "add(c[0])\n"),
                 "const-cant-change: `add` changes `c`, a const, which can't change");
 }
@@ -306,6 +310,69 @@ print(third(1.5), third(0.75 -> f32))
 80
 [(red := 40, green := 7, blue := 80), (red := 40, green := 200, blue := 80)]
 0.5 0.25
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// What a blind reader predicted from the rule alone, where no other test looks (docs/architecture/blind-reader.md).
+TEST(aConstTupleMeetsEachPlaceAsWritten) {
+    const ProgramRun run = buildAndRun("constantTuplePlaces", R"(const box := ((1, 2), (3, 4))
+p := box
+p[1][0] = 9
+print(p, box)
+const c := (0.1, 3)
+x: f32 = 0.1
+print((x, 3) == c)
+xs: List[(f32, f32)] = [c]
+xs.append(c)
+for q in mut xs do q[1] += c[0]
+print(xs, c)
+Lamp := struct
+    color: (f64, f64) = warm
+const warm := (1, 0.5)
+lamp := Lamp()
+lamp.color[1] = 9
+print(lamp, Lamp(), Lamp(c))
+origin() := box[0]
+o := origin()
+o[0] = 50
+print(o, origin())
+const none := (0, 0)
+bounds(d: f64) :=
+    if d < 0 then return none
+    return (low := -d, high := d)
+print(bounds(-1.0), bounds(2.0))
+const flags := (true, (-1, 300))
+n := 2
+if flags[0] then print(n^flags[1][0], flags[1][0]^2)
+small: u8 = 200
+print(wrap(small + flags[1][1]))
+const span := (first := 1, end := 3)
+ys := [10, 20, 30, 40, 50]
+for i in span.first .. span.end do ys[i] += i
+print(ys[span.first .. span.end])
+a: f32 = 0.5
+b := 7.5
+a, b = span
+print(a, b)
+const k := 1
+print(span[k])
+s: (u8, f32) = span.values()
+print(s)
+)");
+    CHECK_EQUAL(run.output, R"(((1, 2), (9, 4)) ((1, 2), (3, 4))
+true
+[(0.1, 3.1), (0.1, 3.1)] (0.1, 3)
+Lamp(color = (1.0, 9.0)) Lamp(color = (1.0, 0.5)) Lamp(color = (0.1, 3.0))
+(50, 2) (1, 2)
+(low := 0.0, high := 0.0) (low := -2.0, high := 2.0)
+0.5 1
+244
+[21, 32, 43]
+1.0 3.0
+3
+(1, 3.0)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);

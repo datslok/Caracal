@@ -109,7 +109,8 @@ void BodyChecker::defineConst(std::uint32_t node) {
     }
     if (value.kind == OperandKind::error) {
         info.value = value;
-    } else if (const std::optional<Operand> held = heldByConst(value); !held) {
+    } else if (const std::optional<Operand> held = needsRunning(binding.second) ? std::nullopt : heldByConst(value);
+               !held) {
         info.value = Operand::broken(reportNotConstant(value, node), value.span);
     } else if (!declared) {
         info.value = *held;
@@ -155,6 +156,18 @@ std::optional<Operand> BodyChecker::heldByConst(const Operand& value) {
         part = *held;
     }
     return tuple;
+}
+
+// Whether the formula from `formulaStart` on does more than make numbers and tuples, and read their parts: also where
+// its value doesn't show it, `(f(2), 1)[1]`, whose call would be lost.
+bool BodyChecker::needsRunning(std::uint32_t formulaStart) {
+    for (std::uint32_t at = formulaStart; at < body().instructions.size(); ++at) {
+        const Op op = body().instructions[program::InstructionId{.value = at}].op;
+        if (op != Op::integer && op != Op::decimal && op != Op::makeTuple && op != Op::tuplePart) {
+            return true;
+        }
+    }
+    return false;
 }
 
 std::optional<Operand> BodyChecker::heldByInstruction(program::InstructionId id) {

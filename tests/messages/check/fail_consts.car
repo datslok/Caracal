@@ -60,5 +60,7 @@ const drawn := (1, half(2.0))
 
 # A `mut` name for a part of one.
 const box := ((1, 2), 300)
+# message at 14: const-cant-change: `box` is a const, which can't change (6)
 inner := mut box[0]
+# message at 13: number-doesnt-fit: `box[1]` is too large for a u8; the largest is 255 (6)
 small: u8 = box[1]
