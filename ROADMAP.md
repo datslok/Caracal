@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
-- **Next:** Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
+- **Next:** A struct leaving a field to its default, `const ball := Ball(1)`; refused until then
 - **Then:** Snake's colours made `const`s
 
 ---
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
-    - [ ] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
     - [ ] A struct leaving a field to its default, `const ball := Ball(1)`; refused until then
     - [ ] Snake's colours made `const`s
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first

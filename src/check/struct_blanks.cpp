@@ -237,7 +237,7 @@ Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& ar
     // `Stack()` holds nothing to say its `T`, so it can only wait.
     const bool isUnsaid = context.holdsUnsaid(kind);
     const bool leavesDefaultOut = std::ranges::contains(arguments.given, false);
-    if (!isUnsaid && (!waits || scriptConst || (leavesDefaultOut && uncalledBody))) {
+    if (!isUnsaid && (!waits || (leavesDefaultOut && uncalledBody))) {
         return callFunction({.kind = OperandKind::function, .span = callee.span, .id = context.structDefinition(kind)},
                             written, callSpan);
     }

@@ -3,6 +3,7 @@
 
 #include "check/checker.h"
 
+#include "check/folding.h"
 #include "runtime/runtime.h"
 
 #include <algorithm>
@@ -32,9 +33,9 @@ constexpr std::array maths = {
     MathsName{.text = "fastPower", .function = MathsFunction::fastPower},
 };
 
-// A written number's answer as the program works it out, in the decimal type it may meet.
+// A number's answer as the program works it out, in its decimal type.
 template <typename Decimal>
-Decimal decimalAnswerOf(MathsFunction function, Decimal number) {
+Decimal answerOf(MathsFunction function, Decimal number) {
     const bool sine = function == MathsFunction::sine;
     switch (function) {
     case MathsFunction::squareRoot:
@@ -51,8 +52,17 @@ Decimal decimalAnswerOf(MathsFunction function, Decimal number) {
     }
 }
 
-// A written decimal made whole as the program would, down, to the nearest (a tie to even, the rounding mode the
-// compiler never changes), or toward 0.
+} // namespace
+
+double decimalAnswerOf(MathsFunction function, double number) {
+    return answerOf(function, number);
+}
+
+float decimalAnswerOf(MathsFunction function, float number) {
+    return answerOf(function, number);
+}
+
+// Down, to the nearest (a tie to even, the rounding mode the compiler never changes), or toward 0.
 double roundedAs(MathsFunction function, double value) {
     switch (function) {
     case MathsFunction::floor:
@@ -63,8 +73,6 @@ double roundedAs(MathsFunction function, double value) {
         return std::trunc(value);
     }
 }
-
-} // namespace
 
 std::span<const MathsName> mathsNames() {
     return maths;

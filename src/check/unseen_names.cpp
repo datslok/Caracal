@@ -9,8 +9,13 @@ namespace check {
 
 namespace {
 
+// A struct that may leave a default out is no const's yet.
+bool everyFieldGiven(const FunctionInfo& built) {
+    return std::ranges::none_of(built.defaults, [](const auto& value) { return value.has_value(); });
+}
+
 // Whether a const's formula may hold this node (docs/design/syntax.md): numbers, true or false, operators, brackets,
-// tuples, the built-in maths functions, and the names of consts and types.
+// tuples, structs, the built-in maths functions, and the names of consts and types.
 bool fitsAConst(const Context& context, std::uint32_t node) {
     switch (context.node(node).kind) {
     case parse::NodeKind::bindingName:
@@ -23,6 +28,8 @@ bool fitsAConst(const Context& context, std::uint32_t node) {
     case parse::NodeKind::tuple:
     case parse::NodeKind::partName:
     case parse::NodeKind::namedPart:
+    case parse::NodeKind::argumentName:
+    case parse::NodeKind::namedArgument:
     case parse::NodeKind::callStart:
     case parse::NodeKind::call:
     case parse::NodeKind::prefixOperator:
@@ -30,9 +37,13 @@ bool fitsAConst(const Context& context, std::uint32_t node) {
         return true;
     case parse::NodeKind::name:
         switch (context.scopes.find(context.nameAt(node)).kind) {
-        case BindingKind::type:
-            // A struct's value is no const's yet.
-            return context.scopes.find(context.nameAt(node)).builtIn;
+        case BindingKind::type: {
+            const Binding& binding = context.scopes.find(context.nameAt(node));
+            return binding.builtIn ||
+                   everyFieldGiven(context.functions[context.structDefinition(static_cast<program::Type>(binding.id))]);
+        }
+        case BindingKind::structWithBlanks:
+            return everyFieldGiven(context.functions[context.scopes.find(context.nameAt(node)).id]);
         case BindingKind::constant:
         case BindingKind::maths:
         case BindingKind::pi:

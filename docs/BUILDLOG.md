@@ -62,3 +62,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A check taken out and put back:** `needsRunning` looked dead, as a planted bug in it was missed; once a part could be read without making its tuple, `const one := (n, 1)[1]` got through, and a call there would have been lost. The test written for the missed plant caught it.
 - A script's tuple that a function can't see is offered as a const, unless a line changes it or a part of it.
 - Planted bugs: 8 caught of 9, the missed one the check above, caught once it was back.
+
+### `const-structs` (Dec 29 2026)
+
+- A `const` may be a struct, one breaking its own `check` told while compiling, used or not ([consts.md](architecture/consts.md)). The compiler runs the check's own instructions on the const's values, so there is one meaning of a check, not two.
+- **More than asked, from the same machinery:** a const's formula may use numbers with a type, comparisons, `and`, `or`, `not` and `if`, `const k := h * 2` after `const h: f32 = 9.81`. All were refused, though the rule of Dec 2 allows formulas.
+- **Less than asked:** a struct leaving a field to its default is refused for now, a roadmap line of its own.
+- **The blind reader:** 55 programs, none breaking the rule. Three differed: one leaves a field to its default, two used `by` as a name and agree with another. It took about 118,000 tokens, and 24,000 more to compare its cases with the tests; the uncovered ones that could break on their own became tests, all passing at once.
+- It read "such a struct can't be a `const`" as whatever its numbers; built, only a check that comes to the call is refused. Told to the user.
+- Planted bugs: 22 caught of 24. The two missed work an f32's step or power out as an f64 and round it, which gives the same f32 on every number tried.

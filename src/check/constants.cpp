@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <format>
+#include <map>
+#include <set>
 
-// `const`: a number or a tuple worked out while compiling, which each use becomes as if written there
+// `const`: a number, a tuple or a struct worked out while compiling, which each use becomes as if written there
 // (docs/design/syntax.md).
 
 namespace check {
@@ -15,21 +17,30 @@ using program::isWhole;
 using program::Op;
 using program::Type;
 
-// The number an `integer` or `decimal` instruction holds, as a number operand with its type; an unsigned one past an
-// i64's largest is held as its bits.
-Operand numberHeldBy(const program::Program& program, const program::Instruction& instruction) {
-    if (instruction.op == Op::integer) {
-        const std::int64_t bits = program.integers[program::IntegerId{.value = instruction.first}];
-        return {.kind = OperandKind::wholeNumber,
-                .type = instruction.type,
-                .whole = isUnsigned(instruction.type) ? base::BigInteger::fromUnsigned(static_cast<std::uint64_t>(bits))
-                                                      : base::BigInteger(bits)};
+// A known value as an operand of its type, a tuple or struct by its parts; none for an interval or a range.
+std::optional<Operand> operandOf(const KnownValue& known) {
+    switch (known.kind) {
+    case KnownKind::whole:
+        return Operand{.kind = OperandKind::wholeNumber, .type = known.type, .whole = known.whole};
+    case KnownKind::decimal:
+        return Operand{.kind = OperandKind::decimalNumber,
+                       .type = known.type,
+                       .decimal = known.decimal,
+                       .decimalF32 = static_cast<float>(known.decimal)};
+    case KnownKind::interval:
+        return std::nullopt;
+    case KnownKind::parts:
+        break;
     }
-    const double value = program.decimals[program::DecimalId{.value = instruction.first}];
-    return {.kind = OperandKind::decimalNumber,
-            .type = instruction.type,
-            .decimal = value,
-            .decimalF32 = static_cast<float>(value)};
+    Operand made = {.kind = OperandKind::writtenTuple, .type = known.type};
+    for (const KnownValue& part : known.parts) {
+        const std::optional<Operand> held = operandOf(part);
+        if (!held) {
+            return std::nullopt;
+        }
+        made.writtenParts.push_back(*held);
+    }
+    return made;
 }
 
 } // namespace
@@ -50,8 +61,8 @@ void BodyChecker::finishConsts() {
 }
 
 /*
- * Takes a const's formula back out of the program: its instructions from `formulaStart` on, and the numbers and
- * tuple parts they added, the last of each list. A formula that isn't a const's may leave a call's
+ * Takes a const's formula back out of the program: its instructions from `formulaStart` on, and the numbers, tuple
+ * parts and checks' arguments they added, the last of each list. A formula that isn't a const's may leave a call's
  * arguments; it was reported, so the program is never built.
  */
 void BodyChecker::takeBack(std::uint32_t formulaStart) {
@@ -68,6 +79,12 @@ void BodyChecker::takeBack(std::uint32_t formulaStart) {
         if (instruction.op == Op::makeTuple &&
             instruction.first + program.types.shape(instruction.type).parts.size() == program.arguments.size()) {
             program.arguments.resize(instruction.first);
+        }
+        if (instruction.op == Op::call) {
+            const program::FunctionId called{.value = instruction.first};
+            if (instruction.second + program.functions[called].parameterCount == program.arguments.size()) {
+                program.arguments.resize(instruction.second);
+            }
         }
     }
     body().instructions.truncate(formulaStart);
@@ -107,49 +124,90 @@ void BodyChecker::defineConst(std::uint32_t node) {
         info.value = Operand::broken(*brokenType, value.span);
         return;
     }
-    if (value.kind == OperandKind::error) {
-        info.value = value;
-    } else if (const std::optional<Operand> held = needsRunning(binding.second) ? std::nullopt : heldByConst(value);
-               !held) {
-        info.value = Operand::broken(reportNotConstant(value, node), value.span);
-    } else if (!declared) {
-        info.value = *held;
-    } else if (!meets(value, *declared)) {
-        info.value =
-            Operand::broken(reportMisfit(value, *declared, binding.span,
-                                         std::format("`{}` is {}, but this is {}", context.names.text(info.name),
-                                                     describe(*declared), describeOperand(value))),
-                            value.span);
-    } else if (const std::optional<diagnostics::Reported> outside = reportPartsOutside(*held, *declared)) {
-        info.value = Operand::broken(*outside, value.span);
-    } else {
-        info.value = typedConst(*held, *declared);
-    }
+    info.value = value.kind == OperandKind::error ? value : workedOut(value, declared, node, binding);
     takeBack(binding.second);
 }
 
+// What the const holds, its formula's instructions following `binding`; an error operand once told why it can't.
+Operand BodyChecker::workedOut(const Operand& value, std::optional<Type> declared, std::uint32_t node,
+                               const Operand& binding) {
+    const auto broken = [&](diagnostics::Reported told) { return Operand::broken(told, value.span); };
+    const bool fits = !declared || meets(value, *declared);
+    ConstFormula formula = workOutFrom(binding.second);
+    std::optional<Operand> held = formula.stop ? std::nullopt : heldByConst(value, formula);
+    if (!held) {
+        return broken(reportNotConstant(value, node, formula));
+    }
+    if (!fits) {
+        const std::string_view name = context.names.text({.value = binding.id});
+        return broken(
+            reportMisfit(value, *declared, binding.span,
+                         std::format("`{}` is {}, but this is {}", name, describe(*declared), describeOperand(value))));
+    }
+    if (const std::optional<diagnostics::Reported> outside =
+            declared ? reportPartsOutside(*held, *declared) : std::nullopt) {
+        return broken(*outside);
+    }
+    // One still waiting for its kind is built as the kind it has here, for its checks alone.
+    buildChecked(value, declared.value_or(value.type));
+    noteConstChecks(workOutFrom(binding.second), value.span);
+    return declared ? typedConst(*held, *declared) : *held;
+}
+
+ConstFormula BodyChecker::workOutFrom(std::uint32_t formulaStart) {
+    ConstFormula formula = {.run = KnownRun(context.program, body(), context.names.find("check").value())};
+    formula.stop = formula.run.run(formulaStart, nextInstruction());
+    return formula;
+}
+
+// Each struct with checks the formula built, kept for runConstChecks, told where its name stands in it.
+void BodyChecker::noteConstChecks(const ConstFormula& formula, base::Span whole) {
+    for (const KnownChecks& met : formula.run.checks) {
+        const std::string_view name = context.names.text(*context.program.functions[met.function].structName);
+        const base::Span named = {.start = met.at, .length = static_cast<std::uint32_t>(name.size())};
+        context.constChecks.push_back({.met = met, .built = context.textOf(named) == name ? named : whole});
+    }
+}
+
+// The structs with checks among these written parts, each made of its kind.
+void BodyChecker::buildChecked(const Operand& value, Type type) {
+    // A const's was, where it is defined.
+    if (value.kind != OperandKind::writtenTuple || (value.fromConst && type == value.type)) {
+        return;
+    }
+    if (hasCheckLines(type)) {
+        materialize(value, type);
+        return;
+    }
+    const std::vector<Type> parts = context.program.types.shape(type).parts;
+    for (std::size_t part = 0; part < value.writtenParts.size(); ++part) {
+        buildChecked(value.writtenParts[part], parts[part]);
+    }
+}
+
 /*
- * What a const keeps of its formula's value, needing no instruction of it: a number, or a tuple of such. A number with
- * no type keeps none; one given a type, as by `->`, has it in `type`. None when the program must run to know it. The
- * caller takes the formula's instructions back out of the program.
+ * What a const keeps of its formula's value, needing no instruction of it: a number, or a tuple or struct of such. A
+ * number with no type keeps none; one given a type, as by `->`, has it in `type`. None when the program must run to
+ * know it. The caller takes the formula's instructions back out of the program.
  */
-std::optional<Operand> BodyChecker::heldByConst(const Operand& value) {
+std::optional<Operand> BodyChecker::heldByConst(const Operand& value, const ConstFormula& formula) {
     if (isConstant(value)) {
         return value;
     }
     if (value.kind == OperandKind::value) {
-        std::optional<Operand> held = heldByInstruction({.value = value.id});
+        const KnownValue* known = formula.run.valueOf(value.id);
+        std::optional<Operand> held = known ? operandOf(*known) : std::nullopt;
         if (held) {
             held->span = value.span;
         }
         return held;
     }
-    if (value.kind != OperandKind::writtenTuple || !context.program.types.isTuple(value.type)) {
+    if (value.kind != OperandKind::writtenTuple || !value.given.empty()) {
         return std::nullopt;
     }
     Operand tuple = value;
     for (Operand& part : tuple.writtenParts) {
-        const std::optional<Operand> held = heldByConst(part);
+        const std::optional<Operand> held = heldByConst(part, formula);
         if (!held) {
             return std::nullopt;
         }
@@ -158,45 +216,11 @@ std::optional<Operand> BodyChecker::heldByConst(const Operand& value) {
     return tuple;
 }
 
-// Whether the formula from `formulaStart` on does more than make numbers and tuples, and read their parts: also where
-// its value doesn't show it, `(f(2), 1)[1]`, whose call would be lost.
-bool BodyChecker::needsRunning(std::uint32_t formulaStart) {
-    for (std::uint32_t at = formulaStart; at < body().instructions.size(); ++at) {
-        const Op op = body().instructions[program::InstructionId{.value = at}].op;
-        if (op != Op::integer && op != Op::decimal && op != Op::makeTuple && op != Op::tuplePart) {
-            return true;
-        }
-    }
-    return false;
-}
-
-std::optional<Operand> BodyChecker::heldByInstruction(program::InstructionId id) {
-    const program::Instruction& instruction = body().instructions[id];
-    if (instruction.op == Op::integer || instruction.op == Op::decimal) {
-        return numberHeldBy(context.program, instruction);
-    }
-    if (instruction.op == Op::tuplePart) {
-        const std::optional<Operand> tuple = heldByInstruction({.value = instruction.first});
-        return tuple ? std::optional(tuple->writtenParts[instruction.second]) : std::nullopt;
-    }
-    if (instruction.op != Op::makeTuple || !context.program.types.isTuple(instruction.type)) {
-        return std::nullopt;
-    }
-    Operand tuple = {.kind = OperandKind::writtenTuple, .type = instruction.type};
-    for (std::size_t part = 0; part < context.program.types.shape(instruction.type).parts.size(); ++part) {
-        const std::optional<Operand> held = heldByInstruction(context.program.arguments[instruction.first + part]);
-        if (!held) {
-            return std::nullopt;
-        }
-        tuple.writtenParts.push_back(*held);
-    }
-    return tuple;
-}
-
 // A const's value where its name stands, as if written there; what has a type is made there anew.
 Operand BodyChecker::constUsed(const Operand& held, base::Span span) {
     Operand value = held;
     value.span = span;
+    value.fromConst = true;
     if (held.kind == OperandKind::writtenTuple) {
         for (Operand& part : value.writtenParts) {
             part.inConstTuple = true;
@@ -206,7 +230,6 @@ Operand BodyChecker::constUsed(const Operand& held, base::Span span) {
                    ? value
                    : valueOperand(makeTuple(value.writtenParts, held.type), held.type, span);
     }
-    value.fromConst = true;
     if (value.tooLargeForF32) {
         value.tooLargeForF32 = span;
     }
@@ -219,12 +242,30 @@ diagnostics::Reported BodyChecker::reportCallInConst(base::Span span, base::Span
                                            context.textOf(calleeName)));
 }
 
-// Why a const's formula needs the program running: the first call, variable or parameter it names, else in general.
-diagnostics::Reported BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode) {
+// `const b := Ball(1)`, a default left out: worked out by the program so far.
+diagnostics::Reported BodyChecker::reportLeftOutInConst(base::Span span, const FunctionInfo& called,
+                                                        const std::vector<bool>& given) {
+    const auto field = static_cast<std::size_t>(std::ranges::find(given, false) - given.begin());
+    return context.reportError(
+        diagnostics::Kind::notBuiltYet, span,
+        std::format("leaving a field out in a const isn't built yet: give `{}` its value here too",
+                    context.names.text(called.parameterNames[field])));
+}
+
+// Why a const's formula isn't worked out: what the program would stop with; a field left out; the first function,
+// variable or parameter it names; else in general.
+diagnostics::Reported BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode,
+                                                     const ConstFormula& formula) {
+    if (formula.stop && formula.stop->kind) {
+        return context.reportError(*formula.stop->kind, value.span, formula.stop->said);
+    }
+    if (const std::optional<diagnostics::Reported> told = reportLeftOutInside(value, formula)) {
+        return *told;
+    }
     const std::uint32_t bindingNode = shape->subtreeBegin(definitionNode);
     for (std::uint32_t node = bindingNode + 1; node < definitionNode; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
-        if (kind == parse::NodeKind::callStart) {
+        if (kind == parse::NodeKind::callStart && needsItsBody(node - 1)) {
             return reportCallInConst(value.span, context.nodeSpan(node - 1));
         }
         if (kind != parse::NodeKind::name) {
@@ -241,6 +282,42 @@ diagnostics::Reported BodyChecker::reportNotConstant(const Operand& value, std::
     }
     return context.reportError(diagnostics::Kind::notConstant, value.span,
                                "a const is worked out while compiling, from numbers and other consts only");
+}
+
+// Whether this callee is a function or method with a body to run, no struct being built or built-in maths function.
+bool BodyChecker::needsItsBody(std::uint32_t callee) const {
+    if (context.node(callee).kind != parse::NodeKind::name) {
+        return context.node(callee).kind == parse::NodeKind::dotName;
+    }
+    const BindingKind kind = context.scopes.find(context.nameAt(callee)).kind;
+    return kind != BindingKind::maths && kind != BindingKind::wrap && kind != BindingKind::type &&
+           kind != BindingKind::structWithBlanks;
+}
+
+// A struct in the formula that leaves a default out: still waiting for its kind, or by the call that fills it in.
+std::optional<diagnostics::Reported> BodyChecker::reportLeftOutInside(const Operand& value,
+                                                                      const ConstFormula& formula) {
+    if (value.kind == OperandKind::writtenTuple) {
+        if (!value.given.empty()) {
+            return reportLeftOutInConst(value.span, context.functions[context.structDefinition(value.type)],
+                                        value.given);
+        }
+        for (const Operand& part : value.writtenParts) {
+            if (const std::optional<diagnostics::Reported> told = reportLeftOutInside(part, formula)) {
+                return told;
+            }
+        }
+    }
+    if (!formula.stop || formula.stop->instruction.op != Op::call) {
+        return std::nullopt;
+    }
+    const auto filler = std::ranges::find_if(context.copies, [&](const CopyInfo& made) {
+        return !made.scratch && made.function.value == formula.stop->instruction.first && !made.given.empty();
+    });
+    if (filler == context.copies.end() || !context.functions[filler->definition].builds) {
+        return std::nullopt;
+    }
+    return reportLeftOutInConst(value.span, context.functions[filler->definition], filler->given);
 }
 
 // The const's whole numbers too small or too large for the type written after its name, each told: the first's receipt.
@@ -268,7 +345,94 @@ Operand BodyChecker::typedConst(const Operand& held, Type declared) {
         typed.type = declared;
         return typed;
     }
-    return held.type == declared ? held : numberHeldBy(context.program, body().instructions[constant(held, declared)]);
+    if (held.type == declared) {
+        return held;
+    }
+    const std::uint32_t made = constant(held, declared).value;
+    Operand number = operandOf(*workOutFrom(made).run.valueOf(made)).value();
+    number.span = held.span;
+    return number;
+}
+
+namespace {
+
+// Structs built in each other's checks go no deeper: one whose check builds another of its own would without end.
+constexpr std::size_t deepestChecks = 100;
+
+// Why a const's struct can't have its checks worked out: the function they call, else in general.
+std::string checksNeedRunning(const Context& context, std::string_view name, const KnownStop& stop) {
+    if (stop.instruction.op == Op::call) {
+        const auto called = std::ranges::find_if(context.copies, [&](const CopyInfo& made) {
+            return !made.scratch && made.function.value == stop.instruction.first;
+        });
+        if (called != context.copies.end() && !called->checks) {
+            return std::format("a const `{}` whose check calls `{}` isn't built yet", name,
+                               context.nameOf(context.functions[called->definition]));
+        }
+    }
+    return std::format("a const `{}` whose check needs the program running isn't built yet", name);
+}
+
+} // namespace
+
+/*
+ * The checks of each struct built in a const, on its fields, by the instructions the program would run: last, so they
+ * are there whatever the order of the file. One met again, in a function's other copies, is told once. Grows with the
+ * structs built in consts and the lines of their checks.
+ */
+void runConstChecks(Context& context) {
+    struct Waiting {
+        ConstChecks checks;
+        std::size_t depth;
+    };
+    std::vector<Waiting> waiting;
+    for (ConstChecks& checks : context.constChecks) {
+        waiting.push_back({.checks = std::move(checks), .depth = 0});
+    }
+    context.constChecks.clear();
+    std::map<std::uint32_t, const CopyInfo*> copies;
+    for (const CopyInfo& made : context.copies) {
+        if (!waiting.empty() && made.checks && !made.scratch) {
+            copies.emplace(made.function.value, &made);
+        }
+    }
+    std::set<std::pair<base::Position, base::Position>> told;
+    for (std::size_t next = 0; next < waiting.size(); ++next) {
+        const KnownChecks met = waiting[next].checks.met;
+        const base::Span built = waiting[next].checks.built;
+        const std::size_t depth = waiting[next].depth;
+        const CopyInfo& made = *copies.at(met.function.value);
+        if (made.failed || made.state != BodyState::done) {
+            continue;
+        }
+        const program::Function& function = context.program.functions[met.function];
+        KnownRun run(context.program, function, function.name, met.fields);
+        const std::optional<KnownStop> stop = depth < deepestChecks
+                                                  ? run.run(0, static_cast<std::uint32_t>(function.instructions.size()))
+                                                  : std::optional(KnownStop{.instruction = {.op = Op::checkHolds}});
+        for (KnownChecks& inside : run.checks) {
+            waiting.push_back({.checks = {.met = std::move(inside), .built = built}, .depth = depth + 1});
+        }
+        if (!stop || !told.emplace(built.start, stop->instruction.at).second) {
+            continue;
+        }
+        const std::string_view name = context.names.text(*function.structName);
+        if (!stop->kind) {
+            context.reportError(diagnostics::Kind::notBuiltYet, built, checksNeedRunning(context, name, *stop));
+            continue;
+        }
+        const bool fails = *stop->kind == diagnostics::Kind::checkFails;
+        // A condition on several lines is only shown, in the note.
+        const std::string condition = stop->said.contains('\n') ? "" : std::format(": `{}`", stop->said);
+        const std::string message = fails ? std::format("`{}`'s check fails here{}", name, condition)
+                                          : std::format("`{}`'s check stops here: {}", name, stop->said);
+        const std::uint32_t length = fails ? static_cast<std::uint32_t>(stop->said.size()) : 1;
+        context.collector.report(
+            {.kind = diagnostics::Kind::checkFails,
+             .span = built,
+             .message = message,
+             .notes = {{.text = "the check", .span = base::Span{.start = stop->instruction.at, .length = length}}}});
+    }
 }
 
 } // namespace check

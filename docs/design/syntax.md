@@ -75,7 +75,7 @@ omega += alpha * dt        # fine: locals can change
 
 The compiler sees every line of a function, so a "can't change" mark on locals would only help the reader, at the cost of friction in quick scripts. Function parameters are different: [`mut`](parameters.md).
 
-**Rule (the user's, Dec 2 2026): functions see a script's `const`s, never its variables.** A top-level `const` is worked out while compiling, as Zig does, so like a function it is ready before anything runs, in any order (only a loop, `const a := b` with `const b := a`, is an error); from numbers, formulas of them with the built-in maths functions, `true` or `false`, and tuples of these (below). A script's variables are set top to bottom as its lines run, and only those lines see them:
+**Rule (the user's, Dec 2 2026): functions see a script's `const`s, never its variables.** A top-level `const` is worked out while compiling, as Zig does, so like a function it is ready before anything runs, in any order (only a loop, `const a := b` with `const b := a`, is an error); from numbers, formulas of them with the built-in maths functions, `true` or `false`, and tuples and structs of these (below). A script's variables are set top to bottom as its lines run, and only those lines see them:
 
 ```
 print(fall(2.0))               # fine: fall and g are ready first
@@ -129,6 +129,26 @@ z := pair[0]                # an f64, as z := 0.1 is
 A variable's part has its type, `p[0]` an f64 after `p := pair`, and so has a const's with its type written, `const c: (f32, u8) = (0.5, 3)`. **Why:** a const acts as its value written in its place, so its parts do too; typed when read, `x == pair[0]` was false without a word.
 
 **The user's choice, Dec 29 2026: a `const` struct breaking its own `check` is an error while compiling,** used or not. **Why:** anything that can be sorted out while compiling should be (the user's reason). A `check` calling a function of the program's own can't be worked out then yet, so such a struct can't be a `const` for now; allowing it later breaks no program.
+
+```
+Ball := struct
+    x: f64
+    radius: f64
+    check radius > 0
+
+const start := Ball(x = 0, radius = 2)
+const wide := start.radius * 2       # 4.0, an f64 as the field is
+const wrong := Ball(x = 0, radius = -1)
+# error: `Ball`'s check fails here: `radius > 0`
+```
+
+**As built (Dec 29 2026), told to the user, not reviewed:**
+
+- **A `check` that would stop the program is told too,** as a broken one: "`Half`'s check stops here: division by zero".
+- **A `check` that never comes to its call of the program's own function is worked out,** `check n > 5 or isFine(n)` with `n` 6: only a call it comes to is refused.
+- **A struct whose blank waits is checked for each kind it meets:** `const p := Pair(16777216, 16777217)` holds as an `i64` pair, and `x: Pair[f32] = p` breaks `check a < b`, as both numbers are one `f32`.
+- **Leaving a field to its default isn't built yet** (ROADMAP.md): `const b := Ball(1)` asks for the field's value.
+- **A formula may use numbers with a type, comparisons, `not`, `and`, `or` and `if`,** `const k := h * 2` after `const h: f32 = 9.81`; one that would stop the program is an error, "200 + 200 doesn't fit in u8".
 
 ## Intervals, ranges and slices use `..`
 

@@ -117,7 +117,7 @@ std::optional<Operand> BodyChecker::copyNamed(std::uint32_t node, const Operand&
 /*
  * The copy running a struct's checks (docs/design/checks.md); none for a struct without any, or for anything else. A
  * kind's, `Pair[f64]`'s, is made by the first build or change met, `at`, so the cost grows with the kinds used; a body
- * emitting nothing for the program calls none, as its kinds may hold a `T`.
+ * emitting nothing for the program calls none, as its kinds may hold a `T`; a script's const does, to work it out.
  */
 std::optional<std::uint32_t> BodyChecker::checksOf(Type type, base::Span at) {
     if (!program::isBuilt(type) || context.isPlaceholder(type) || !context.program.types.isStruct(type)) {
@@ -128,7 +128,7 @@ std::optional<std::uint32_t> BodyChecker::checksOf(Type type, base::Span at) {
         return context.functions[context.program.types.shape(type).definition].checkCopy;
     }
     const FunctionInfo& info = context.functions[kind->second];
-    if (info.checkCopy || info.checks.empty() || info.brokenSignature || scratch || uncalledBody) {
+    if (info.checkCopy || info.checks.empty() || info.brokenSignature || (scratch && !scriptConst) || uncalledBody) {
         return info.checkCopy;
     }
     return context.makeCheckCopy(kind->second, context.program.types.shape(type).parts, at, copy);
@@ -139,7 +139,7 @@ bool BodyChecker::hasChecks(Type type, base::Span at) {
     if (!standInOf(type)) {
         return checksOf(type, at).has_value();
     }
-    return !scratch && !uncalledBody && hasCheckLines(type);
+    return (!scratch || scriptConst) && !uncalledBody && hasCheckLines(type);
 }
 
 // The checks called with each field's value, `at` the place a failure's call stack shows.

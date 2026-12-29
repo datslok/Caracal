@@ -39,8 +39,10 @@ std::uint32_t Context::makeCheckCopy(std::uint32_t definition, std::vector<progr
     FunctionInfo& info = functions[definition];
     program::FunctionId function;
     if (!checkingWritten) {
-        function = program.functions.push(
-            {.name = names.find("check").value(), .structName = info.name, .at = info.nameSpan.start});
+        function = program.functions.push({.name = names.find("check").value(),
+                                           .structName = info.name,
+                                           .at = info.nameSpan.start,
+                                           .parameterCount = static_cast<std::uint32_t>(info.parameterNames.size())});
     }
     const auto id = static_cast<std::uint32_t>(copies.size());
     copies.push_back({.definition = definition,

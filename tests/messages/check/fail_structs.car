@@ -88,10 +88,9 @@ i64 := struct
 x, y := v
 # message at 10: not-built-yet: so far a `for` loop runs over an interval or a range, such as `0 ..< n` (1)
 for i in v do print(i)
-# message at 17: not-constant: a const is worked out from numbers and other consts, but this calls `Vec2` (10)
 const origin := Vec2(0, 0)
 
-# A parameter's struct can't change; a script's struct gets no const offered.
+# A parameter's struct can't change; a script's struct is offered as a const.
 # message at 22: parameter-cant-change: `q` is a parameter, which can't change (6)
 # help: copy it into a variable first, such as `remaining := q`
 # help: to change the caller's own, write `mut q: Particle`
@@ -99,7 +98,9 @@ const origin := Vec2(0, 0)
 stop(q: Particle) := q.mass = 0.0
 start := Vec2(0, 0)
 # message at 16: script-variable-in-function: `usesStart` can't see the script's variable `start`, defined on line 56 (5)
-# help: pass it in as a parameter
+# help: it never changes, so it can be a const: `const start := Vec2(0, 0)`
+# fix maybe: 56:1 (0) "const "
+# help: or pass it in as a parameter
 usesStart() := start.x
 
 # Mistakes in a struct's own lines: told once, its uses silent.

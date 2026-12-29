@@ -5,6 +5,7 @@
 #include "base/big_integer.h"
 #include "base/interner.h"
 #include "check/broken_types.h"
+#include "check/known_values.h"
 #include "check/options.h"
 #include "check/scopes.h"
 #include "check/tree_shape.h"
@@ -1049,11 +1050,28 @@ struct ConstInfo {
     parse::NodeRange nodes = {};
     base::NameId name;
     base::Span nameSpan;
-    // Once worked out, a whole or decimal number, or a writtenTuple of such; or an error operand when it couldn't be,
+    // Once worked out, a whole or decimal number, or a writtenTuple of such, a tuple or struct; or an error operand
+    // when it couldn't be,
     // so uses stay silent. A number's `type` is `nothing` until it meets one, or the type it was given.
     std::optional<Operand> value = std::nullopt;
     // A script's const a loop of them comes back to: the loop's receipt, for a use met before it is worked out.
     std::optional<diagnostics::Reported> loopTold = std::nullopt;
+};
+
+// A struct with checks built in a const's formula, or by a const meeting another kind: its fields, and where a check
+// that fails is told.
+struct ConstChecks {
+    KnownChecks met;
+    base::Span built;
+};
+
+// constants.cpp: each broken check told, once every body is checked.
+void runConstChecks(Context& context);
+
+// A const's formula worked out from its instructions, and why that stopped, if it did.
+struct ConstFormula {
+    KnownRun run;
+    std::optional<KnownStop> stop = std::nullopt;
 };
 
 // Everything the checker's parts share while checking one file.
@@ -1108,6 +1126,8 @@ struct Context {
     std::vector<PendingRecursion> pendingRecursion;
     // The script's consts first, in order, then each function's as its body is checked.
     std::vector<ConstInfo> constants;
+    // The checks of the structs built in them, run once their bodies are checked (runConstChecks).
+    std::vector<ConstChecks> constChecks = {};
     // Indexed by name.
     std::vector<std::optional<ScriptVariable>> scriptVariables;
     // Mistakes inside copies, in the order first reported, each found again by its place, kind and words; the map's
@@ -1646,11 +1666,19 @@ private:
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, std::string_view changer = {});
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
-    bool needsRunning(std::uint32_t formulaStart);
-    std::optional<Operand> heldByConst(const Operand& value);
-    std::optional<Operand> heldByInstruction(program::InstructionId id);
+    Operand workedOut(const Operand& value, std::optional<program::Type> declared, std::uint32_t node,
+                      const Operand& binding);
+    ConstFormula workOutFrom(std::uint32_t formulaStart);
+    void noteConstChecks(const ConstFormula& formula, base::Span whole);
+    std::optional<Operand> heldByConst(const Operand& value, const ConstFormula& formula);
+    void buildChecked(const Operand& value, program::Type type);
     Operand constUsed(const Operand& held, base::Span span);
-    diagnostics::Reported reportNotConstant(const Operand& value, std::uint32_t definitionNode);
+    diagnostics::Reported reportNotConstant(const Operand& value, std::uint32_t definitionNode,
+                                            const ConstFormula& formula);
+    std::optional<diagnostics::Reported> reportLeftOutInside(const Operand& value, const ConstFormula& formula);
+    bool needsItsBody(std::uint32_t callee) const;
+    diagnostics::Reported reportLeftOutInConst(base::Span span, const FunctionInfo& called,
+                                               const std::vector<bool>& given);
     diagnostics::Reported reportCallInConst(base::Span span, base::Span calleeName);
     Operand typedConst(const Operand& held, program::Type declared);
     std::optional<diagnostics::Reported> reportPartsOutside(const Operand& held, program::Type declared);

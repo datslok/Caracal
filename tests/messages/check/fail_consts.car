@@ -27,7 +27,7 @@ const quarter := untypedHalf(0.5) + 1
 Pair := struct
     a: f64
     b: f64 = untypedHalf(1)
-# message at 15: not-constant: a const is worked out from numbers and other consts, but this calls `Pair` (7)
+# message at 15: not-built-yet: leaving a field out in a const isn't built yet: give `b` its value here too (7)
 const pair := Pair(1)
 HasHalf := interface
     half(self) -> f64
@@ -64,3 +64,70 @@ const box := ((1, 2), 300)
 inner := mut box[0]
 # message at 13: number-doesnt-fit: `box[1]` is too large for a u8; the largest is 255 (6)
 small: u8 = box[1]
+
+# A struct: its check worked out here, used or not; its fields can't change.
+Bounds := struct
+    low: f64
+    high: f64
+    check low <= high
+    check low > -100 and
+        high < 100
+    check inside(low)
+    widen(mut self) := self.high += 1
+inside(x: f64) := x < 50
+# message at 19: check-fails: `Bounds`'s check fails here: `low <= high` (6)
+# note at 51:11: the check (11)
+const reversed := Bounds(2, 1)
+# message at 18: check-fails: `Bounds`'s check fails here (6)
+# note at 52:11: the check (33)
+const far := (1, Bounds(2, 200))
+# message at 16: not-built-yet: a const `Bounds` whose check calls `inside` isn't built yet (6)
+const asked := Bounds(1, 2)
+Share := struct
+    parts: i64
+    small: u8
+    check 100 // parts > 1
+    check small + small > 1
+# message at 15: check-fails: `Share`'s check stops here: division by zero (5)
+# note at 63:15: the check (1)
+const none := Share(0, 1)
+# message at 15: check-fails: `Share`'s check stops here: 200 + 200 doesn't fit in u8 (5)
+# note at 64:17: the check (1)
+const many := Share(1, 200)
+# message at 1: const-cant-change: `many` is a const, which can't change (10)
+many.small = 3
+Kind[T: Ordered] := struct
+    first: T
+    second: T
+    check first < second
+const close := Kind(16777216, 16777217)
+# message at 21: check-fails: `Kind`'s check fails here: `first < second` (5)
+# note at 71:11: the check (14)
+narrow: Kind[f32] = close
+Preset := struct
+    speed: f64
+    lives: i64 = 3
+# message at 15: not-built-yet: leaving a field out in a const isn't built yet: give `lives` its value here too (9)
+const easy := Preset(1)
+# message at 22: not-constant: a const is worked out while compiling, but `x` is the script's variable, known only as the program runs (1)
+const fast := Preset(x, 3)
+print(reversed, far, asked, none, many, narrow, easy, fast)
+# message at 12: script-variable-in-function: `hurry` can't see the script's variable `normal`, defined on line 81 (6)
+# help: pass it in as a parameter
+hurry() := normal.speed
+normal := Preset(speed = 2, lives = 1)
+# message at 13: script-variable-in-function: `lowest` can't see the script's variable `begin`, defined on line 83 (5)
+# help: it never changes, so it can be a const: `const begin := Bounds(low = 0, high = 1)`
+# fix maybe: 83:1 (0) "const "
+# help: or pass it in as a parameter
+lowest() := begin.low
+begin := Bounds(low = 0, high = 1)
+
+# Numbers with a type, worked out as the program would.
+const little: u8 = 200
+# message at 16: number-doesnt-fit: 200 + 200 doesn't fit in u8 (15)
+const twice := little + little
+const nothingLeft: u8 = 0
+# message at 16: division-by-zero: division by zero (21)
+const split := little // nothingLeft
+print(twice, split)

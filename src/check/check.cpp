@@ -1692,6 +1692,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     checkUncalledUnnamed(context);
     checkWrittenConditions(context);
     settleWindowCalls(context);
+    runConstChecks(context);
     context.reportCopyMessages();
     return std::move(context.program);
 }

@@ -1,5 +1,6 @@
 #include "check/checker.h"
 
+#include "check/folding.h"
 #include "runtime/runtime.h"
 
 #include <algorithm>
@@ -88,6 +89,21 @@ Op arithmeticOp(lex::TokenKind op) {
     }
 }
 
+// `+`, `-`, `*` and `/`, which each decimal type has of its own.
+template <typename Decimal>
+Decimal foldPlain(Op operation, Decimal a, Decimal b) {
+    switch (operation) {
+    case Op::add:
+        return a + b;
+    case Op::subtract:
+        return a - b;
+    case Op::multiply:
+        return a * b;
+    default:
+        return a / b;
+    }
+}
+
 Op comparisonOp(lex::TokenKind op) {
     switch (op) {
     case lex::TokenKind::less:
@@ -111,42 +127,30 @@ bool isDivision(lex::TokenKind op) {
     return operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
 }
 
-double floorDivideOf(double dividend, double divisor) {
-    return runtime::caracalFloorDivide(dividend, divisor);
-}
+} // namespace
 
-float floorDivideOf(float dividend, float divisor) {
-    return runtime::caracalFloorDivideF32(dividend, divisor);
-}
-
-double remainderOf(double dividend, double divisor) {
-    return runtime::caracalRemainder(dividend, divisor);
-}
-
-float remainderOf(float dividend, float divisor) {
-    return runtime::caracalRemainderF32(dividend, divisor);
-}
-
-// One step on two decimals in one type, as the program does it: the same library functions for `//` and `%`.
-template <typename Decimal>
-Decimal foldDecimal(Op operation, Decimal a, Decimal b) {
+double foldDecimal(Op operation, double a, double b) {
     switch (operation) {
-    case Op::add:
-        return a + b;
-    case Op::subtract:
-        return a - b;
-    case Op::multiply:
-        return a * b;
-    case Op::divide:
-        return a / b;
     case Op::floorDivide:
-        return floorDivideOf(a, b);
+        return runtime::caracalFloorDivide(a, b);
+    case Op::remainder:
+        return runtime::caracalRemainder(a, b);
     default:
-        return remainderOf(a, b);
+        return foldPlain(operation, a, b);
     }
 }
 
-// Two written whole numbers worked out exactly; `/` is never one of them, as it gives a decimal.
+float foldDecimal(Op operation, float a, float b) {
+    switch (operation) {
+    case Op::floorDivide:
+        return runtime::caracalFloorDivideF32(a, b);
+    case Op::remainder:
+        return runtime::caracalRemainderF32(a, b);
+    default:
+        return foldPlain(operation, a, b);
+    }
+}
+
 base::BigInteger foldWhole(Op operation, const base::BigInteger& a, const base::BigInteger& b) {
     switch (operation) {
     case Op::add:
@@ -162,7 +166,13 @@ base::BigInteger foldWhole(Op operation, const base::BigInteger& a, const base::
     }
 }
 
-} // namespace
+base::BigInteger goneRoundInto(const base::BigInteger& number, Type type) {
+    // Shifting up and back down drops the bits the type doesn't have, copying the sign's into a signed one.
+    const unsigned unused = 64 - program::bitsOf(type);
+    const std::uint64_t top = number.lowBits() << unused;
+    return isUnsigned(type) ? base::BigInteger::fromUnsigned(top >> unused)
+                            : base::BigInteger(static_cast<std::int64_t>(top) >> unused);
+}
 
 // from_chars leaves the value unread when it is out of range; strtod tells too large, inf, from too small, 0.
 double nearestF64(const std::string& digits) {
@@ -730,12 +740,8 @@ Operand BodyChecker::goneRound(const Operand& operand, Type type) const {
     if (wrapDepth == 0 || operand.kind != OperandKind::wholeNumber || !isWhole(type)) {
         return operand;
     }
-    // Shifting up and back down drops the bits the type doesn't have, copying the sign's into a signed one.
-    const unsigned unused = 64 - program::bitsOf(type);
-    const std::uint64_t top = operand.whole.lowBits() << unused;
     Operand round = operand;
-    round.whole = isUnsigned(type) ? base::BigInteger::fromUnsigned(top >> unused)
-                                   : base::BigInteger(static_cast<std::int64_t>(top) >> unused);
+    round.whole = goneRoundInto(operand.whole, type);
     return round;
 }
 
@@ -764,7 +770,13 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         // A struct, `Pair(3, 1)` made a Pair[i64] once met, is built as any, its checks run.
         if (context.program.types.isStruct(type)) {
             const FunctionInfo& built = context.functions[context.structDefinition(type)];
-            return {.value = buildStruct(built, operand.writtenParts, operand.span).id};
+            const std::uint32_t begin = nextInstruction();
+            const program::InstructionId made{.value = buildStruct(built, operand.writtenParts, operand.span).id};
+            // Its own kind was checked where the const is defined.
+            if (operand.fromConst && type != operand.type) {
+                noteConstChecks(workOutFrom(begin), operand.span);
+            }
+            return made;
         }
         return makeTuple(operand.writtenParts, type);
     case OperandKind::writtenChoice:
@@ -1974,7 +1986,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         // No body is checked yet, so what the call gives may not be known: told here, never left to the const.
         const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
         return Operand::broken(failed != arguments.values.end() ? causeOf(*failed)
-                                                                : reportCallInConst(callSpan, callee.span));
+                               : called.builds ? reportLeftOutInConst(callSpan, called, arguments.given)
+                                               : reportCallInConst(callSpan, callee.span));
     }
     if (const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
         failed != arguments.values.end()) {

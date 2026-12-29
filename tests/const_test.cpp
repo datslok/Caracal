@@ -382,13 +382,13 @@ Lamp(color = (1.0, 9.0)) Lamp(color = (1.0, 0.5)) Lamp(color = (0.1, 3.0))
 // A struct with every field given is a const too, as built in its place (docs/design/syntax.md).
 TEST(aConstStructActsAsBuiltInItsPlace) {
     const std::string ball = "Ball := struct\n    x: f64\n    radius: f32\n";
-    const std::string both = ball + "Both := struct\n    one: Ball\n    two: (i64, bool)\n";
+    const std::string both = ball + "Both := struct\n    one: Ball\n    two: (bool, i64)\n";
     CHECK_EQUAL(checkedProgram(ball + "const b := Ball(1, 2.5)\ny := b\n"),
                 checkedProgram(ball + "y := Ball(1, 2.5)\n"));
     CHECK_EQUAL(checkedProgram(ball + "const b := Ball(radius = r, x = 2^3)\nconst r := 0.1\ny := b\n"),
                 checkedProgram(ball + "y := Ball(8, 0.1)\n"));
-    CHECK_EQUAL(checkedProgram(both + "const b := Ball(1, 2.5)\nconst p := Both(b, (7, true))\ny := p\n"),
-                checkedProgram(both + "y := Both(Ball(1, 2.5), (7, true))\n"));
+    CHECK_EQUAL(checkedProgram(both + "const b := Ball(1, 2.5)\nconst p := Both(b, (true, 7))\ny := p\n"),
+                checkedProgram(both + "y := Both(Ball(1, 2.5), (true, 7))\n"));
     CHECK_EQUAL(checkedProgram(ball + "f() :=\n    const b := Ball(1, 2.5)\n    y := b\n", "f"),
                 checkedProgram(ball + "f() :=\n    y := Ball(1, 2.5)\n", "f"));
 }
@@ -435,6 +435,7 @@ TEST(aConstStructsCheckIsTriedForEachKindItMeets) {
     CHECK_EQUAL(messages(pair + "const p := Pair(2, 1)\n"), (Messages{"check-fails"}));
     CHECK_EQUAL(messages(pair + "const p := Pair(2, 1)\ny := p\n"), (Messages{"check-fails"}));
     CHECK_EQUAL(messages(pair + "const p := (Pair(2, 1), 3)\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(pair + "const p := Pair(2, 1)\nconst q := p\n"), (Messages{"check-fails"}));
     CHECK_EQUAL(messages(pair + "const p := Pair(16777216, 16777217)\ny := p\n"), (Messages{}));
     CHECK_EQUAL(messages(pair + "const p := Pair(16777216, 16777217)\ny: Pair[f32] = p\n"), (Messages{"check-fails"}));
     CHECK_EQUAL(messages(pair + "const p: Pair[f32] = Pair(16777216, 16777217)\n"), (Messages{"check-fails"}));
@@ -455,6 +456,13 @@ TEST(aConstStructsCheckThatStopsOrNeedsTheProgramIsTold) {
     const std::string out = in + "Out := struct\n    n: i64\n    check In(n - 1).n < 9\n";
     CHECK_EQUAL(messages(out + "const o := Out(2)\n"), (Messages{}));
     CHECK_EQUAL(onlyMessage(out + "const o := Out(1)\n"), "check-fails: `In`'s check fails here: `n > 0`");
+    CHECK_EQUAL(onlyMessage(isFine + "Box := struct\n    own: Own\nconst b := Box(Own(3))\n"),
+                "not-built-yet: a const `Own` whose check calls `isFine` isn't built yet");
+    // The built-in maths functions are no functions of the program's own.
+    const std::string leg = "Leg := struct\n    a: f64\n    b: f64\n    check sqrt(a^2 + b^2) <= 5\n";
+    CHECK_EQUAL(messages(leg + "const l := Leg(3, 4)\n"), (Messages{}));
+    CHECK_EQUAL(onlyMessage(leg + "const l := Leg(6, 8)\n"),
+                "check-fails: `Leg`'s check fails here: `sqrt(a^2 + b^2) <= 5`");
 }
 
 TEST(aConstStructLeavingAFieldOutWaits) {
@@ -479,6 +487,15 @@ TEST(aConstStructHoldsOnlyWhatIsKnownWhileCompiling) {
                 compiling + "`n` is a parameter" + running);
     CHECK_EQUAL(onlyMessage(ball + "half(x: f64) -> f64 := x / 2\nf() :=\n    const b := Ball(1, half(2))\n"),
                 "not-constant: a const is worked out from numbers and other consts, but this calls `half`");
+    const std::string own = R"(Side := struct
+    x: f64
+    area(self) := self.x^2
+(a: Side) + (b: Side) := Side(a.x + b.x)
+const s := Side(3)
+)";
+    CHECK_EQUAL(messages(own + "const made := s.area()\n"), (Messages{"not-constant"}));
+    CHECK_EQUAL(messages(own + "const made := s + Side(1)\n"), (Messages{"not-constant"}));
+    CHECK_EQUAL(messages(ball + "const a := Ball(b.x, 1)\nconst b := Ball(a.x, 1)\n"), (Messages{"const-loop"}));
     CHECK_EQUAL(messages("Bag := struct\n    xs: List[f64]\nconst b := Bag([1, 2])\n"), (Messages{"not-constant"}));
 }
 
@@ -491,6 +508,21 @@ TEST(aConstStructCantChange) {
     CHECK_EQUAL(onlyMessage(made + "c = Ball(1, (2, 4))\n"), cant);
     CHECK_EQUAL(messages(made + "c.grow()\n"), (Messages{"const-cant-change"}));
     CHECK_EQUAL(messages(made + "more(mut b: Ball) := b.x += 1\nmore(c)\n"), (Messages{"const-cant-change"}));
+    // Through a struct inside, a tuple's part, a `mut` name and a lent field.
+    const std::string holder = ball + "Holder := struct\n    use ball: Ball\nconst c := Holder(Ball(1, (2, 3)))\n";
+    CHECK_EQUAL(onlyMessage(holder + "c.ball.x = 5\n"), cant);
+    CHECK_EQUAL(onlyMessage(holder + "c.x = 5\n"), cant);
+    CHECK_EQUAL(onlyMessage(holder + "b := mut c.ball\nb.x = 5\n"), cant);
+    CHECK_EQUAL(messages(holder + "c.ball.grow()\n"), (Messages{"const-cant-change"}));
+    CHECK_EQUAL(onlyMessage(ball + "const c := (Ball(1, (2, 3)), 4)\nc[0].x = 5\n"), cant);
+}
+
+// A field has a type, where a plain tuple's part has none.
+TEST(aConstStructsFieldKeepsItsType) {
+    const std::string ball = "Ball := struct\n    x: f64\nconst b := Ball(0.1)\n";
+    CHECK_EQUAL(messages(ball + "s: f32 = 2\nprint(s * b.x)\n"), (Messages{"mismatched-types"}));
+    CHECK_EQUAL(messages(ball + "const half := b.x / 2\ny: f32 = half\n"), (Messages{"mismatched-types"}));
+    CHECK_EQUAL(messages(ball + "const h: f32 = 0.5\nconst c := Ball(h)\n"), (Messages{"wrong-argument-type"}));
 }
 
 // A formula of numbers with a type, and of true and false, is worked out as one of plain numbers is.
@@ -499,7 +531,7 @@ TEST(aConstsFormulaMayHaveTypedNumbers) {
                 checkedProgram("y := 19.62 -> f32\n"));
     CHECK_EQUAL(checkedProgram("const c := (true, 3)\nconst d := not c[0] or c[1] < 4\ny := d\n"),
                 checkedProgram("y := true\n"));
-    CHECK_EQUAL(checkedProgram("const n := if 1 < 2 then 3 -> u8 else 4 -> u8\ny := n\n"),
+    CHECK_EQUAL(checkedProgram("const n := if 1 < 2 then (3 -> u8) else (4 -> u8)\ny := n\n"),
                 checkedProgram("y := 3 -> u8\n"));
     CHECK_EQUAL(onlyMessage("const n: u8 = 200\nconst m := n + n\n"), "number-doesnt-fit: 200 + 200 doesn't fit in u8");
     CHECK_EQUAL(onlyMessage("const n: u8 = 0\nconst m := 7 // n\n"), "division-by-zero: division by zero");
@@ -570,7 +602,7 @@ TEST(aConstsFormulaIsWhatTheProgramWorksOut) {
                                             "clamp(A, 0 ..< 5)",
                                             "fastPower(A, 2)",
                                             "sqrt(A)",
-                                            "not A < B or B < 0",
+                                            "not (A < B) or B < 0",
                                             "if A < B then A else B",
                                             "floor(A / 2)"};
     const std::vector<std::string> decimal = {"A + B",
@@ -597,6 +629,8 @@ TEST(aConstsFormulaIsWhatTheProgramWorksOut) {
                                               "A < B",
                                               "A != B",
                                               "A in 0 <.. 2",
+                                              "A in 1.5 <.. 2",
+                                              "A in 1.5 .. 2",
                                               "A -> f32",
                                               "A * 3",
                                               "1 / A < B < 9"};
@@ -654,7 +688,7 @@ print(origin + start.position, origin == Vec2(0, 0), small == start, measure(ori
 print(Lamp(), Lamp(at = start.position))
 balls := [start, small]
 balls[0].radius = 3
-print(balls, start.radius)
+print(balls[0], balls[1], start.radius)
 copied := start.copy()
 copied.position = Vec2(9, 9)
 print(copied.x, start.x)
@@ -668,17 +702,64 @@ halves: Pair[f64] = pair
 print(pair, halves, pair.b)
 later := () => start.y
 print(later())
+tenth: f32 = 0.1
+const mixed := (Vec2(0.1, 0), 0.1)
+print(tenth == mixed[1], tenth == mixed[0].x)
 )");
     CHECK_EQUAL(run.output, R"(Ball(position = Vec2(x = 3.0, y = 4.0), radius = 1.0) 1.0 3.0 25.0 25.0
 Ball(position = Vec2(x = 4.0, y = 4.0), radius = 1.0) Ball(position = Vec2(x = 1.0, y = 0.0), radius = 0.5) Ball(position = Vec2(x = 3.0, y = 4.0), radius = 1.0)
 Vec2(x = 3.0, y = 4.0) true false 0.0
 Lamp(at = Vec2(x = 0.0, y = 0.0), on = true) Lamp(at = Vec2(x = 3.0, y = 4.0), on = true)
-[Ball(position = Vec2(x = 3.0, y = 4.0), radius = 3.0), Ball(position = Vec2(x = 0.0, y = 0.0), radius = 0.5)] 1.0
+Ball(position = Vec2(x = 3.0, y = 4.0), radius = 3.0) Ball(position = Vec2(x = 0.0, y = 0.0), radius = 0.5) 1.0
 9.0 3.0
 1.0
 0.5
 Pair(a = 1, b = 2) Pair(a = 1.0, b = 2.0) 2
 4.0
+true false
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// However a copy is got, changing it leaves the const as it was.
+TEST(aConstStructsCopyChangesAlone) {
+    const ProgramRun run = buildAndRun("constantStructCopies", R"(Counter := struct
+    n: i64
+    up(mut self) := self.n += 1
+Game := struct
+    score: Counter
+const zero := Counter(0)
+const fresh := Game(zero)
+for i in 1 .. 2 do
+    c := zero
+    c.up()
+    print(c, zero)
+game := Game(Counter(7))
+game.score = zero
+game.score.up()
+inner := fresh.score
+inner.up()
+print(game, inner, fresh, zero)
+add(mut counters: List[Counter], keep c: Counter) :=
+    c.up()
+    counters.append(c)
+counters := [zero, zero]
+add(counters, zero)
+for c in mut counters do c.n += 5
+print(counters, zero)
+const ends := (Counter(1), Counter(2))
+a, b := ends
+a.up()
+a, b = b, a
+b.up()
+print(a, b, ends)
+)");
+    CHECK_EQUAL(run.output, R"(Counter(n = 1) Counter(n = 0)
+Counter(n = 1) Counter(n = 0)
+Game(score = Counter(n = 1)) Counter(n = 1) Game(score = Counter(n = 0)) Counter(n = 0)
+[Counter(n = 5), Counter(n = 5), Counter(n = 6)] Counter(n = 0)
+Counter(n = 2) Counter(n = 3) (Counter(n = 1), Counter(n = 2))
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
