@@ -71,3 +71,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The blind reader:** 55 programs, none breaking the rule. Three differed: one leaves a field to its default, two used `by` as a name and agree with another. It took about 118,000 tokens, and 24,000 more to compare its cases with the tests; the uncovered ones that could break on their own became tests, all passing at once.
 - It read "such a struct can't be a `const`" as whatever its numbers; built, only a check that comes to the call is refused. Told to the user.
 - Planted bugs: 22 caught of 24. The two missed work an f32's step or power out as an f64 and round it, which gives the same f32 on every number tried.
+
+### `session-end-cleanup` (Dec 29 2026)
+
+- The user noticed the folder at 6.5 GB: 3.2 the build, 3.2 `build/kept`, seven compilers saved for comparisons at about 400 MB each and a copy of phase 3 with its build. Those went, and `build/kept` is 28 MB.
+- At a session's end only the newest build stays, the user's choice: a step in the `new-session` skill. My first idea, deleting at each merge, would have missed trials that never reach one.
+- The small scripts and notes in `build/kept` stay, as git doesn't have them and `GAME_WINDOW.md` points to some.
