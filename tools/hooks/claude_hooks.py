@@ -287,6 +287,36 @@ def runs_suite(command):
     return (program in ("powershell", "pwsh") or program == SUITE_SCRIPT) and SUITE_SCRIPT in command.text
 
 
+# The command lines sent before this call in the same message of Claude's, or none when the session's file can't tell.
+# Calls of one message run one after another, seconds apart, so no time tells them from a call sent later. Costs a read
+# of the session's file.
+def sent_before_in_message(event):
+    calls = []
+    for entry in transcript_entries(event.get("transcript_path") or ""):
+        message = (entry.get("message") or {}).get("id")
+        calls += [(message, block) for block in message_blocks(entry) if block.get("type") == "tool_use"]
+    own = next((index for index, (_, block) in enumerate(calls) if block.get("id") == event.get("tool_use_id")), None)
+    if own is None or calls[own][0] is None:
+        return []
+    return [(block.get("input") or {}).get("command") or "" for message, block in calls[:own]
+            if message == calls[own][0]]
+
+
+def commits(command_line):
+    return any(name == "commit" for name, _ in git_subcommands(command_line))
+
+
+# Why the suite must wait, or None: a commit goes with it, in its command or its message, and the commit's answer may
+# ask for one more change, after which the suite must run again (docs/MISTAKES.md).
+def suite_beside_commit(event, command_line):
+    if not any(runs_suite(command) for command in commands_run(command_line)):
+        return None
+    if not commits(command_line) and not any(commits(line) for line in sent_before_in_message(event)):
+        return None
+    return ("The suite waits for the commit's answer (the user's choice): a reminder there may ask for one more change. "
+            "Read it, then send the suite in a message of its own.")
+
+
 # Whether a command line takes a step that needs every call before it to have worked: a commit, merge, push,
 # `git stash pop` or the suite.
 def holds_back(command_line):
@@ -1043,6 +1073,11 @@ def check_commands(event):
     if held is not None:
         note(event, "blocked", "held-back", held)
         block(held)
+    waits = suite_beside_commit(event, command_line)
+    if waits is not None:
+        note(event, "blocked", "suite-beside-commit", waits)
+        # No refusal's mark, which would hold back the suite sent again.
+        block(waits)
     rule, problem = first_problem([
         ("background-run", lambda: background_run(command_line, in_background)),
         ("forbidden-flags", lambda: forbidden_flags(command_line)),
