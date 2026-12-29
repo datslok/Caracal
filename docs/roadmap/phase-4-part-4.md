@@ -170,3 +170,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Built, where fields lie decided in one place, for the GPU to change later
 - [x] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
 - [x] Hook: the suite waits for the answer of a commit sent beside it (the user's choice, Dec 29 2026)
+- [x] Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
+    - [x] Its tests: a loop that gains, and numbers of every type written whole
