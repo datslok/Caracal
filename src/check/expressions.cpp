@@ -326,16 +326,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         if (constInfo.value->kind == OperandKind::error) {
             return Operand::broken(causeOf(*constInfo.value), span);
         }
-        Operand number = *constInfo.value;
-        number.span = span;
-        number.fromConst = true;
-        if (number.tooLargeForF32) {
-            number.tooLargeForF32 = span;
-        }
-        if (constInfo.type) {
-            return valueOperand(constant(number, *constInfo.type), *constInfo.type, span);
-        }
-        return number;
+        Operand used = constUsed(*constInfo.value, span);
+        used.constName = span;
+        return used;
     }
     case BindingKind::broken:
         return Operand::broken(binding.cause.value(), span);
@@ -698,16 +691,21 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
 
 std::optional<diagnostics::Reported> BodyChecker::reportIfOutside(const Operand& operand, Type type,
                                                                   std::vector<diagnostics::Help> help) {
+    const auto written = [&] {
+        const std::string_view text = context.textOf(operand.span);
+        return operand.inConstTuple ? std::format("{} in `{}`", operand.whole.toString(), text)
+                                    : std::format("`{}`", text);
+    };
     if (operand.whole < base::BigInteger(program::smallestOf(type))) {
         return context.reportError(diagnostics::Kind::numberDoesntFit, operand.span,
-                                   std::format("`{}` is too small for {}; the smallest is {}",
-                                               context.textOf(operand.span), describe(type), program::smallestOf(type)),
+                                   std::format("{} is too small for {}; the smallest is {}", written(), describe(type),
+                                               program::smallestOf(type)),
                                    std::move(help));
     }
     if (operand.whole > base::BigInteger::fromUnsigned(program::largestOf(type))) {
         return context.reportError(diagnostics::Kind::numberDoesntFit, operand.span,
-                                   std::format("`{}` is too large for {}; the largest is {}",
-                                               context.textOf(operand.span), describe(type), program::largestOf(type)),
+                                   std::format("{} is too large for {}; the largest is {}", written(), describe(type),
+                                               program::largestOf(type)),
                                    std::move(help));
     }
     return std::nullopt;
@@ -2035,7 +2033,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             if (!taken) {
                 note(taken.error());
             } else if (called.parameterMuts[index]) {
-                if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, name);
+                if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, name);
                     !changed) {
                     note(changed.error());
                 } else if (const std::optional<ErrorCause> told =

@@ -185,6 +185,7 @@
 | [architecture/number-promise.md](architecture/number-promise.md) | LLVM told that writing a number never changes a list's address or length, nor a number of another type: which reads and writes are marked, why it is safe |
 | [architecture/no-overlap.md](architecture/no-overlap.md) | LLVM told that what a function is given by its address is reached no other way (`noalias`): why it holds, what must keep it |
 | [architecture/checks-ahead.md](architecture/checks-ahead.md) | One test before a loop, then a copy without index checks: which loops, how it asks, its settings |
+| [architecture/consts.md](architecture/consts.md) | `const` in the checker: worked out, kept without instructions, used as if written there |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/list-equality.md](architecture/list-equality.md) | Whole lists by `==` and `<`: the hidden function per pair of types, the lengths checked first, written lists and `[]`, chains |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |

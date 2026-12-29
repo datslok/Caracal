@@ -35,3 +35,25 @@ halfOf(x: HasHalf) := x.half()
 # message at 17: not-constant: a const is worked out from numbers and other consts, but this calls `halfOf` (9)
 const halved := halfOf(5)
 print(quarter, pair, halved)
+
+# A tuple: its parts can't change, and a number in it that doesn't fit is told where the const is used.
+const green := (40, 300, 80)
+# message at 24: mismatched-types: `size` is a tuple (u8, u8), but this is a tuple (whole number, decimal) (8)
+const size: (u8, u8) = (1, 2.5)
+paint(color: (u8, u8, u8)) := print(color)
+dim(mut color: (i64, i64, i64)) := color[0] -= 1
+# message at 7: number-doesnt-fit: 300 in `green` is too large for a u8; the largest is 255 (5)
+paint(green)
+# message at 1: const-cant-change: `green` is a const, which can't change (8)
+green[1] = 200
+# message at 1: const-cant-change: `green` is a const, which can't change (8)
+green[1] += 1
+# message at 5: const-cant-change: `dim` changes `green`, a const, which can't change (5)
+# help: copy it into a variable first, such as `remaining := green`
+dim(green)
+# message at 7: no-such-part: `green` has 3 parts, `green[0]` to `green[2]` (8)
+print(green[3], size)
+# message at 17: not-constant: a const is worked out while compiling, from numbers and other consts only (8)
+const listed := (1, [2])
+# message at 20: not-constant: a const is worked out from numbers and other consts, but this calls `half` (9)
+const drawn := (1, half(2.0))

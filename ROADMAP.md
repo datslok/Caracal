@@ -52,7 +52,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
-    - [ ] Tuples (syntax.md): `const-tuples`
+    - [x] Tuples (syntax.md): `const-tuples`
     - [ ] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
     - [ ] Snake's colours made `const`s
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first

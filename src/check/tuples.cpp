@@ -596,10 +596,11 @@ Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Sp
     const Type type = context.program.types.shape(tuple.type).parts[part];
     if (tuple.kind != OperandKind::local && !tuple.placeLocal) {
         const program::InstructionId whole = materialize(tuple, tuple.type);
-        const Operand read =
+        Operand read =
             valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type, span);
         noteChangedElement(read);
         noteElementNamed(read);
+        read.constName = tuple.constName;
         return read;
     }
     std::vector<std::uint32_t> path = tuple.placePath;

@@ -10,7 +10,7 @@ namespace check {
 namespace {
 
 // Whether a const's formula may hold this node (docs/design/syntax.md): numbers, true or false, operators, brackets,
-// the built-in maths functions, and the names of consts and types.
+// tuples, the built-in maths functions, and the names of consts and types.
 bool fitsAConst(const Context& context, std::uint32_t node) {
     switch (context.node(node).kind) {
     case parse::NodeKind::bindingName:
@@ -20,6 +20,9 @@ bool fitsAConst(const Context& context, std::uint32_t node) {
     case parse::NodeKind::boolean:
     case parse::NodeKind::parenStart:
     case parse::NodeKind::paren:
+    case parse::NodeKind::tuple:
+    case parse::NodeKind::partName:
+    case parse::NodeKind::namedPart:
     case parse::NodeKind::callStart:
     case parse::NodeKind::call:
     case parse::NodeKind::prefixOperator:

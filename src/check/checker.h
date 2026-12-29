@@ -690,6 +690,10 @@ struct Operand {
     std::optional<base::Span> tooLargeForF32 = std::nullopt;
     // A number that came from a const, not typed in place: dividing by its zero doesn't warn.
     bool fromConst = false;
+    // One inside a const's tuple, so a message says which number it means.
+    bool inConstTuple = false;
+    // A const's use, or a part of one: where its name stands. It can't change.
+    std::optional<base::Span> constName = std::nullopt;
     // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
     // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals; a
     // written tuple too, by its parts; one that is or holds a list whole, as the one part (list_equality.cpp).
@@ -1045,9 +1049,9 @@ struct ConstInfo {
     parse::NodeRange nodes = {};
     base::NameId name;
     base::Span nameSpan;
-    // Once worked out, a whole or decimal number, or an error operand when it couldn't be, so uses stay silent.
+    // Once worked out, a whole or decimal number, or a writtenTuple of such; or an error operand when it couldn't be,
+    // so uses stay silent. A number's `type` is `nothing` until it meets one, or the type it was given.
     std::optional<Operand> value = std::nullopt;
-    std::optional<program::Type> type = std::nullopt;
     // A script's const a loop of them comes back to: the loop's receipt, for a use met before it is worked out.
     std::optional<diagnostics::Reported> loopTold = std::nullopt;
 };
@@ -1639,16 +1643,16 @@ private:
     void checkElement(const Operand& target, const ElementPlace& place, const std::optional<Place>& part);
     void assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place, const Operand& value);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
-    std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
-                                                             std::string_view changer = {});
+    std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, std::string_view changer = {});
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
-    Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
-                        std::optional<program::Type>& type);
+    std::optional<Operand> heldByConst(const Operand& value);
+    std::optional<Operand> heldByInstruction(program::InstructionId id);
+    Operand constUsed(const Operand& held, base::Span span);
     diagnostics::Reported reportNotConstant(const Operand& value, std::uint32_t definitionNode);
     diagnostics::Reported reportCallInConst(base::Span span, base::Span calleeName);
-    Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
-                             const Operand& binding);
+    Operand typedConst(const Operand& held, program::Type declared);
+    std::optional<diagnostics::Reported> reportPartsOutside(const Operand& held, program::Type declared);
     // returns.cpp: returns, and a return type worked out from them.
     void returnValue(const Operand& returned);
     void returnNothing(base::Span span);
@@ -2557,7 +2561,7 @@ private:
                     const std::string& written, std::vector<Change>& changes);
     void changeTo(std::uint32_t target, const Operand& value, const std::string& written, std::vector<Change>& changes,
                   std::optional<Trading> trade = std::nullopt);
-    void changePlace(const Operand& target, bool namesConst, const Operand& value, const std::string& written,
+    void changePlace(const Operand& target, const Operand& value, const std::string& written,
                      std::vector<Change>& changes, std::optional<Trading> trade);
     bool changedAlready(const Operand& target, const std::vector<Change>& changes);
     // window_changes.cpp: a window among them.

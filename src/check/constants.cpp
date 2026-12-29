@@ -1,8 +1,10 @@
 #include "check/checker.h"
 
+#include <algorithm>
 #include <format>
 
-// `const`: a number worked out while compiling, which each use becomes as if written there (docs/design/syntax.md).
+// `const`: a number or a tuple worked out while compiling, which each use becomes as if written there
+// (docs/design/syntax.md).
 
 namespace check {
 
@@ -13,21 +15,21 @@ using program::isWhole;
 using program::Op;
 using program::Type;
 
-bool isNumberInstruction(const program::Instruction& instruction) {
-    return instruction.op == Op::integer || instruction.op == Op::decimal;
-}
-
-// The number an `integer` or `decimal` instruction holds, as a number operand; an unsigned one past an i64's largest
-// is held as its bits.
+// The number an `integer` or `decimal` instruction holds, as a number operand with its type; an unsigned one past an
+// i64's largest is held as its bits.
 Operand numberHeldBy(const program::Program& program, const program::Instruction& instruction) {
     if (instruction.op == Op::integer) {
         const std::int64_t bits = program.integers[program::IntegerId{.value = instruction.first}];
         return {.kind = OperandKind::wholeNumber,
+                .type = instruction.type,
                 .whole = isUnsigned(instruction.type) ? base::BigInteger::fromUnsigned(static_cast<std::uint64_t>(bits))
                                                       : base::BigInteger(bits)};
     }
     const double value = program.decimals[program::DecimalId{.value = instruction.first}];
-    return {.kind = OperandKind::decimalNumber, .decimal = value, .decimalF32 = static_cast<float>(value)};
+    return {.kind = OperandKind::decimalNumber,
+            .type = instruction.type,
+            .decimal = value,
+            .decimalF32 = static_cast<float>(value)};
 }
 
 } // namespace
@@ -48,8 +50,8 @@ void BodyChecker::finishConsts() {
 }
 
 /*
- * Takes a const's formula back out of the program: its instructions from `formulaStart` on, and the numbers their
- * `integer` and `decimal` instructions added, the last of each list. A formula that isn't a const's may leave a call's
+ * Takes a const's formula back out of the program: its instructions from `formulaStart` on, and the numbers and
+ * tuple parts they added, the last of each list. A formula that isn't a const's may leave a call's
  * arguments; it was reported, so the program is never built.
  */
 void BodyChecker::takeBack(std::uint32_t formulaStart) {
@@ -62,6 +64,10 @@ void BodyChecker::takeBack(std::uint32_t formulaStart) {
         }
         if (instruction.op == Op::decimal && instruction.first + 1 == program.decimals.size()) {
             program.decimals.truncate(instruction.first);
+        }
+        if (instruction.op == Op::makeTuple &&
+            instruction.first + program.types.shape(instruction.type).parts.size() == program.arguments.size()) {
+            program.arguments.resize(instruction.first);
         }
     }
     body().instructions.truncate(formulaStart);
@@ -101,39 +107,97 @@ void BodyChecker::defineConst(std::uint32_t node) {
         info.value = Operand::broken(*brokenType, value.span);
         return;
     }
-    Operand number = constNumber(value, binding.second, node, info.type);
-    if (declared && number.kind != OperandKind::error) {
-        number = typedConstNumber(number, info.type, *declared, binding);
-        info.type = declared;
+    if (value.kind == OperandKind::error) {
+        info.value = value;
+    } else if (const std::optional<Operand> held = heldByConst(value); !held) {
+        info.value = Operand::broken(reportNotConstant(value, node), value.span);
+    } else if (!declared) {
+        info.value = *held;
+    } else if (!meets(value, *declared)) {
+        info.value =
+            Operand::broken(reportMisfit(value, *declared, binding.span,
+                                         std::format("`{}` is {}, but this is {}", context.names.text(info.name),
+                                                     describe(*declared), describeOperand(value))),
+                            value.span);
+    } else if (const std::optional<diagnostics::Reported> outside = reportPartsOutside(*held, *declared)) {
+        info.value = Operand::broken(*outside, value.span);
+    } else {
+        info.value = typedConst(*held, *declared);
     }
     takeBack(binding.second);
-    info.value = number;
 }
 
 /*
- * The number a const's formula gave: a whole or decimal number with no type, as written; or, when `->` gave it one,
- * the number its one `integer` or `decimal` instruction holds, its type in `type`. Anything else needs the program
- * running, and is reported. The caller takes the formula's instructions back out of the program.
+ * What a const keeps of its formula's value, needing no instruction of it: a number, or a tuple of such. A number with
+ * no type keeps none; one given a type, as by `->`, has it in `type`. None when the program must run to know it. The
+ * caller takes the formula's instructions back out of the program.
  */
-Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
-                                 std::optional<Type>& type) {
-    if (value.kind == OperandKind::error) {
+std::optional<Operand> BodyChecker::heldByConst(const Operand& value) {
+    if (isConstant(value)) {
         return value;
     }
-    const std::size_t emitted = body().instructions.size() - formulaStart;
-    if (isConstant(value) && emitted == 0) {
-        return value;
-    }
-    if (value.kind == OperandKind::value && emitted == 1 && value.id == formulaStart) {
-        const program::Instruction& only = body().instructions[program::InstructionId{.value = value.id}];
-        if (isNumberInstruction(only)) {
-            type = only.type;
-            Operand number = numberHeldBy(context.program, only);
-            number.span = value.span;
-            return number;
+    if (value.kind == OperandKind::value) {
+        std::optional<Operand> held = heldByInstruction({.value = value.id});
+        if (held) {
+            held->span = value.span;
         }
+        return held;
     }
-    return Operand::broken(reportNotConstant(value, definitionNode), value.span);
+    if (value.kind != OperandKind::writtenTuple || !context.program.types.isTuple(value.type)) {
+        return std::nullopt;
+    }
+    Operand tuple = value;
+    for (Operand& part : tuple.writtenParts) {
+        const std::optional<Operand> held = heldByConst(part);
+        if (!held) {
+            return std::nullopt;
+        }
+        part = *held;
+    }
+    return tuple;
+}
+
+std::optional<Operand> BodyChecker::heldByInstruction(program::InstructionId id) {
+    const program::Instruction& instruction = body().instructions[id];
+    if (instruction.op == Op::integer || instruction.op == Op::decimal) {
+        return numberHeldBy(context.program, instruction);
+    }
+    if (instruction.op == Op::tuplePart) {
+        const std::optional<Operand> tuple = heldByInstruction({.value = instruction.first});
+        return tuple ? std::optional(tuple->writtenParts[instruction.second]) : std::nullopt;
+    }
+    if (instruction.op != Op::makeTuple || !context.program.types.isTuple(instruction.type)) {
+        return std::nullopt;
+    }
+    Operand tuple = {.kind = OperandKind::writtenTuple, .type = instruction.type};
+    for (std::size_t part = 0; part < context.program.types.shape(instruction.type).parts.size(); ++part) {
+        const std::optional<Operand> held = heldByInstruction(context.program.arguments[instruction.first + part]);
+        if (!held) {
+            return std::nullopt;
+        }
+        tuple.writtenParts.push_back(*held);
+    }
+    return tuple;
+}
+
+// A const's value where its name stands, as if written there; what has a type is made there anew.
+Operand BodyChecker::constUsed(const Operand& held, base::Span span) {
+    Operand value = held;
+    value.span = span;
+    if (held.kind == OperandKind::writtenTuple) {
+        for (Operand& part : value.writtenParts) {
+            part.inConstTuple = true;
+            part = constUsed(part, span);
+        }
+        return std::ranges::any_of(value.writtenParts, isWritten)
+                   ? value
+                   : valueOperand(makeTuple(value.writtenParts, held.type), held.type, span);
+    }
+    value.fromConst = true;
+    if (value.tooLargeForF32) {
+        value.tooLargeForF32 = span;
+    }
+    return held.type == Type::nothing ? value : valueOperand(constant(value, held.type), held.type, span);
 }
 
 diagnostics::Reported BodyChecker::reportCallInConst(base::Span span, base::Span calleeName) {
@@ -166,29 +230,32 @@ diagnostics::Reported BodyChecker::reportNotConstant(const Operand& value, std::
                                "a const is worked out while compiling, from numbers and other consts only");
 }
 
-// A const's number given the type written after its name, checked as a written number meeting that type is.
-Operand BodyChecker::typedConstNumber(const Operand& number, std::optional<Type> numberType, Type declared,
-                                      const Operand& binding) {
-    const std::string_view name = context.names.text({.value = binding.id});
-    // A typed whole number takes a decimal type as a written one does, the nearest decimal.
-    const bool agrees = numberType ? context.widens(*numberType, declared) : fits(number, declared);
-    if (!agrees) {
-        return Operand::broken(
-            context.reportError(diagnostics::Kind::mismatchedTypes, number.span,
-                                std::format("`{}` is {}, but this is {}", name, describe(declared),
-                                            numberType ? describe(*numberType) : describeOperand(number))),
-            number.span);
+// The const's whole numbers too small or too large for the type written after its name, each told: the first's receipt.
+std::optional<diagnostics::Reported> BodyChecker::reportPartsOutside(const Operand& held, Type declared) {
+    if (held.kind == OperandKind::wholeNumber) {
+        return isWhole(declared) ? reportIfOutside(held, declared) : std::nullopt;
     }
-    if (numberType == declared) {
-        return number;
+    std::optional<diagnostics::Reported> told;
+    for (std::size_t part = 0; part < held.writtenParts.size(); ++part) {
+        const std::optional<diagnostics::Reported> outside =
+            reportPartsOutside(held.writtenParts[part], context.program.types.shape(declared).parts[part]);
+        told = told ? told : outside;
     }
-    if (isWhole(declared)) {
-        if (const std::optional<diagnostics::Reported> outside = reportIfOutside(number, declared)) {
-            return Operand::broken(*outside, number.span);
+    return told;
+}
+
+// The const's value in the type written after its name, which it meets; a tuple's parts each in theirs.
+Operand BodyChecker::typedConst(const Operand& held, Type declared) {
+    Operand typed = held;
+    if (held.kind == OperandKind::writtenTuple) {
+        const std::vector<Type> parts = context.program.types.shape(declared).parts;
+        for (std::size_t part = 0; part < parts.size(); ++part) {
+            typed.writtenParts[part] = typedConst(held.writtenParts[part], parts[part]);
         }
+        typed.type = declared;
+        return typed;
     }
-    const program::InstructionId typed = constant(number, declared);
-    return numberHeldBy(context.program, body().instructions[typed]);
+    return held.type == declared ? held : numberHeldBy(context.program, body().instructions[constant(held, declared)]);
 }
 
 } // namespace check

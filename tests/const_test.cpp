@@ -31,7 +31,7 @@ Lines checkedProgram(const std::string& text, std::string_view function = "scrip
     return programText(front->program, front->names, function);
 }
 
-// How many instructions the program's functions hold, and how many written numbers.
+// How many instructions the program's functions hold, and how many written numbers and tuple parts.
 std::string programSize(const std::string& text) {
     const program::Program& program = runFrontEnd(text, Through::check)->program;
     std::size_t instructions = 0;
@@ -39,7 +39,8 @@ std::string programSize(const std::string& text) {
         instructions += function.instructions.size();
     }
     return std::to_string(instructions) + " instructions, " + std::to_string(program.integers.size()) +
-           " whole numbers, " + std::to_string(program.decimals.size()) + " decimals";
+           " whole numbers, " + std::to_string(program.decimals.size()) + " decimals, " +
+           std::to_string(program.arguments.size()) + " arguments and parts";
 }
 
 using Messages = std::vector<std::string>;
@@ -171,7 +172,7 @@ TEST(aConstCantChange) {
 
 // A tuple of numbers, `true`, `false` and other consts acts as it would written in its place (docs/design/syntax.md).
 TEST(aConstTupleActsAsWrittenInItsPlace) {
-    const std::string soft = "soft(c: (f32, f32)) := print(c)\n";
+    const std::string soft = "soft(color: (f32, f32)) := print(color)\n";
     CHECK_EQUAL(checkedProgram("const c := (40, 200)\n" + soft + "soft(c)\n"),
                 checkedProgram(soft + "soft((40, 200))\n"));
     CHECK_EQUAL(checkedProgram("const c := (40, 200)\nx := c\n"), checkedProgram("x := (40, 200)\n"));
@@ -214,6 +215,7 @@ TEST(aConstTupleHoldsOnlyWhatIsKnownWhileCompiling) {
     CHECK_EQUAL(messages("half(x: f64) -> f64 := x / 2\nconst c := (1, half(2.0))\n"), (Messages{"not-constant"}));
     CHECK_EQUAL(messages("const c := (1, [2])\n"), (Messages{"not-constant"}));
     CHECK_EQUAL(messages("f(n: i64) :=\n    const c := (1, n)\n"), (Messages{"not-constant"}));
+    CHECK_EQUAL(messages("f(n: i64) :=\n    const one := (n, 1)[1]\n"), (Messages{"not-constant"}));
 }
 
 // Every way to change a variable's part, on a const's.
@@ -242,9 +244,10 @@ const grey := (120, 120, 120)
 const edges := (0.1, true)
 draw(color: (i64, i64, i64) = grey) := print(color, color == grey)
 soft(color: (f32, f32, f32)) := print(color)
+apply(f, x) := f(x)
 third[T: Divides](x: T) -> T :=
     const parts := (1, 3 -> T)
-    return x / parts[1]
+    return apply(y => y / parts[1], x)
 draw()
 soft(grey)
 for i in 0 .. 1 do draw(if i == 0 then green else grey)

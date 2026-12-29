@@ -30,6 +30,23 @@ std::string counted(std::size_t count) {
     return std::format("{} argument{}", count, count == 1 ? "" : "s");
 }
 
+// What a const's value has of a type: `nothing` for a number that has none yet, or one that couldn't be worked out.
+Type constType(const ConstInfo& constant) {
+    return constant.value ? constant.value->type : Type::nothing;
+}
+
+// Gives a const's value another type of the same shape; a number with no type keeps none.
+void giveType(const program::TypeTable& types, Operand& held, Type type) {
+    if (held.kind != OperandKind::writtenTuple) {
+        held.type = held.type == Type::nothing ? Type::nothing : type;
+        return;
+    }
+    held.type = type;
+    for (std::size_t part = 0; part < held.writtenParts.size(); ++part) {
+        giveType(types, held.writtenParts[part], types.shape(type).parts[part]);
+    }
+}
+
 Fit misfit(std::string why) {
     return {.misfits = {{.asked = nullptr, .why = std::move(why)}}};
 }
@@ -109,7 +126,7 @@ std::vector<Type> Context::typesUsed(const FunctionInfo& unnamed) const {
         if (binding.kind == BindingKind::type) {
             types.push_back(static_cast<Type>(binding.id));
         } else if (binding.kind == BindingKind::constant) {
-            types.push_back(constants[binding.id].type.value_or(Type::nothing));
+            types.push_back(constType(constants[binding.id]));
         }
     }
     return types;
@@ -247,10 +264,10 @@ Type Context::madeUnnamed(UnnamedMade wanted, Type signature) {
         if (binding.kind == BindingKind::type) {
             binding.id = static_cast<std::uint32_t>(*next++);
         } else if (binding.kind == BindingKind::constant) {
-            const Type constType = *next++;
-            if (constType != constants[binding.id].type.value_or(Type::nothing)) {
+            const Type type = *next++;
+            if (type != constType(constants[binding.id])) {
                 ConstInfo constant = constants[binding.id];
-                constant.type = constType;
+                giveType(program.types, *constant.value, type);
                 binding.id = static_cast<std::uint32_t>(constants.size());
                 constants.push_back(std::move(constant));
             }

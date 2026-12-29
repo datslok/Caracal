@@ -348,7 +348,7 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand
     if (const std::optional<ErrorCause> told = refuseWindowResized(list)) {
         return std::unexpected(*told);
     }
-    const std::expected<std::uint32_t, ErrorCause> variable = changeableLocal(list, false);
+    const std::expected<std::uint32_t, ErrorCause> variable = changeableLocal(list);
     if (!variable) {
         return variable;
     }
@@ -406,7 +406,7 @@ Operand BodyChecker::lookedAt(const Operand& value) {
 // `xs[i] = v`, `xs[i] += v` or `ps[i].x = v`: the read stands for it in `+=`; the list is a variable that may change.
 void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
                                 const Operand& value) {
-    if (!changeableLocal(target, false)) {
+    if (!changeableLocal(target)) {
         return;
     }
     Operand element = target;

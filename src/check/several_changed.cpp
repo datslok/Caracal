@@ -128,12 +128,11 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
     }
     if (kind == parse::NodeKind::targetName) {
         const base::NameId name = context.nameAt(target);
-        const bool namesConst = context.scopes.find(name).kind == BindingKind::constant;
-        changePlace(resolve(name, context.nodeSpan(target)), namesConst, value, written, changes, trade);
+        changePlace(resolve(name, context.nodeSpan(target)), value, written, changes, trade);
         return;
     }
     if (kind == parse::NodeKind::targetPlace) {
-        changePlace(targetPlaces.at(target), false, value, written, changes, trade);
+        changePlace(targetPlaces.at(target), value, written, changes, trade);
         return;
     }
     if (value.kind == OperandKind::error || !isValue(value)) {
@@ -156,7 +155,7 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
 }
 
 // A variable's, element's or part's new value, checked as `x = value` is, its type the place's.
-void BodyChecker::changePlace(const Operand& named, bool namesConst, const Operand& value, const std::string& written,
+void BodyChecker::changePlace(const Operand& named, const Operand& value, const std::string& written,
                               std::vector<Change>& changes, std::optional<Trading> trade) {
     if (named.kind == OperandKind::error) {
         return;
@@ -168,7 +167,7 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
     Operand target = named;
     noteTarget(target);
     const std::optional<ElementPlace> element = elementPlace(target);
-    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(target, namesConst);
+    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(target);
     if (!local || value.kind == OperandKind::error || changedAlready(target, changes)) {
         return;
     }
