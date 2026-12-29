@@ -88,22 +88,22 @@ found 1 error
 
 ## How fast is it?
 
-Here are ten pieces of work from the [examples](examples/), timed in Caracal, C++ and Python, and in numpy where it suits them. The first column is how long one small piece of the work takes in Caracal; the others are set against it.
+Here are ten pieces of work from the [examples](examples/), timed in Caracal, C++, Python and numpy. The first column is how long one small piece of the work takes in Caracal; the others are set against it.
 
 | One piece of work | Caracal | C++ | numpy | Python |
 |---|---|---|---|---|
-| [Particles in a box](examples/ideal_gas.car), one step of one | 1.5 ns | level | 18 times slower | 290 times slower |
-| [A ball thrown](examples/projectile.car), one step | 0.73 ns | level | | 200 times slower |
-| [A drum](examples/membrane.car), one step of one point | 0.79 ns | level | 24 times slower | 240 times slower |
-| [Two slits](examples/interference.car), one step of one point | 53 ns | level | 4.7 times slower | 32 times slower |
-| [A circle's area](examples/integrate.car), one strip | 2.0 ns | level | 7.2 times slower | 91 times slower |
-| [Bouncing balls](examples/bounce.car), one ball | 77 ns | 2.6 times slower | | 56 times slower |
-| [Planets](examples/planets.car), one step of one pair | 13 ns | 3 times faster | | 190 times slower |
-| Planets, with `fastPower` | 4.8 ns | level | | 530 times slower |
-| [Fibonacci](examples/fib.car), one call | 1.2 ns | 2.5 times faster | | 48 times slower |
-| [The area under a sine](examples/integrate.car), one strip | 9.6 ns | 1.9 times faster | 1.6 times slower | 13 times slower |
+| [Particles in a box](examples/ideal_gas.car), one step of one | 1.5 ns | level | 19 times slower | 300 times slower |
+| [A ball thrown](examples/projectile.car), one step | 0.73 ns | level | 14 times slower | 210 times slower |
+| [A drum](examples/membrane.car), one step of one point | 0.66 ns | level | 27 times slower | 260 times slower |
+| [Two slits](examples/interference.car), one step of one point | 52 ns | level | 4.3 times slower | 30 times slower |
+| [A circle's area](examples/integrate.car), one strip | 2.0 ns | level | 6.9 times slower | 91 times slower |
+| [Bouncing balls](examples/bounce.car), one ball | 73 ns | 2.5 times slower | 1.4 times faster | 55 times slower |
+| [Planets](examples/planets.car), one step of one pair | 13 ns | 3 times faster | 63 times slower | 190 times slower |
+| Planets, with `fastPower` | 4.4 ns | level | 190 times slower | 570 times slower |
+| [Fibonacci](examples/fib.car), one call | 1.1 ns | 2.6 times faster | 7.1 times slower | 49 times slower |
+| [The area under a sine](examples/integrate.car), one strip | 9.0 ns | 1.9 times faster | 1.5 times slower | 13 times slower |
 
-Where Caracal wins:
+Where Caracal beats C++:
 
 - **Bouncing balls:** each ball keeps a list of its bounces. A new list in Caracal starts with room for eight numbers, so it has to ask for memory two or three times, where C++ starts smaller and asks five or six. Tell C++ the length beforehand and it's 1.6 times quicker than Caracal.
 
@@ -112,6 +112,12 @@ Where C++ wins:
 - **Planets:** `x³` in Caracal is the decimal nearest to the true cube, and the C++ just multiplies. So does `fastPower`, when you'd rather have the speed.
 - **Fibonacci:** Caracal checks that every sum fits its type. GCC also copies the function into itself, which saves many of the calls.
 - **The area under a sine:** `sin` gives the nearest decimal too, where Windows' misses it by a last digit about 3 times in 100.
+
+Where numpy wins:
+
+- **Bouncing balls:** numpy bounces 30,000 balls at once and keeps their heights together, one array for each bounce, where the others make a list for each ball.
+
+numpy is made for long arrays. The planets are only six bodies, so there it spends its time getting started.
 
 Caracal checks that every index is inside its list, and the drum is level even so: before a loop starts, the program asks once whether they will all fit, and if so it leaves the checks out.
 

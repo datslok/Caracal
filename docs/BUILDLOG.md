@@ -272,3 +272,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Docs and one comment: a phase for speed after maths on whole lists, the user's idea ([benchmark.md](design/benchmark.md)). It is phase 11; the old phases 11 to 14 are now 12 to 15. Older entries here and finished steps keep the numbers of their day.
 - Phase 4's last three measurements left it, two for the speed phase and the allocator's for phase 8. What is left of phase 4 is closing it.
+
+### `numpy-everywhere` (Dec 29 2026)
+
+- numpy timed for all ten rows, the user's choice after asking why four examples had none ([benchmark.md](design/benchmark.md)). It takes 14 times Caracal's time for the thrown ball, 63 and 190 for the planets, 7.1 for Fibonacci, and beats Caracal at the bouncing balls, 0.69.
+- Planted bugs caught: 3 of 3.
