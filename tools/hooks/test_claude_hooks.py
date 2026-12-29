@@ -1335,6 +1335,61 @@ class OneRunAtATime(unittest.TestCase):
         self.assertEqual(found.get(os.getpid(), "").lower(), Path(sys.executable).name.lower())
 
 
+# The commands check: the suite sent beside a commit, whose answer may ask for one more change (docs/MISTAKES.md).
+class SuiteBesideACommit(unittest.TestCase):
+    SUITE = "powershell -File tools/visible_tests.ps1 > build/suite.txt; echo \"exit $?\""
+    COMMIT = "git add -A && git commit -qm 'A step'"
+
+    # What the check says to the last of the calls, each (message, command): its exit code and stderr. A session's file
+    # holds each call of a message on a line of its own, under one id, as here.
+    def check(self, *calls, project=None):
+        with tempfile.TemporaryDirectory() as folder:
+            transcript = Path(folder) / "session.jsonl"
+            entries = [{"type": "assistant", "message": {"id": message, "content": [
+                {"type": "tool_use", "id": f"call{index}", "name": "Bash", "input": {"command": command}}]}}
+                for index, (message, command) in enumerate(calls)]
+            transcript.write_text("\n".join(json.dumps(entry) for entry in entries) + "\n", encoding="utf-8")
+            event = {"tool_use_id": f"call{len(calls) - 1}", "transcript_path": str(transcript),
+                     "tool_input": {"command": calls[-1][1]}}
+            result = run_hook("commands", event, project)
+        return result.returncode, result.stderr
+
+    # However long the commit took: calls of one message run one after another, the suite's hook 6 s after the commit's
+    # when this happened, so no time tells them apart.
+    def test_the_suite_in_the_commits_message_waits(self):
+        for calls in [[("a", self.COMMIT), ("a", self.SUITE)],
+                      [("a", self.COMMIT), ("a", "git status -s"), ("a", self.SUITE)]]:
+            code, said = self.check(*calls)
+            self.assertEqual(code, 2, calls)
+            self.assertIn("commit's answer", said)
+
+    def test_the_suite_in_the_commits_command_waits(self):
+        code, said = self.check(("a", f"{self.COMMIT} && {self.SUITE}"))
+        self.assertEqual(code, 2)
+        self.assertIn("commit's answer", said)
+
+    # Sent by itself it runs at once, however soon after the commit; so does one with no commit beside it.
+    def test_the_suite_in_a_message_of_its_own_passes(self):
+        for calls in [[("a", self.COMMIT), ("b", self.SUITE)], [("a", "git status -s"), ("a", self.SUITE)],
+                      [("a", "echo git commit"), ("a", self.SUITE)]]:
+            self.assertEqual(self.check(*calls), (0, ""), calls)
+
+    # Sent again once the answer is read, it isn't held a second time as a step after a refusal.
+    def test_the_suite_sent_again_passes(self):
+        with tempfile.TemporaryDirectory() as project:
+            self.assertEqual(self.check(("a", self.COMMIT), ("a", self.SUITE), project=project)[0], 2)
+            held = Path(project) / claude_hooks.REFUSED_MARK
+            before = time.time() - claude_hooks.HELD_MARK_SECONDS - 1
+            os.utime(held, (before, before))
+            self.assertEqual(self.check(("b", self.SUITE), project=project), (0, ""))
+
+    # Another command beside a commit is nothing to this check, and a session that can't be read lets the suite run.
+    def test_other_calls_and_an_unread_session_pass(self):
+        self.assertEqual(self.check(("a", self.COMMIT), ("a", "git status -s"))[0], 0)
+        event = {"tool_use_id": "x", "transcript_path": "no/such/file.jsonl", "tool_input": {"command": self.SUITE}}
+        self.assertEqual(run_hook("commands", event).returncode, 0)
+
+
 # The commands check: runs that must stay in the foreground.
 class BackgroundRuns(unittest.TestCase):
     PLANTS = "nice -n 10 python -I tools/plant.py plants.txt"

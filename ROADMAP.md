@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 4: Ownership and structs
 - **Milestone:** a thousand particles bouncing in a box, the leak report empty.
 - **In:** Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
-- **Next:** Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
-- **Then:** The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
+- **Next:** Hook: the suite waits for the answer of a commit sent beside it (the user's choice, Dec 29 2026)
+- **Then:** Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
 
 ---
 
@@ -52,6 +52,7 @@ Phase 4's finished steps so far: [part 1](docs/roadmap/phase-4-part-1.md), [2](d
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
+    - [ ] Hook: the suite waits for the answer of a commit sent beside it (the user's choice, Dec 29 2026)
     - [ ] Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
         - [ ] The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
