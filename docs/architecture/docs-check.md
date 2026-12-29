@@ -33,7 +33,7 @@ Every limit is a named constant at the top of the script.
 | Mistake fixes | A ticked line of `ROADMAP.md` or `docs/roadmap/`, `A mistake at N: …`, ends in a branch that no row of `docs/MISTAKES.md` or `docs/MISTAKES_FIXED.md` names, so the user's answer may never have been written in |
 | Old forms | Caracal in a form replaced on Dec 15 2026, `if x > 0:` or `x: mut f64`, in a doc's code block, a program or a test's string, unless its line holds `# old form`; found by `tools/move_syntax.py` ([syntax-move.md](syntax-move.md)). Code spans in prose aren't read: some name the old form on purpose |
 
-**Current docs** are the ones saying how things are now: `CLAUDE.md` files, rules, skills, `README.md`, `docs/INDEX.md`, `docs/LAYOUT.md` and architecture files. The roadmap, build log, research and design docs name what is planned or gone, so paths, repeats and the report skip them. Fenced code blocks are skipped everywhere: they hold examples, not claims.
+**Current docs** are the ones saying how things are now: `CLAUDE.md` files, rules, cheat sheets, skills, `README.md`, `docs/INDEX.md`, `docs/LAYOUT.md` and architecture files. The roadmap, build log, research and design docs name what is planned or gone, so paths, repeats and the report skip them. Fenced code blocks are skipped everywhere: they hold examples, not claims.
 
 ## What counts as a path
 

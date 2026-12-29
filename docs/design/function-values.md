@@ -14,7 +14,7 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 
   The warning comes where the compiler can see both the change and a later use of the function; its help is to make the function after the change instead, or to give it `k` as an input, `(x, k) => k * x`. **Why:** it's the maths meaning, and what a number does already: after `y := k * 3`, changing `k` leaves `y` alone. The function carries its own `k`, so it can be returned or stored, and functions made in a loop each keep their own round's value; Python's and Go's all saw the last one, a common bug. Weighed: the variable itself, Python's way. One change of `k` then reaches every function using it and `x => total += x` can work, but a line far away changes what `scale` does, and `scale` can't outlive `k`.
   - **It can't change a variable outside itself:** `x => total += x` is an error. Allowing it later breaks no program.
-  - **A big value is never copied for it** ([memory](memory.md)): `integrate(t => heights[t], …)` looks at `heights` during the call. One that is kept comes with lists.
+  - **A big value is never copied for it** ([memory](memory.md)): `total(i => heights[i])` will look at `heights` during the call (phase 6; not built yet). What a kept one does with a list is still open.
   - **An unnamed function sees a script's variables, a named one only its `const`s** ([syntax](syntax.md)): the unnamed one is made at its own line, when they are set; a named one may be called above it.
 - **Rule (the user's, Dec 8 2026): an unnamed function's body is one value, never a block.** A longer one gets a name, and a short `=>` fills in the rest:
 

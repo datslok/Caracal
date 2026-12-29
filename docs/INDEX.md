@@ -227,6 +227,7 @@
 | [buildlog/phase-4-part-15.md](buildlog/phase-4-part-15.md) | The build log's fifteenth part for phase 4: `typed-slice-names` to `typed-looks`, the word built |
 | [buildlog/phase-4-part-16.md](buildlog/phase-4-part-16.md) | The build log's sixteenth part for phase 4: `merge-needs-pass` to `empty-lists-stop`, Dec 24 to 25 |
 | [buildlog/phase-4-part-17.md](buildlog/phase-4-part-17.md) | The build log's seventeenth part for phase 4: `tuple-order` to `trace-unbuilt-examples`, Dec 24 to 27 |
+| [buildlog/phase-4-part-18.md](buildlog/phase-4-part-18.md) | Build log: phase 4, `quick-remove` to `numpy-everywhere`, Dec 28 to 29 |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |

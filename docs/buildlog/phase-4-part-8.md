@@ -24,7 +24,7 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 
 ### `returned-lists` (Dec 14 2026)
 
-- Decided first, in one evening's questions: an input may be given back as a look, and a written return type says so, `-> look List[f64]`. Six languages compared ([research](research/RETURNED_LISTS.md)). Built so far: a new list given back.
+- Decided first, in one evening's questions: an input may be given back as a look, and a written return type says so, `-> look List[f64]`. Six languages compared ([research](../research/RETURNED_LISTS.md)). Built so far: a new list given back.
 - Little was needed for the handing over itself: a struct's filler, which builds one from given lists, had already taught freeing and lowering that a call may make a list.
 - Most of the work was `return []`. Its type waits for another `return`, so it became a nameless variable waiting as `xs := []` does, and all that settles a waiting list settles it too.
 - Found by trying odd shapes, not by the random programs: `return s.items` of a `Stack()` settled two lines later kept the type it had at the `return`.

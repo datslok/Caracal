@@ -21,7 +21,7 @@ Part of [Caracal's design](../DESIGN.md). How a line goes on to the next.
       brake()
   ```
 
-  Less is an error, "indent this more than the block below". **Why:** it works as formulas do, and the condition can't be mistaken for the block; Godot's style guide asks for the same two levels ([research](../research/UNFINISHED_LINES.md)). Weighed: brackets always, where the condition's end is seen but two more lines are spent; one level, one rule everywhere, but `and height > 0:` lines up with `brake()`.
+  Less is an error, "indent this more than the block below". **Why:** it works as formulas do, and the condition can't be mistaken for the block; Godot's style guide asks for the same two levels ([research](../research/UNFINISHED_LINES.md)). Weighed: brackets always, where the condition's end is seen but two more lines are spent; one level, one rule everywhere, but `and height > 0 then` lines up with `brake()`.
 - **Rule (the user's, Dec 8 2026): `else` starts an indented line as an operator does, and a function that is just one value may have it below its `:=`, without `return`:**
 
   ```

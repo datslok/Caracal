@@ -83,7 +83,7 @@ lesson: caracal learn structs
 found 1 error
 ```
 
-A plain function works the same way: `stop(mut b: Ball) := b.speed = 0` may change the ball it is given, and `stop(b: Ball)` may not. So when a function you call has no `mut`, your value comes back as it went in.
+A plain function works the same way: `stop(mut b: Ball) := b.speed = 0` may change the ball it is given, and `stop(b: Ball)` may not. So when a function you call has no `mut`, your value comes back as it went in. The one exception says so too: a function that stores a list for good writes `keep`, and then the list is no longer yours.
 
 ## Values that make sense
 

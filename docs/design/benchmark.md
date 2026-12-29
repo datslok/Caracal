@@ -2,9 +2,9 @@
 
 Caracal timed against other languages, so the speed gap is measured, not guessed. The tool: [how](../architecture/benchmark.md).
 
-- **The README's speed number waits for the particle box** (settled with the user, Dec 23 2026), so it's done properly.
+- **The README's speed number waited for the particle box** (settled with the user, Dec 23 2026), so it's done properly; its table stands there since Dec 28.
 - **Every example is timed against C++ and Python,** not the particle box alone (the user's choice, Dec 28 2026). **Why:** the box is close to the easiest case, decimals in one plain loop with hardly any checks; the others have index checks, whole numbers, calls and lists made as they run.
-  - **`fib_fast.car` is left out** (the user's go, Dec 28 2026): lengthened, a step took Clang's program about 0.02 ns, a tenth of one tick of the processor, so it skips steps and the number would say nothing.
+  - **`fib_fast.car` is left out** (the user's go, Dec 28 2026): lengthened, a step took Clang's program about 0.02 ns, a tenth of one tick of the processor, so it skips steps and the number would say nothing. `snake.car`, a game waiting for its keys, isn't timed either.
   - **C++ gets its quickest natural form,** `r * r * r` where the example has `r³` (the user's go, Dec 28 2026), so no gap comes from a slow C++.
   - **numpy for every example** (the user's choice, Dec 29 2026, "more data never hurt anyone at this scale"), where before it was left out of the ball, the planets, the bouncing balls and Fibonacci (the user's go, Dec 28 2026), as each step needs the one before, or there are only a few numbers. **Why:** an empty cell raises the question the column is there to answer, and the reason was wrong for two of them: a step needing the one before can be a running sum, and many balls can bounce at once, where numpy beats Caracal.
   - **Losses stand in the README's table too,** each with its reason in a line (the user's go, Dec 28 2026), and so does each win (the user's choice, Dec 28 2026): the bouncing balls win by asking for memory less often, not by a quicker loop.

@@ -6,8 +6,10 @@ Part of [Caracal's design](../DESIGN.md). How `print` writes a list, a list of s
 
   ```
   print(linspace(0, 1, 1_000_000))
-  # [0.0, 1.0e-6, 2.0e-6, ..., 0.999998, 0.999999, 1.0] (1,000,000 elements)
+  # [0.0, 1e-6, 2e-6, ..., 0.999998, 0.999999, 1.0] (1,000,000 elements)
   ```
+
+  (`linspace` isn't built yet; any list of a million prints so.)
 
   **Why:** a forgotten `print` in a loop would otherwise flood the terminal for seconds, and a quick look at big data stays readable, as numpy users know. Weighed: everything, as Python's lists, which can always be pasted back as code, rarely wanted at that size ([research](../research/LISTS.md), section 9).
 

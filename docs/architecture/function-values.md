@@ -56,4 +56,4 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 ## Not built yet
 
-Another function in a variable that holds one, printing and comparing functions, a left-out default or a named argument through a variable, types for an unnamed function's inputs, a function's type anywhere but after a parameter's name, and `clamp` and `fastPower` given by name to a written type.
+Another function in a variable that holds one, printing and comparing functions, a left-out default or a named argument through a variable, types for an unnamed function's inputs, a name in a function's type, `f: (x: f64, y: f64) -> f64`, a function's type anywhere but after a parameter's name, and `clamp` and `fastPower` given by name to a written type.

@@ -4,7 +4,7 @@ Covers: `src/program/last_uses.h`, `src/program/last_uses.cpp`, `src/program/ope
 
 How the compiler finds a list's last use, so its memory is freed right there ([the rule](../design/memory.md)). `findLastUses` reads one function of the checked program ([program.md](program.md)) and gives the places; lowering puts a free at each. The checker asks the like question for moves, is `a` used again after `b := a`?, with its own walk ([looks.md](looks.md)), as it must name the use.
 
-- **A tuple or struct holding lists counts as one list,** owned, moved and freed whole; where this page says list, it means either. What makes one is a `makeTuple`, or a call of a struct's filler (`Function::keepsGiven`), whose lists are then its result's; a function's filler only hands on what it is given.
+- **A tuple or struct holding lists counts as one list,** owned, moved and freed whole; where this page says list, it means either. What makes one (`makes`) is a `makeTuple`, a copy, an element or elements taken out, or any call giving one back; a struct's filler (`Function::keepsGiven`) is such a call, the lists it is given then its result's; a function's filler only hands on what it is given.
 - **Each list is owned by a variable or by nothing but its value,** as in `[1, 2].len()` (`ListOwner`). The branches of an `if` that define one variable share one.
 - **A value may lie in a list:** a tuple or struct read from one is its place in the block where it is large ([large-structs.md](large-structs.md)), so the list lasts until that value's last use, not its reading (`lyingIn`); a part of it likewise, and after a choice either list. A `mut` parameter given an element is a place whatever its type. `itemsOfValue` holds each value's lists. What a call gives back may lie in what it was given (`Function::looksInto`), so those last as long. A look named in every branch of an `if` may lie in any list its branches' looks do, or be a branch's own (`noteInPicked`).
 - **A walk back keeps the set of lists used later.** The first use met, seen from the end, is the last one: freed after that instruction. A list never used is freed as soon as it is made.
@@ -20,7 +20,7 @@ How the compiler finds a list's last use, so its memory is freed right there ([t
 
 ## Its cost
 
-- A function that makes no list, and keeps none it is given, is only looked through for a `makeList`.
+- A function that makes no list, and keeps none it is given, is only looked through for whatever `makes` one.
 - Otherwise one walk forward, which names the lists, and two back, however deep the loops: the first finds what each loop's rounds need, the second places the frees. The sets are bits, joined 64 lists at a time, so each branch or loop costs the function's lists / 64.
 
 ## Lowering the frees
