@@ -54,6 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
     - [ ] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
+    - [ ] A struct leaving a field to its default, `const ball := Ball(1)`; refused until then
     - [ ] Snake's colours made `const`s
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [ ] Decide first: how they are written, colours and a line's thickness too (window.md)

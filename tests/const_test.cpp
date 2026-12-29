@@ -4,11 +4,12 @@
 #include "compile_helpers.h"
 #include "program_text.h"
 
+#include <sstream>
 #include <string>
 #include <vector>
 
-// `const`: a number or a tuple with a name, worked out while compiling; it acts exactly as if written in its place
-// (docs/design/syntax.md).
+// `const`: a number, a tuple or a struct with a name, worked out while compiling; it acts exactly as if written in its
+// place (docs/design/syntax.md).
 
 namespace {
 
@@ -373,6 +374,311 @@ Lamp(color = (1.0, 9.0)) Lamp(color = (1.0, 0.5)) Lamp(color = (0.1, 3.0))
 1.0 3.0
 3
 (1, 3.0)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A struct with every field given is a const too, as built in its place (docs/design/syntax.md).
+TEST(aConstStructActsAsBuiltInItsPlace) {
+    const std::string ball = "Ball := struct\n    x: f64\n    radius: f32\n";
+    const std::string both = ball + "Both := struct\n    one: Ball\n    two: (i64, bool)\n";
+    CHECK_EQUAL(checkedProgram(ball + "const b := Ball(1, 2.5)\ny := b\n"),
+                checkedProgram(ball + "y := Ball(1, 2.5)\n"));
+    CHECK_EQUAL(checkedProgram(ball + "const b := Ball(radius = r, x = 2^3)\nconst r := 0.1\ny := b\n"),
+                checkedProgram(ball + "y := Ball(8, 0.1)\n"));
+    CHECK_EQUAL(checkedProgram(both + "const b := Ball(1, 2.5)\nconst p := Both(b, (7, true))\ny := p\n"),
+                checkedProgram(both + "y := Both(Ball(1, 2.5), (7, true))\n"));
+    CHECK_EQUAL(checkedProgram(ball + "f() :=\n    const b := Ball(1, 2.5)\n    y := b\n", "f"),
+                checkedProgram(ball + "f() :=\n    y := Ball(1, 2.5)\n", "f"));
+}
+
+// One whose blank its numbers don't settle takes the kind it meets, as in place.
+TEST(aConstStructWithABlankTakesTheKindItMeets) {
+    const std::string pair = "Pair[T] := struct\n    a: T\n    b: T\n";
+    CHECK_EQUAL(checkedProgram(pair + "const p := Pair(1, 2)\ny: Pair[f32] = p\nz := p\n"),
+                checkedProgram(pair + "y: Pair[f32] = Pair(1, 2)\nz := Pair(1, 2)\n"));
+    CHECK_EQUAL(checkedProgram(pair + "const p: Pair[u8] = Pair(1, 2)\ny := p\n"),
+                checkedProgram(pair + "y: Pair[u8] = Pair(1, 2)\n"));
+    CHECK_EQUAL(messages(pair + "const p: Pair[u8] = Pair(1, 300)\n"), (Messages{"number-doesnt-fit"}));
+    CHECK_EQUAL(messages(pair + "const p: Pair[u8] = Pair(1, 2)\ny: Pair[f32] = p\n"), (Messages{"mismatched-types"}));
+}
+
+TEST(aConstStructLeavesNoInstructions) {
+    const std::string ball = "Ball := struct\n    x: f64\n    y: f64\n    check x < y\n";
+    const std::string structs = ball + "Pair[T] := struct\n    a: T\n    b: T\n";
+    CHECK_EQUAL(programSize(structs + "const b := Ball(1, 2)\nconst p := (Pair(1, b.x * 2), b)\nprint(1)\n"),
+                programSize(structs + "print(1)\n"));
+}
+
+// Its check is worked out while compiling, used or not (the user's choice, docs/design/syntax.md).
+TEST(aConstStructBreakingItsCheckIsTold) {
+    const std::string bounds = "Bounds := struct\n    low: f64\n    high: f64\n    check low <= high\n";
+    const std::string two = bounds + "Two := struct\n    a: Bounds\n    n: i64\n";
+    const std::string broken = "check-fails: `Bounds`'s check fails here: `low <= high`";
+    CHECK_EQUAL(onlyMessage(bounds + "const b := Bounds(2, 1)\n"), broken);
+    CHECK_EQUAL(onlyMessage(bounds + "const b := Bounds(2, 1)\nprint(b)\nf() := b\nprint(f(), b)\n"), broken);
+    CHECK_EQUAL(onlyMessage(bounds + "f() :=\n    const b := Bounds(2, 1)\n"), broken);
+    CHECK_EQUAL(onlyMessage(bounds + "f(x) :=\n    const b := Bounds(2, 1)\n    return x\nprint(f(1), f(2.5))\n"),
+                broken);
+    CHECK_EQUAL(onlyMessage(bounds + "f(x) :=\n    const b := Bounds(2, 1)\n    return x\n"), broken);
+    CHECK_EQUAL(onlyMessage(bounds + "const b := (1, Bounds(2, 1).low)\n"), broken);
+    CHECK_EQUAL(onlyMessage(two + "const t := Two(Bounds(2, 1), 3)\n"), broken);
+    CHECK_EQUAL(messages(bounds + "const b := Bounds(1, 1)\n"), (Messages{}));
+    CHECK_EQUAL(messages(bounds + "const b := Bounds(1, nan)\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(bounds + "const b := if 1 < 2 then Bounds(1, 2) else Bounds(2, 1)\n"), (Messages{}));
+}
+
+// A kind it only meets later can break the check too: both numbers are one f32.
+TEST(aConstStructsCheckIsTriedForEachKindItMeets) {
+    const std::string pair = "Pair[T: Ordered] := struct\n    a: T\n    b: T\n    check a < b\n";
+    CHECK_EQUAL(messages(pair + "const p := Pair(2, 1)\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(pair + "const p := Pair(2, 1)\ny := p\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(pair + "const p := (Pair(2, 1), 3)\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(pair + "const p := Pair(16777216, 16777217)\ny := p\n"), (Messages{}));
+    CHECK_EQUAL(messages(pair + "const p := Pair(16777216, 16777217)\ny: Pair[f32] = p\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(pair + "const p: Pair[f32] = Pair(16777216, 16777217)\n"), (Messages{"check-fails"}));
+}
+
+TEST(aConstStructsCheckThatStopsOrNeedsTheProgramIsTold) {
+    CHECK_EQUAL(onlyMessage("Half := struct\n    n: i64\n    check 10 // n > 1\nconst h := Half(0)\n"),
+                "check-fails: `Half`'s check stops here: division by zero");
+    CHECK_EQUAL(onlyMessage("Small := struct\n    n: u8\n    check n + n < 200\nconst s := Small(130)\n"),
+                "check-fails: `Small`'s check stops here: 130 + 130 doesn't fit in u8");
+    const std::string isFine = "isFine(n: i64) := n > 1\nOwn := struct\n    n: i64\n    check n > 5 or isFine(n)\n";
+    CHECK_EQUAL(onlyMessage(isFine + "const o := Own(3)\n"),
+                "not-built-yet: a const `Own` whose check calls `isFine` isn't built yet");
+    // Never asked, as the left side decides.
+    CHECK_EQUAL(messages(isFine + "const o := Own(6)\n"), (Messages{}));
+    // A struct built in another's check.
+    const std::string in = "In := struct\n    n: i64\n    check n > 0\n";
+    const std::string out = in + "Out := struct\n    n: i64\n    check In(n - 1).n < 9\n";
+    CHECK_EQUAL(messages(out + "const o := Out(2)\n"), (Messages{}));
+    CHECK_EQUAL(onlyMessage(out + "const o := Out(1)\n"), "check-fails: `In`'s check fails here: `n > 0`");
+}
+
+TEST(aConstStructLeavingAFieldOutWaits) {
+    const std::string ball = "Ball := struct\n    x: f64\n    radius: f64 = 1\n";
+    const std::string lone = "Lone[T] := struct\n    x: T\n    radius: f64 = 1\n";
+    const std::string waits =
+        "not-built-yet: leaving a field out in a const isn't built yet: give `radius` its value here too";
+    CHECK_EQUAL(onlyMessage(ball + "const b := Ball(1)\nprint(b)\n"), waits);
+    CHECK_EQUAL(onlyMessage(ball + "f() :=\n    const b := Ball(1)\n    print(b)\nf()\n"), waits);
+    CHECK_EQUAL(onlyMessage(lone + "const b := Lone(1)\nprint(b)\n"), waits);
+    CHECK_EQUAL(onlyMessage(lone + "f() :=\n    const b := Lone(1)\nf()\n"), waits);
+}
+
+// What the program running is needed for is named, not the struct built around it.
+TEST(aConstStructHoldsOnlyWhatIsKnownWhileCompiling) {
+    const std::string ball = "Ball := struct\n    x: f64\n    radius: f64\n";
+    const std::string compiling = "not-constant: a const is worked out while compiling, but ";
+    const std::string running = ", known only as the program runs";
+    CHECK_EQUAL(onlyMessage(ball + "speed := 2.0\nconst b := Ball(1, speed)\n"),
+                compiling + "`speed` is the script's variable" + running);
+    CHECK_EQUAL(onlyMessage(ball + "f(n: f64) :=\n    const b := Ball(1, n)\n"),
+                compiling + "`n` is a parameter" + running);
+    CHECK_EQUAL(onlyMessage(ball + "half(x: f64) -> f64 := x / 2\nf() :=\n    const b := Ball(1, half(2))\n"),
+                "not-constant: a const is worked out from numbers and other consts, but this calls `half`");
+    CHECK_EQUAL(messages("Bag := struct\n    xs: List[f64]\nconst b := Bag([1, 2])\n"), (Messages{"not-constant"}));
+}
+
+TEST(aConstStructCantChange) {
+    const std::string ball = "Ball := struct\n    x: f64\n    at: (f64, f64)\n    grow(mut self) := self.x += 1\n";
+    const std::string made = ball + "const c := Ball(1, (2, 3))\n";
+    const std::string cant = "const-cant-change: `c` is a const, which can't change";
+    CHECK_EQUAL(onlyMessage(made + "c.x = 5\n"), cant);
+    CHECK_EQUAL(onlyMessage(made + "c.at[0] += 5\n"), cant);
+    CHECK_EQUAL(onlyMessage(made + "c = Ball(1, (2, 4))\n"), cant);
+    CHECK_EQUAL(messages(made + "c.grow()\n"), (Messages{"const-cant-change"}));
+    CHECK_EQUAL(messages(made + "more(mut b: Ball) := b.x += 1\nmore(c)\n"), (Messages{"const-cant-change"}));
+}
+
+// A formula of numbers with a type, and of true and false, is worked out as one of plain numbers is.
+TEST(aConstsFormulaMayHaveTypedNumbers) {
+    CHECK_EQUAL(checkedProgram("const h: f32 = 9.81\nconst k := h * 2\ny := k\n"),
+                checkedProgram("y := 19.62 -> f32\n"));
+    CHECK_EQUAL(checkedProgram("const c := (true, 3)\nconst d := not c[0] or c[1] < 4\ny := d\n"),
+                checkedProgram("y := true\n"));
+    CHECK_EQUAL(checkedProgram("const n := if 1 < 2 then 3 -> u8 else 4 -> u8\ny := n\n"),
+                checkedProgram("y := 3 -> u8\n"));
+    CHECK_EQUAL(onlyMessage("const n: u8 = 200\nconst m := n + n\n"), "number-doesnt-fit: 200 + 200 doesn't fit in u8");
+    CHECK_EQUAL(onlyMessage("const n: u8 = 0\nconst m := 7 // n\n"), "division-by-zero: division by zero");
+}
+
+namespace {
+
+// Formulas of two numbers `A` and `B`, each worked out as a const and from variables by the program, on one line.
+class BothWays {
+public:
+    void add(const std::string& a, const std::string& b, const std::string& type,
+             const std::vector<std::string>& formulas) {
+        const std::string pair = std::to_string(pairs++);
+        const std::string ends = pair + ": " + type + " = ";
+        consts += "const a" + ends + a + "\nconst b" + ends + b + "\n";
+        script += "x" + ends + a + "\ny" + ends + b + "\n";
+        for (const std::string& formula : formulas) {
+            const std::string name = "k" + std::to_string(count++);
+            consts += "const " + name + " := " + with(formula, "a" + pair, "b" + pair) + "\n";
+            script += "print(" + name + ", " + with(formula, "x" + pair, "y" + pair) + ")\n";
+        }
+    }
+
+    std::string program() const {
+        return consts + script;
+    }
+
+    std::size_t count = 0;
+
+private:
+    static std::string with(const std::string& formula, const std::string& a, const std::string& b) {
+        std::string text;
+        for (const char character : formula) {
+            text += character == 'A' ? a : character == 'B' ? b : std::string(1, character);
+        }
+        return text;
+    }
+
+    std::size_t pairs = 0;
+    std::string consts;
+    std::string script;
+};
+
+} // namespace
+
+// Every step a formula may take, worked out while compiling and by the program, to the bit.
+TEST(aConstsFormulaIsWhatTheProgramWorksOut) {
+    const std::vector<std::string> whole = {"A - B",
+                                            "A * B",
+                                            "A / B",
+                                            "A // B",
+                                            "A % B",
+                                            "-A",
+                                            "A^3",
+                                            "A -> f32",
+                                            "A -> i64",
+                                            "wrap(A * A * A * A * A * A * A * A * A * A * A * A)",
+                                            "wrap(A^40)",
+                                            "wrap((A * 9) -> u8)",
+                                            "A < B",
+                                            "A == 7",
+                                            "A >= 2.5",
+                                            "A in 0 ..< 7",
+                                            "A in 1 .. 90 by 3",
+                                            "A in 1 <.. 90 by 6",
+                                            "A in 90 .. 0 by -83",
+                                            "clamp(A, 0 .. 5)",
+                                            "clamp(A, 0 ..< 5)",
+                                            "fastPower(A, 2)",
+                                            "sqrt(A)",
+                                            "not A < B or B < 0",
+                                            "if A < B then A else B",
+                                            "floor(A / 2)"};
+    const std::vector<std::string> decimal = {"A + B",
+                                              "A - B",
+                                              "A * B",
+                                              "A / B",
+                                              "A // B",
+                                              "A % B",
+                                              "-A",
+                                              "A^3",
+                                              "A^B",
+                                              "A^-2",
+                                              "A^0.5",
+                                              "fastPower(A, 7)",
+                                              "fastPower(A, -3)",
+                                              "sqrt(A)",
+                                              "sin(A)",
+                                              "cos(A)",
+                                              "floor(A)",
+                                              "round(A)",
+                                              "trunc(-A)",
+                                              "clamp(A, 0 ..< 1)",
+                                              "clamp(A, 2 <.. 3)",
+                                              "A < B",
+                                              "A != B",
+                                              "A in 0 <.. 2",
+                                              "A -> f32",
+                                              "A * 3",
+                                              "1 / A < B < 9"};
+    BothWays formulas;
+    formulas.add("7", "-2", "i32", whole);
+    formulas.add("-13", "5", "i64", whole);
+    formulas.add("-9007199254740993", "2", "i64",
+                 {"A -> f64", "A < -9007199254740992.0", "A == (A -> f64)", "A // B", "A % B"});
+    formulas.add("18446744073709551615", "3", "u64", {"A // B", "A % B", "A -> f32", "A > 1.5", "A in 0 .. A by 5"});
+    formulas.add("0.1", "0.7", "f64", decimal);
+    formulas.add("0.1", "0.7", "f32", decimal);
+    formulas.add("1.5", "-0.3", "f64", decimal);
+    formulas.add("2.5", "-0.3", "f32", decimal);
+    const ProgramRun run = buildAndRun("constFormulas", formulas.program());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+    std::istringstream lines(run.output);
+    std::size_t printed = 0;
+    for (std::string line; std::getline(lines, line); ++printed) {
+        const std::size_t middle = line.find(' ');
+        CHECK_EQUAL(std::to_string(printed) + ": " + line.substr(0, middle),
+                    std::to_string(printed) + ": " + line.substr(middle + 1));
+    }
+    CHECK_EQUAL(printed, formulas.count);
+}
+
+// Tried beside what a struct already does: methods, lent fields, a default, operators, a list, an interface.
+TEST(aConstStructRunsAsBuilt) {
+    const ProgramRun run = buildAndRun("constantStructs", R"(Vec2 := struct
+    x: f64
+    y: f64
+    length2(self) := self.x^2 + self.y^2
+(a: Vec2) + (b: Vec2) := Vec2(a.x + b.x, a.y + b.y)
+Ball := struct
+    use position: Vec2
+    radius: f64
+    check radius > 0 and radius^2 < limit
+const limit := 100
+const start := Ball(position = Vec2(3, 4), radius = small.radius * 2)
+const small := Ball(position = origin, radius = 0.5)
+const origin := Vec2(0, 0)
+Sized := interface
+    length2(self) -> f64
+Lamp := struct
+    at: Vec2 = origin
+    on: bool = true
+measure(s: Sized) := s.length2()
+moved(b: Ball = start) :=
+    c := b
+    c.x += 1
+    return c
+print(start, start.radius, start.x, start.position.length2(), start.length2())
+print(moved(), moved(small), start)
+print(origin + start.position, origin == Vec2(0, 0), small == start, measure(origin))
+print(Lamp(), Lamp(at = start.position))
+balls := [start, small]
+balls[0].radius = 3
+print(balls, start.radius)
+copied := start.copy()
+copied.position = Vec2(9, 9)
+print(copied.x, start.x)
+for i in 0 .. 1 do print((if i == 0 then start else small).radius)
+Pair[T: Ordered] := struct
+    a: T
+    b: T
+    check a < b
+const pair := Pair(1, 2)
+halves: Pair[f64] = pair
+print(pair, halves, pair.b)
+later := () => start.y
+print(later())
+)");
+    CHECK_EQUAL(run.output, R"(Ball(position = Vec2(x = 3.0, y = 4.0), radius = 1.0) 1.0 3.0 25.0 25.0
+Ball(position = Vec2(x = 4.0, y = 4.0), radius = 1.0) Ball(position = Vec2(x = 1.0, y = 0.0), radius = 0.5) Ball(position = Vec2(x = 3.0, y = 4.0), radius = 1.0)
+Vec2(x = 3.0, y = 4.0) true false 0.0
+Lamp(at = Vec2(x = 0.0, y = 0.0), on = true) Lamp(at = Vec2(x = 3.0, y = 4.0), on = true)
+[Ball(position = Vec2(x = 3.0, y = 4.0), radius = 3.0), Ball(position = Vec2(x = 0.0, y = 0.0), radius = 0.5)] 1.0
+9.0 3.0
+1.0
+0.5
+Pair(a = 1, b = 2) Pair(a = 1.0, b = 2.0) 2
+4.0
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
