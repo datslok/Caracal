@@ -152,3 +152,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] The tests: the same output and errors with the setting on and off
 - [x] Lists whose length is known before the loop
+- [x] Rows of a grid, their lengths and addresses read ahead once the checks before them pass

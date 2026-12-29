@@ -9,9 +9,11 @@
 
 #include <llvm/Analysis/LoopInfo.h>
 #include <llvm/Analysis/ScalarEvolution.h>
+#include <llvm/AsmParser/Parser.h>
 #include <llvm/IR/Dominators.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Verifier.h>
+#include <llvm/Support/SourceMgr.h>
 #include <llvm/Transforms/Utils/BasicBlockUtils.h>
 
 #include <map>
@@ -125,14 +127,9 @@ struct NotesAreRight : llvm::PassInfoMixin<NotesAreRight> {
     }
 };
 
-Copies copiesIn(const std::string& loops) {
-    const std::unique_ptr<FrontEnd> front = runFrontEnd(grid + loops);
-    CHECK_EQUAL(front->collector.errorCount(), 0U);
-    llvm::LLVMContext context;
-    const lower::LoweredProgram program =
-        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
+Copies copiesIn(llvm::Module& module) {
     Copies copies;
-    optimiseModule(*program.module, [&](llvm::PassBuilder& builder) {
+    optimiseModule(module, [&](llvm::PassBuilder& builder) {
         codegen::askChecksAhead(builder, codegen::Options{});
         builder.registerOptimizerEarlyEPCallback(
             [&](llvm::ModulePassManager& passes, llvm::OptimizationLevel, llvm::ThinOrFullLTOPhase) {
@@ -140,6 +137,15 @@ Copies copiesIn(const std::string& loops) {
             });
     });
     return copies;
+}
+
+Copies copiesIn(const std::string& loops) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(grid + loops);
+    CHECK_EQUAL(front->collector.errorCount(), 0U);
+    llvm::LLVMContext context;
+    const lower::LoweredProgram program =
+        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
+    return copiesIn(*program.module);
 }
 
 } // namespace
@@ -378,23 +384,23 @@ add(a, u, far, hidden(4))
     CHECK(run.errors.find("index 9000000000000 is out of range for a list of length 2") != std::string::npos);
 }
 
+// Here and in the next two LLVM takes the check of `u[j]` out itself, so no question about it guards the reading.
 TEST(aRowBehindABreakIsNotReadAhead) {
     const ProgramRun run = runBothWays("aheadBehindBreak",
                                        R"(add(mut a: List[f64], u: List[List[f64]], j: i64, n: i64) :=
     for i in 0 ..< n do
-        if a[i] > 100.0 then break
+        if a[i] > 100.0 or j < 0 or j >= u.len() then break
         a[i] = a[i] + u[j][i]
 
 )" + farRow + R"(u := made([4, 4])
 a := made([4])[0].copy()
 add(a, u, 1, hidden(4))
 print(a)
-a[0] = 200.0
 add(a, u, far, hidden(4))
 print(a)
 )");
     CHECK_EQUAL(run.exitCode, 0UL);
-    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n[200.0, 3.0, 5.0, 7.0]\n"));
+    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n[1.0, 3.0, 5.0, 7.0]\n"));
 }
 
 TEST(aRowReadOnlyInSomeRoundsIsNotReadAhead) {
@@ -402,38 +408,94 @@ TEST(aRowReadOnlyInSomeRoundsIsNotReadAhead) {
                                        R"(add(mut a: List[f64], u: List[List[f64]], j: i64, n: i64) :=
     for i in 0 ..< n do
         a[i] = a[i] + 1
-        if a[i] > 100.0 then a[i] = u[j][i]
+        if a[i] > 2.0 and 0 <= j < u.len() then a[i] = u[j][i]
 
 )" + farRow + R"(u := made([4, 4])
 a := made([4])[0].copy()
 add(a, u, far, hidden(4))
 print(a)
+add(a, u, 1, hidden(4))
+print(a)
 )");
     CHECK_EQUAL(run.exitCode, 0UL);
-    CHECK_EQUAL(run.output, std::string("[1.5, 2.5, 3.5, 4.5]\n"));
+    CHECK_EQUAL(run.output, std::string("[1.5, 2.5, 3.5, 4.5]\n[0.5, 1.5, 2.5, 3.5]\n"));
 }
 
-// `deep` calls itself, so it stays a call, and it stops the program before the row is looked up.
-TEST(aRowBehindACallThatStopsIsNotReadAhead) {
-    const ProgramRun run = runBothWays("aheadBehindCall", R"(deep(a: List[f64], k: i64) -> f64 :=
-    if k == 0 then return a[k]
-    if k % 2 == 0 then return deep(a, k - 1) + a[k]
-    return deep(a, k - 1) * a[k]
-
-add(mut a: List[f64], b: List[f64], u: List[List[f64]], j: i64, k: i64, n: i64) :=
-    for i in 0 ..< n do
-        a[i] = a[i] + deep(b, k)
+// With `turns` 0 the row is never looked up, wherever `j` points.
+TEST(aRowPastTheEndOfTheLoopIsNotReadAheadWithoutARound) {
+    const ProgramRun run = runBothWays("aheadMiddle",
+                                       R"(add(mut a: List[f64], u: List[List[f64]], j: i64, turns: i64) :=
+    i := 0
+    while true do
+        a[i] = a[i] + 1
+        if i == turns then break
         a[i] = a[i] + u[j][i]
+        i += 1
 
 )" + farRow + R"(u := made([4, 4])
 a := made([4])[0].copy()
-add(a, u[0], u, 1, hidden(2), hidden(4))
+add(a, u, far, hidden(1) - 1)
 print(a)
-add(a, u[0], u, far, hidden(4), hidden(4))
+add(a, u, 1, hidden(3))
+print(a)
+add(a, u, far, hidden(3))
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK_EQUAL(run.output, std::string("[4.25, 6.25, 8.25, 10.25]\n"));
-    CHECK(run.errors.find("index 4 is out of range for a list of length 4") != std::string::npos);
+    CHECK_EQUAL(run.output, std::string("[1.5, 1.5, 2.5, 3.5]\n[3.0, 4.0, 6.0, 4.5]\n"));
+    CHECK(run.errors.find("index 9000000000000 is out of range for a list of length 2") != std::string::npos);
+}
+
+// The same loop in LLVM's own language, with one thing before the reading of `row`: it is done ahead of the loop only
+// where the first round is sure to come to it and nothing changes it.
+TEST(onlyWhatTheFirstRoundIsSureToReadIsReadAhead) {
+    const auto readsLeft = [](const std::string& between) {
+        const std::string code = R"(
+declare void @stop() noreturn
+declare void @wait() nounwind memory(none)
+declare void @change(ptr) nounwind willreturn
+define void @add(ptr noalias %a, ptr noalias %row, i64 %length, i64 %n) {
+entry:
+  %none = icmp slt i64 %n, 1
+  br i1 %none, label %out, label %body
+body:
+  %i = phi i64 [ 0, %entry ], [ %next, %latch ]
+  %fits = icmp ult i64 %i, %length
+  br i1 %fits, label %fine, label %failure
+failure:
+  call void @stop()
+  unreachable
+fine:
+  %place = getelementptr double, ptr %a, i64 %i
+  %old = load double, ptr %place
+  %large = fcmp ogt double %old, 100.0
+)" + between + R"(
+sure:
+  %whole = load i64, ptr %row
+  %number = sitofp i64 %whole to double
+  store double %number, ptr %place
+  br label %latch
+latch:
+  %next = add nuw nsw i64 %i, 1
+  %more = icmp slt i64 %next, %n
+  br i1 %more, label %body, label %out
+out:
+  ret void
+}
+)";
+        llvm::LLVMContext context;
+        llvm::SMDiagnostic problem;
+        const std::unique_ptr<llvm::Module> module = llvm::parseAssemblyString(code, problem, context);
+        REQUIRE_EQUAL(problem.getMessage().str(), std::string());
+        const Copies copies = copiesIn(*module);
+        CHECK_EQUAL(copies.count, 1);
+        CHECK_EQUAL(copies.checks, 0);
+        return copies.readsOfRows;
+    };
+    CHECK_EQUAL(readsLeft("br label %sure"), 0);
+    CHECK_EQUAL(readsLeft("br i1 %large, label %out, label %sure"), 1);
+    CHECK_EQUAL(readsLeft("br i1 %large, label %latch, label %sure"), 1);
+    CHECK_EQUAL(readsLeft("call void @wait()\n br label %sure"), 1);
+    CHECK_EQUAL(readsLeft("call void @change(ptr %row)\n br label %sure"), 1);
 }
 
 TEST(aRowGrowingInTheLoopIsMeasuredEachRound) {
@@ -453,22 +515,43 @@ grow(u, a, hidden(1), hidden(7))
     CHECK(run.errors.find("index 6 is out of range for a list of length 6") != std::string::npos);
 }
 
+// Nothing is written: a number written in the loop could be the one in `order`, for all LLVM knows (ROADMAP.md,
+// `noalias`).
 TEST(aRowChosenByAListIsAskedAheadToo) {
-    const std::string loops = R"(add(mut a: List[f64], u: List[List[f64]], order: List[i64], k: i64, n: i64) :=
-    for i in 0 ..< n do a[i] = a[i] + u[order[k]][i]
+    const std::string loops = R"(firstAbove(limit: f64, u: List[List[f64]], order: List[i64], k: i64, n: i64) :=
+    for i in 0 ..< n do
+        if u[order[k]][i] > limit then return i
+    return -1
 
 u := made([2, 4])
-a := made([4])[0].copy()
 order := [hidden(1), hidden(1) - 1]
-add(a, u, order, hidden(1) - 1, hidden(4))
-print(a)
-add(a, u, order, hidden(1), hidden(4))
+print(firstAbove(2.0, u, order, hidden(1) - 1, hidden(4)), firstAbove(1.0, u, order, hidden(1), hidden(4)))
+print(firstAbove(2.0, u, order, hidden(1), hidden(4)))
 )";
     const Copies copies = copiesIn(loops);
     CHECK(copies.count > 0);
     CHECK_EQUAL(copies.checks, 0);
     const ProgramRun run = runBothWays("aheadOrder", loops);
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n"));
+    CHECK_EQUAL(run.output, std::string("2 1\n"));
     CHECK(run.errors.find("index 2 is out of range for a list of length 2") != std::string::npos);
+}
+
+TEST(aRowsFirstNumberIsAskedAheadToo) {
+    const std::string loops = R"(add(mut a: List[f64], u: List[List[f64]], j: i64, n: i64) :=
+    for i in 0 ..< n do a[i] = a[i] + u[j][0]
+
+u := made([0, 4])
+a := made([4])[0].copy()
+add(a, u, hidden(1), hidden(4))
+print(a)
+add(a, u, hidden(1) - 1, hidden(4))
+)";
+    const Copies copies = copiesIn(loops);
+    CHECK(copies.count > 0);
+    CHECK_EQUAL(copies.checks, 0);
+    const ProgramRun run = runBothWays("aheadFirst", loops);
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[1.0, 2.0, 3.0, 4.0]\n"));
+    CHECK(run.errors.find("index 0 is out of range for a list of length 0") != std::string::npos);
 }

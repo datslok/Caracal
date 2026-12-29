@@ -1,6 +1,6 @@
 # What the checks cost, and how to pay less
 
-Research for phase 4's step on overflow and index checks (ROADMAP.md), Dec 28 2026, on the laptop. The promise is built ([number-promise.md](../architecture/number-promise.md)), the test in front of a loop isn't.
+Research for phase 4's step on overflow and index checks (ROADMAP.md), Dec 28 2026, on the laptop. The promise is built ([number-promise.md](../architecture/number-promise.md)), and so is the test in front of a loop ([checks-ahead.md](../architecture/checks-ahead.md)).
 
 ## Every row of the benchmark, checks left out
 
