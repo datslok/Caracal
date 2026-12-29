@@ -1,7 +1,18 @@
 # Checks ahead of a loop
 
-Covers: `tests/checks_ahead_test.cpp`
+Covers: `src/codegen/checks_ahead.h`, `src/codegen/checks_ahead.cpp`, `tests/checks_ahead_test.cpp`, `tests/optimise_helpers.h`, `tests/optimise_helpers.cpp`
 
-Before an innermost loop the program asks once whether every index in it will fit, and runs a copy without checks if so ([what was decided](../design/index-checks.md), [what it gains](../research/CHECKS_COST.md)). Being built: ROADMAP.md, phase 4.
+Before an innermost loop the program asks once whether the checks in it will all pass, and runs a copy without them if so, else the loop as it is ([what was decided](../design/index-checks.md), [what it gains](../research/CHECKS_COST.md)).
 
-**The tests** build each program with the setting `checkLoopsAhead` on and off, at `-O0` and `-O2`: all four must print the same, stop at the same place and say the same.
+- **A step of our own in LLVM's optimiser** (`askChecksAhead`), once it has inlined and simplified, before its vectoriser. So a `while` loop, steps, counting down and checks in small functions called from the loop are all the same to it.
+- **Which loops:** innermost, with a branch to a run-time error that LLVM didn't take out itself, counted (LLVM can say how many rounds it runs at most), and of at most `largestLoopCopied` LLVM instructions.
+- **Which checks:** any that stops the program, if LLVM can say in which round it would. Else an index compared with a length, both known before the loop but for the index's own steps. A check that can't be asked ahead stays in the copy.
+- **How an index is asked** (`fits`): the first and the last below the length, as the others lie between them. That needs the steps not to wrap round, so the way walked is asked too. An index that stays the same is asked once.
+- **The loop's first check often stands in front of it already,** moved there by LLVM, and the next round's after the loop's own end. Such a check isn't reached in the last round, so it is asked up to the one before, and not at all for a loop of one round (`whatToAsk`).
+- **LLVM does it itself** for a loop that changes nothing, like a sum, and writes out one of a few known rounds. The tests hide their numbers from it, and each checks that its loop was copied.
+- **What LLVM knows of the function is kept right, not thrown away:** which block leads to which, the loops, its sums. A test compares it with the same worked out afresh.
+- **Not yet:** a length read inside the loop, a grid's row's, as reading it early could be past the grid's end (ROADMAP.md).
+- **Settings:** `checkLoopsAhead` (on) and `largestLoopCopied` (300, chosen by eye: the drum's loop has about 35).
+- **Cost:** grows with the loops copied; the others are looked at once.
+
+**The tests** build each program with the setting on and off, at `-O0` and `-O2`: all four must print the same, stop at the same place and say the same.

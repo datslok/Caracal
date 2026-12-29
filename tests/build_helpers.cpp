@@ -57,6 +57,12 @@ Built buildWith(const std::string& testName, const std::string& source, const pi
     return built;
 }
 
+std::string programBytes(const std::string& testName, const std::string& source, const pipeline::Settings& settings) {
+    const Built built = buildWith(testName, source, settings);
+    CHECK_EQUAL(built.messages, std::vector<std::string>{});
+    return built.succeeded ? bytesOf(built.executable) : "";
+}
+
 ProgramRun buildAndRun(const std::string& testName, const std::string& source,
                        const std::vector<std::string>& expectedMessages, pipeline::Settings settings) {
     settings.codegen.optimize = 0;

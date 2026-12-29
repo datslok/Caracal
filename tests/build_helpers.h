@@ -23,6 +23,10 @@ const std::vector<std::filesystem::path>& testLibraries();
 Built build(const std::string& testName, const std::string& source, int optimize = 2);
 Built buildWith(const std::string& testName, const std::string& source, const pipeline::Settings& settings);
 
+// The program's bytes, to compare with those of the same source built otherwise: under one test's name, as a program
+// holds its source's path, so two from two folders always differ. Empty, and a failed check, when it isn't built.
+std::string programBytes(const std::string& testName, const std::string& source, const pipeline::Settings& settings);
+
 // The text with the source's folder taken out wherever it names it: `program.car`, as a run from its folder shows it.
 std::string withoutFolder(std::string text, const std::filesystem::path& source);
 

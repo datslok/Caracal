@@ -199,3 +199,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - A session starting on a PC without the user's delete guard says so ([hooks.md](architecture/hooks.md)). The guard, a hook for every project, is in the user's private `claude-setup` repo, not here, as the worst delete is outside a project and can start from any. Weighed: the guard in this repo, which needs no setup but guards Caracal alone.
 - The session-start tests get user settings of their own, or their answer would hang on the PC they run on.
+
+### `test-before-loop` (Dec 29 2026)
+
+- Before an innermost loop the program asks whether all its index checks will pass, and runs a copy without them if so ([checks-ahead.md](architecture/checks-ahead.md)). A trial compiler came first: the drum from 1.60 to 0.77 ns a point, Clang's time ([CHECKS_COST.md](research/CHECKS_COST.md)).
+- The trial knew only loops whose own end comes last. LLVM often moves the first check in front of a loop, and then a check comes last: found as the tests ask whether each loop was copied, not only whether it runs right.
+- Such a test compares two builds, and those always differed, as a program holds its source's folder. Two older tests, that `optimize` and `processor` reach LLVM, could never fail for that reason. All now build in one folder (`programBytes`).
+- Planted bugs caught: 6 of 6, two only after the tests were changed: a wrapped step and a first index past the end were each caught by another part of the question.
+- 600 random loops, 412 of them stopping with an error, did the same with it on, off and with nothing copied: a script run once, not kept.
