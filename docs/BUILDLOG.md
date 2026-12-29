@@ -256,3 +256,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - LLVM's part of compiling, best of 15: the drum 76 to 84 ms and snake 69 to 73, three other examples level. Why wasn't looked into.
 - Planted bugs caught: 4 of 4.
 - No blind reader: no rule of the language changed.
+
+### `sine-with-fma` (Dec 29 2026)
+
+- `sin` and `cos` use fused multiply-adds where the processor has them, asked once while the program runs: 16 to 8 ns a call on the laptop, `f32`s 3.9 to 3.0, the same bits on every f32 and on 480 million f64s ([MATHS_FUNCTIONS.md](research/MATHS_FUNCTIONS.md) §8). A program with a sine is 9 KB larger.
+- The benchmark's area under a sine: 18 to 9.6 ns a strip; C++ is 1.9 times faster, not 3.4, and numpy 1.6 times slower, not 1.4 times faster. The other rows are level.
+- A trial came first: FMA alone is as quick as all of x86-64-v3, and asking on each call can't be measured on an f64 sine.
+- The compiler itself holds only the way without FMA and folds with it.
+- A program only ever runs the way its processor takes, so the other would have gone untested: the tests load the runtime's own machine code and call both. The bits being the same, which one ran is seen by changing the one with FMA to give back its argument.
+- Powers were left as they are: FMA hardly helps the general f64 one, 14.4 to 13.4 ns, but would the f32 one, 10.0 to 5.4 ([POWERS.md](research/POWERS.md)), and a cube, 12.3 to 8.7 ([SMALL_POWERS.md](research/SMALL_POWERS.md)): a step of their own, if wanted.
+- Planted bugs caught: 4 of 4.
+- No blind reader: no rule of the language changed.

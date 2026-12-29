@@ -154,6 +154,17 @@ double caracalSine(double x);
 float caracalSineF32(float x);
 double caracalCosine(double x);
 float caracalCosineF32(float x);
+
+// What those choose between while the program runs (trigonometry.cpp): with fused multiply-adds (FMA), only for a
+// processor that has them, and without, for every processor and for the compiler's folding.
+double caracalSineFused(double x);
+float caracalSineF32Fused(float x);
+double caracalCosineFused(double x);
+float caracalCosineF32Fused(float x);
+double caracalSineUnfused(double x);
+float caracalSineF32Unfused(float x);
+double caracalCosineUnfused(double x);
+float caracalCosineF32Unfused(float x);
 }
 
 // The answers of the comparisons above: the whole number is less than, equal to or greater than the decimal. Lowering

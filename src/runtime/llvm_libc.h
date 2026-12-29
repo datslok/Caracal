@@ -7,7 +7,13 @@
  * runtime stays free of outside includes.
  */
 
+// A namespace of its own where FMA is on: two files' inline functions of one name become one in the program, and the
+// one with FMA would then run on processors without it.
+#ifdef __FMA__
+#define LIBC_NAMESPACE caracal_llvm_libc_fused
+#else
 #define LIBC_NAMESPACE caracal_llvm_libc
+#endif
 
 // LLVM libc's own error numbers and macros rather than the system's: there is no system C library freestanding.
 #define LIBC_FULL_BUILD

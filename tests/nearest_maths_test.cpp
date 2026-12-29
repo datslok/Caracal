@@ -159,10 +159,11 @@ TEST(smallPowersNeedNoGeneralPower) {
 }
 
 TEST(sinesAndCosinesAreTheNearest) {
-    checkNearest("the sine", sineAnswers, [](double x, double) { return runtime::caracalSine(x); });
-    checkNearest("the cosine", cosineAnswers, [](double x, double) { return runtime::caracalCosine(x); });
-    checkNearest("the f32 sine", sineAnswersF32, [](float x, float) { return runtime::caracalSineF32(x); });
-    checkNearest("the f32 cosine", cosineAnswersF32, [](float x, float) { return runtime::caracalCosineF32(x); });
+    checkNearest("the sine", sineAnswers, [](double x, double) { return runtime::caracalSineUnfused(x); });
+    checkNearest("the cosine", cosineAnswers, [](double x, double) { return runtime::caracalCosineUnfused(x); });
+    checkNearest("the f32 sine", sineAnswersF32, [](float x, float) { return runtime::caracalSineF32Unfused(x); });
+    checkNearest("the f32 cosine", cosineAnswersF32,
+                 [](float x, float) { return runtime::caracalCosineF32Unfused(x); });
 }
 
 TEST(aProgramsPowersAreTheNearest) {

@@ -172,3 +172,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Hook: the suite waits for the answer of a commit sent beside it (the user's choice, Dec 29 2026)
 - [x] Number types apart: LLVM told that writing an `f64` never changes an `i64` (NO_OVERLAP.md)
     - [x] Its tests: a loop that gains, and numbers of every type written whole
+
+**Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag**
+
+- [x] `sine-with-fma`: the sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)

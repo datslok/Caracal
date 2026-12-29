@@ -38,8 +38,10 @@ public:
         std::ofstream(library, std::ios::binary)
             .write(reinterpret_cast<const char*>(runtime::machineCodeLibrary().data()),
                    static_cast<std::streamsize>(runtime::machineCodeLibrary().size()));
-        // The options go in as lld reads them, beside the files.
-        codegen::LinkJob job = {.inputs = {library, "/dll", "/export:caracalFusedAnswer,DATA"},
+        // The options go in as lld reads them, beside the files. `_fltused`, a mark code with decimals asks for, is a
+        // program's own to define; any address does.
+        codegen::LinkJob job = {.inputs = {library, "/dll", "/alternatename:_fltused=caracalFusedAnswer",
+                                           "/export:caracalFusedAnswer,DATA"},
                                 .executable = loadable,
                                 .entry = "caracalSine",
                                 .stackMegabytes = 1};
@@ -113,7 +115,7 @@ private:
 };
 
 double ofOne(const LoadedMaths& maths, const std::string& name) {
-    return name.ends_with("F32") ? maths.find<float(float)>(name)(1.0F) : maths.find<double(double)>(name)(1.0);
+    return name.contains("F32") ? maths.find<float(float)>(name)(1.0F) : maths.find<double(double)>(name)(1.0);
 }
 
 } // namespace

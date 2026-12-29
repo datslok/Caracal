@@ -106,4 +106,18 @@ As for `pow` ([POWERS.md](POWERS.md) §7): LLVM libc at `llvmorg-23.1.3`, Clang 
 
 ## 8. The sine with FMA, in the benchmark (Dec 28 2026)
 
-The area under a sine, one strip, quick runs on the laptop, best of 5: Caracal 24.9 ns; the same exact sine built with FMA 13.7, the same bits; C++ with Windows' `sin` 7.6. So FMA chosen while running gives up nothing; a `fastSin` by name, left open in [maths.md](../design/maths.md), would be for the rest. Both wait (the user's choice, Dec 28 2026, [powers.md](../design/powers.md)).
+The area under a sine, one strip, quick runs on the laptop, best of 5: Caracal 24.9 ns; the same exact sine built with FMA 13.7, the same bits; C++ with Windows' `sin` 7.6. So FMA chosen while running, built since (below), gives up nothing; a `fastSin` by name, left open in [maths.md](../design/maths.md), would be for the rest, and waits (the user's choice, Dec 28 2026, [powers.md](../design/powers.md)).
+
+### Chosen while running (Dec 29 2026)
+
+A trial on the laptop, 3 million angles from 0 to π, best of 9 rounds, twice; LLVM libc at our pin, Clang 23.1.3, each call to a function in another file.
+
+| ns a call | x86-64-v2 | v2 with FMA | x86-64-v3 | Chosen while running | Windows |
+|---|---|---|---|---|---|
+| `sin` | 15.8 | 8.2 | 8.3 | 8.1 | 4.3 |
+| `sinf` | 3.9 | 2.8 | 2.8 | 3.0 | not timed |
+
+- **The same bits:** `sin` and `cos` of every finite f32, and of 480 million f64s, half of them any bits, half within ±20: none differ.
+- **FMA alone is as quick as all of v3,** so only FMA is asked for.
+- **How to ask,** as LLVM's own runtime does ([x86.c](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.3/compiler-rt/lib/builtins/cpu_model/x86.c)): `cpuid` for FMA, AVX and `xgetbv` itself, then `xgetbv` for whether the system keeps AVX's registers when it switches programs. LLVM sets FMA by the processor's bit alone and AVX by both; we ask for both.
+- **In a Caracal program,** 100 million strips under a sine: 1.89 s before, 1.01 s after, the same answer; the program 40.4 KB before, 49.7 KB after.
