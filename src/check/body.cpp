@@ -978,7 +978,7 @@ std::expected<void, ErrorCause> BodyChecker::elementsChangeable(const Operand& o
             diagnostics::Kind::misplacedMut, over.span,
             std::format("`mut` is for changing a list's elements, but this is {}", describeOperand(over))));
     }
-    return changeableLocal(over, false).transform([](std::uint32_t) {});
+    return changeableLocal(over).transform([](std::uint32_t) {});
 }
 
 // The local a `for` loop counts in: its variable, or for `_` one that no name finds.
@@ -1266,10 +1266,7 @@ void BodyChecker::assign(std::uint32_t node) {
         writeIntoWindow(node, target, std::move(value));
         return;
     }
-    const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
-    const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
-                            context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;
-    const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(target, namesConst);
+    const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(target);
     if (!changed) {
         return;
     }
@@ -1339,13 +1336,19 @@ std::optional<program::InstructionId> BodyChecker::assignedValue(std::uint32_t n
 }
 
 // The variable an `=` or `+=` changes, the target's own or the one holding its part; or why it can't change,
-// reported, its cause. `namesConst`: the target is a const's name.
-std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Operand& target, bool namesConst,
-                                                                      std::string_view changer) {
-    if (namesConst) {
+// reported, its cause.
+std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Operand& target, std::string_view changer) {
+    if (target.constName) {
+        const std::string_view name = context.textOf(*target.constName);
+        if (changer.empty()) {
+            return std::unexpected(context.reportError(diagnostics::Kind::constCantChange, target.span,
+                                                       std::format("`{}` is a const, which can't change", name)));
+        }
         return std::unexpected(
             context.reportError(diagnostics::Kind::constCantChange, target.span,
-                                std::format("`{}` is a const, which can't change", context.textOf(target.span))));
+                                std::format("`{}` changes `{}`, a const, which can't change", changer, name),
+                                {{.text = std::format("copy it into a variable first, such as `remaining := {}`",
+                                                      context.textOf(target.span))}}));
     }
     if (target.placeLost) {
         return std::unexpected(reportResized(target));
@@ -1360,12 +1363,12 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     }
     // An element changes as its list does.
     if (const std::optional<ElementPlace> element = elementPlace(target)) {
-        return changeableLocal(holderOf(*element, target.span), false, changer);
+        return changeableLocal(holderOf(*element, target.span), changer);
     }
     // A window changing its list, named or not, may change what the list's own permissions allow.
     if (const std::optional<Operand> list =
             target.kind == OperandKind::local ? windowChanging(target.id, target.span) : std::nullopt) {
-        return changeableLocal(*list, false, changer);
+        return changeableLocal(*list, changer);
     }
     // What a call gave back, or a part of it, changes as each argument it may lie in does.
     const std::uint32_t root = target.placeLocal.value_or(target.id);
@@ -1376,8 +1379,7 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
         for (const InputChanged& changed : std::vector<InputChanged>(given->second.changed)) {
             Operand argument = changed.value;
             argument.span = target.span;
-            if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, changer);
-                !changed) {
+            if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, changer); !changed) {
                 return changed;
             }
         }

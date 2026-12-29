@@ -174,12 +174,15 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
     if (const std::optional<diagnostics::Reported> told = reportNoWayBack(value)) {
         return std::unexpected(*told);
     }
+    if (value.constName) {
+        return changeableLocal(value);
+    }
     if (!elementPlace(value) && !value.placeLocal) {
         return std::unexpected(context.reportError(
             diagnostics::Kind::mutNeedsVariable, value.span,
             "`mut` names an element of a list or a field of a variable, so that it can change, but this is neither"));
     }
-    return changeableLocal(value, false);
+    return changeableLocal(value);
 }
 
 // The look is in reach from here on, beside any other, at the same place too (the user's rule).

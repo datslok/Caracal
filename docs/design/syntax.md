@@ -75,7 +75,7 @@ omega += alpha * dt        # fine: locals can change
 
 The compiler sees every line of a function, so a "can't change" mark on locals would only help the reader, at the cost of friction in quick scripts. Function parameters are different: [`mut`](parameters.md).
 
-**Rule (the user's, Dec 2 2026): functions see a script's `const`s, never its variables.** A top-level `const` is worked out while compiling, as Zig does, so like a function it is ready before anything runs, in any order (only a loop, `const a := b` with `const b := a`, is an error); for now from numbers, formulas of them with the built-in maths functions, and `true` or `false`. A script's variables are set top to bottom as its lines run, and only those lines see them:
+**Rule (the user's, Dec 2 2026): functions see a script's `const`s, never its variables.** A top-level `const` is worked out while compiling, as Zig does, so like a function it is ready before anything runs, in any order (only a loop, `const a := b` with `const b := a`, is an error); from numbers, formulas of them with the built-in maths functions, `true` or `false`, and tuples of these (below). A script's variables are set top to bottom as its lines run, and only those lines see them:
 
 ```
 print(fall(2.0))               # fine: fall and g are ready first
@@ -105,6 +105,30 @@ fall(t: f32) -> f32 :=
 ```
 
 **Why:** a constant one function needs stays beside it, and only `const` names a number that takes the type it meets; `g := 9.81` there is an `f64`, and `g * t` an error. Go, Zig and Rust allow it *(Go and Rust from memory)*.
+
+**The user's go, Dec 29 2026: a `const` may be a tuple or a struct,** of numbers, `true`, `false` and other consts, also inside each other; lists stay out, as their memory is made while running. It acts as its value written in its place, as a number does:
+
+```
+const green := (40, 200, 80)
+soft(color: (f32, f32, f32)) := print(color)
+soft(green)                 # (40.0, 200.0, 80.0)
+green[0] = 5                # error: `green` is a const, which can't change
+```
+
+**The user's go, Dec 29 2026: a number read out of a written tuple stays a written number,** by a const's name or in place, `green[0]` as `(40, 200, 80)[0]`:
+
+```
+const pair := (0.1, 0.2)
+const size := (480, 320)
+x: f32 = 0.1
+x == pair[0]                # true: pair[0] is a plain 0.1
+const half := size[0] // 2  # 240
+z := pair[0]                # an f64, as z := 0.1 is
+```
+
+A variable's part has its type, `p[0]` an f64 after `p := pair`, and so has a const's with its type written, `const c: (f32, u8) = (0.5, 3)`. **Why:** a const acts as its value written in its place, so its parts do too; typed when read, `x == pair[0]` was false without a word.
+
+**The user's choice, Dec 29 2026: a `const` struct breaking its own `check` is an error while compiling,** used or not. **Why:** anything that can be sorted out while compiling should be (the user's reason). A `check` calling a function of the program's own can't be worked out then yet, so such a struct can't be a `const` for now; allowing it later breaks no program.
 
 ## Intervals, ranges and slices use `..`
 

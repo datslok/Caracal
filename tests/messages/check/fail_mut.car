@@ -22,9 +22,11 @@ const h: f64 = 9.81
 grow(2.0)
 # message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (5)
 grow(x + 1)
-# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (1)
+# message at 6: const-cant-change: `grow` changes `g`, a const, which can't change (1)
+# help: copy it into a variable first, such as `remaining := g`
 grow(g)
-# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (1)
+# message at 6: const-cant-change: `grow` changes `h`, a const, which can't change (1)
+# help: copy it into a variable first, such as `remaining := h`
 grow(h)
 # message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (7)
 grow(wrap(x))

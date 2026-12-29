@@ -174,8 +174,7 @@ bool BodyChecker::mayTrade(Operand& target, Operand value) {
 
 // Whether the window may take what another holds, and the rows that leaves; why not, told.
 std::optional<BodyChecker::WindowWrite> BodyChecker::windowTrade(Operand& target, Operand value) {
-    if (!changeableLocal(target, false) || settleForTrade(target) || settleForTrade(value) ||
-        refuseChangedUnread(value)) {
+    if (!changeableLocal(target) || settleForTrade(target) || settleForTrade(value) || refuseChangedUnread(value)) {
         return std::nullopt;
     }
     if (!meets(value, target.type)) {

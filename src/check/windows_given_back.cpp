@@ -132,7 +132,7 @@ bool BodyChecker::nameWayBack(const Operand& binding, const Operand& value, base
     if (given == nullptr || given->changed.empty() || !unnamedChoices.contains(value.id)) {
         return false;
     }
-    if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(value, false); !changed) {
+    if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(value); !changed) {
         newBrokenLocal({.value = binding.id}, Type::nothing, binding.span.start, changed.error());
         return true;
     }

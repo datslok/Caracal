@@ -37,3 +37,24 @@ doubled(n: f64) := fromVariable + n
 # message at 18: script-variable-in-function: `steps` can't see the script's variable `step`, defined on line 16 (4)
 # help: pass it in as a parameter
 steps(n: i64) := step + n
+
+# A tuple may be a const too; one with a part changed may not.
+green := (red := 40, blue := 80)
+# message at 24: script-variable-in-function: `paint` can't see the script's variable `green`, defined on line 24 (5)
+# help: it never changes, so it can be a const: `const green := (red := 40, blue := 80)`
+# fix maybe: 24:1 (0) "const "
+# help: or pass it in as a parameter
+paint(n: i64) := print(green, n)
+paint(1)
+dimmed := (1, 2)
+dimmed[0] -= 1
+# message at 22: script-variable-in-function: `dim` can't see the script's variable `dimmed`, defined on line 27 (6)
+# help: pass it in as a parameter
+dim(n: i64) := print(dimmed, n)
+dim(1)
+turned := (1, (2, 3))
+turned[1][0], score = 5, 1
+# message at 23: script-variable-in-function: `turn` can't see the script's variable `turned`, defined on line 31 (6)
+# help: pass it in as a parameter
+turn(n: i64) := print(turned, n)
+turn(1)

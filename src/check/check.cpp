@@ -60,12 +60,50 @@ bool isPlainDefinition(const Context& context, std::uint32_t node) {
     return kind == parse::NodeKind::definition || kind == parse::NodeKind::typedDefinition;
 }
 
-// Whether the node is a name its line changes: before `=`, `+=` and the like, or one of several.
-bool changesName(const Context& context, std::uint32_t node) {
+// The token after the parts read from the name at `token`: the `=` of `spots[0].x = 5`.
+lex::TokenIndex afterParts(const Context& context, lex::TokenIndex token) {
+    const auto kindAt = [&](lex::TokenIndex at) { return context.tokens.tokens[at].kind(); };
+    ++token.value;
+    while (kindAt(token) == lex::TokenKind::dot || kindAt(token) == lex::TokenKind::leftSquare) {
+        if (kindAt(token) == lex::TokenKind::dot) {
+            token.value += 2;
+            continue;
+        }
+        for (int open = 0; kindAt(token) != lex::TokenKind::endOfFile; ++token.value) {
+            open += kindAt(token) == lex::TokenKind::leftSquare ? 1 : 0;
+            open -= kindAt(token) == lex::TokenKind::rightSquare ? 1 : 0;
+            if (open == 0) {
+                ++token.value;
+                break;
+            }
+        }
+    }
+    return token;
+}
+
+// Whether the node is a name its line changes, or changes a part of: before `=`, `+=` and the like, or one of several.
+bool changesName(const Context& context, const parse::NodeRange& statement, std::uint32_t node) {
     const parse::NodeKind kind = context.node(node).kind;
-    const lex::TokenIndex next{.value = context.node(node).token.value + 1};
-    return kind == parse::NodeKind::targetName ||
-           (kind == parse::NodeKind::name && parse::isAssignment(context.tokens.tokens[next].kind()));
+    if (kind == parse::NodeKind::targetName) {
+        return true;
+    }
+    if (kind != parse::NodeKind::name) {
+        return false;
+    }
+    const lex::TokenIndex next = afterParts(context, context.node(node).token);
+    if (parse::isAssignment(context.tokens.tokens[next].kind())) {
+        return true;
+    }
+    // One of several, `green[0], x = 5, 1`: its last token is its targetPlace's.
+    for (std::uint32_t after = node + 1; after < statement.end; ++after) {
+        if (context.node(after).token.value >= next.value) {
+            return false;
+        }
+        if (context.node(after).kind == parse::NodeKind::targetPlace) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // A line that couldn't be read that may define an operator, its receipt: it starts with a bracket or a sign and holds
@@ -185,7 +223,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
                         .definition = node == first && isPlainDefinition(context, last) ? std::optional(statement)
                                                                                         : std::nullopt};
                 }
-                if (changesName(context, node) && context.scriptVariables[name.value]) {
+                if (changesName(context, statement, node) && context.scriptVariables[name.value]) {
                     context.scriptVariables[name.value]->changes = true;
                 }
                 if (kind == parse::NodeKind::invalidDefinition && node + 1 == statement.end) {

@@ -5,3 +5,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 5**
 
 - [x] A lesson on tuples, number 4, after Functions; the page shown to the user first (lessons.md): `tuple-lesson`
+
+**A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours**
+
+- [x] Tuples (syntax.md): `const-tuples`
+    - [x] A number read from one stays a written number, `x: u8 = green[0]` (syntax.md)

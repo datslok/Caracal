@@ -20,7 +20,7 @@ made := mut Ball(Vec2(0, 0), Vec2(1, 1)).mass
 # message at 14: not-assignable: only a variable, or a part of one, can be changed (9)
 alone := mut [1, 2][0]
 const g := 9.81
-# message at 14: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (1)
+# message at 14: const-cant-change: `g` is a const, which can't change (1)
 fixed := mut g
 still(b: Ball) -> f64 :=
     # message at 14: parameter-cant-change: `b` is a parameter, which can't change (10)

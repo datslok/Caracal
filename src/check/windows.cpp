@@ -230,7 +230,7 @@ bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& valu
     }
     Operand list = window->list;
     list.span = value.span;
-    if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(list, false); !changed) {
+    if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(list); !changed) {
         newBrokenLocal({.value = binding.id}, Type::nothing, binding.span.start, changed.error());
         return true;
     }
@@ -321,7 +321,7 @@ void BodyChecker::writeIntoWindow(std::uint32_t node, const Operand& target, Ope
 // What the window is to hold, worked out and checked but not written, so a line may change other places beside it;
 // none after a mistake.
 std::optional<BodyChecker::WindowWrite> BodyChecker::windowWrite(const Operand& target, Operand value) {
-    if (!changeableLocal(target, false)) {
+    if (!changeableLocal(target)) {
         return std::nullopt;
     }
     const bool givesList = value.kind == OperandKind::writtenList ||
