@@ -53,7 +53,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
-        - [ ] The sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
+        - [ ] `sine-with-fma`: the sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
     - [ ] Our allocator timed against mimalloc, in the benchmark only (benchmark.md), and against Windows' `malloc`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 

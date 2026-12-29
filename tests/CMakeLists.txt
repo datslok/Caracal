@@ -145,6 +145,7 @@ add_executable(tests
     decimal_powers_test.cpp
     maths_functions_test.cpp
     nearest_maths_test.cpp
+    fused_maths_test.cpp
     ${NEAREST_MATHS}
     run_test.cpp
     run_command_test.cpp
