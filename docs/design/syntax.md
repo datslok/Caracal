@@ -106,6 +106,17 @@ fall(t: f32) -> f32 :=
 
 **Why:** a constant one function needs stays beside it, and only `const` names a number that takes the type it meets; `g := 9.81` there is an `f64`, and `g * t` an error. Go, Zig and Rust allow it *(Go and Rust from memory)*.
 
+**The user's go, Dec 29 2026: a `const` may be a tuple or a struct,** of numbers, `true`, `false` and other consts, also inside each other; lists stay out, as their memory is made while running. It acts as its value written in its place, as a number does:
+
+```
+const green := (40, 200, 80)
+soft(color: (f32, f32, f32)) := print(color)
+soft(green)                 # (40.0, 200.0, 80.0)
+green[0] = 5                # error: `green` is a const, which can't change
+```
+
+**The user's choice, Dec 29 2026: a `const` struct breaking its own `check` is an error while compiling,** used or not. **Why:** anything that can be sorted out while compiling should be (the user's reason). A `check` calling a function of the program's own can't be worked out then yet, so such a struct can't be a `const` for now; allowing it later breaks no program.
+
 ## Intervals, ranges and slices use `..`
 
 `1 .. n`, `0 ..< n`, `0 <.. 1`, `0 .. 10 by 2`, `u[1 .. last - 1]`: [intervals.md](intervals.md).

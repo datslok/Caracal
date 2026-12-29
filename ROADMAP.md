@@ -52,6 +52,9 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
+    - [ ] Tuples (syntax.md): `const-tuples`
+    - [ ] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
+    - [ ] Snake's colours made `const`s
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [ ] Decide first: how they are written, colours and a line's thickness too (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept
@@ -163,6 +166,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `print(42)` is a 10.5 KB `.exe` (Dec 23 2026), where `README.md` said 8: find what grew
 - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
     - [ ] Acted on only if it fails again
+- [ ] `Ball(-1)` in ordinary code, its `check` surely broken, told while compiling, as in a `const` (checks.md)
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
 ## Phase 8: Threads, `shared` and text
