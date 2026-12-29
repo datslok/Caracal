@@ -176,3 +176,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed > Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag**
 
 - [x] `sine-with-fma`: the sine with FMA, chosen while running: the same bits, nearly twice as fast (MATHS_FUNCTIONS.md)
+
+**Phase 4**
+
+- [x] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed

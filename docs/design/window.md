@@ -22,13 +22,13 @@ while window.isOpen() do
 
 ## For now, something playable
 
-**The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 12), so nothing here binds them. Until then:
+**The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 13), so nothing here binds them. Until then:
 
 - **The window answers when the program reaches `show`,** with no thread of its own: dragged, it holds the program until let go, and a frame of several seconds looks frozen. Left for the plots to settle: a second thread, whose window always answers ([research](../research/GAME_WINDOW.md)).
 - **The names are the sketch's,** picked by Claude and easy to change: a colour is a tuple, `(40, 200, 80)`, and each key a method, `pressedLeft()`, true for the frame after the key goes down.
 
 ## Still open
 
-- **How it is written:** the names, colours and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 12 no more than snake does.
+- **How it is written:** the names, colours and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
 - **Where the window lives:** plots need the same one ([plotting](plotting.md)), so it isn't only for games. Until there is `import` (phase 9) it can only be built in; whether it then moves to the standard library is not decided.
 - **A title and a written score** wait for text, phase 8.

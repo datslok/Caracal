@@ -267,3 +267,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Powers were left as they are: FMA hardly helps the general f64 one, 14.4 to 13.4 ns, but would the f32 one, 10.0 to 5.4 ([POWERS.md](research/POWERS.md)), and a cube, 12.3 to 8.7 ([SMALL_POWERS.md](research/SMALL_POWERS.md)): a step of their own, if wanted.
 - Planted bugs caught: 4 of 4.
 - No blind reader: no rule of the language changed.
+
+### `speed-phase` (Dec 29 2026)
+
+- Docs and one comment: a phase for speed after maths on whole lists, the user's idea ([benchmark.md](design/benchmark.md)). It is phase 11; the old phases 11 to 14 are now 12 to 15. Older entries here and finished steps keep the numbers of their day.
+- Phase 4's last three measurements left it, two for the speed phase and the allocator's for phase 8. What is left of phase 4 is closing it.

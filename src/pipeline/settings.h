@@ -24,8 +24,8 @@ struct CacheSettings {
 };
 
 struct Settings {
-    // Claude's runs are named claude, so the Stop hook tells them from the user's (docs/design/building.md); in
-    // phase 11 it can name the channel to a running program.
+    // Claude's runs are named claude, so the Stop hook tells them from the user's (docs/design/building.md); it
+    // can later name the channel to a running program.
     std::string runName;
     // Seconds before caracal run stops the program and all it started, exit code 124; 0 waits for ever.
     int timeout = 0;
