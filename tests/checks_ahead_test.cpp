@@ -12,6 +12,7 @@
 #include <llvm/IR/Dominators.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Verifier.h>
+#include <llvm/Transforms/Utils/BasicBlockUtils.h>
 
 #include <map>
 #include <string>
@@ -82,30 +83,69 @@ std::map<const llvm::BasicBlock*, unsigned> loopsIn(const llvm::LoopInfo& loops)
     return found;
 }
 
+// The copies found in a program, and what is left in them.
+struct Copies {
+    int count = 0;
+    int checks = 0;
+    int readsOfRows = 0; // of a list's length or address: every other number read in these loops is an f64
+};
+
+void countCopies(const llvm::LoopInfo& loops, Copies& copies) {
+    for (const llvm::Loop* loop : loops.getLoopsInPreorder()) {
+        if (!loop->isInnermost() || !loop->getHeader()->getName().contains(".unchecked")) {
+            continue;
+        }
+        ++copies.count;
+        llvm::SmallVector<llvm::BasicBlock*> exits;
+        loop->getExitBlocks(exits);
+        copies.checks += static_cast<int>(llvm::count_if(exits, llvm::IsBlockFollowedByDeoptOrUnreachable));
+        for (const llvm::BasicBlock* block : loop->blocks()) {
+            copies.readsOfRows += static_cast<int>(llvm::count_if(*block, [](const llvm::Instruction& instruction) {
+                return llvm::isa<llvm::LoadInst>(instruction) && !instruction.getType()->isDoubleTy();
+            }));
+        }
+    }
+}
+
 // What LLVM keeps about a function, compared with the same worked out afresh.
 struct NotesAreRight : llvm::PassInfoMixin<NotesAreRight> {
-    int* copies;
+    Copies* copies;
 
-    explicit NotesAreRight(int* copies) : copies(copies) {}
+    explicit NotesAreRight(Copies* copies) : copies(copies) {}
 
     llvm::PreservedAnalyses run(llvm::Function& function, llvm::FunctionAnalysisManager& analyses) const {
         CHECK(!llvm::verifyFunction(function));
         CHECK(analyses.getResult<llvm::DominatorTreeAnalysis>(function).verify());
         llvm::DominatorTree afresh(function);
-        CHECK(loopsIn(analyses.getResult<llvm::LoopAnalysis>(function)) == loopsIn(llvm::LoopInfo(afresh)));
+        const llvm::LoopInfo& loops = analyses.getResult<llvm::LoopAnalysis>(function);
+        CHECK(loopsIn(loops) == loopsIn(llvm::LoopInfo(afresh)));
         analyses.getResult<llvm::ScalarEvolutionAnalysis>(function).verify();
-        for (const llvm::BasicBlock& block : function) {
-            *copies += block.getName().contains(".unchecked") ? 1 : 0;
-        }
+        countCopies(loops, *copies);
         return llvm::PreservedAnalyses::all();
     }
 };
 
+Copies copiesIn(const std::string& loops) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(grid + loops);
+    CHECK_EQUAL(front->collector.errorCount(), 0U);
+    llvm::LLVMContext context;
+    const lower::LoweredProgram program =
+        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
+    Copies copies;
+    optimiseModule(*program.module, [&](llvm::PassBuilder& builder) {
+        codegen::askChecksAhead(builder, codegen::Options{});
+        builder.registerOptimizerEarlyEPCallback(
+            [&](llvm::ModulePassManager& passes, llvm::OptimizationLevel, llvm::ThinOrFullLTOPhase) {
+                passes.addPass(llvm::createModuleToFunctionPassAdaptor(NotesAreRight(&copies)));
+            });
+    });
+    return copies;
+}
+
 } // namespace
 
 TEST(whatLlvmKnowsOfAFunctionStaysRight) {
-    const std::unique_ptr<FrontEnd> front =
-        runFrontEnd(grid + R"(smooth(mut v: List[f64], u: List[f64], start: i64, n: i64) :=
+    const Copies copies = copiesIn(R"(smooth(mut v: List[f64], u: List[f64], start: i64, n: i64) :=
     for turn in 0 ..< n do
         for i in start ..< n do
             if u[i] > 100.0 then return i
@@ -117,19 +157,7 @@ rows := made([9, 9])
 print(smooth(rows[0], rows[1], hidden(2), hidden(9)))
 print(rows)
 )");
-    REQUIRE_EQUAL(front->collector.errorCount(), 0U);
-    llvm::LLVMContext context;
-    const lower::LoweredProgram program =
-        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
-    int copies = 0;
-    optimiseModule(*program.module, [&](llvm::PassBuilder& builder) {
-        codegen::askChecksAhead(builder, codegen::Options{});
-        builder.registerOptimizerEarlyEPCallback(
-            [&](llvm::ModulePassManager& passes, llvm::OptimizationLevel, llvm::ThinOrFullLTOPhase) {
-                passes.addPass(llvm::createModuleToFunctionPassAdaptor(NotesAreRight(&copies)));
-            });
-    });
-    CHECK(copies > 0);
+    CHECK(copies.count > 0);
 }
 
 TEST(aLoopWhoseIndexesFitIsCopiedWithoutChecks) {
@@ -272,4 +300,175 @@ print(firstAbove(rows[0], 9.0, hidden(6)))
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
     CHECK_EQUAL(run.output, std::string("2 -1\n"));
     CHECK(run.errors.find("index 5 is out of range for a list of length 5") != std::string::npos);
+}
+
+namespace {
+
+// Four rows a round, each found through a check of its own.
+const std::string blur = R"(blur(mut v: List[List[f64]], u: List[List[f64]], rows: i64, n: i64) :=
+    for j in 1 ..< rows - 1 do
+        for i in 1 ..< n - 1 do
+            v[j][i] = v[j][i] + u[j - 1][i] + u[j + 1][i] + u[j][i - 1] + u[j][i + 1]
+
+)";
+
+} // namespace
+
+TEST(aGridsLoopIsCopiedWithNoCheckAndNoRowLookedUp) {
+    const Copies copies = copiesIn(blur + R"(v, u := made([5, 5, 5]), made([5, 5, 5])
+blur(v, u, hidden(3), hidden(5))
+print(v)
+)");
+    CHECK(copies.count > 0);
+    CHECK_EQUAL(copies.checks, 0);
+    CHECK_EQUAL(copies.readsOfRows, 0);
+}
+
+TEST(aGridInAGridIsAskedAheadStepByStep) {
+    const std::string loops = R"(add(mut sums: List[f64], boxes: List[List[List[f64]]], k: i64, j: i64, n: i64) :=
+    for i in 0 ..< n do sums[i] = sums[i] + boxes[k][j][i]
+
+boxes := [made([3, 4]), made([4, 2])]
+sums := made([4])[0].copy()
+add(sums, boxes, hidden(1), hidden(1) - 1, hidden(4))
+print(sums)
+add(sums, boxes, hidden(1), hidden(1), hidden(4))
+)";
+    const Copies copies = copiesIn(loops);
+    CHECK(copies.count > 0);
+    CHECK_EQUAL(copies.checks, 0);
+    CHECK_EQUAL(copies.readsOfRows, 0);
+    const ProgramRun run = runBothWays("aheadBoxes", loops);
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n"));
+    CHECK(run.errors.find("index 2 is out of range for a list of length 2") != std::string::npos);
+}
+
+TEST(aGridWithOneShortRowStopsThere) {
+    const ProgramRun run = runBothWays("aheadShortRow", blur + R"(v, u := made([4, 4, 4, 4]), made([4, 4, 4, 3])
+blur(v, u, hidden(3), hidden(4))
+print(v[1])
+blur(v, u, hidden(4), hidden(5))
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[0.5, 7.5, 12.5, 3.5]\n"));
+    CHECK(run.errors.find("index 4 is out of range for a list of length 4") != std::string::npos);
+}
+
+namespace {
+
+// So far past the grid's end that reading a length there would crash.
+const std::string farRow = "far := hidden(9) * 1000000000000\n";
+
+} // namespace
+
+TEST(aRowPastTheGridIsNotReadAhead) {
+    const ProgramRun run = runBothWays("aheadFarRow", R"(add(mut a: List[f64], u: List[List[f64]], j: i64, n: i64) :=
+    for i in 0 ..< n do a[i] = a[i] + u[j][i]
+
+)" + farRow + R"(u := made([4, 4])
+a := made([4])[0].copy()
+add(a, u, far, hidden(1) - 1)
+add(a, u, 1, hidden(4))
+print(a)
+add(a, u, far, hidden(4))
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n"));
+    CHECK(run.errors.find("index 9000000000000 is out of range for a list of length 2") != std::string::npos);
+}
+
+TEST(aRowBehindABreakIsNotReadAhead) {
+    const ProgramRun run = runBothWays("aheadBehindBreak",
+                                       R"(add(mut a: List[f64], u: List[List[f64]], j: i64, n: i64) :=
+    for i in 0 ..< n do
+        if a[i] > 100.0 then break
+        a[i] = a[i] + u[j][i]
+
+)" + farRow + R"(u := made([4, 4])
+a := made([4])[0].copy()
+add(a, u, 1, hidden(4))
+print(a)
+a[0] = 200.0
+add(a, u, far, hidden(4))
+print(a)
+)");
+    CHECK_EQUAL(run.exitCode, 0UL);
+    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n[200.0, 3.0, 5.0, 7.0]\n"));
+}
+
+TEST(aRowReadOnlyInSomeRoundsIsNotReadAhead) {
+    const ProgramRun run = runBothWays("aheadSomeRounds",
+                                       R"(add(mut a: List[f64], u: List[List[f64]], j: i64, n: i64) :=
+    for i in 0 ..< n do
+        a[i] = a[i] + 1
+        if a[i] > 100.0 then a[i] = u[j][i]
+
+)" + farRow + R"(u := made([4, 4])
+a := made([4])[0].copy()
+add(a, u, far, hidden(4))
+print(a)
+)");
+    CHECK_EQUAL(run.exitCode, 0UL);
+    CHECK_EQUAL(run.output, std::string("[1.5, 2.5, 3.5, 4.5]\n"));
+}
+
+// `deep` calls itself, so it stays a call, and it stops the program before the row is looked up.
+TEST(aRowBehindACallThatStopsIsNotReadAhead) {
+    const ProgramRun run = runBothWays("aheadBehindCall", R"(deep(a: List[f64], k: i64) -> f64 :=
+    if k == 0 then return a[k]
+    if k % 2 == 0 then return deep(a, k - 1) + a[k]
+    return deep(a, k - 1) * a[k]
+
+add(mut a: List[f64], b: List[f64], u: List[List[f64]], j: i64, k: i64, n: i64) :=
+    for i in 0 ..< n do
+        a[i] = a[i] + deep(b, k)
+        a[i] = a[i] + u[j][i]
+
+)" + farRow + R"(u := made([4, 4])
+a := made([4])[0].copy()
+add(a, u[0], u, 1, hidden(2), hidden(4))
+print(a)
+add(a, u[0], u, far, hidden(4), hidden(4))
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[4.25, 6.25, 8.25, 10.25]\n"));
+    CHECK(run.errors.find("index 4 is out of range for a list of length 4") != std::string::npos);
+}
+
+TEST(aRowGrowingInTheLoopIsMeasuredEachRound) {
+    const ProgramRun run = runBothWays("aheadGrows", R"(grow(mut u: List[List[f64]], a: List[f64], j: i64, n: i64) :=
+    for i in 0 ..< n do
+        u[j].append(a[i])
+        u[j][i + 1] = u[j][i + 1] + u[j][i]
+
+u := made([1, 1])
+a := made([6])[0]
+grow(u, a, hidden(1), hidden(5))
+print(u)
+grow(u, a, hidden(1), hidden(7))
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[[0.5], [0.5, 1.0, 2.5, 5.0, 8.5, 13.0]]\n"));
+    CHECK(run.errors.find("index 6 is out of range for a list of length 6") != std::string::npos);
+}
+
+TEST(aRowChosenByAListIsAskedAheadToo) {
+    const std::string loops = R"(add(mut a: List[f64], u: List[List[f64]], order: List[i64], k: i64, n: i64) :=
+    for i in 0 ..< n do a[i] = a[i] + u[order[k]][i]
+
+u := made([2, 4])
+a := made([4])[0].copy()
+order := [hidden(1), hidden(1) - 1]
+add(a, u, order, hidden(1) - 1, hidden(4))
+print(a)
+add(a, u, order, hidden(1), hidden(4))
+)";
+    const Copies copies = copiesIn(loops);
+    CHECK(copies.count > 0);
+    CHECK_EQUAL(copies.checks, 0);
+    const ProgramRun run = runBothWays("aheadOrder", loops);
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, std::string("[1.0, 3.0, 5.0, 7.0]\n"));
+    CHECK(run.errors.find("index 2 is out of range for a list of length 2") != std::string::npos);
 }
