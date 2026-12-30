@@ -36,6 +36,30 @@ window.circle((240, 40), 12, red)
 
 A struct of the program's own with just an `x` and a `y` passes as a point, `window.circle(p.position, 3, red)` ([a struct as a tuple](struct-as-tuple.md)).
 
+## The program places the origin, and y grows up
+
+**The user's choice, Dec 30 2026: `x` grows to the right and `y` upwards, as in a graph, and the program says where `(0, 0)` is.** It is given when the window is made, counted from the bottom left corner, which is where it sits when none is given:
+
+```
+window := Window(480, 480)                         # (0, 0) is the bottom left corner
+window := Window(480, 480, origin = (240, 240))    # (0, 0) is the middle: 240 right, 240 up
+```
+
+A pendulum hangs from the origin:
+
+```
+window := Window(480, 480, origin = (240, 440))
+bob := (200 * sin(angle), -200 * cos(angle))
+```
+
+**Why:** an animation and a graph then agree, "so you can easily plot them together or swap between them later" (the user's reason), and maths goes in as written: `y` is a height, and `vy -= g * dt` falls. Weighed: `y` growing down from the top left corner, as in most tools ([research](../research/WINDOW_SHAPES.md)). There a grid's row 0 is at the top by itself, but every height is turned over by hand, and one forgotten falls upwards with no error. The origin was the user's own idea.
+
+**What follows** (told to the user before the go):
+
+- **It may change while running:** `window.origin = (100, 240)` moves what is drawn after it, so a game can follow its player. A function does it only through a `mut window`.
+- **A square's place is its bottom left corner.**
+- **A grid with row 0 at the top needs a minus sign:** with `origin = (0, 480)`, row `row` of 40 is at `(0, -(row + 1) * 40)`.
+
 ## Each shape says its colour and thickness
 
 **The user's choice, Dec 30 2026: a shape is given its colour, and a line its thickness, in the call that draws it,** as `window.square` takes its colour today. Not built yet:
@@ -57,6 +81,6 @@ window.circle(pivot, 4, grey)
 
 ## Still open
 
-- **How it is written:** the names, how a colour itself is written, whether y grows down or up, and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
+- **How it is written:** the names, how a colour itself is written, and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
 - **Where the window lives:** plots need the same one ([plotting](plotting.md)), so it isn't only for games. Until there is `import` (phase 9) it can only be built in; whether it then moves to the standard library is not decided.
 - **A title and a written score** wait for text, phase 8.

@@ -28,3 +28,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 5**
 
 - [x] The window's file sees only its own names, so `const width := 480` works (modules.md): `window-names-apart`
+
+**Shapes in the window: smooth lines and filled circles, beside the squares; researched first**
+
+- [x] Decided: y grows up, from an origin the program places (`window-origin`, the user's choice, Dec 30 2026; window.md)
