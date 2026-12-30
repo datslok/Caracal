@@ -137,3 +137,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Snake** plays as before, but its board is turned over: the food comes in the same places counted from the bottom.
 - No blind reader: the language's rules are as they were, only the built-in window changed.
 - Planted bugs: 3 tried, all caught.
+
+### `window-lines-circles` (Dec 30 2026)
+
+- `window.line(start, end, thickness, color)` and `window.circle(center, radius, color)`, with smooth edges and round line ends ([window.md](design/window.md)). The user chose round over flat ends from a picture of both.
+- **One function of the runtime draws both,** as a circle is a line of no length with round ends.
+- **Clang called the C library's `sqrt`,** which no program has, so no program with a window linked: it does so to set `errno`. The runtime's flags now say `-fno-math-errno`; the number is the same.
+- **Measured** on the laptop, 1000 by 1000 dots: 0.5 µs a circle of radius 3, 66 µs a line 3 thick across the picture, 140 µs a circle of radius 400, where a square as large takes 70. The large circle took 270 until its filled part shared the square's loop.
+- **A `nan` end drew nothing only by luck:** its length came out as 0, but every row's part was empty. The length is `nan` now, and a test holds it.
+- No blind reader: no rule of the language changed, only the built-in window.
+- Planted bugs: 11 tried, all caught.

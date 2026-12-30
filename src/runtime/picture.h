@@ -20,11 +20,25 @@ struct Box {
     double bottom;
 };
 
+// Every place within the radius of the line between two points: a line with round ends, or a circle where the two are
+// one. In the same units.
+struct Stroke {
+    double startX;
+    double startY;
+    double endX;
+    double endY;
+    double radius;
+};
+
 // Each part from 0 to 255; one outside is taken to the nearest.
 unsigned int colorOf(long long red, long long green, long long blue);
 
 // Fills the dots of the box that lie in the picture. Each edge is rounded to a dot, so boxes sharing an edge meet. An
 // edge that is nan fills nothing.
 void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color);
+
+// Draws the stroke with smooth edges, a dot partly covered mixing its colour with the one there. A radius of 0 or less,
+// or any number that is nan or infinite, draws nothing.
+void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color);
 
 } // namespace runtime

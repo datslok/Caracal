@@ -34,3 +34,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Decided: y grows up, from an origin the program places (`window-origin`, the user's choice, Dec 30 2026; window.md)
 - [x] Built: `origin`, y growing up, and `window.square` given a point: `window-origin` (window.md)
     - [x] Snake drawn and steered with y growing up
+- [x] Decided: a line's ends are round (`window-lines-circles`, the user's choice, Dec 30 2026; window.md)
+- [x] Built: `window.line` and `window.circle`, smooth: `window-lines-circles` (window.md)

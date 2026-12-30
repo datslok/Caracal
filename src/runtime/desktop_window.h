@@ -136,6 +136,11 @@ int caracalWindowIsOpen(long long number);
 void caracalWindowFill(long long number, double left, double top, double right, double bottom, long long red,
                        long long green, long long blue);
 
+// Draws a line between two points with round ends, everything within the radius of it; a circle where the two are one.
+// Counted as above.
+void caracalWindowStroke(long long number, double startX, double startY, double endX, double endY, double radius,
+                         long long red, long long green, long long blue);
+
 // Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
 int caracalWindowPressed(long long number, long long key);
 

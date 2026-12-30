@@ -366,6 +366,15 @@ void caracalWindowFill(long long number, double left, double top, double right, 
     }
 }
 
+void caracalWindowStroke(long long number, double startX, double startY, double endX, double endY, double radius,
+                         long long red, long long green, long long blue) {
+    // A closed one's picture has no dots.
+    if (const DesktopWindow* window = desktopWindow(number)) {
+        drawStroke(window->drawn, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
+                   window->scale, colorOf(red, green, blue));
+    }
+}
+
 int caracalWindowPressed(long long number, long long key) {
     const DesktopWindow* window = desktopWindow(number);
     return window != nullptr && key >= 0 && key < keyCount && window->pressed[key] ? 1 : 0;
