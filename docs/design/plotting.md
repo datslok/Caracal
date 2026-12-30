@@ -82,7 +82,9 @@ animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
 
 **Why:** it says what is meant, and it can stop at an event, as a ball landing, with no length known beforehand. Weighed: a number of steps in the settings, `steps = 2000`, always exact and fit for a simulation without a time, but worked out by hand from the time step ([research](../research/PLOTS.md)). A sum of time steps is rounded, so a condition on time may take one step more: up to 10 by 0.01 takes 1,001.
 
-**Still open:** when it ends if no `until` is given; pictures beside or above each other, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026: with no `until` it goes on forever,** until the window is closed. **Why:** `animate` has the loop, so nothing else says how many steps there are, and a pendulum or planets have no end of their own. Weighed: an error, as for the view, so that every calculation has a length; but a missing end only means that it keeps moving.
+
+**Still open:** pictures beside or above each other, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
 
