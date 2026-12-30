@@ -77,6 +77,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Plotting](design/plotting.md) | Our own plotting library |
+| [Animations](design/animations.md) | A simulation shown moving, its live plot beside it |
 | [A window](design/window.md) | A window to draw in: the program has the loop, nothing only for games built in |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try`; the compiler's messages |
 | [Lessons](design/lessons.md) | The "Learn Caracal" lessons: one short page a topic, tested examples |
@@ -90,7 +91,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 ### Phase 5: basic plots and animations
 
 - *Any number of arguments:* how such a function is written, and what a list given to it means ([arguments](design/arguments.md))
-- *Plots:* line or dots, one curve's colour, several live plots beside one animation, and a live plot whose number of lines changes ([plotting](design/plotting.md))
+- *Plots:* line or dots, one curve's colour, several live plots beside one animation, and a live plot whose number of lines changes ([plotting](design/plotting.md), [animations](design/animations.md))
 
 ### Phase 6: everyday lists and functions
 

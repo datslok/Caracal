@@ -217,3 +217,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The user found the list:** Claude had proposed more numbers in one row, then agreed with ChatGPT's tuple of points; "why not a list?" showed that neither fits a number of pendulums known only while running.
 - **The nested settings are ChatGPT's, pasted by the user,** over Claude's `plotColors` in `AnimationSettings`, which would have written each plot setting twice.
 - **One line in one colour comes first** (the user's idea): several need a function that may give back one point or a list.
+
+### `decide-closed-early` (Dec 30 2026)
+
+- Docs only: `animate` closed before its `until` is true stops the program ([animations.md](design/animations.md)); the user's idea, over the same day's "the rest is calculated at once".
+- **`plotting.md` was split:** what is decided on `animate` moved, word for word, to `animations.md`, as the file was at its budget.
