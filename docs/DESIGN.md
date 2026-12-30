@@ -116,6 +116,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 
 ### Phase 7: bugs
 
+- *Names:* whether a variable may be called `Window`, as a struct or a function may ([modules](design/modules.md)); today it may where its line starts with the name
 - *Slices:* whether an empty one with written ends, `u[3 .. 2]`, warns as a loop does ([intervals](design/intervals.md)); until decided it does
 
 ### Phase 8: threads, `shared` and text

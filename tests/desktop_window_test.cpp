@@ -280,6 +280,25 @@ print(Window(2))
     CHECK_EQUAL(run.output, "8\n");
 }
 
+// The built-in one would take these numbers too, and open a window without a word.
+TEST(aProgramMayHaveItsOwnWindowBelowItsUse) {
+    const ProgramRun function = buildAndRun("windowBelow", R"(open() := Window(10, 20)
+Window(a: i64, b: i64) := a * b
+print(open())
+)");
+    CHECK_EQUAL(function.errors, "");
+    CHECK_EQUAL(function.output, "200\n");
+    const ProgramRun structure = buildAndRun("windowTypeBelow", R"(widened(w: Window) := Window(w.width + 1, w.height)
+Window := struct
+    width: i64
+    height: i64
+windows: List[Window] = [widened(Window(10, 20))]
+print(windows)
+)");
+    CHECK_EQUAL(structure.errors, "");
+    CHECK_EQUAL(structure.output, "[Window(width = 11, height = 20)]\n");
+}
+
 // window.car is a file of its own, which sees only its own names (docs/design/modules.md).
 TEST(aProgramsConstsMayBeNamedAsTheWindowsOwnNames) {
     const ProgramRun run = buildAndRun("windowConsts", R"(const width := 100
@@ -305,15 +324,39 @@ TEST(aProgramsFunctionsAndStructsMayBeNamedAsTheWindowsOwnNames) {
 color(a) := (a, a, a)
 side := struct
     x: f64
+doubled(s: side) := s.x * 2
 
 window := Window(width(99), 80)
 window.square(1, 2, side(30).x, color(200))
 window.show(framesPerSecond = 0)
-print(window.width, width(1), side(3).x)
+print(window.width, width(1), doubled(side(3)))
 )",
                                        {}, hidden());
     CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.output, "100 2 3.0\n");
+    CHECK_EQUAL(run.output, "100 2 6.0\n");
+}
+
+// window.car comes last, so its names are the ones in reach until each part of the program goes back to its own.
+TEST(aProgramSeesItsOwnNamesBesideAWindow) {
+    const ProgramRun run = buildAndRun("windowOwnNames", R"(const width := 100
+const area := width * width
+Cell := struct
+    side: i64
+HasCell := interface
+    cell: Cell
+    fits(self, other: Cell) -> bool
+Room := struct
+    cell: Cell = Cell(width)
+    implements HasCell
+    fits(self, other: Cell) := other.side <= width
+sideOf(cell: Cell) := cell.side + width
+neverCalled(extra) := sideOf(Cell(width)) + extra
+window := Window(width, 80)
+print(area, sideOf(Cell(1)), Room().fits(Cell(200)), window.width)
+)",
+                                       {}, hidden());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "10000 101 false 100\n");
 }
 
 // A body waits while the window's methods and defaults it needs are checked, then sees its own file's names again.

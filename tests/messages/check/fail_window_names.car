@@ -7,6 +7,18 @@ window := Window(width, 80)
 # help: pick another name
 parameter(Window: i64) := Window
 
+Ball := struct
+    size: i64
+    # message at 16: already-defined: `Window` is built in (6)
+    # help: pick another name
+    grow(self, Window: i64) := self.size + Window
+
+# message at 10: already-defined: `Window` is built in (6)
+# note at 13:7: Window is an i64 in this copy, made by the call (8)
+# help: pick another name
+scale := Window => Window * 2
+print(scale(3))
+
 # message at 7: already-defined: `Window` is built in (6)
 # help: pick another name
 blank[Window](a: Window) := a

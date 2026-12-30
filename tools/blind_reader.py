@@ -237,7 +237,9 @@ def keep(path, report):
 
 
 def run_cases(caracal, cases, folder):
-    settings = ["runName=claude", f"timeout={PROGRAM_SECONDS}", f"cache.folder={folder / 'cache'}"]
+    # No window shows on the user's screen, and one never closed by its program closes itself.
+    settings = ["runName=claude", f"timeout={PROGRAM_SECONDS}", f"cache.folder={folder / 'cache'}",
+                "showWindows=false", "windowFrames=30"]
     options = [word for setting in settings for word in ["--set", setting]]
 
     def run(case):

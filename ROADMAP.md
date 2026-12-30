@@ -52,7 +52,6 @@ Milestone: a pendulum swinging beside its own live plot.
 
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
-- [x] The window's file sees only its own names, so `const width := 480` works (modules.md): `window-names-apart`
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [ ] Decide first: whether y grows down or up (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept
@@ -117,6 +116,8 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same for a struct with a blank: `p: Pair[f64] = if c then Pair(1, 2) else Pair(3, 4)`
 - [ ] `t: (List[i64], i64) = ([], 1)` is told the empty list's type is unknown, though the line writes it
     - [ ] The same for a list whose elements share no type alone, `t: (List[f64], i64) = ([a, n], 1)`, `a` a `u8`
+- [ ] A variable called `Window` in one function hides the built-in one from every other (modules.md)
+    - [ ] Decide: whether a variable may be called `Window` at all; `Window, door := 3, 4` is refused today
 - [ ] A comma after the last parameter, `f(x: i64,) := x`, is taken; undecided, so an error until then (DESIGN.md)
 - [ ] Decide: whether an empty slice with written ends, `u[3 .. 2]`, warns as a loop does (intervals.md)
 - [ ] Misleading messages, each found by hand
