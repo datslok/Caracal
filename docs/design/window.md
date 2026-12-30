@@ -72,6 +72,25 @@ window.circle(pivot, 4, grey)
 
 **Why:** each line says everything about its shape, so it can be moved or deleted and no other shape changes. Weighed: `window.color = grey`, kept until changed, shorter for many shapes alike. But a function that sets the colour to red leaves it red for its caller's next circle, with no error. Shapes that look alike are drawn in a loop or a small function, which says the colour once. raylib, pygame and macroquad give it in the call, Processing and Luxor set it before ([research](../research/WINDOW_SHAPES.md)).
 
+## A line's ends are round
+
+**The user's choice, Dec 30 2026:** a line ends in half a circle as wide as the line, so lines drawn from point to point join smoothly:
+
+```
+for i in 1 ..< points.len() do
+    window.line(points[i - 1], points[i], 20, grey)
+```
+
+**Why:** a curve is many short lines, and flat ends leave a notch at each corner of a thick one. Weighed: flat ends, exact for a thick bar or a wall, where a round one reaches half its thickness past each point.
+
+**With it** (told to the user before the go):
+
+- **The order:** `line(start, end, thickness, color)` and `circle(center, radius, color)`, a circle always filled.
+- **In the window's units:** a thickness and a radius grow with the screen's scale, as a square's side does.
+- **A thickness or a radius of 0 or less draws nothing,** with no error, as a square's side does.
+- **What is drawn later covers what was drawn before.**
+- **Left out until something needs them:** a circle's outline, see-through colours, and one call for many points.
+
 ## For now, something playable
 
 **The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 13), so nothing here binds them. Until then:
