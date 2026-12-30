@@ -188,7 +188,7 @@ plot(t, θ)
 - **Lists that grow and shrink:** of numbers, structs or other lists, on their own or inside a struct; `xs.remove(last)` takes one out, and `xs.remove(0, keepOrder = false)` does it fast anywhere in a long list; `ships.removeWhere(s => s.fuel <= 0)` takes out every one it is true for. Lists compare whole, `xs == ys`, and by `xs < ys`, true where every pair is, in lists of lists too.
 - **Tables:** `print(grid, aligned = true)` lines up the columns.
 - **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
-- **A window to draw in:** coloured squares and the arrow keys, enough for [a game of snake](examples/snake.car).
+- **A window to draw in:** coloured squares, smooth lines and circles, and the arrow keys, enough for [a game of snake](examples/snake.car).
 - **Slices:** a part of a list, used where it lies, with nothing copied:
 
 ```

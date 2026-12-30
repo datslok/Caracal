@@ -285,6 +285,8 @@ TEST(aStrokeOfNoSizeOrNoPlaceDrawsNothing) {
         CHECK_EQUAL(redsAfterStroke({.startX = place, .startY = 1, .endX = 4, .endY = 2, .radius = 1}), nothing);
         CHECK_EQUAL(redsAfterStroke({.startX = 1, .startY = 1, .endX = 4, .endY = place, .radius = 1}), nothing);
         CHECK_EQUAL(redsAfterStroke({.startX = place, .startY = 1, .endX = place, .endY = 1, .radius = 1}), nothing);
+        CHECK_EQUAL(redsAfterStroke({.startX = 1, .startY = 1, .endX = place, .endY = 1, .radius = 1}), nothing);
+        CHECK_EQUAL(redsAfterStroke({.startX = 1, .startY = place, .endX = 1, .endY = 1, .radius = 1}), nothing);
     }
 }
 
@@ -390,8 +392,8 @@ TEST(aStrokeIsDrawnInItsWindow) {
     const HiddenWindow window(100, 80);
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
     const auto dotAt = [&inside](double x, double y) {
-        return inside.shown.dots[static_cast<int>(y * inside.scale) * inside.shown.width +
-                                 static_cast<int>(x * inside.scale)];
+        return inside.shown
+            .dots[static_cast<int>(y * inside.scale) * inside.shown.width + static_cast<int>(x * inside.scale)];
     };
     runtime::caracalWindowStroke(window.number, 20, 20, 60, 20, 5, 255, 0, 0);
     window.show();

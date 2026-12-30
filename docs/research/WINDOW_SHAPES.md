@@ -23,7 +23,7 @@ Research for phase 5's shapes, Dec 30 2026. The window itself: [GAME_WINDOW.md](
 
 - **How far a dot is from the shape** is enough for both ([Quilez](https://iquilezles.org/articles/distfunctions2d/)): from a circle, the distance to its centre less the radius; from a line, the distance to the nearest place on it, less half its thickness, which also rounds its ends.
 - **The shade** goes from full to none over about one dot at the edge *(from memory)*. One method for both shapes and every thickness, where Wu's draws only thin lines.
-- **Its cost** should grow with the dots a shape's box covers; a long slanted line's box is mostly empty, so each row should start where the line is. Not measured.
+- **Its cost** should grow with the dots a shape's box covers; a long slanted line's box is mostly empty, so each row should start where the line is. Built so and measured (`docs/BUILDLOG.md`, `window-lines-circles`).
 - **pygame's thick lines** have squared ends, so lines joined at a corner leave a gap; round ends fill it.
 
 ## A place, tried in Caracal

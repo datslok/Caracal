@@ -22,7 +22,7 @@ while window.isOpen() do
 
 ## A place is a point
 
-**The user's choice, Dec 30 2026: a shape's place is given as a point, `(x: f64, y: f64)`,** a line's as its two ends. Built for `window.square`, not yet for lines and circles; the methods' names and the order of the rest are not decided:
+**The user's choice, Dec 30 2026: a shape's place is given as a point, `(x: f64, y: f64)`,** a line's as its two ends:
 
 ```
 pivot := (240, 440)
@@ -62,7 +62,7 @@ bob := (200 * sin(angle), -200 * cos(angle))
 
 ## Each shape says its colour and thickness
 
-**The user's choice, Dec 30 2026: a shape is given its colour, and a line its thickness, in the call that draws it,** as `window.square` takes its colour today. Not built yet:
+**The user's choice, Dec 30 2026: a shape is given its colour, and a line its thickness, in the call that draws it,** as `window.square` takes its colour:
 
 ```
 window.line(pivot, bob, 3, grey)

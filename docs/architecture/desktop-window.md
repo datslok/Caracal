@@ -7,7 +7,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 ## Three layers
 
 - **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
-- **Five functions of the runtime,** which `window.car` calls by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Pressed` and `Show`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **Six functions of the runtime,** which `window.car` calls by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Pressed` and `Show`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
 ## Joining `window.car`
@@ -25,14 +25,23 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 - **Keys:** a press is kept from the moment its message is read, in one `show`, to the next `show`. A held key repeats in Windows, and only its first message counts.
 - **Closed,** by its button or Alt+F4: the pictures are freed, `isOpen` is false, and drawing on goes nowhere.
 
+## Lines and circles
+
+`drawStroke` (`picture.cpp`) draws both: every place within a radius of the line between two points, a circle being a line of no length. `window.car` hands it half the thickness.
+
+- **A dot's cover** comes from its middle's distance to the line between the points: the radius plus half a dot, less that distance, from 0 to 1. Never more than the thickness, so a line thinner than a dot fades and doesn't break up. The colour is mixed with what is under it by that much.
+- **Only the dots it touches:** for each row, the shape's outline, two circles and two sides, tells where it starts and ends (`spanAt`), so a long slanted line never pays for the empty box around it. The dots well inside, found the same way half a dot in from the edge, are filled without a distance.
+- **Not on whole dots, unlike a square:** a line 1 thick between two rows of dots is shared by both at half strength. So something moving slowly glides.
+
 ## Limits
 
 - 16 windows a program, counting closed ones; 16384 units a side. `Window`'s own checks say so.
 - Windows 10 version 1703 at least, for `SetProcessDpiAwarenessContext`: on an older one a program with a window doesn't start.
 - Windows makes no window narrower than its title bar needs, about 130 units; the rest of the inside is then black.
+- A slanted line with an end 10^16 dots away is drawn up to 2 dots beside its place, as an `f64` has no digits left for it; at 10^15, a tenth of a dot.
 - The window answers only during `show` ([why](../design/window.md)).
 
 ## Tests
 
-- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden, and `windowFrames` closes it after so many frames. `everyExampleRunsCleanly` (`tests/lessons_test.cpp`) runs the games in `examples/` with both. The runtime's tests read its picture in memory and post keys to it. Where `window.car` puts a square is tested by making its text the program's own struct, over functions that print what they are told.
+- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden, and `windowFrames` closes it after so many frames. `everyExampleRunsCleanly` (`tests/lessons_test.cpp`) runs the games in `examples/` with both. The runtime's tests read its picture in memory and post keys to it. Lines and circles are held dot by dot to the distance rule worked out plainly, on 3,000 drawn at random. Where `window.car` puts a shape is tested by making its text the program's own struct, over functions that print what they are told.
 - **Not tested:** what Windows puts on the glass, two screens of different scales, and the beat's exactness, as tests use no real time.

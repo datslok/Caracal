@@ -24,6 +24,18 @@ Window := struct
         bottom := self.height - (self.origin.y + corner.y)
         caracalWindowFill(self.number, left, top, right, bottom, color.red, color.green, color.blue)
 
+    # A line from one point to the other, its ends round, so lines joined into a curve have no notch at the corners.
+    line(self, start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64, color: (red: i64, green: i64, blue: i64)) :=
+        startX := self.origin.x + start.x
+        startY := self.height - (self.origin.y + start.y)
+        endX := self.origin.x + end.x
+        endY := self.height - (self.origin.y + end.y)
+        caracalWindowStroke(self.number, startX, startY, endX, endY, thickness / 2, color.red, color.green, color.blue)
+
+    # A filled circle, which is a line of no length.
+    circle(self, center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64)) :=
+        self.line(center, center, 2 * radius, color)
+
     # Shows the frame drawn, waits until the next is due, and starts that one from black.
     show(self, framesPerSecond: f64 = 60) := caracalWindowShow(self.number, framesPerSecond)
 

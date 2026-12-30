@@ -102,9 +102,10 @@ endif()
 # Freestanding for 64-bit Windows; the processor level is the program's own, set when it is compiled (the bitcode's
 # is removed on merging). No -ffast-math: decimals stay exact (CLAUDE.md rule 3). No contracted multiply-adds, which
 # a program for an FMA processor would fuse, so the bits can't depend on the processor (docs/research/POWERS.md).
+# No errno, which nothing here has: with it, a square root would call the C library's; the result is the same.
 # Paths relative to the repo, so no folder of this machine is in the compiler (rule 7) and every build is alike.
 set(RUNTIME_CLANG_FLAGS
-    --target=x86_64-pc-windows-msvc -std=c++23 -O2 -march=x86-64-v2 -ffp-contract=off -ffreestanding
+    --target=x86_64-pc-windows-msvc -std=c++23 -O2 -march=x86-64-v2 -ffp-contract=off -fno-math-errno -ffreestanding
     -fno-exceptions -fno-rtti -fno-ident -ffile-prefix-map=${CMAKE_SOURCE_DIR}/= -fdebug-compilation-dir=. -Wall -Wextra -Werror
     -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_BINARY_DIR}/generated -isystem ${LLVM_LIBC}
 )
