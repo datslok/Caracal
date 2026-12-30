@@ -253,3 +253,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **It paid before it was built:** a struct holding a list as the state found `show(x, p = x)` emptying `x` (`default-takes-list`), and 125,000 calls in one file found that the compiler numbers its types in 16 bits, unchecked (phase 7).
 - **Unoptimised for the whole, both levels for a part:** 22,664 calls took 10 to 13 s at `-O0` and about 160 s at `-O2`.
 - **Planted:** the old crash brings `tests.exe` down; a default taking a list unasked and an argument's name not looked at each fail it.
+
+### `plan-default-looks` (Dec 30 2026)
+
+- Docs only: a left-out default naming a list is to look at it, the user's choice, in phase 7 ([arguments.md](design/arguments.md)).
