@@ -8,8 +8,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 
 ```
 t := 0 .. 10 by 0.01
-plot(t, sin(t))
-show()
+plot(curve(t, sin(t)))
 ```
 
 - **Starts with the basics:** lines, scatter plots, histograms, heatmaps, saving as images. A rarer kind of plot is added when it's needed.
@@ -21,6 +20,26 @@ show()
 - **Everywhere Caracal runs,** ClowderOS included, with no Python installed.
 
 **Why:** quick prototyping rarely needs unusual plots (the user's experience), and a bridge would need Python installed, pass big data across slowly, and mix two languages' errors.
+
+## A plot alone in its window
+
+**The user's choice, Dec 30 2026: `plot` is given its curves, as many as one likes, or a list of them.** Not built yet; `curve` is its working name:
+
+```
+plot(curve(times, angles))                          # one
+plot(curve(times, angles), curve(times, speeds))    # several, on the same axes
+plot(curves)                                        # a list, collected in a loop
+```
+
+- **One call is the whole plot:** its axes fit themselves, it opens a window, and the program waits until that is closed. A second `plot` after it starts afresh, so there is no `show()` to forget.
+- **`curve(xs, ys)` gives a [`Picture`](#one-function-animates-a-simulation),** the same as in an animation. It only looks at the lists, so they can be used again.
+- **It asks for something new in the language,** in every function and not for `plot` alone: [any number of arguments](arguments.md). Until then `plot` isn't built; the animations come first (the user's choice, the same day).
+
+**Why:** nobody should have to know about `overlay`, or about lists, to see a curve or two (the user's reason); a list is met only by someone who made one, as in a loop over starting values. Weighed ([research](../research/PLOTS.md)):
+
+- **`plot(times, angles)`, once a line, then `show()`,** the sketch of Dec 1 2026, whose feel the user liked. But a forgotten `show()` shows nothing, with no message, and the lines have to gather in a hidden plot, while [functions never see a script's variables](consts.md).
+- **`graph := Plot()`, `graph.add(times, angles)`, `graph.show()`:** nothing hidden, but three lines for one curve, and a `show()` to forget.
+- **`plot(overlay([…]))`** and **always a list, `plot([curve(times, angles)])`:** nothing new in the language, but more to know for the simplest plot.
 
 ## One function animates a simulation
 
@@ -135,7 +154,7 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot
 
 **Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
 
-**Still open:** several plots, or several lines in one, as two energies; line or dots, and the colours; how a line and a circle in a picture say their colour and thickness.
+**Still open:** several live plots, or several lines in one, as two energies; line or dots, and the colours, here and in a plot alone; how a line and a circle in a picture say their colour and thickness.
 
 ## The program keeps a live plot's points
 

@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
-- **Next:** Decide first: how a plot is written alone in its window; several lines, line or dots, colours
-- **Then:** Decide first, for `animate`: how a line and a circle say their colour and thickness
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)
+- **Next:** Decide first: how a line and a circle say their colour and thickness
+- **Then:** Decide first: several live plots, or several lines in one; line or dots, colours
 
 ---
 
@@ -52,13 +52,18 @@ Milestone: a pendulum swinging beside its own live plot.
 
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
-- [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
-    - [ ] Decide first: how a plot is written alone in its window; several lines, line or dots, colours
-    - [ ] Decide first, for `animate`: how a line and a circle say their colour and thickness
-    - [ ] `animate(state, step, draw, settings)`, `animateAll`, `plot`, pictures, `overlay`; the ideal gas rewritten (plotting.md)
+- [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)
+    - [ ] Decide first: how a line and a circle say their colour and thickness
+    - [ ] Decide first: several live plots, or several lines in one; line or dots, colours
+    - [ ] `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
+    - [ ] Its live plot, `plot = p => (p.time, p.angle)`, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+    - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
+- [ ] Functions taking any number of arguments, or a list of them, for `plot` (arguments.md); researched first
+    - [ ] Decide first: how such a function is written, and what a list given to it means
+- [ ] A plot alone in its window, `plot(curve(x, y))`, of one or more curves, written in Caracal (plotting.md)
+    - [ ] Decide first: line or dots, and the colours, where the live plot hasn't settled them
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
-- [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
 - [ ] A lesson on drawing and plotting
 - [ ] The milestone: the pendulum beside its plot, in `examples/`
 
