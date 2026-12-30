@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** A table test of calls: each way to give an argument with each kind of parameter (testing.md)
-- **Then:** `x.start` and `x.end` of an interval or a range (intervals.md)
+- **Next:** `x.start` and `x.end` of an interval or a range (intervals.md)
+- **Then:** `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] A table test of calls: each way to give an argument with each kind of parameter (testing.md)
     - [ ] `x.start` and `x.end` of an interval or a range (intervals.md)
     - [ ] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
@@ -165,6 +164,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
     - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`
+- [ ] More than some 65,000 types crash the compiler: `Type` holds 16 bits, unchecked; 70,000 unnamed functions did
 - [ ] The compiler's own code
     - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless
     - [ ] `plant.py` counts a plant that doesn't compile as caught when only the random programs run

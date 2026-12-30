@@ -93,10 +93,24 @@ std::optional<std::vector<bool>> refusedCases(const std::string& setup, std::spa
     }
     // One more, for a mistake in the setup itself.
     std::vector<bool> refused(cases.size() + 1, false);
-    const auto front = runFrontEnd(joined(setup, cases));
+    // Every call named, not only the first and last few.
+    const auto front = runFrontEnd(joined(setup, cases), Through::check, {}, {.maxCallNotes = 0});
+    const auto caseAt = [&](base::Span span) { return caseOfLine[front->files.locate(span.start).line - 1]; };
     for (const diagnostics::Diagnostic& message : front->collector.sorted()) {
-        if (diagnostics::severity(message.kind) == diagnostics::Severity::error) {
-            refused[caseOfLine[front->files.locate(message.span->start).line - 1]] = true;
+        if (diagnostics::severity(message.kind) != diagnostics::Severity::error) {
+            continue;
+        }
+        bool isACases = false;
+        if (caseAt(*message.span) == cases.size()) {
+            for (const diagnostics::Note& note : message.notes) {
+                if (note.span && caseAt(*note.span) < cases.size()) {
+                    refused[caseAt(*note.span)] = true;
+                    isACases = true;
+                }
+            }
+        }
+        if (!isACases) {
+            refused[caseAt(*message.span)] = true;
         }
     }
     return refused;
@@ -104,7 +118,8 @@ std::optional<std::vector<bool>> refusedCases(const std::string& setup, std::spa
     return std::nullopt;
 }
 
-void checkEveryCase(const std::string& name, const std::string& setup, const std::vector<Case>& cases) {
+void checkEveryCase(const std::string& name, const std::string& setup, const std::vector<Case>& cases,
+                    const std::vector<int>& levels) {
     const std::optional<std::vector<bool>> refused = refusedInRounds(setup, cases);
     if (!refused) {
         const auto crashes = [&](std::span<const Case> some) { return !refusedCases(setup, some); };
@@ -123,7 +138,7 @@ void checkEveryCase(const std::string& name, const std::string& setup, const std
         }
     }
     const std::filesystem::path folder = freshFolder(name);
-    for (const int optimize : {0, 2}) {
+    for (const int optimize : levels) {
         const ProgramRun run = runCases(folder, setup, accepted, optimize);
         if (run.exitCode != 0) {
             const auto fails = [&](std::span<const Case> some) {

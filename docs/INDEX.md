@@ -169,6 +169,7 @@
 | [architecture/testing.md](architecture/testing.md) | How the tests work: the framework, running them, `visible_tests.ps1`, the progress bar |
 | [architecture/every-use.md](architecture/every-use.md) | The table test of every two uses of places on one line: its places, rules, parts, large structs, cost |
 | [architecture/every-change.md](architecture/every-change.md) | The table test changing a struct with a `check` in every way: its places, changes, how checks print |
+| [architecture/every-call.md](architecture/every-call.md) | The table test of calls: every two kinds of parameter, each given in every way; its states, forms, wrong kinds, cost |
 | [architecture/waiting-table.md](architecture/waiting-table.md) | The table test of a list waiting for its type, reached and used in every way: its rules, twins, known gaps |
 | [architecture/test-runner.md](architecture/test-runner.md) | How `tests.exe` runs tests in helpers, eight at once, and what a timed-out one was waiting for |
 | [architecture/command-line.md](architecture/command-line.md) | How caracal reads its command line: --set, aliases, the settings visitor |

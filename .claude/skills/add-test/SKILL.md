@@ -18,7 +18,7 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
     - A new way to make, move, change or free a list also goes in `tools/random_lists.py`, compared with Python.
     - **A new rule is tried beside the old ones** (the user's, Dec 14): in an `if`'s branches, a loop, moved, a part moved, looked at, in a function calling itself.
     - **What a step leaves for later is run once beside it** (the user's, Dec 22).
-    - **The tables (the user's, Dec 15 and 20):** a new place, use or line joins `tests/every_use_test.cpp`; a way to change or reach a struct, `tests/every_change_test.cpp`; a list, `tests/waiting_table_test.cpp`.
+    - **The tables (the user's, Dec 15, 20, 30):** a new place, use or line joins `every_use`; a way to change or reach a struct, `every_change`; a list, `waiting_table`; a kind of parameter, `every_call`.
     - A refusal added or lifted: try every line reaching it, `=`, `a, b = ...`, unpacked from a call, a swap (the user's, Dec 17).
 7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format never settles on their layout. Join with `+`.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.

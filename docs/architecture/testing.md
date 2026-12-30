@@ -95,7 +95,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 
 ## Every two uses on one line
 
-How `tests/every_use_test.cpp` tries every two uses of places on one line: [every-use.md](every-use.md). Its siblings: for structs' checks, [every-change.md](every-change.md); for lists waiting for their type, [waiting-table.md](waiting-table.md).
+How `tests/every_use_test.cpp` tries every two uses of places on one line: [every-use.md](every-use.md). Its siblings: for structs' checks, [every-change.md](every-change.md); for lists waiting for their type, [waiting-table.md](waiting-table.md); for calls, [every-call.md](every-call.md).
 
 ## Random programs
 
