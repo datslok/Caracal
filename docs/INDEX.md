@@ -92,7 +92,7 @@
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
 | [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `if c then a else b`: which comes first, how far each side reaches, several in a row, the two types, what runs |
-| [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent |
+| [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent; a struct built from an indented block, left out |
 | [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule |
 | [research/STRUCTS_IN_LLVM.md](research/STRUCTS_IN_LLVM.md) | Structs in LLVM: fields, attributes such as `noalias`, copying without a C library, field order |
