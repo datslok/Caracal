@@ -181,3 +181,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Docs only: the mistake at 10, a claim reasoned and not measured. Explaining `animate`, Claude showed examples that couldn't compile, and `plan-change` asks for a run only of an option's example. The user chose that every example shown to them is run, with a stand-in for what isn't built.
 - **It stands in `CLAUDE.md`,** read in every session, as an explanation loads no skill. To make room, its dates say "the user's" for "the user's rule", and two sentences are shorter.
+
+### `decide-view` (Dec 30 2026)
+
+- Docs only: the rest of how a simulation is animated ([plotting.md](design/plotting.md), [research](research/PLOTS.md)): the view, the end, several at once, the speed, a live plot beside it. Nothing built.
+- **The user's measure for each:** Caracal handles as much of the complexity as possible. It dropped `column([row([…]), row([…])])` for four gases, which Claude recommended, for `animateAll`, which takes one gas's step and drawing.
+- **Claude recommended the time step in the animation's settings, and took it back:** ChatGPT, whose answers the user pasted, saw that a setting for watching would then change the physics. It also found that a step forgetting its clock would hang the animation.
+- **A compiler crash found by the trials,** a mistake in a method reached beside an unnamed function; to be fixed before `animate` is built.
+- **Trials** are in `build/kept/plot/`, which git doesn't have.

@@ -30,14 +30,14 @@ show()
 
 **The user's choice, Dec 30 2026: it needs no control while it runs, and nothing beyond 2D, for now.** A program steered by keys writes its own loop, as snake does.
 
-**The user's choice, Dec 30 2026: it is `animate(state, step, draw)`,** what it is, how it changes, and how it looks. `step` and `draw` are functions, unnamed or with names of the program's own:
+**The user's choice, Dec 30 2026: it is `animate(state, step, draw, settings)`,** what it is, how it changes, and how it looks; the settings, chosen after, are further down. `step` and `draw` are functions, unnamed or with names of the program's own:
 
 ```
-animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size))
+animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size), settings = settings)
 
 moveGas(mut g: Gas) := g.step(0.01)
 drawGas(g: Gas) := dots(g.particles, g.size)
-animate(gas, moveGas, drawGas)
+animate(gas, moveGas, drawGas, settings)
 ```
 
 **Why:** it asks nothing of the simulation, which may be a struct, a list or a number, with or without a time: a drum's two lists that swap, or a formula of `t`. Weighed: a method `picture(self)` in the simulation, the shortest call, but drawing is then back inside the physics; `animate` calling `step(dt)` and reading `time` itself, which only some simulations have. Of the names, `move` says too little for a drum or a magnet's spins, and `picture` sounds as if it took a picture, not the function making one ([research](../research/PLOTS.md)).
@@ -48,23 +48,98 @@ animate(gas, moveGas, drawGas)
 - **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
 - **`draw` only looks at the state** and gives one `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares.
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
-- **Steps per frame and frames per second are settings,** apart from the time step, which stays in the program's own `step`. Steps are counted, not timed, so a slow computer gives the same numbers.
+- **The time step stays in the program's own `step`.** How many steps a picture takes is counted, not timed, so a slow computer plays slower but gives the same numbers.
 
-**The user's choice, Dec 30 2026: the settings are a struct with defaults,** given last and left out when nothing is changed; `AnimationSettings` is its working name:
+**The user's choice, Dec 30 2026: the settings are a struct,** given last, with a default for everything but the view; `AnimationSettings` is its working name:
 
 ```
-settings := AnimationSettings(width = 1920, height = 1080)
-animate(gas, stepGas, drawGas)
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 1080)
 animate(gas, stepGas, drawGas, settings)
 ```
 
-It holds what is true for the whole animation: the window's size, frames per second, steps per frame, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
 
-**Still open:** how much of the world is shown, pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. Not built yet. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
+
+**The user's choice, Dec 30 2026: the view is two intervals, from where to where in each direction:**
+
+```
+settings := AnimationSettings(x = -1.5 .. 1.5, y = -1.5 .. 0.5)
+```
+
+**When its shape isn't the window's, it is fitted in the best way possible,** "like an ultra widescreen video played on a 16:9 monitor" (the user's words): all of it is seen, as large as the window allows, one scale in both directions, and what is left of the window stays empty.
+
+**Why:** it reads as a graph's axes do, and the edges are seen in the program. Weighed: a middle and a width, `center = (0, -0.5), across = 3`, which always has the window's shape and moves like a camera, but its edges have to be worked out ([research](../research/PLOTS.md)).
+
+**The user's choice, Dec 30 2026: the view must be said,** so `animate` without settings is an error, and so are settings without `x` and `y`. This changes the same day's choice that the settings may be left out. **Why:** nobody gets a half-empty window and wonders why, and it can be loosened later with no old program breaking. Weighed: a standard view from -1 to 1 both ways, so the shortest call works, but half of a gas 2 wide is then out of sight, and planets altogether, with no message. Left out: fitted to the first picture, which a pendulum starting at one side swings out of.
+
+**The user's choice, Dec 30 2026: it ends when a condition on the state is true,** given in the call as `until`. Not built yet:
+
+```
+animate(pendulum, p => p.step(0.01), swing, settings, until = p => p.time >= 20)
+animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
+```
+
+**Why:** it says what is meant, and it can stop at an event, as a ball landing, with no length known beforehand. Weighed: a number of steps in the settings, `steps = 2000`, always exact and fit for a simulation without a time, but worked out by hand from the time step ([research](../research/PLOTS.md)). A sum of time steps is rounded, so a condition on time may take one step more: up to 10 by 0.01 takes 1,001.
+
+**The user's choice, Dec 30 2026: with no `until` it goes on forever,** until the window is closed. **Why:** `animate` has the loop, so nothing else says how many steps there are, and a pendulum or planets have no end of their own. Weighed: an error, as for the view, so that every calculation has a length; but a missing end only means that it keeps moving.
+
+**The user's choice, Dec 30 2026, "a good place to start": several simulations are animated by describing one,** and Caracal moves, draws and places them all. Not built yet; `animateAll` is its working name:
+
+```
+show(gas: Gas) := dots(gas.particles, gas.size)
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1)
+animateAll(gases, g => g.step(0.01), show, settings)
+```
+
+- **Caracal picks the number of columns that makes the places largest,** filled in the list's order, left to right, then down, with equal gaps, the whole in the window's middle. It goes by the view, the window and the number of simulations, never by what moves, so the places stay put.
+- **All have the same view,** so sizes can be compared: a place is as large as the view, and a gas half as wide fills half of it.
+- **An `until` counts for each one:** each stops at its own end, and the animation ends when the last one stops.
+- **A name of its own,** as a function has one version, and a single simulation may itself be a list, as a drum is.
+
+**Why:** Caracal should "handle as much of the complexity as possible so the guy trying to look at his physics doesnt have to know about it" (the user's words). Weighed, both with `animate` and a list as its state: `column([row([…]), row([…])])`, laid out like the window, which the user found overly complex; and each picture moved by hand in one world, exact, but the places and gaps are worked out by the program ([research](../research/PLOTS.md)).
+
+**The user's choice, Dec 30 2026: how fast it plays is said by `time` and `speed`, and both may be left out.** Not built yet:
+
+```
+stepPendulum(mut p: Pendulum) := p.step(0.001)
+
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, speed = 2)
+animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
+```
+
+| Written | What is seen |
+|---|---|
+| neither | 60 steps a second |
+| `time` | real time |
+| `time` and `speed = 2` | twice real time |
+| `speed = 2` | 120 steps a second |
+
+- **`time`, in the call, shows where the simulation keeps its clock.** Before each picture Caracal takes steps until the clock has caught up with the screen, so no one works out steps per picture. It may be any number that grows: `time = m => m.flips` with `speed = 200` shows 200 flips a second.
+- **`speed`, in the settings, is 1 when left out.**
+- **A step that doesn't move the time forward stops the program with an error,** or Caracal would step for ever, waiting for the clock (found by ChatGPT, whose answer the user pasted).
+- **Frames per second stays a setting,** and only decides how smooth it looks.
+
+**Why:** the time step decides how accurate the physics is, so it stays in the program's own `step`, and changing it never changes how fast the animation looks. Weighed: the time step in the settings, handed to `step` as `dt`, so Caracal knows the time by itself, but an animation's setting would then change the physics, and a magnet's spins have none; and `stepsPerSecond`, fit for every simulation, but worked out by hand, and beside `speed` one of the two would be ignored in silence ([research](../research/PLOTS.md)).
+
+**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Not built yet:
+
+```
+animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot = p => (p.time, p.angle))
+```
+
+- **It gives a point,** across and up, so anything is plotted against anything: `plot = p => (p.angle, p.speed)` gives a pendulum's phase portrait.
+- **Caracal asks for it at every step** (the user's choice, the same day; brought by ChatGPT, whose answer the user pasted), not only at each picture: 1,000 points a second with steps of 0.001, so no peak between two pictures is missed, and the curve is the same at any `speed`. A long run has more points than the plot has room for, so what is drawn is thinned out, never what is kept.
+- **Caracal keeps the points,** places the plot beside the picture, and fits its axes.
+- **A line is drawn from each point to the next, in the order they came,** so it may turn back on itself. Only dots, for values that jump, are a choice to come.
+
+**Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
+
+**Still open:** several plots, or several lines in one, as two energies; line or dots, and the colours; how a line and a circle in a picture say their colour and thickness.
 
 ## The program keeps a live plot's points
 
-**The user's choice, Dec 30 2026: the program keeps the points in lists of its own, and hands the lists over each frame.** Not built yet; the names, and how the plot is placed, are not decided:
+**The user's choice, Dec 30 2026, for a program with its own loop: it keeps the points in lists of its own, and hands the lists over each frame.** In `animate`, chosen later that day, [Caracal keeps them](#one-function-animates-a-simulation). Not built yet; the names, and how the plot is placed, are not decided:
 
 ```
 times.append(time)
