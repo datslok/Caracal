@@ -1,6 +1,6 @@
 # A window to draw in
 
-Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 28 2026. Built the same day, the first program for it [a game of snake](../../examples/snake.car) (the user's ask); how it works: [desktop-window.md](../architecture/desktop-window.md).
+Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 28 2026 unless a section says otherwise. Built the same day, the first program for it [a game of snake](../../examples/snake.car) (the user's ask); how it works: [desktop-window.md](../architecture/desktop-window.md).
 
 ## The program has the loop
 
@@ -20,6 +20,22 @@ while window.isOpen() do
 
 **Rule (the user's): no feature made only for games is built into Caracal;** if there is to be one, it goes in a library for games.
 
+## A place is a point
+
+**The user's choice, Dec 30 2026: a shape's place is given as a point, `(x: f64, y: f64)`,** a line's as its two ends. Not built yet; the methods' names and the order of the rest are not decided:
+
+```
+pivot := (240, 40)
+bob := (240 + 200 * sin(angle), 40 + 200 * cos(angle))
+window.line(pivot, bob, 3, red)
+window.circle(bob, 12, red)
+window.circle((240, 40), 12, red)
+```
+
+**Why:** a line connects two points, as in maths, and four numbers in a row lose that: `line(240, bobX, 40, bobY, …)` draws another line in silence. Weighed: plain numbers, as `window.square` takes today, with the fewest brackets; and anything having an `x` and a `y`, which takes a struct of the program's own but not a bare `(240, 40)` ([research](../research/WINDOW_SHAPES.md)). `window.square` is to take a point too.
+
+**Still open, asked before the ideal gas is drawn:** a struct of the program's own, `window.circle(p.position, 3, red)`, an error today ([tuples](tuples.md), "Still open").
+
 ## For now, something playable
 
 **The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 13), so nothing here binds them. Until then:
@@ -29,6 +45,6 @@ while window.isOpen() do
 
 ## Still open
 
-- **How it is written:** the names, colours and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
+- **How it is written:** the names, colours, a line's thickness, whether y grows down or up, and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
 - **Where the window lives:** plots need the same one ([plotting](plotting.md)), so it isn't only for games. Until there is `import` (phase 9) it can only be built in; whether it then moves to the standard library is not decided.
 - **A title and a written score** wait for text, phase 8.

@@ -35,6 +35,8 @@ Dec 30 2026, with a stand-in window that prints what it is given.
 | Numbers, `x: f64, y: f64` | written `240, 40` | written `p.position.x, p.position.y` | written `q.x, q.y` |
 | A tuple, `center: (x: f64, y: f64)` | works | an error; `(p.position.x, p.position.y)` works | works; `(y := 1.0, x := 2.0)` is an error, "`x` and `y` are swapped" |
 | No type, reading `center.x` | an error told inside `window.car` | works | works |
+| An interface asking for `x: f64` and `y: f64` | an error, it has no field `x` | works | works; `(x := 240, y := 40)` is an error, its parts being i64s |
 
 - **Four numbers in the wrong order,** `line(240, bobX, 40, bobY, …)`, run in silence and draw another line.
+- **Letting an interface name a bare `(240, 40)`'s parts** would give the order of its lines a meaning, where today it goes by names alone.
 - **A struct's field may be such a tuple:** with `position: (x: f64, y: f64)`, `p.position.x += 0.5` and `circle(p.position, …)` both work, but tuples have no `+`.

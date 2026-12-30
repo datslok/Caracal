@@ -17,3 +17,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
     - [x] Snake's colours made `const`s: `snake-const-colors`
+
+**Shapes in the window: smooth lines and filled circles, beside the squares; researched first**
+
+- [x] How a place is given: a point, `(x, y)` (`window-shapes`, the user's choice, Dec 30 2026; window.md)
