@@ -1,0 +1,49 @@
+# A default naming a list the function is only lent would take it from its caller: `again = xs` left `xs` empty.
+# message at 19: moved-out-of-list: `shown` still needs `xs` itself, so a default can't take it (2)
+# note at 11:1: xs is a List[f64] where the call leaves out `again` (12)
+# help: copy it: `xs.copy()`
+# fix maybe: 21 (0) ".copy()"
+shown(xs, again = xs) := print(xs, again)
+# One with every type written is told without a call.
+# message at 43: moved-out-of-list: `written` still needs `xs` itself, so a default can't take it (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 45 (0) ".copy()"
+written(xs: List[f64], again: List[f64] = xs) := print(xs, again)
+# message at 27: moved-out-of-list: `blank` still needs `x` itself, so a default can't take it (1)
+# note at 12:1: x is a List[f64] where the call leaves out `again` (12)
+# help: copy it: `x.copy()`
+# fix maybe: 28 (0) ".copy()"
+blank[T](x: T, again: T = x) := print(x, again)
+Ship := struct
+    points: List[f64]
+# message at 21: moved-out-of-list: `part` still needs `ship.points` itself, so a default can't take it (11)
+# note at 14:1: ship is a Ship where the call leaves out `points` (17)
+# help: copy it: `ship.points.copy()`
+# fix maybe: 32 (0) ".copy()"
+part(ship, points = ship.points) := print(ship, points)
+# message at 46: moved-out-of-list: `either` still needs `xs` itself, so a default can't take it (2)
+# note at 15:1: xs is a List[f64], ys is a List[f64] and first is a bool where the call leaves out `picked` (26)
+# help: copy it: `xs.copy()`
+# fix maybe: 48 (0) ".copy()"
+either(xs, ys, first, picked = if first then xs else ys) := print(xs, picked)
+# message at 19: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
+# note at 16:1: grid is a List[List[f64]] where the call leaves out `first` (19)
+# help: copy it: `grid[0].copy()`
+# fix maybe: 26 (0) ".copy()"
+row(grid, first = grid[0]) := print(grid, first)
+shown([1.5])
+blank([1.5])
+blank(2.5)
+part(Ship([1.5]))
+either([1.5], [2.5], true)
+row([[1.5], [2.5]])
+# A list kept may be handed on, but then it is gone.
+# message at 25: moved-out-of-list: `handed` still needs `xs` itself, so a default can't take it (2)
+# note at 19:1: xs is a List[f64] where the call leaves out `again` (13)
+# help: copy it: `xs.copy()`
+# fix maybe: 27 (0) ".copy()"
+handed(keep xs, again = xs) := print(xs, again)
+handed([1.5])
+# A copy, a number and a length are the default's own.
+copied(xs, again = xs.copy(), first = xs[0], count = xs.len()) := print(xs, again, first, count)
+copied([1.5])

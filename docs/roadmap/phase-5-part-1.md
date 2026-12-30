@@ -56,3 +56,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Decided: `until` is checked after each step, never before the first (animations.md)
 - [x] Decided: an interval's ends are read as `start` and `end` (intervals.md)
 - [x] Fix first: a function given beside a left-out default that is a function crashes the compiler: `default-function-crash`
+- [x] Fix first: a left-out default naming a list empties it, `show(x, p = x)`: `default-takes-list`
