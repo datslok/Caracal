@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-- **Next:** Built: `origin`, y growing up, and `window.square` given a point: `window-origin` (window.md)
+- **In:** Shapes in the window: smooth lines and filled circles, beside the squares; researched first > Built: `origin`, y growing up, and `window.square` given a point: `window-origin` (window.md)
+- **Next:** Snake drawn and steered with y growing up
 - **Then:** Lines and circles, `window.line` and `window.circle`, planned with the user first (WINDOW_SHAPES.md)
 
 ---
@@ -54,6 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [ ] Built: `origin`, y growing up, and `window.square` given a point: `window-origin` (window.md)
+        - [ ] Snake drawn and steered with y growing up
     - [ ] Lines and circles, `window.line` and `window.circle`, planned with the user first (WINDOW_SHAPES.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)

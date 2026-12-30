@@ -3,12 +3,14 @@
 #include "build_helpers.h"
 #include "runtime/desktop_window.h"
 #include "runtime/picture.h"
+#include "runtime/window_car.h"
 
 #include <windows.h>
 
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -91,6 +93,28 @@ pipeline::Settings hidden() {
     pipeline::Settings settings;
     settings.lower.showWindows = false;
     return settings;
+}
+
+// What a program's squares ask the runtime to fill, printed as left, top, right and bottom: window.car itself, as the
+// program's own struct, over functions of these lines in place of the runtime's.
+std::string filledBy(const std::string& testName, const std::string& drawing) {
+    const std::span<const unsigned char> file = runtime::windowCar();
+    std::string window(file.begin(), file.end());
+    const std::string runtimesPrefix = "caracalWindow";
+    for (std::size_t at = window.find(runtimesPrefix); at != std::string::npos; at = window.find(runtimesPrefix)) {
+        window.replace(at, runtimesPrefix.size(), "told");
+    }
+    const std::string told = R"(toldOpen(width: i64, height: i64) := 1
+toldIsOpen(number: i64) := true
+toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, green: i64, blue: i64) :=
+    print(left, top, right, bottom)
+toldPressed(number: i64, key: i64) := false
+toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
+const ink := (255, 0, 0)
+)";
+    const ProgramRun run = buildAndRun(testName, told + window + "\n" + drawing);
+    CHECK_EQUAL(run.errors, "");
+    return run.output;
 }
 
 } // namespace
@@ -242,13 +266,47 @@ TEST(aNumberThatIsNoWindowsIsNeverOpen) {
     CHECK(runtime::caracalWindowIsOpen(1000) == 0);
 }
 
+// As in a graph: y grows up, and (0, 0) is the bottom left corner until the program places it.
+TEST(aSquareStandsOnItsCornerCountedFromTheOrigin) {
+    const std::string filled = filledBy("windowOrigin", R"(plain := Window(100, 80)
+plain.square((1, 2.5), 30, ink)
+middle := Window(100, 80, origin = (50, 40))
+middle.square((0, 0), 10, ink)
+middle.square((-10, -10), 10, ink)
+middle.origin = (20, 0)
+middle.square(corner = (0, 0), side = 10, color = ink)
+Place := struct
+    x: f64
+    y: f64
+placed := Window(100, 80, origin = Place(1, 2))
+placed.square(Place(3, 4), 5, ink)
+)");
+    CHECK_EQUAL(filled, R"(1.0 47.5 31.0 77.5
+50.0 30.0 60.0 40.0
+40.0 40.0 50.0 50.0
+20.0 70.0 30.0 80.0
+4.0 69.0 9.0 74.0
+)");
+}
+
+// The one's right and top are the other's left and bottom to the last digit, so no line of dots opens between them.
+TEST(squaresSideBySideShareAnEdgeExactly) {
+    const std::string filled = filledBy("windowEdges", R"(window := Window(100, 80, origin = (0.1, 0.1))
+window.square((0.1, 0.1), 0.4, ink)
+window.square((0.1 + 0.4, 0.1 + 0.4), 0.4, ink)
+)");
+    CHECK_EQUAL(filled, R"(0.2 79.4 0.6 79.8
+0.6 79.0 1.0 79.4
+)");
+}
+
 TEST(aProgramDrawsInAWindow) {
     const ProgramRun run = buildAndRun("desktopWindow", R"(green := (40, 200, 80)
 window := Window(100, 80)
 frames := 0
 while window.isOpen() and frames < 3 do
-    window.square(1, 2.5, 30, green)
-    window.square(x = 40, y = 2, side = 30, color = (255, 0, 0))
+    window.square((1, 2.5), 30, green)
+    window.square(corner = (40, 2), side = 30, color = (255, 0, 0))
     window.show(framesPerSecond = 0)
     frames += 1
 print(frames, window.width, window.isOpen(), window.pressedLeft())
@@ -310,7 +368,7 @@ const side := 30
 const color := (40, 200, 80)
 const framesPerSecond := 0
 window := Window(width, height)
-window.square(x, y, side, color)
+window.square((x, y), side, color)
 window.show(framesPerSecond)
 print(window.width, window.height, number, x, y, side, color[0], framesPerSecond)
 )",
@@ -327,7 +385,7 @@ side := struct
 doubled(s: side) := s.x * 2
 
 window := Window(width(99), 80)
-window.square(1, 2, side(30).x, color(200))
+window.square((1, 2), side(30).x, color(200))
 window.show(framesPerSecond = 0)
 print(window.width, width(1), doubled(side(3)))
 )",
@@ -364,7 +422,7 @@ TEST(aBodyUsingAWindowKeepsItsOwnFilesNames) {
     const ProgramRun run = buildAndRun("windowInBodies", R"(const width := 100
 const side := 30
 framed(window: Window) :=
-    window.square(1, 2, side, (200, 0, 0))
+    window.square((1, 2), side, (200, 0, 0))
     window.show(framesPerSecond = 0)
     return width + side
 opened(height) :=
