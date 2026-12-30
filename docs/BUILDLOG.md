@@ -206,3 +206,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-shape-sizes` (Dec 30 2026)
 
 - Docs only: in an animation, a shape's size is in the units of its position ([plotting.md](design/plotting.md)). The user first said SI units, then asked whether binding to them was wise; `planets.car`, in AU, shows why not.
+
+### `decide-plot-settings` (Dec 30 2026)
+
+- Docs only: `plot` takes a settings struct, `PlotSettings`, by name and always optional ([plotting.md](design/plotting.md)); the user's idea.
