@@ -62,6 +62,15 @@ animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
 
 **Why:** it says what is meant, and it can stop at an event, as a ball landing, with no length known beforehand. Weighed: a number of steps in the settings, `steps = 2000`, always exact and fit for a simulation without a time, but worked out by hand from the time step ([research](../research/PLOTS.md)). A sum of time steps is rounded, so a condition on time may take one step more: up to 10 by 0.01 takes 1,001.
 
+**The user's choice, Dec 30 2026: `until` is checked after each step,** never before the first. Not built yet:
+
+```
+ball := Ball(0.0, 10.0)      # on the ground, thrown upwards
+animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
+```
+
+**Why:** the ball flies, and lands at 2.03 s. A state already at its end still takes one step, which rarely matters. Weighed: before each step too, as a `while` does, so a run already done takes none, but this ball then ends at time 0, never having moved. Left out: only at each picture, as the result would depend on the frame rate.
+
 **The user's choice, Dec 30 2026: with no `until` it goes on forever,** until the window is closed. **Why:** `animate` has the loop, so nothing else says how many steps there are, and a pendulum or planets have no end of their own. Weighed: an error, as for the view, so that every calculation has a length; but a missing end only means that it keeps moving.
 
 **The user's choice, Dec 30 2026: closed before its `until` is true, the program stops,** and nothing after `animate` runs. Not built yet:
