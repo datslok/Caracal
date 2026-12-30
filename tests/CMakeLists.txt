@@ -118,6 +118,7 @@ add_executable(tests
     function_value_test.cpp
     function_type_blank_test.cpp
     whole_to_decimal_test.cpp
+    struct_as_tuple_test.cpp
     struct_blank_test.cpp
     table_cases.cpp
     struct_list_print_test.cpp
