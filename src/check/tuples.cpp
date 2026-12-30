@@ -575,6 +575,9 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
         if (const std::optional<Operand> copying = copyNamed(node, tuple)) {
             return *copying;
         }
+        if (const std::optional<Operand> end = endNamed(node, tuple, span)) {
+            return *end;
+        }
         return Operand::broken(
             context.reportError(
                 diagnostics::Kind::mismatchedTypes, tuple.span,

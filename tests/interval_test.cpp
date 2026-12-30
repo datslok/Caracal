@@ -152,3 +152,126 @@ for i in 0 .. 4 by 2 do
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// `x.start` and `x.end` are the ends as written, a left-out one too (the user's choice, docs/design/intervals.md).
+TEST(anIntervalsEndsAreRead) {
+    const ProgramRun run = buildAndRun("intervalEnds", R"(x := -1.5 .. 1.5
+print(x.start)
+print(x.end)
+print(x.end - x.start)
+print((0 ..< 5).end)
+print((0 <.. 5).start)
+n := 7
+open := n <..< n + 1
+print(open.start)
+print(open.end)
+print((n .. 2).start)
+print((-2 .. 3.5).start)
+)");
+    CHECK_EQUAL(run.output, "-1.5\n1.5\n3.0\n5\n0\n7\n8\n7\n-2.0\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Each end in its interval's own type, to the type's edges.
+TEST(anIntervalsEndsKeepTheirType) {
+    const ProgramRun run = buildAndRun("intervalEndTypes", R"(bytes: Interval[u8] = 3 .. 255
+low: u8 = bytes.start
+print(low)
+print(bytes.end)
+signed: Interval[i8] = -128 .. 127
+print(signed.start)
+wide: Interval[u64] = 1 .. 18446744073709551615
+print(wide.end)
+halves: Interval[f32] = 0.1 .. 2
+print(halves.start)
+print(halves.end)
+)");
+    CHECK_EQUAL(run.output, "3\n255\n-128\n18446744073709551615\n0.1\n2.0\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Wherever an interval may be: an input with its type or without, a field, a tuple's part, an element's field, given
+// back, picked by an `if`; and worked out for a const.
+TEST(anIntervalsEndsAreReadWhereverItIs) {
+    const ProgramRun run = buildAndRun("intervalEndPlaces", R"(View := struct
+    x: Interval[f64]
+    y: Interval[f64] = -1 .. 1
+    height(self) := self.y.end - self.y.start
+width(x) := x.end - x.start
+typed(x: Interval[i64]) -> i64 := x.end - x.start
+upTo(n: i64) := 0 ..< n
+print(width(0.5 .. 2.0))
+print(width(3 .. 10))
+print(typed(3 .. 10))
+print(upTo(6).end)
+view := View(x = -3 .. 5)
+print(view.x.end - view.x.start)
+print(view.height())
+print(View(2 .. 3).x.start)
+views := [view, View(x = 7 .. 9)]
+print(views[1].x.start)
+pair := (box := 1 .. 2, n := 9)
+print(pair.box.end)
+c := view.x.end > 0
+print((if c then (1 .. 2) else (3 .. 4)).start)
+picked := if c then view.x else view.y
+print(picked.start)
+const span := (0.5 .. 2.0).end - 0.5
+print(span)
+for i in typed(0 .. 2) .. upTo(4).end do
+    print(i)
+)");
+    CHECK_EQUAL(run.output, "1.5\n7\n7\n6\n8.0\n2.0\n2.0\n7.0\n2\n1\n-3.0\n1.5\n2\n3\n4\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// An end read before a call on its line changes the interval is the old one, and an interval may be made from itself.
+TEST(anIntervalsEndIsReadWhereTheLineSaysIt) {
+    const ProgramRun run = buildAndRun("intervalEndChanged", R"(widen(mut x: Interval[i64]) -> i64 :=
+    x = x.start - 1 .. x.end + 1
+    return x.end
+x := 0 .. 10
+print(x.end * 100 + widen(x))
+print(x.start)
+old := x.end
+x = x.start .. 50
+print(old)
+print(x.end)
+)");
+    CHECK_EQUAL(run.output, "1011\n-1\n11\n50\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Cases a reader of the rule alone thought of (docs/research/BLIND_READER.md): each end worked out once, a struct with
+// a `start` and an `end` of its own in the same function, an `if` over two forms, and a method moving its interval.
+TEST(anIntervalsEndsMeetTheOtherRules) {
+    const ProgramRun run = buildAndRun("intervalEndMeetings", R"(Trip := struct
+    start: i64
+    end: i64
+View := struct
+    x: Interval[f64]
+    shift(mut self, d: f64) :=
+        self.x = self.x.start + d .. self.x.end + d
+noisy(n: i64) -> i64 :=
+    print(n)
+    return n * 10
+width(x) := x.end - x.start
+print((noisy(1) .. noisy(2)).end)
+print(width(Trip(10, 25)), width(10 .. 12))
+c := false
+picked := if c then (0 .. 5) else (2 <..< 8)
+print(picked.start, picked.end, 8 in picked)
+view := View(0 .. 2)
+view.shift(1.5)
+print(view.x.start, view.x.end)
+capped(x: Interval[i64], top: i64 = x.end) := top - x.start
+print(capped(2 .. 10), capped(2 .. 10, 5))
+)");
+    CHECK_EQUAL(run.output, "1\n2\n20\n15 2\n2 8 false\n1.5 3.5\n8 3\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}

@@ -462,6 +462,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::makeInterval:
         return makeInterval(instruction);
+    case Op::intervalEnd:
+        return builder.CreateExtractValue(valueOf(instruction.first), instruction.second);
     case Op::inInterval:
         return inInterval(instruction);
     case Op::makeRange:
