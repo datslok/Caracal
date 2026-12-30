@@ -55,6 +55,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
     - [ ] Decide first: how a plot is written, alone in its window and beside a drawing
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+- [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
 - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
 - [ ] A lesson on drawing and plotting
 - [ ] The milestone: the pendulum beside its plot, in `examples/`
@@ -281,7 +282,6 @@ Milestone: a million points read from a file and plotted live.
     - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
 - [ ] Snake's window (phase 4) made ready for plots: its mouse read, its size changed; researched first
     - [ ] Decide first: whether it has a thread of its own, how its calls, colours and keys are written (window.md)
-    - [ ] Decide first: whether a program with a window, started by a double click, opens a console too (GAME_WINDOW.md)
     - [ ] Decide: whether the window moves to the standard library, once there is `import` (window.md)
 - [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
     - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live

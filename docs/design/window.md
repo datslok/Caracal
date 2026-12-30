@@ -107,6 +107,20 @@ while window.isOpen() and gases[0].time < measuredFor do
 
 **What is measured never depends on the window** (brought by the user the same day): the simulation says when it is done, and the window then closes by itself. Closed early, it only ends the watching: the rest is calculated at once, and the table is the same.
 
+## A command window only for a program that prints
+
+**Rule (the user's, Dec 30 2026): a program that prints something opens a command window, and one that doesn't opens none. Once open, it stays until the user closes it.** Not built yet: until then every program started by a double click gets one, gone when the program ends.
+
+**Why:** a game shows only its own window, and what a program prints can be read. The ideal gas prints its table last, and started by a double click its command window closed with it, the table unseen.
+
+**What follows** (told to the user before the go):
+
+- **It opens at the first print, not at the start:** snake shows only the game until its score is printed.
+- **An error that stops a program counts as printing,** or the program would vanish without a word.
+- **Started from a terminal, nothing changes:** the text is printed there, and the program ends as it does now.
+
+Weighed: it closes with the program, which leaves nothing on the screen but loses what is printed last; and it closes at any key, which a player pressing the arrow keys would hit at once. How: [research](../research/GAME_WINDOW.md).
+
 ## For now, something playable
 
 **The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 13), so nothing here binds them. Until then:

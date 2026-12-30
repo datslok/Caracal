@@ -74,6 +74,12 @@ Tried Dec 29 2026 (laptop) for the basic plots, phase 5, with the window hidden,
 - **Round numbers on an axis:** Heckbert's method, steps of 1, 2 or 5 times a power of ten ([1990](https://www.ri.cmu.edu/publications/nice-numbers-for-graph-labels)). With few numbers its axis can reach far past the data ([Talbot and others, 2010](https://www.tableau.com/sites/default/files/2023-01/infovis2010-talbot-tickmarks.pdf)).
 - **Smooth lines:** Wu's method shades the two dots nearest the line, for lines one dot wide; thicker ones need more ([Wikipedia](https://en.wikipedia.org/wiki/Xiaolin_Wu%27s_line_algorithm)).
 
-## Not looked at yet
+## A console only when something is printed
 
-- A program started by a double click opens a console beside its window *(from memory)*, as programs are linked for the console (`src/codegen/link.cpp`); whether one with a window should.
+What the user decided on Dec 30 2026 ([window.md](../design/window.md)); read the same day, nothing tried yet. Programs are linked for the console today (`src/codegen/link.cpp`), so Windows opens one at a double click.
+
+- **Windows 11 24H2 (build 26100) and later:** a console program whose manifest sets `consoleAllocationPolicy` to `detached` tells Windows "to skip allocating a console", yet a shell still waits for it to end ([console allocation policy](https://learn.microsoft.com/en-us/windows/console/console-allocation-policy)). In a shell it seems to use the console there; the page only implies it.
+- **Opening one later:** `AllocConsole` makes a console and sets the three standard streams to it, and fails if the program has one ([AllocConsole](https://learn.microsoft.com/en-us/windows/console/allocconsole)). `AllocConsoleWithOptions`, also from 24H2, doesn't fail then ([its page](https://learn.microsoft.com/en-us/windows/console/allocconsolewithoptions)).
+- **Older Windows:** programs should act as they always have, by their kind ([the design's discussion](https://github.com/microsoft/terminal/pull/7337/checks), a search result's summary), so a console opens at the start.
+- **Not linked as a graphical program instead:** a shell doesn't wait for one, nor does it get the shell's console (the policy page), so `print` from a terminal would show nothing.
+- **To try first:** a small program with the manifest, by a double click and in a terminal, printing and not.
