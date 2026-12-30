@@ -56,6 +56,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
     - [ ] Decide first: how a plot is written, alone in its window and beside a drawing
     - [ ] Decide first, for `animate`: how fast it plays, so that no one works out steps per picture
     - [ ] Decide first, for `animate`: two pictures of one simulation, as the pendulum beside its plot
+    - [ ] Fix first: a mistake in a step crashes the compiler beside an unnamed function (PLOTS.md)
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, pictures and `overlay`; the ideal gas rewritten (plotting.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
