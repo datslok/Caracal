@@ -64,3 +64,50 @@ print(Two(), Two(b = 2.5), r)
 Two(a = 1, b = 1) Two(a = 1.0, b = 2.5) Two(a = 1, b = 1)
 )");
 }
+
+// Left out, a default that is an unnamed function works beside a function given, by name or not, whose body isn't
+// checked yet: the shape of `animate(state, step, until = ...)` (docs/design/animations.md).
+TEST(aBlankDefaultMayBeAFunction) {
+    const ProgramRun run = buildAndRun("blankDefaultFunction", R"(twice(mut x: f64) := x *= 2
+count[T](mut state: T, step: mut T -> nothing, until: T -> bool = s => true, time: T -> f64 = s => nan) :=
+    steps := 0
+    while steps < 5 do
+        step(state)
+        steps += 1
+        if until(state) then return steps
+    return steps
+x := 1.0
+byName := count(x, twice)
+print(byName, x)
+unnamed := count(x, y => twice(y))
+print(unnamed, x)
+oneLeftOut := count(x, twice, time = y => y)
+print(oneLeftOut, x)
+otherLeftOut := count(x, twice, y => y > 20)
+print(otherLeftOut, x)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "1 2.0\n1 4.0\n1 8.0\n2 32.0\n");
+}
+
+// Unnamed functions inside one another, their inputs alike, and a `T` named inside: `2a + 1.5`, then a 3 of `T`'s type.
+TEST(aBlankDefaultMayHoldFunctionsInsideOneAnother) {
+    const ProgramRun run = buildAndRun("blankDefaultFunctionsInside", whole + R"(at(f: f64 -> f64, x: f64) := f(x)
+twiceOf[T](x: T, f: T -> f64 = a => at(b => 2 * b, a -> f64) + at(a => a + 1, 0.5)) := f(x)
+sameKind[T: Whole](x: T, f: T -> T = a => (3 -> T)) := f(x)
+print(twiceOf(5 -> u8), twiceOf(1.5))
+print(sameKind(5 -> u8), sameKind(1.5))
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "11.5 4.5\n3 3.0\n");
+}
+
+// The `b` after an unnamed function with an input `b` is the script's own again: 2 * 5 + 100.
+TEST(anInputsNameIsTheVariablesAgainAfterItsFunction) {
+    const ProgramRun run = buildAndRun("inputNameAfterFunction", R"(at(f: f64 -> f64, x: f64) := f(x)
+b := 100.0
+print(at(a => at(b => 2 * b, a) + b, 5.0))
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "110.0\n");
+}

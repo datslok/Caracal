@@ -54,3 +54,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Decided: the live plot has a point for each line, its `PlotSettings` inside the animation's (animations.md)
 - [x] Decided: `animate` closed before its `until` is true stops the program (animations.md)
 - [x] Decided: `until` is checked after each step, never before the first (animations.md)
+- [x] Decided: an interval's ends are read as `start` and `end` (intervals.md)
+- [x] Fix first: a function given beside a left-out default that is a function crashes the compiler: `default-function-crash`

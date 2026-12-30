@@ -50,6 +50,16 @@ for t in 0.0 .. 1.0 do         # error: an interval with decimal ends needs `by`
 
 **Why:** one rule for every form and for decimals alike, `0.0 <.. 1.0 by 0.1` being 0.1, …, 1.0. Groovy started an open range at start + 1 and then stepped, `6, 8, …` here, one of its shipped bugs ([research](../research/RANGES.md)).
 
+**The user's choice, Dec 30 2026: the ends of an interval or a range are read as `start` and `end`.** Not built yet:
+
+```
+x := -1.5 .. 1.5
+x.end - x.start            # 3.0
+(10 .. 0 by -1).start      # 10
+```
+
+**Why:** the words already used for them, and right for a range counting down too. `animate` needs them, to know how wide [its view](animations.md) is. Weighed: `low` and `high`, closer to maths' lowest and highest, but unclear for that range; Swift has `lowerBound` and `upperBound` *(from a search's summary)*. Left out: `a, b := x`, which in Python takes out the elements.
+
 **Rule (the user's, Dec 4 2026): a range's step may be of any whole type, taken by its true value;** the range keeps its ends' type.
 
 ```

@@ -106,7 +106,7 @@ Tried Dec 30 2026 (laptop, window hidden): `animate`, `Picture`, `line`, `circle
 - **No clock given** can be a default that gives `nan`: 60 steps a second then. A clock that forgets to move ran until the step count overflowed, so it needs its own stop.
 - **Four gases, 5,000 particles, 2,000 pictures** as fast as they come: 11 s, the start counted, so about 5 ms a picture.
 - **An interval's ends can't be read yet,** nor an interval printed. Swift has `lowerBound` and `upperBound` ([docs](https://developer.apple.com/documentation/swift/closedrange.md) *(summary)*).
-- **A crash in the way:** a function given beside a parameter whose default is an unnamed function ends the compiler. With that parameter given too, `go(x, twice, y => false)`, it runs:
+- **A crash in the way,** fixed the same day (`default-function-crash`): a function given beside a parameter whose default, an unnamed function, was left out ended the compiler:
 
 ```
 twice(mut x: f64) := x *= 2
@@ -114,6 +114,12 @@ go[T](mut s: T, step: mut T -> nothing, until: T -> bool = q => false) := step(s
 x := 1.0
 go(x, twice)
 ```
+
+**The plan** (the user's go, Dec 30 2026):
+
+- **Its own Caracal file** beside `window.car`, joined only to a program naming `animate` or `animateAll`. `line`, `circle` and the like exist only there, and a program's own thing of the same name wins, a parameter or a variable too.
+- **Stopping the program,** closed early or a clock standing still, asks the runtime, as Caracal has no way to say it yet.
+- **Its cost** grows with the steps taken and the shapes drawn; a program without it pays one lookup.
 
 ## Drawing a long live plot
 
