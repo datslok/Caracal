@@ -1,0 +1,59 @@
+# A const's struct leaving a field to its default (docs/design/consts.md): what can't be worked out while compiling.
+half(x: f64) := x / 2
+Ball := struct
+    x: f64
+    # message at 19: not-constant: a const is worked out from numbers and other consts, but this calls `half` (7)
+    # note at 6:17: the call leaves out `radius` (7)
+    radius: f64 = half(3)
+const called := Ball(1)
+const calledToo := Ball(2)
+const given := Ball(1, 2)
+Part := struct
+    n: i64
+    share: i64 = 100 // n
+# message at 18: division-by-zero: `share`'s default stops here: division by zero (7)
+const stopped := Part(0)
+Bag := struct
+    n: i64
+    xs: List[i64] = [1, 2]
+# message at 17: not-constant: a const is worked out while compiling, but `xs`'s default needs the program running (6)
+const listed := Bag(1)
+Disc := struct
+    x: f64
+    radius: f64 = x - 2
+    check radius > 0
+# message at 16: check-fails: `Disc`'s check fails here: `radius > 0` (4)
+# note at 20:11: the check (10)
+const small := Disc(1)
+Table := struct
+    disc: Disc = Disc(2)
+# message at 16: check-fails: `Disc`'s check fails here: `radius > 0` (7)
+# note at 20:11: the check (10)
+const table := Table()
+Loop := struct
+    n: i64
+    m: i64 = loop
+# message at 7: const-loop: `loop` is worked out from itself (4)
+const loop := Loop(1).m
+Deep := struct
+    n: i64
+    m: i64 = Deep(n + 1).m
+# message at 15: not-built-yet: `m`'s default stops here: structs built in each other's defaults go at most 100 deep in a const (7)
+const deep := Deep(0)
+Fine := struct
+    n: i64
+    twice: i64 = n * 2
+Runs := struct
+    n: i64
+    halved: f64 = half(n)
+# message at 14: script-variable-in-function: `twiceOf` can't see the script's variable `fine`, defined on line 40 (4)
+# help: it never changes, so it can be a const: `const fine := Fine(4)`
+# fix maybe: 40:1 (0) "const "
+# help: or pass it in as a parameter
+twiceOf() := fine.twice
+fine := Fine(4)
+# message at 15: script-variable-in-function: `halvedOf` can't see the script's variable `runs`, defined on line 42 (4)
+# help: pass it in as a parameter
+halvedOf() := runs.halved
+runs := Runs(4)
+print(called, calledToo, given, stopped, listed, small, table, loop, deep, twiceOf(), halvedOf())
