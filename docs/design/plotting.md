@@ -21,3 +21,56 @@ show()
 - **Everywhere Caracal runs,** ClowderOS included, with no Python installed.
 
 **Why:** quick prototyping rarely needs unusual plots (the user's experience), and a bridge would need Python installed, pass big data across slowly, and mix two languages' errors.
+
+## One function animates a simulation
+
+**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Not built yet.
+
+**Why:** "a physicist shouldnt need to know how to make an animation to be able to do it in caracal" (the user's words). They had noticed that the ideal gas was cluttered with animation code: 32 of its 100 lines that aren't blank only draw. Weighed: the program keeps its loop and Caracal only scales and places what is drawn, 6 lines instead of 32; what happens each frame is then seen in the program, but the loop is still written in every simulation.
+
+**The user's choice, Dec 30 2026: it needs no control while it runs, and nothing beyond 2D, for now.** A program steered by keys writes its own loop, as snake does.
+
+**The user's choice, Dec 30 2026: it is `animate(state, step, draw)`,** what it is, how it changes, and how it looks. `step` and `draw` are functions, unnamed or with names of the program's own:
+
+```
+animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size))
+
+moveGas(mut g: Gas) := g.step(0.01)
+drawGas(g: Gas) := dots(g.particles, g.size)
+animate(gas, moveGas, drawGas)
+```
+
+**Why:** it asks nothing of the simulation, which may be a struct, a list or a number, with or without a time: a drum's two lists that swap, or a formula of `t`. Weighed: a method `picture(self)` in the simulation, the shortest call, but drawing is then back inside the physics; `animate` calling `step(dt)` and reading `time` itself, which only some simulations have. Of the names, `move` says too little for a drum or a magnet's spins, and `picture` sounds as if it took a picture, not the function making one ([research](../research/PLOTS.md)).
+
+**With it** (told to the user before the choice):
+
+- **The starting state is drawn before the first step,** or the initial conditions are never seen.
+- **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
+- **`draw` only looks at the state** and gives one `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares.
+- **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
+- **Steps per frame and frames per second are settings,** apart from the time step, which stays in the program's own `step`. Steps are counted, not timed, so a slow computer gives the same numbers.
+
+**The user's choice, Dec 30 2026: the settings are a struct with defaults,** given last and left out when nothing is changed; `AnimationSettings` is its working name:
+
+```
+settings := AnimationSettings(width = 1920, height = 1080)
+animate(gas, stepGas, drawGas)
+animate(gas, stepGas, drawGas, settings)
+```
+
+It holds what is true for the whole animation: the window's size, frames per second, steps per frame, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+
+**Still open:** how much of the world is shown, pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
+
+## The program keeps a live plot's points
+
+**The user's choice, Dec 30 2026: the program keeps the points in lists of its own, and hands the lists over each frame.** Not built yet; the names, and how the plot is placed, are not decided:
+
+```
+times.append(time)
+angles.append(angle)
+window.plot(times, angles, corner, size, blue)
+window.show()
+```
+
+**Why:** the same kind of call draws a finished calculation and a live one, the lists stay the program's, to measure or print, and it fits a program that has the loop and [says everything in each call](window.md). Weighed: a plot that keeps the points, given one at a time, `graph.add(time, angle)`, as in VPython: no lists to look after, and `x` and `y` always arrive together, but lists already filled need a second way in. It can be written on top of this one later ([research](../research/PLOTS.md)).

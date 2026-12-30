@@ -96,3 +96,5 @@ Background only: no decision rests on these.
 | A program with `consoleAllocationPolicy` `detached` opens no console at a double click, uses the terminal's when started there, and acts as before on an older Windows (Dec 30 2026) | GAME_WINDOW.md, a console only when something is printed |
 | macroquad's and Processing's lines take four numbers, not two points (Dec 30 2026) | WINDOW_SHAPES.md, how others write them |
 | A shape's smooth edge goes from full to no shade over about one dot (Dec 30 2026) | WINDOW_SHAPES.md, smooth edges |
+| VPython's graph fits its axes by itself; matplotlib's line keeps a copy of its lists; in ImPlot the program keeps the points (Dec 30 2026) | PLOTS.md, who keeps a live plot's points |
+| Agents.jl draws its agents' places, with settings for colour and size; Mesa's page has a button to run (Dec 30 2026) | PLOTS.md, one function that animates |

@@ -42,6 +42,27 @@ total := kinetic
 - Whether `:=`, `=` or a comma may end an unfinished line.
 - `1 if x > 0` with `else` on the next line, and that form below a function's `:=` without `return` (decided Dec 8 2026, both, [lines](../design/lines.md)).
 
+## A struct built from an indented block
+
+The user's idea, Dec 30 2026, weighed the same day and left out (their choice): brackets on one line, or the fields on lines of their own without them.
+
+```
+settings := AnimationSettings        # not built, left out
+    width = 1920
+    height = 1080
+
+settings := AnimationSettings(       # works
+    width = 1920,
+    height = 1080
+)
+```
+
+- **For it:** it looks like the struct's definition, with no brackets or commas, and settings inside settings read as an outline. It could be told apart: a type's name alone is an error today, "`AnimationSettings` is a type, not a value" (run).
+- **Against it:** nothing new can be said with it. With its last field deleted, the bare name left is an error, where `AnimationSettings()` still means every default. The user's first guess at it was `AnimationSettings()` with lines below, so it isn't plain either.
+- **A line that slips out of the block** is mostly an error, "`height` isn't defined", but changes a variable of that name in silence.
+- **CoffeeScript** builds objects by indentation; one developer reports that deleting a single space changed what the code meant ([Tapestry's author](https://tapestryjava.blogspot.com/2012/08/coffeescript-cautions.html), from a search's summary). Other languages were not looked up.
+- **Allowing it later breaks no program.**
+
 [nim]: https://github.com/nim-lang/Nim/blob/devel/doc/grammar.txt
 [julia]: https://docs.julialang.org/en/v1/manual/noteworthy-differences/
 [r]: https://cran.r-project.org/doc/manuals/r-release/R-lang.html

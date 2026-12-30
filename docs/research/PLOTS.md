@@ -1,0 +1,68 @@
+# How a plot is written
+
+Research for phase 5's basic plot, Dec 30 2026. What is decided: [plotting.md](../design/plotting.md) and [window.md](../design/window.md). Round numbers on an axis and smooth lines: [GAME_WINDOW.md](GAME_WINDOW.md). A fact marked *(summary)* was seen only through a search's summary or a tool's, not read.
+
+## Who keeps a live plot's points
+
+| Tool | How a live plot is written | Who keeps the points | Axes that fit |
+|---|---|---|---|
+| VPython ([docs](https://glowscript.org/docs/VPythonDocs/graph.html)) | `a = gcurve()`, then `a.plot(x, sin(x))` in the program's loop beside `rate(30)` | The curve; it also takes a whole list, and `gc.data = [...]` replaces it | By themselves *(from memory)*; with `scroll=True` the program gives the first `xmin` and `xmax`, and old points are deleted |
+| Makie ([docs](https://docs.makie.org/stable/explanations/animation)) | A list of points is watched: `points[] = push!(points[], new_point)`, then a short sleep | The program, in a wrapper the plot watches | After a change only when `autolimits!(ax)` is called ([forum](https://discourse.julialang.org/t/update-xlims-in-interactive-glmakie/93825) *(summary)*) |
+| matplotlib ([example](https://matplotlib.org/stable/gallery/animation/double_pendulum.html) *(summary)*) | A function `animate(i)`, called by the library, gives each line its lists again with `set_data` | The program, and a copy in the line *(from memory)* | On request, with `relim()` and `autoscale_view()` *(summary)* |
+| egui_plot, Rust ([docs](https://docs.rs/egui_plot/latest/egui_plot/struct.Plot.html)) | The whole plot is drawn again each frame: `Plot::new("my_plot").show(ui, \|plot_ui\| plot_ui.line(line))` | The program | By themselves |
+| ImPlot, C++ ([page](https://github.com/epezent/implot) *(summary)*) | Drawn again each frame, between `BeginPlot` and `EndPlot` | The program *(from memory)* | On a double click *(summary)* |
+
+- **Two families:** the program keeps the points and hands them over, or the plot keeps them and is given one at a time.
+- **Tools whose program has the loop** and draws each frame anew, as Caracal's does, hand the lists over each frame. VPython's program has the loop too, but its curve is an object that stays on the screen.
+- **Makie advises one list of points** over two lists, so that "the number of `x` and `y` values can not go out of sync".
+- **Not read:** ImPlot's README and demo (the connection broke twice).
+
+## Tried in Caracal
+
+Phase 5's milestone was written both ways on Dec 30 2026 (laptop), with the plot in Caracal over `window.line`: a frame, grid lines at round steps, one line, no digits. Both ran for 120 frames with the window hidden.
+
+- **The lists handed over,** a function `plot(window, times, angles, corner, size, color)`.
+- **A plot that keeps them,** a struct `Plot` with `add(x, y)` and `draw(window)`. It is 11 lines on top of that function, so the second can be built from the first.
+- **Beside or over a drawing:** either way the plot is only lines in the program's window, placed by a corner and a size, counted from the window's origin.
+- **`ceil` doesn't exist yet;** `-floor(-x)` does the same.
+
+**What it costs:** every point is drawn again each frame, since `show` starts each frame from black. 200 frames in a plot 440 units wide, the start and the lists' filling counted:
+
+| Points | Whole run | At 60 points a second, reached after |
+|---|---|---|
+| 1,000 | 0.29 s | 17 seconds |
+| 10,000 | 0.57 s | 3 minutes |
+| 100,000 | 3.28 s, about 16 ms a frame | 28 minutes |
+
+At 60 frames a second a frame lasts 16.7 ms, so 100,000 points fill it. Both ways cost the same here, as both draw every point. Drawing only the lowest and highest point of each column of dots would bound the drawing by the plot's width, though finding them still reads each point; not tried.
+
+## Several lines on the same axes
+
+Tried Dec 30 2026 with stand-in functions: `plot(times, [angles, speeds])` and `plot([Line(times, angles, blue)])` both **move** the lists into the new list or struct, so the program can't append to them on the next frame without `.copy()` on each. A plain argument is only lent. So each line is an argument of its own, or a call of its own, which must then share its axes with the others; not tried.
+
+## One function that animates
+
+After the user's rule of the same day ([plotting.md](../design/plotting.md)). From search results, the pages not read in full:
+
+| Tool | The call | How it learns what to show |
+|---|---|---|
+| Mathematica ([Animate](https://reference.wolfram.com/language/ref/Animate.html)) | `Animate[expr, {u, umin, umax}]` | An expression, worked out again for each `u`; up to `Infinity`, `u` grows by one a second |
+| Agents.jl, Julia ([abmplot, abmvideo](https://juliadynamics.github.io/InteractiveDynamics.jl/stable/agents/)) | `abmvideo("daisyworld.mp4", model; frames = 60, …)`; `abmplot(model; …)` is interactive once given a step function | The model; its agents' places *(from memory)*, with settings for colour and size *(from memory)* |
+| Mesa, Python ([visualization](https://mesa.readthedocs.io/stable/apis/visualization.html)) | `SolaraViz(model, renderer, components=[...])`, with buttons to step and run *(run: from memory)* | A function given each agent, giving back how it looks |
+| Plots.jl, Julia ([a copy of its docs](https://engee.com/helpcenter/stable/en/julia/juliaplots/index.html)) | `@gif for i in 1:1500 … end every 10` | The program's own loop, one frame a round |
+
+**Tried in Caracal** (Dec 30 2026, laptop, window hidden, 60 frames), the library's part written in Caracal too. The two gas programs print the same table as `examples/ideal_gas.car`.
+
+- **What to show, given in the call:** `animate(gases, g => dots(g.particles, g.size), 20, 0.01)`. `dots` gives back a picture, a value, so an unnamed function, whose body is one value, is enough.
+- **What to show, a method of the simulation:** `picture(self) := dots(self.particles, self.size)` inside `Gas`, then `animate(gases, 20, 0.01)`.
+- **The pendulum beside its live plot,** the first way: `animate(pendulum, p => [swing(p), curve(p.times, p.angles)], 10, 1 / 600)`, the two pictures side by side. The program keeps `times` and `angles` in its struct, and writes `swing`, the rod and the bob.
+- **Told by the caller here, to be settled:** the trial has one `animate` for a list of simulations and another for a single one, as a function has one version; both call `step(dt)` and read `time`.
+- **The step given too, for any simulation:** `step(dt)` and `time` fit the gas and the planets, but not the drum (two lists that swap), the two slits (`advance(duration)`) or a formula of `t`. One `animate[T](mut state: T, step: mut T -> nothing, show: T -> …)` ran with a falling ball, `b => b.step(0.01)`, a wave on a line, `w => w.advance()`, a formula, its step a named function adding to `t`, and a list of two balls. The picture was a stand-in, a list of numbers.
+- **One type for every picture:** a list can't hold a `Line` and a `Circle`, "a list's elements share one type". With one struct `Picture`, a list of strokes, a circle being a line of no length as in the window, one `animate` took both a pendulum and a gas. Moving 5,000 particles, making their picture and reading it back took about 0.02 ms a frame, nothing drawn. A surface would need a grid in it; not tried.
+- **Combining pictures, by `+` or in place:** `picture = picture + circle(…)` copies the picture so far each time, and `(keep a: Picture) + …` is refused, as an operator only looks at its sides. Whole runs, the start counted: 10,000 circles 22 ms by `+` and 9 ms by `picture.add(…)`; 20,000, 60 and 12; 40,000, 1,198 and 12. A list of 40,000 pictures put together in one call took 13 ms.
+- **The view:** fitted to each frame's own picture, it would change as the pendulum's bob swings; reasoned, not tried.
+- **Caracal can't guess what to show yet:** a function can't ask what fields a struct has. For the gas or the planets, things with a `position`, it could be the default later; a pendulum has only an angle.
+
+## Still to look at
+
+Each is a decision of its own: several lines on the same axes, a plot alone in its window and whether it needs `show()`, how pictures are placed beside or over each other, and `animate`'s settings (the time step, the speed, when it ends).

@@ -167,3 +167,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `drop-guard-reminder` (Dec 30 2026)
 
 - A session's start no longer tells of a missing delete guard ([hooks.md](architecture/hooks.md)), the user's choice. They asked whether others who clone Caracal are blocked by it: they aren't, but were told to clone the private `claude-setup`.
+
+### `plot-research` (Dec 30 2026)
+
+- Docs only: how a plot and an animation are written ([plotting.md](design/plotting.md), [research](research/PLOTS.md)), nothing built.
+- **It began as a plot and became `animate`:** the user noticed that the ideal gas was cluttered with animation code, 32 of its 100 lines, and wanted one function to do it.
+- **Claude recommended keeping the loop in the program;** the user chose otherwise, as a physicist shouldn't need to know how to animate.
+- **"Would that work for any physics?" changed the design:** `animate` had called `step(dt)` and read `time`, which a drum or a formula doesn't have. The step is now given, as the drawing is.
+- **ChatGPT's questions, pasted by the user, found two faults:** a list can't mix a line and a circle, and `+` between pictures copies them each time, 1,198 ms against 12 for 40,000 circles. `step` with `draw` was its pick too, over Claude's `step` with `picture`.
+- **Trials** are in `build/kept/plot/`, which git doesn't have.

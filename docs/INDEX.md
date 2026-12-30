@@ -92,7 +92,7 @@
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
 | [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `if c then a else b`: which comes first, how far each side reaches, several in a row, the two types, what runs |
-| [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent |
+| [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent; a struct built from an indented block, left out |
 | [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule |
 | [research/STRUCTS_IN_LLVM.md](research/STRUCTS_IN_LLVM.md) | Structs in LLVM: fields, attributes such as `noalias`, copying without a C library, field order |
@@ -106,6 +106,7 @@
 | [research/WHY_CPP_IS_QUICKER.md](research/WHY_CPP_IS_QUICKER.md) | The benchmark's four rows that lose to C++, each reason tested: checks, FMA, rows looked up again at every point |
 | [research/GAME_WINDOW.md](research/GAME_WINDOW.md) | A window, keys and squares for snake: who has the loop in raylib, LÖVE and Pygame Zero, what is asked of Windows, scaled screens, tests with no window seen, a busy program |
 | [research/WINDOW_SHAPES.md](research/WINDOW_SHAPES.md) | Smooth lines and filled circles: how seven drawing tools write them, colour and thickness, smooth edges by distance, a place as numbers or a point tried in Caracal |
+| [research/PLOTS.md](research/PLOTS.md) | How a plot is written: who keeps a live plot's points in five tools, the pendulum beside its plot tried both ways, what many points cost |
 | [research/WRITTEN_LISTS.md](research/WRITTEN_LISTS.md) | Does a written list convert its elements to the type it is given: C#, Java, Go, Rust, C++, Swift; what Caracal did before |
 | [research/STRUCT_AS_TUPLE.md](research/STRUCT_AS_TUPLE.md) | May a `Vec2` pass where `(x: f64, y: f64)` is expected: Go, TypeScript, D, Scala, C#, Swift, Nim, Zig; what Caracal does today; what follows from decided rules |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
