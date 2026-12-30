@@ -120,31 +120,31 @@ const ink := (255, 0, 0)
 } // namespace
 
 TEST(aBoxFillsTheDotsInsideIt) {
-    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 2, .width = 3, .height = 1}),
+    CHECK_EQUAL(rowsAfterFilling({.left = 1, .top = 2, .right = 4, .bottom = 3}),
                 (std::vector<std::string>{"......", "......", ".###..", "......"}));
 }
 
 TEST(aBoxPartlyOutsideThePictureIsCutOff) {
-    CHECK_EQUAL(rowsAfterFilling({.x = -1, .y = -5, .width = 3, .height = 7}),
+    CHECK_EQUAL(rowsAfterFilling({.left = -1, .top = -5, .right = 2, .bottom = 2}),
                 (std::vector<std::string>{"##....", "##....", "......", "......"}));
-    CHECK_EQUAL(rowsAfterFilling({.x = 4, .y = 3, .width = 1e300, .height = 1e300}),
+    CHECK_EQUAL(rowsAfterFilling({.left = 4, .top = 3, .right = 1e300, .bottom = 1e300}),
                 (std::vector<std::string>{"......", "......", "......", "....##"}));
 }
 
 TEST(aBoxOfNoSizeOrNoPlaceFillsNothing) {
     const std::vector<std::string> nothing(4, "......");
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 1, .width = 0, .height = 2}), nothing);
-    CHECK_EQUAL(rowsAfterFilling({.x = 3, .y = 1, .width = -2, .height = 2}), nothing);
-    CHECK_EQUAL(rowsAfterFilling({.x = nan, .y = 1, .width = 2, .height = 2}), nothing);
-    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 1, .width = 2, .height = nan}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.left = 1, .top = 1, .right = 1, .bottom = 3}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.left = 3, .top = 1, .right = 1, .bottom = 3}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.left = nan, .top = 1, .right = 3, .bottom = 3}), nothing);
+    CHECK_EQUAL(rowsAfterFilling({.left = 1, .top = 1, .right = 3, .bottom = nan}), nothing);
 }
 
-// Neighbours still meet with no gap and no overlap on a screen at 150%: each edge is rounded, never the size.
+// Neighbours still meet with no gap and no overlap on a screen at 150%: each edge is rounded.
 TEST(boxesSideBySideMeetOnAScaledScreen) {
-    CHECK_EQUAL(rowsAfterFilling({.x = 0, .y = 0, .width = 1, .height = 1}, 1.5),
+    CHECK_EQUAL(rowsAfterFilling({.left = 0, .top = 0, .right = 1, .bottom = 1}, 1.5),
                 (std::vector<std::string>{"##....", "##....", "......", "......"}));
-    CHECK_EQUAL(rowsAfterFilling({.x = 1, .y = 0, .width = 1, .height = 1}, 1.5),
+    CHECK_EQUAL(rowsAfterFilling({.left = 1, .top = 0, .right = 2, .bottom = 1}, 1.5),
                 (std::vector<std::string>{"..#...", "..#...", "......", "......"}));
 }
 
@@ -193,7 +193,7 @@ TEST(aWindowMovedToAScaledScreenTakesItsScale) {
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
     CHECK_EQUAL(inside.shown.width, 150);
     CHECK_EQUAL(inside.shown.height, 120);
-    runtime::caracalWindowFill(window.number, 99, 79, 1, 1, 255, 0, 0);
+    runtime::caracalWindowFill(window.number, 99, 79, 100, 80, 255, 0, 0);
     window.show();
     CHECK_EQUAL(inside.shown.dots[150 * 120 - 1], red);
 }

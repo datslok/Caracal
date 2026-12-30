@@ -25,14 +25,14 @@ unsigned int colorOf(long long red, long long green, long long blue) {
 
 void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color) {
     // False for nan too.
-    const bool hasSize = box.width > 0 && box.height > 0;
-    if (!hasSize || box.x != box.x || box.y != box.y) {
+    const bool hasSize = box.left < box.right && box.top < box.bottom;
+    if (!hasSize) {
         return;
     }
-    const int left = edgeAt(box.x * scale, picture.width);
-    const int right = edgeAt((box.x + box.width) * scale, picture.width);
-    const int top = edgeAt(box.y * scale, picture.height);
-    const int bottom = edgeAt((box.y + box.height) * scale, picture.height);
+    const int left = edgeAt(box.left * scale, picture.width);
+    const int right = edgeAt(box.right * scale, picture.width);
+    const int top = edgeAt(box.top * scale, picture.height);
+    const int bottom = edgeAt(box.bottom * scale, picture.height);
     for (int row = top; row < bottom; ++row) {
         unsigned int* dots = picture.dots + static_cast<long long>(row) * picture.width;
         for (int column = left; column < right; ++column) {

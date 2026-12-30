@@ -56,15 +56,15 @@ Game := struct
 newGame() := Game([Cell(3, 8), Cell(4, 8), Cell(5, 8)], Cell(1, 0), Cell(1, 0), foodAt(1))
 
 draw(window: Window, cell: Cell, color: (red: i64, green: i64, blue: i64)) :=
-    window.square(cell.x * cellSide + 1, cell.y * cellSide + 1, cellSide - 2, color)
+    window.square((cell.x * cellSide + 1, cell.y * cellSide + 1), cellSide - 2, color)
 
 window := Window(size * cellSide, size * cellSide)
 game := newGame()
 while window.isOpen() do
     if window.pressedLeft() then game.turn(-1, 0)
     if window.pressedRight() then game.turn(1, 0)
-    if window.pressedUp() then game.turn(0, -1)
-    if window.pressedDown() then game.turn(0, 1)
+    if window.pressedUp() then game.turn(0, 1)
+    if window.pressedDown() then game.turn(0, -1)
     if window.pressedSpace() and not game.alive then game = newGame()
 
     if game.alive then

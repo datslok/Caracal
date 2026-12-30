@@ -12,7 +12,7 @@ while window.isOpen() do
     if window.pressedLeft() then game.turn(-1, 0)
     game.move()
     for part in game.snake do
-        window.square(part.x * 40, part.y * 40, 38, green)
+        window.square((part.x * 40, part.y * 40), 38, green)
     window.show(framesPerSecond = 10)
 ```
 
@@ -22,17 +22,17 @@ while window.isOpen() do
 
 ## A place is a point
 
-**The user's choice, Dec 30 2026: a shape's place is given as a point, `(x: f64, y: f64)`,** a line's as its two ends. Not built yet; the methods' names and the order of the rest are not decided:
+**The user's choice, Dec 30 2026: a shape's place is given as a point, `(x: f64, y: f64)`,** a line's as its two ends. Built for `window.square`, not yet for lines and circles; the methods' names and the order of the rest are not decided:
 
 ```
-pivot := (240, 40)
-bob := (240 + 200 * sin(angle), 40 + 200 * cos(angle))
+pivot := (240, 440)
+bob := (240 + 200 * sin(angle), 440 - 200 * cos(angle))
 window.line(pivot, bob, 3, red)
 window.circle(bob, 12, red)
-window.circle((240, 40), 12, red)
+window.circle((240, 440), 12, red)
 ```
 
-**Why:** a line connects two points, as in maths, and four numbers in a row lose that: `line(240, bobX, 40, bobY, …)` draws another line in silence. Weighed: plain numbers, as `window.square` takes today, with the fewest brackets; and anything having an `x` and a `y`, which takes a struct of the program's own but not a bare `(240, 40)` ([research](../research/WINDOW_SHAPES.md)). `window.square` is to take a point too.
+**Why:** a line connects two points, as in maths, and four numbers in a row lose that: `line(240, bobX, 40, bobY, …)` draws another line in silence. Weighed: plain numbers, as `window.square` first took, with the fewest brackets; and anything having an `x` and a `y`, which takes a struct of the program's own but not a bare `(240, 40)` ([research](../research/WINDOW_SHAPES.md)).
 
 A struct of the program's own with just an `x` and a `y` passes as a point, `window.circle(p.position, 3, red)` ([a struct as a tuple](struct-as-tuple.md)).
 

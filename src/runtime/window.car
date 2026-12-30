@@ -4,6 +4,8 @@
 Window := struct
     width: i64
     height: i64
+    # Where (0, 0) is, counted from the bottom left corner. From there x grows to the right and y upwards.
+    origin: (x: f64, y: f64) = (0, 0)
     # The runtime's number for it, 0 if it couldn't be opened; `private` once that is built.
     number: i64 = caracalWindowOpen(width, height)
     check 1 <= width <= 16384 and 1 <= height <= 16384
@@ -12,9 +14,15 @@ Window := struct
     # False once the user has closed it.
     isOpen(self) := caracalWindowIsOpen(self.number)
 
-    # A filled square, (x, y) its top left corner, y growing downwards; a colour is (red, green, blue), each 0 to 255.
-    square(self, x: f64, y: f64, side: f64, color: (red: i64, green: i64, blue: i64)) :=
-        caracalWindowFill(self.number, x, y, side, side, color.red, color.green, color.blue)
+    # A filled square on its bottom left corner; a colour is (red, green, blue), each 0 to 255.
+    square(self, corner: (x: f64, y: f64), side: f64, color: (red: i64, green: i64, blue: i64)) :=
+        # `corner.x + side` first, as the program adds it for the next square, so the two share that edge exactly.
+        left := self.origin.x + corner.x
+        right := self.origin.x + (corner.x + side)
+        # The runtime counts its rows from the top.
+        top := self.height - (self.origin.y + (corner.y + side))
+        bottom := self.height - (self.origin.y + corner.y)
+        caracalWindowFill(self.number, left, top, right, bottom, color.red, color.green, color.blue)
 
     # Shows the frame drawn, waits until the next is due, and starts that one from black.
     show(self, framesPerSecond: f64 = 60) := caracalWindowShow(self.number, framesPerSecond)

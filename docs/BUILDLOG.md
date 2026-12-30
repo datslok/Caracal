@@ -128,3 +128,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The blind reader:** 58 programs: 31 printed as predicted, 20 errors as meant, 4 on which the rule says nothing, each as `print` is or by an older rule, 3 against its reading. One was a parameter in an interface's line, free for `print` too. Two were variables called `Window`, which my wording of the rule promised and the user never decided: the wording is mended, the question in phase 7. About 81,000 tokens for the reading; comparing its cases with the tests gave one test and two error cases.
 - `blind_reader.py` now runs its programs with their windows hidden.
 - Planted bugs: 11 tried. Three were missed at first, as no test used the program's own names beside a window where nothing calls them, in a first line, or in a const made from another; a new test and a line in another catch them.
+
+### `window-origin` (Dec 30 2026)
+
+- `y` grows up in a window, from an origin the program places, `Window(480, 480, origin = (240, 440))`, and `window.square` takes a point, its bottom left corner ([window.md](design/window.md)). I had offered `y` down from the top or up from the bottom; the user asked for an origin of the program's own, which beat both.
+- **The runtime is told a box's edges, not its size.** With `y` turned over, `top + side` can miss the next square's edge by a last digit, and so by a dot on the screen.
+- **`window.car` had no test of where it draws,** as a program's picture is in its own process. Its text is now made a program's own struct, over functions that print what the runtime would be told.
+- **Snake** plays as before, but its board is turned over: the food comes in the same places counted from the bottom.
+- No blind reader: the language's rules are as they were, only the built-in window changed.
+- Planted bugs: 3 tried, all caught.

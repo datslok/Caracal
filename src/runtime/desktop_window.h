@@ -132,7 +132,8 @@ long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFram
 // Whether it is still open: 0 once the user has closed it.
 int caracalWindowIsOpen(long long number);
 
-void caracalWindowFill(long long number, double x, double y, double width, double height, long long red,
+// Fills the box between these edges, counted from the inside's top left corner.
+void caracalWindowFill(long long number, double left, double top, double right, double bottom, long long red,
                        long long green, long long blue);
 
 // Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
