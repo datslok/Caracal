@@ -59,6 +59,7 @@ public:
         return {.value = files[file].start.value + offset};
     }
 
+    FileId fileAt(base::Position position) const;
     Location locate(base::Position position) const;
 
     // A line as written, without its line ending; lines count from 1.
@@ -78,8 +79,6 @@ private:
         base::Position start;
         std::vector<std::uint32_t> lineStarts;
     };
-
-    FileId fileAt(base::Position position) const;
 
     base::IndexVector<FileId, File> files;
     std::uint32_t positionLimit;

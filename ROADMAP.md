@@ -52,7 +52,7 @@ Milestone: a pendulum swinging beside its own live plot.
 
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
-- [ ] The window's file sees only its own names, so `const width := 480` works (modules.md): `window-names-apart`
+- [x] The window's file sees only its own names, so `const width := 480` works (modules.md): `window-names-apart`
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [ ] Decide first: whether y grows down or up (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept

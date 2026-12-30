@@ -21,13 +21,13 @@ void defineBuiltIns(Context& context) {
     for (const BuiltIn& builtIn : builtIns()) {
         if (const std::optional<base::NameId> name = context.names.find(builtIn.text)) {
             const std::uint32_t id = builtIn.kind == BindingKind::interface ? context.addOrdered(*name) : builtIn.id;
-            context.scopes.defineGlobal(*name, {.kind = builtIn.kind, .id = id, .builtIn = true, .definedAt = {}});
+            context.scopes.defineEverywhere(*name, {.kind = builtIn.kind, .id = id, .builtIn = true, .definedAt = {}});
         }
     }
     // Not among builtIns, so no message suggests one.
     for (std::uint32_t id = 0; id < program::windowFunctions.size(); ++id) {
         if (const std::optional<base::NameId> name = context.names.find(program::windowFunctions[id].name)) {
-            context.scopes.defineGlobal(
+            context.scopes.defineEverywhere(
                 *name, {.kind = BindingKind::windowFunction, .id = id, .builtIn = true, .definedAt = {}});
         }
     }
@@ -36,18 +36,17 @@ void defineBuiltIns(Context& context) {
 // Gives a script's function or const its name for the whole file, or reports the name taken; whether it got it.
 bool bindGlobal(Context& context, base::NameId name, base::Span span, BindingKind kind, std::uint32_t id) {
     const Binding& existing = context.scopes.find(name);
-    const std::string_view text = context.names.text(name);
-    if (existing.kind == BindingKind::none) {
-        context.scopes.defineGlobal(name, {.kind = kind, .id = id, .definedAt = span.start});
+    const Binding binding = {.kind = kind, .id = id, .definedAt = span.start};
+    // The program comes first, so its own `Window` is there before window.car's, which it then never sees.
+    if (existing.kind == BindingKind::none && context.isWindow(name, span.start)) {
+        context.scopes.defineEverywhere(name, binding);
         return true;
     }
-    if (existing.builtIn) {
-        context.report(diagnostics::Kind::alreadyDefined, span, std::format("`{}` is built in", text),
-                       {{.text = "pick another name"}});
-        return false;
+    if (existing.kind == BindingKind::none) {
+        context.scopes.defineGlobal(name, binding);
+        return true;
     }
-    context.report(diagnostics::Kind::alreadyDefined, span,
-                   std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
+    context.reportTaken(name, span, existing);
     return false;
 }
 
@@ -168,6 +167,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     for (const parse::NodeRange& statement : parse::topLevelStatements(context.tree)) {
         const auto first = static_cast<std::uint32_t>(statement.begin);
         const auto last = static_cast<std::uint32_t>(statement.end - 1);
+        context.enterFileOf(statement);
         if (isConstStatement(context, statement)) {
             const auto id = static_cast<std::uint32_t>(context.constants.size());
             context.constants.push_back(
@@ -252,6 +252,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     }
     // A top-level line that couldn't be read: its name is accepted in silence everywhere.
     for (const std::uint32_t node : brokenDefinitions) {
+        context.enterFileOf({.begin = node, .end = node + 1});
         const base::NameId name = context.nameAt(node);
         if (context.scopes.find(name).kind == BindingKind::none) {
             context.scopes.defineGlobal(
@@ -636,13 +637,8 @@ void readBlanks(Context& context, FunctionInfo& info) {
         const Binding& existing = context.scopes.find(name);
         current = std::nullopt;
         if (existing.kind != BindingKind::none) {
-            const std::string_view text = context.names.text(name);
-            info.breakSignature(context.reportError(
-                diagnostics::Kind::alreadyDefined, span,
-                existing.builtIn
-                    ? std::format("`{}` is built in", text)
-                    : std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)),
-                {{.text = "pick another name"}}));
+            info.breakSignature(context.reportError(diagnostics::Kind::alreadyDefined, span,
+                                                    context.takenBy(name, existing), {{.text = "pick another name"}}));
             continue;
         }
         const Type placeholder = context.newPlaceholder(name);
@@ -908,6 +904,7 @@ void readSignature(Context& context, FunctionInfo& info) {
     // An interface's line ends where a body would begin.
     info.bodyBegin = info.isAsked ? functionNode : shape.subtreeBegin(functionNode - 1);
     info.bodyStart = context.nodeSpan(functionNode).start;
+    context.enterFileOf(info.nodes);
     context.scopes.open();
     giveStructBlanks(context, info);
     readBlanks(context, info);
@@ -1090,6 +1087,7 @@ void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked)
 
 void readInterface(Context& context, InterfaceInfo& interface) {
     const TreeShape shape(context.tree, interface.nodes);
+    context.enterFileOf(interface.nodes);
     for (const std::uint32_t line : memberLines(shape, interface.nodes)) {
         const std::uint32_t begin = shape.subtreeBegin(line);
         FunctionInfo asked = {.isAsked = true, .nodes = {.begin = begin, .end = line + 1}, .name = {}, .nameSpan = {}};
@@ -1126,6 +1124,7 @@ void readStructBlanks(Context& context, std::uint32_t definition) {
     FunctionInfo& info = context.functions[definition];
     const TreeShape shape(context.tree, info.nodes);
     info.bodyBegin = shape.subtreeBegin(static_cast<std::uint32_t>(info.nodes.end - 2));
+    context.enterFileOf(info.nodes);
     context.scopes.open();
     readBlanks(context, info);
     context.scopes.close();
@@ -1148,6 +1147,7 @@ Type fieldType(const FunctionInfo& info, std::size_t field) {
 void readFields(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     std::vector<Member> members;
+    context.enterFileOf(info.nodes);
     context.scopes.open();
     for (const Blank& blank : info.blanks) {
         context.scopes.define(blank.name, {.kind = BindingKind::type,
@@ -1450,6 +1450,7 @@ void checkImplements(Context& context) {
         // A struct with a blank is checked with placeholders, as a function where it is written: its copies are
         // scratch, the program's own already made.
         context.checkingWritten = !context.functions[definition].blanks.empty();
+        context.enterFileOf(context.functions[definition].nodes);
         const std::size_t lines = context.functions[definition].implemented.size();
         for (std::size_t line = 0; line < lines; ++line) {
             std::optional<std::uint32_t> needed;
@@ -1590,6 +1591,7 @@ private:
 
     void read(parse::NodeRange range) {
         const TreeShape shape(context.tree, range);
+        file = context.fileOf(range);
         for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
             const parse::NodeKind kind = context.node(node).kind;
             if (kind == parse::NodeKind::callStart) {
@@ -1598,7 +1600,7 @@ private:
             if (kind != parse::NodeKind::name) {
                 continue;
             }
-            const Binding& binding = context.scopes.find(context.nameAt(node));
+            const Binding& binding = context.scopes.findGlobal(context.nameAt(node), file);
             if (binding.kind == BindingKind::constant && !std::ranges::contains(used, binding.id)) {
                 used.push_back(binding.id);
             }
@@ -1634,7 +1636,7 @@ private:
         if (context.node(node).kind != parse::NodeKind::name) {
             return std::nullopt;
         }
-        const Binding& binding = context.scopes.find(context.nameAt(node));
+        const Binding& binding = context.scopes.findGlobal(context.nameAt(node), file);
         if (binding.kind == BindingKind::structWithBlanks) {
             return binding.id;
         }
@@ -1687,6 +1689,8 @@ private:
     }
 
     const Context& context;
+    // That of the formula or default being read.
+    source::FileId file = {};
     std::vector<std::uint32_t> used;
     // The formula, then each default left out, once.
     std::vector<parse::NodeRange> waiting;
@@ -1716,6 +1720,7 @@ void workOutScriptConsts(Context& context) {
         });
     BodyChecker consts(context, std::nullopt, std::nullopt);
     for (const std::uint32_t id : order) {
+        context.enterFileOf(context.constants[id].nodes);
         consts.workOutScriptConst(id);
     }
     consts.finishConsts();
@@ -1804,6 +1809,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     // file; copies made for calls come after.
     context.program.script = context.program.functions.push({.name = {}, .at = files.position(tokens.file, 0)});
     checkWaitingCopies(context);
+    context.scopes.enterFile(tokens.file);
     auto script = std::make_unique<BodyChecker>(context, context.program.script, std::nullopt);
     for (const parse::NodeRange& statement : scriptStatements) {
         script->queue(statement);

@@ -1174,6 +1174,21 @@ struct Context {
         return tokens.tokens[{.value = node(nodeIndex).token.value + 1}].kind();
     }
     std::uint32_t lineOf(base::Position position) const;
+
+    source::FileId fileOf(parse::NodeRange nodes) const {
+        return files.fileAt(nodeSpan(static_cast<std::uint32_t>(nodes.begin)).start);
+    }
+    // The names looked up from here on are those of the file these nodes are written in.
+    void enterFileOf(parse::NodeRange nodes) {
+        scopes.enterFile(fileOf(nodes));
+    }
+    // Whether the name, defined here, is window.car's own `Window`.
+    bool isWindow(base::NameId name, base::Position definedAt) const;
+    // Whether the name is one the compiler brings, `Window` too: a line of window.car is never shown as the user's.
+    bool isBuiltIn(const Binding& binding) const;
+    // "`print` is built in", or "`total` is already defined on line 1".
+    std::string takenBy(base::NameId name, const Binding& existing) const;
+    diagnostics::Reported reportTaken(base::NameId name, base::Span span, const Binding& existing);
     std::string_view textOf(base::Span span) const;
 
     // The definition's copy for these parameter types, made if it is the first call to need it: by the call at

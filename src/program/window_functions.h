@@ -29,6 +29,9 @@ inline constexpr std::array pressed = {Type::i64, Type::i64};
 inline constexpr std::array show = {Type::i64, Type::f64};
 } // namespace window_parameters
 
+// The one name of window.car's that a program sees (docs/design/window.md).
+inline constexpr std::string_view windowName = "Window";
+
 inline constexpr std::array windowFunctions = {
     WindowFunctionRow{.name = "caracalWindowOpen", .parameters = window_parameters::open, .gives = Type::i64},
     WindowFunctionRow{.name = "caracalWindowIsOpen", .parameters = window_parameters::isOpen, .gives = Type::boolean},

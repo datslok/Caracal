@@ -10,6 +10,7 @@ using program::Type;
 BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
     : context(context), info(&context.functions[defaults.definition]), uncalledBody(true) {
     scratch.emplace();
+    context.enterFileOf(info->nodes);
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
     defineBlanks(info->standIns.empty() ? std::vector<Type>{} : context.blankTypes(*info, info->standIns));

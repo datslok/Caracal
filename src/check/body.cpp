@@ -66,6 +66,7 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
         return;
     }
     info = &context.functions[context.copies[*copy].definition];
+    context.enterFileOf(info->nodes);
     uncalledBody = context.copies[*copy].makesNoCopies;
     defineBlanks(context.blankTypes(*info, context.copies[*copy].parameterTypes, context.copies[*copy].given));
     checking = context.copies[*copy].checks;
@@ -82,6 +83,7 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
 BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
     : context(context), info(&context.functions[uncalled.definition]), uncalledBody(true) {
     scratch.emplace();
+    context.enterFileOf(info->nodes);
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
     defineBlanks({});
@@ -1187,21 +1189,8 @@ std::expected<void, ErrorCause> BodyChecker::mayDefine(base::NameId name, base::
         return std::unexpected(
             context.reportError(diagnostics::Kind::alreadyDefined, span, std::move(message), std::move(help)));
     }
-    case BindingKind::function:
-    case BindingKind::constant:
-        return std::unexpected(context.reportError(
-            diagnostics::Kind::alreadyDefined, span,
-            std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt))));
     default:
-        if (!existing.builtIn) {
-            // A struct.
-            return std::unexpected(context.reportError(
-                diagnostics::Kind::alreadyDefined, span,
-                std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt))));
-        }
-        return std::unexpected(context.reportError(diagnostics::Kind::alreadyDefined, span,
-                                                   std::format("`{}` is built in", text),
-                                                   {{.text = "pick another name"}}));
+        return std::unexpected(context.reportTaken(name, span, existing));
     }
 }
 
