@@ -236,3 +236,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A left-out default that is an unnamed function no longer crashes the compiler,** where a `T` is worked out: `go(x, twice)` with `until: T -> bool = q => false`. Found by the trial of `animate`, which has that shape.
 - **Why it did:** the names in a default are asked for before its part of the tree is measured (`bindBlanksBefore`, then `startRange`), and `namesUsed` read those measures to know where a function inside ends. It counts the functions it is inside of instead, and needs none.
 - With it, decided: an interval's ends are read as `start` and `end` ([intervals.md](design/intervals.md)), and `animate`'s steps put on the roadmap.
+
+### `plan-call-table` (Dec 30 2026)
+
+- Docs only: a table test of calls goes on the roadmap before `animate`, the user's choice after the sixteenth meeting of rules nobody had tried together ([MISTAKES.md](MISTAKES.md)). `animate` mixes nearly all of them in one call.

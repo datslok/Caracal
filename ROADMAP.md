@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** `x.start` and `x.end` of an interval or a range (intervals.md)
-- **Then:** `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
+- **Next:** A table test of calls: each way to give an argument with each kind of parameter (testing.md)
+- **Then:** `x.start` and `x.end` of an interval or a range (intervals.md)
 
 ---
 
@@ -53,6 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
+    - [ ] A table test of calls: each way to give an argument with each kind of parameter (testing.md)
     - [ ] `x.start` and `x.end` of an interval or a range (intervals.md)
     - [ ] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
