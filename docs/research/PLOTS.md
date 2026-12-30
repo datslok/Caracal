@@ -57,6 +57,7 @@ After the user's rule of the same day ([plotting.md](../design/plotting.md)). Fr
 - **What to show, a method of the simulation:** `picture(self) := dots(self.particles, self.size)` inside `Gas`, then `animate(gases, 20, 0.01)`.
 - **The pendulum beside its live plot,** the first way: `animate(pendulum, p => [swing(p), curve(p.times, p.angles)], 10, 1 / 600)`, the two pictures side by side. The program keeps `times` and `angles` in its struct, and writes `swing`, the rod and the bob.
 - **Told by the caller here, to be settled:** the trial has one `animate` for a list of simulations and another for a single one, as a function has one version; both call `step(dt)` and read `time`.
+- **The step given too, for any simulation:** `step(dt)` and `time` fit the gas and the planets, but not the drum (two lists that swap), the two slits (`advance(duration)`) or a formula of `t`. One `animate[T](mut state: T, step: mut T -> nothing, show: T -> …)` ran with a falling ball, `b => b.step(0.01)`, a wave on a line, `w => w.advance()`, a formula, its step a named function adding to `t`, and a list of two balls. The picture was a stand-in, a list of numbers.
 - **Caracal can't guess what to show yet:** a function can't ask what fields a struct has. For the gas or the planets, things with a `position`, it could be the default later; a pendulum has only an angle.
 
 ## Still to look at
