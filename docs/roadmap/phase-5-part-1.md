@@ -41,3 +41,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 
 - [x] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [x] The ideal gas moving on screen while it is measured, its checks kept (window.md): `ideal-gas-window`
+- [x] A session's start no longer tells of a missing delete guard (hooks.md): `drop-guard-reminder`

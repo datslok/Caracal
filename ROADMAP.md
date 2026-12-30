@@ -55,7 +55,6 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
     - [ ] Decide first: how a plot is written, alone in its window and beside a drawing
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
-- [x] A session's start no longer tells of a missing delete guard (hooks.md): `drop-guard-reminder`
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
 - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
 - [ ] A lesson on drawing and plotting
