@@ -1,0 +1,73 @@
+# A mistake in one argument, beside a function or a struct whose body must be checked before it is known to fit: each
+# mistake is told, and the good argument in silence.
+Shape := interface
+    area(self) -> f64
+Named := interface
+    size(self) -> f64
+Square[T] := struct
+    side: T
+    width: f64
+    area(self) := self.width
+Pendulum := struct
+    angle: f64
+    step(mut self) :=
+        # message at 9: reciprocal-order: `1 / self.angle * 2` reads as `(1 / self.angle) * 2` (1)
+        self.angle = 1 / self.angle * 2
+    both(self, f: f64 -> f64, g: f64 -> f64) := f(self.angle) + g(self.angle)
+
+two(a: f64, b: f64) := a + b
+double(x) := x * 2
+bad(x: f64) :=
+    # message at 16: not-a-number: `+` takes numbers, but this is a bool (4)
+    return x + true
+
+# The mistake is in a method, reached through the function given first.
+stepPendulum(mut p: Pendulum) := p.step()
+run[T](mut state: T, step: mut T -> nothing, look: T -> f64) -> nothing := step(state)
+p := Pendulum(1.2)
+run(p, stepPendulum, q => q.angle)
+
+# A function that doesn't fit, or a name that isn't there, beside a good one.
+both(f: f64 -> f64, g: f64 -> f64) := f(1) + g(2)
+print(both(two, x => x * 2))
+print(both(two, double))
+print(both(missing, x => x * 2))
+print(p.both(two, x => x * 2))
+
+# Both wrong: both told.
+print(both(two, x => x > 0))
+
+# The same through a `T`.
+bothOf[T](x: T, f: T -> f64, g: T -> f64) := f(x) + g(x)
+print(bothOf(1.5, two, x => x * 2))
+
+# Beside a struct whose method fits an interface once its body is checked.
+areas(s: Shape, t: Shape) := s.area() + t.area()
+print(areas(3, Square(true, 2.0)))
+print(areas(missing, Square(true, 2.0)))
+worked(f: f64 -> f64, s: Shape) := f(1) + s.area()
+print(worked(two, Square(true, 2.0)))
+
+# The struct is a `T` with a condition: beside a clash, another condition missed, and functions.
+clash[T, S: Shape](a: T, b: T, s: S) := s.area()
+print(clash(1, true, Square(true, 2.0)))
+conditions[S: Named, T: Shape](s: S, t: T) := t.area()
+print(conditions(3, Square(true, 2.0)))
+unknown[S: Shape, U](s: S, f: f64 -> U) := s.area()
+print(unknown(Square(true, 2.0), bad))
+misfit[S: Shape](s: S, f: S -> f64) := s.area()
+print(misfit(Square(true, 2.0), two))
+
+# Each `T` said only by what a function gives.
+settled[U: Named, V: Shape](f: f64 -> U, g: f64 -> V) := g(1).area()
+print(settled(x => x * 2, x => Square(true, x)))
+
+# A struct's own blanks.
+Holder[S: Named, T: Shape] := struct
+    s: S
+    t: T
+h := Holder(3, Square(true, 2.0))
+
+# In a default.
+filled(x: f64, f: f64 -> f64 = two, g: f64 -> f64 = y => y * 2) := f(x) + g(x)
+print(filled(1))

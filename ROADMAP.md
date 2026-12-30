@@ -53,7 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
-    - [ ] Fix first: a mistake in a step crashes the compiler beside an unnamed function (PLOTS.md)
+    - [ ] Fix first: a mistake in a step crashes the compiler beside an unnamed function: `given-beside-a-mistake`
     - [ ] Decide first: how a plot is written alone in its window; several lines, line or dots, colours
     - [ ] Decide first, for `animate`: how a line and a circle say their colour and thickness
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, `plot`, pictures, `overlay`; the ideal gas rewritten (plotting.md)
