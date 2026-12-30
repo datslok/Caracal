@@ -1,0 +1,28 @@
+# A default naming a list the function is only lent would take it from its caller: `again = xs` left `xs` empty.
+# message at 18: needs-keep: `shown` stores `xs`, so write `keep xs` (2)
+# note at 5:1: xs is a List[f64] where the call leaves out `again` (12)
+# help: hand it over: `keep xs`
+# fix maybe: 7 (0) "keep "
+# help: or store a copy: `xs.copy()`
+# fix maybe: 20 (0) ".copy()"
+shown(xs, again = xs) := print(xs, again)
+# One with every type written is told without a call.
+written(xs: List[f64], again: List[f64] = xs) := print(xs, again)
+blank[T](x: T, again: T = x) := print(x, again)
+Ship := struct
+    points: List[f64]
+part(ship, points = ship.points) := print(ship, points)
+either(xs, ys, first, picked = if first then xs else ys) := print(xs, picked)
+row(grid, first = grid[0]) := print(grid, first)
+shown([1.5])
+blank([1.5])
+blank(2.5)
+part(Ship([1.5]))
+either([1.5], [2.5], true)
+row([[1.5], [2.5]])
+# A list kept may be handed on, but then it is gone.
+handed(keep xs, again = xs) := print(xs, again)
+handed([1.5])
+# A copy, a number and a length are the default's own.
+copied(xs, again = xs.copy(), first = xs[0], count = xs.len()) := print(xs, again, first, count)
+copied([1.5])

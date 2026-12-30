@@ -212,3 +212,28 @@ print(gcd(b = 12, a = 18))
     CHECK_EQUAL(run.output, "6\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// A left-out default naming another parameter leaves it whole, for the function and its caller; taking its list is an
+// error (tests/messages/check/fail_defaults_taking_lists.car).
+TEST(aDefaultLeavesTheParameterItReadsWhole) {
+    const ProgramRun run = buildAndRun("defaultLeavesWhole", R"(Ship := struct
+    points: List[f64]
+untyped(xs, again = xs.copy(), first = xs[0]) := print(xs, again, first)
+blank[T](x: T, again: T = x) := print(x, again)
+part(ship, points = ship.points.copy()) := print(ship, points)
+xs := [1.5]
+ship := Ship([2.5])
+untyped(xs)
+blank(3.5)
+blank(xs, xs)
+part(ship)
+print(xs, ship)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([1.5] [1.5] 1.5
+3.5 3.5
+[1.5] [1.5]
+Ship(points = [2.5]) [2.5]
+[1.5] Ship(points = [2.5])
+)");
+}
