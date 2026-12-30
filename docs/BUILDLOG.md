@@ -226,3 +226,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-until-check` (Dec 30 2026)
 
 - Docs only: `until` is checked after each step, never before the first ([animations.md](design/animations.md)). The question came from another chat with Claude, pasted by the user: a ball thrown from the ground would have ended at once.
+
+### `animate-research` (Dec 30 2026)
+
+- Docs only: `animate` tried in Caracal over today's window ([research](research/PLOTS.md)), and three open questions on plots put on the roadmap. The trial found a compiler crash and that an interval's ends can't be read, both in its way.
