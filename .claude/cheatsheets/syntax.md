@@ -3,11 +3,11 @@
 | Python habit | Caracal | Decision |
 |---|---|---|
 | `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
-| functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
+| functions read module globals | functions see the script's `const`s and functions, not its variables | consts.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set (neither built yet); `:` means "is of type", only that | syntax.md |
 | `if x > 0:`, `for p in ps:` | `if x > 0 then`, `elif … then`, `for p in ps do`, `while c do`; bare `else`, `attempt` (Python's `try:`, `try` now only marks a call); bare `except E`, `test "name"`, their bodies always below (error blocks and tests: decided, not built yet) | syntax.md |
 | a long formula in `( )` | in `( )`, or an indented next line, the operator last or first: `a +`, then `    b`; an `if` line's rest one level deeper than its block; `- p` alone on a line is an error | lines.md |
-| `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81` takes the type it meets, like `9.81`; tuples too, structs with every field given, no lists) | names.md, syntax.md |
+| `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81` takes the type it meets, like `9.81`; tuples too, structs too, no lists) | names.md, syntax.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` (not built yet) | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls"`, its body below | tests.md |
 | `f(1, b=2, 3)` an error; a default worked out once, at `def` | `f(1, b = 2, 3)`: a named argument goes to its name, an unnamed one to the place it stands in, named ones counted, and two at one parameter are an error; a default is worked out at each call | arguments.md |

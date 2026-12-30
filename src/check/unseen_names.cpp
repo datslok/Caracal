@@ -9,14 +9,31 @@ namespace check {
 
 namespace {
 
-// A struct that may leave a default out is no const's yet.
-bool everyFieldGiven(const FunctionInfo& built) {
-    return std::ranges::none_of(built.defaults, [](const auto& value) { return value.has_value(); });
+bool fitsAConst(const Context& context, std::uint32_t node, std::vector<const FunctionInfo*>& met);
+
+// Whether every default the struct may leave out is a formula a const's may be; its own fields are names too. `met`
+// holds the structs looked at, each once.
+bool defaultsFitAConst(const Context& context, const FunctionInfo& built, std::vector<const FunctionInfo*>& met) {
+    if (std::ranges::contains(met, &built)) {
+        return true;
+    }
+    met.push_back(&built);
+    for (const std::optional<parse::NodeRange>& value : built.defaults) {
+        for (std::size_t node = value ? value->begin : 0; value && node < value->end; ++node) {
+            const auto at = static_cast<std::uint32_t>(node);
+            const bool isField = context.node(at).kind == parse::NodeKind::name &&
+                                 std::ranges::contains(built.parameterNames, context.nameAt(at));
+            if (!isField && !fitsAConst(context, at, met)) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
-// Whether a const's formula may hold this node (docs/design/syntax.md): numbers, true or false, operators, brackets,
+// Whether a const's formula may hold this node (docs/design/consts.md): numbers, true or false, operators, brackets,
 // tuples, structs, the built-in maths functions, and the names of consts and types.
-bool fitsAConst(const Context& context, std::uint32_t node) {
+bool fitsAConst(const Context& context, std::uint32_t node, std::vector<const FunctionInfo*>& met) {
     switch (context.node(node).kind) {
     case parse::NodeKind::bindingName:
     case parse::NodeKind::typeAnnotation:
@@ -40,10 +57,12 @@ bool fitsAConst(const Context& context, std::uint32_t node) {
         case BindingKind::type: {
             const Binding& binding = context.scopes.find(context.nameAt(node));
             return binding.builtIn ||
-                   everyFieldGiven(context.functions[context.structDefinition(static_cast<program::Type>(binding.id))]);
+                   defaultsFitAConst(
+                       context, context.functions[context.structDefinition(static_cast<program::Type>(binding.id))],
+                       met);
         }
         case BindingKind::structWithBlanks:
-            return everyFieldGiven(context.functions[context.scopes.find(context.nameAt(node)).id]);
+            return defaultsFitAConst(context, context.functions[context.scopes.find(context.nameAt(node)).id], met);
         case BindingKind::constant:
         case BindingKind::maths:
         case BindingKind::pi:
@@ -66,8 +85,9 @@ std::optional<diagnostics::Help> constInstead(const Context& context, const Scri
     const auto begin = static_cast<std::uint32_t>(variable.definition->begin);
     // The last node is the definition itself.
     const auto end = static_cast<std::uint32_t>(variable.definition->end) - 1;
+    std::vector<const FunctionInfo*> met;
     for (std::uint32_t node = begin; node < end; ++node) {
-        if (!fitsAConst(context, node)) {
+        if (!fitsAConst(context, node, met)) {
             return std::nullopt;
         }
     }

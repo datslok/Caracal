@@ -16,12 +16,36 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
 }
 
 /*
+ * A struct's defaults left out by a build met before every definition's are checked, checked now: a const's, or one in
+ * a default written above the struct. Only those left out, as another may name a const not worked out yet.
+ */
+void BodyChecker::checkLeftOut(std::uint32_t structure, const std::vector<bool>& given) {
+    const std::uint32_t origin = context.functions[structure].oneKindOf.value_or(structure);
+    const FunctionInfo& written = context.functions[origin];
+    std::vector<bool> wanted(given.size(), false);
+    for (std::size_t index = 0; index < given.size(); ++index) {
+        wanted[index] = !given[index] && (written.defaultsChecked.empty() || !written.defaultsChecked[index]);
+    }
+    if (!std::ranges::contains(wanted, true)) {
+        return;
+    }
+    hideNames();
+    BodyChecker(context, DefinitionDefaults{.definition = origin}).checkDefaults(wanted);
+    showNames();
+    context.functions[structure].brokenDefaults = written.brokenDefaults;
+}
+
+/*
  * Each default checked once, where it is written, with the parameters to its left in reach; an untyped one is taken
  * as already reported, as in an uncalled body, so only mistakes that hold for every call are told here. A default
- * whose check told a mistake is marked, so the calls leaving it out stay silent (docs/design/arguments.md).
+ * whose check told a mistake is marked, so the calls leaving it out stay silent (docs/design/arguments.md). With
+ * `wanted`, those alone.
  */
-void BodyChecker::checkDefaults() {
-    info->defaultsAlone.assign(info->parameterNames.size(), std::nullopt);
+void BodyChecker::checkDefaults(const std::vector<bool>& wanted) {
+    if (info->defaultsChecked.empty()) {
+        info->defaultsChecked.assign(info->parameterNames.size(), false);
+        info->defaultsAlone.assign(info->parameterNames.size(), std::nullopt);
+    }
     info->parameterClashes.assign(info->parameterNames.size(), std::nullopt);
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
@@ -30,7 +54,9 @@ void BodyChecker::checkDefaults() {
         const Type inReach = info->standIns.empty() ? type : info->standIns[index];
         // A `T` in its type: the default must be one for every `T` allowed (docs/design/arguments.md).
         const Type asked = info->parameterPatterns[index] ? inReach : type;
-        if (info->defaults[index]) {
+        const bool isWanted = wanted.empty() || wanted[index];
+        if (info->defaults[index] && isWanted && !info->defaultsChecked[index]) {
+            info->defaultsChecked[index] = true;
             // What the default's check tells goes out at once, not held: its latest receipt is this default's.
             const std::size_t errorsBefore = context.collector.errorCount();
             defaultOf = index;

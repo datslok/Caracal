@@ -144,8 +144,13 @@ std::string_view signOf(Op operation) {
 } // namespace
 
 KnownRun::KnownRun(const program::Program& program, const program::Function& function, base::NameId checkName,
-                   std::vector<KnownValue> arguments)
-    : program(program), function(function), checkName(checkName), arguments(std::move(arguments)) {}
+                   std::optional<std::vector<KnownValue>> arguments, std::uint32_t depth)
+    : program(program), function(function), checkName(checkName), depth(depth) {
+    if (arguments) {
+        locals.assign(function.locals.size(), std::nullopt);
+        std::ranges::move(*arguments, locals.begin());
+    }
+}
 
 const Instruction& KnownRun::instructionAt(std::uint32_t at) const {
     return function.instructions[program::InstructionId{.value = at}];
@@ -164,6 +169,9 @@ std::optional<KnownStop> KnownRun::run(std::uint32_t begin, std::uint32_t end) {
     for (std::uint32_t at = begin; at < end; at = next(at)) {
         Result value = workOut(instructionAt(at));
         if (!value) {
+            if (depth > 0 && !value.error().defaultOf) {
+                value.error().defaultOf = defaultAt(at);
+            }
             return std::move(value.error());
         }
         values[at - firstAt] = std::move(*value);
@@ -239,7 +247,16 @@ KnownRun::Result KnownRun::workOut(const Instruction& instruction) {
     case Op::makeTuple:
         return parts(instruction);
     case Op::call:
-        return callChecks(instruction);
+        return call(instruction);
+    case Op::writeLocal:
+        return writeLocal(instruction);
+    case Op::returnValue:
+        first = valueOf(instruction.first);
+        if (first == nullptr) {
+            return needsRunning(instruction);
+        }
+        returned = *first;
+        return KnownValue{};
     case Op::choiceElse:
     case Op::choiceFirst:
         return KnownValue{};
@@ -344,12 +361,12 @@ KnownRun::Result KnownRun::workOut(const Instruction& instruction) {
     }
 }
 
-// A field of the struct checked, or a part of one; a formula's own function has no local known.
+// A field of the struct checked or filled in, or a part of one; a formula's own function has no local known.
 KnownRun::Result KnownRun::local(const Instruction& instruction) const {
-    if (instruction.first >= arguments.size()) {
+    if (instruction.first >= locals.size() || !locals[instruction.first]) {
         return needsRunning(instruction);
     }
-    const KnownValue* value = &arguments[instruction.first];
+    const KnownValue* value = &*locals[instruction.first];
     if (instruction.op == Op::readPlace) {
         const std::uint32_t path = instruction.second;
         for (std::uint32_t step = 1; step <= program.paths[path]; ++step) {
@@ -357,6 +374,15 @@ KnownRun::Result KnownRun::local(const Instruction& instruction) const {
         }
     }
     return *value;
+}
+
+KnownRun::Result KnownRun::writeLocal(const Instruction& instruction) {
+    const KnownValue* value = valueOf(instruction.second);
+    if (instruction.first >= locals.size() || value == nullptr) {
+        return needsRunning(instruction);
+    }
+    locals[instruction.first] = *value;
+    return KnownValue{};
 }
 
 KnownRun::Result KnownRun::parts(const Instruction& instruction) const {
@@ -375,21 +401,67 @@ KnownRun::Result KnownRun::parts(const Instruction& instruction) const {
     return made;
 }
 
-KnownRun::Result KnownRun::callChecks(const Instruction& instruction) {
+// A struct's checks, noted for later, or the filler working out the defaults a build leaves out; any other function is
+// the program's own.
+KnownRun::Result KnownRun::call(const Instruction& instruction) {
     const program::FunctionId called{.value = instruction.first};
-    if (program.functions[called].name.value != checkName.value) {
+    const program::Function& callee = program.functions[called];
+    const bool isChecks = callee.name.value == checkName.value;
+    const bool fillsStruct = callee.fillsDefaults && callee.keepsGiven && callee.returnType == instruction.type;
+    if (!isChecks && !fillsStruct) {
         return needsRunning(instruction);
     }
-    KnownChecks met = {.function = called, .fields = {}, .at = instruction.at};
-    for (std::uint32_t field = 0; field < program.functions[called].parameterCount; ++field) {
-        const KnownValue* value = valueOf(program.arguments[instruction.second + field].value);
+    std::vector<KnownValue> given;
+    for (std::uint32_t argument = 0; argument < callee.parameterCount; ++argument) {
+        const KnownValue* value = valueOf(program.arguments[instruction.second + argument].value);
         if (value == nullptr) {
             return needsRunning(instruction);
         }
-        met.fields.push_back(*value);
+        given.push_back(*value);
     }
-    checks.push_back(std::move(met));
+    if (fillsStruct) {
+        return fillDefaults(instruction, std::move(given));
+    }
+    checks.push_back({.function = called, .fields = std::move(given), .at = instruction.at});
     return KnownValue{};
+}
+
+namespace {
+
+// Structs built in each other's defaults go no deeper: one whose default builds its own may do so without end.
+constexpr std::uint32_t deepestDefaults = 100;
+
+} // namespace
+
+// The struct a filler builds, by its own instructions. The checks met inside are told where this one is built.
+KnownRun::Result KnownRun::fillDefaults(const Instruction& instruction, std::vector<KnownValue> given) {
+    if (depth == deepestDefaults) {
+        return stops(
+            Kind::notBuiltYet,
+            std::format("structs built in each other's defaults go at most {} deep in a const", deepestDefaults),
+            instruction);
+    }
+    const program::Function& filler = program.functions[program::FunctionId{.value = instruction.first}];
+    KnownRun inside(program, filler, checkName, std::move(given), depth + 1);
+    if (std::optional<KnownStop> stop = inside.run(0, static_cast<std::uint32_t>(filler.instructions.size()))) {
+        return std::unexpected(std::move(*stop));
+    }
+    for (KnownChecks& met : inside.checks) {
+        met.at = instruction.at;
+        checks.push_back(std::move(met));
+    }
+    return inside.returned ? Result(std::move(*inside.returned)) : needsRunning(instruction);
+}
+
+// The left-out field a filler's instruction works out: the one written next.
+std::optional<base::NameId> KnownRun::defaultAt(std::uint32_t at) const {
+    for (; at < function.instructions.size(); ++at) {
+        const Instruction& instruction = instructionAt(at);
+        if (instruction.op == Op::writeLocal) {
+            return function.locals[program::LocalId{.value = instruction.first}].name;
+        }
+    }
+    return std::nullopt;
 }
 
 // The instruction's type is the answer's: for `/` a decimal, also of two whole numbers.

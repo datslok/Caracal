@@ -160,6 +160,8 @@ struct FunctionInfo {
     // A default's own type where it holds no blank's (`1`'s i64), found at the definition: what a struct's `T` is when
     // only left-out defaults hold it, as in `Lone()` (docs/design/functions.md). Empty until the defaults are checked.
     std::vector<std::optional<program::Type>> defaultsAlone = {};
+    // The defaults checked where written so far (BodyChecker::checkDefaults); empty before the first.
+    std::vector<bool> defaultsChecked = {};
     // A parameter whose name was taken: the receipt of its message, told once by the defaults' check. Empty where that
     // check didn't run, so the body tells it.
     std::vector<std::optional<ErrorCause>> parameterClashes = {};
@@ -439,6 +441,9 @@ struct CopyInfo {
     // per call shape, taking the given arguments (`parameterTypes`, theirs only), working out the left-out defaults
     // and calling the definition's copy; always inlined, so the call stack never shows it (docs/design/functions.md).
     std::vector<bool> given = {};
+    // A filler of a struct built in a const, run while compiling: its defaults may call no function of the program's
+    // own, whose body may not be checked yet (docs/architecture/consts.md).
+    bool forConst = false;
     // A filler's: the copy it calls, once found.
     std::optional<std::uint32_t> fills = std::nullopt;
     // The inputs it may give back, or parts of them, by their number, in order: all of them once its body is checked
@@ -1068,6 +1073,9 @@ struct ConstChecks {
 // constants.cpp: each broken check told, once every body is checked.
 void runConstChecks(Context& context);
 
+// check.cpp: a filler a const needs, checked at once, for the program though a body is checked where it is written.
+void checkConstFiller(Context& context, std::uint32_t copy);
+
 // A const's formula worked out from its instructions, and why that stopped, if it did.
 struct ConstFormula {
     KnownRun run;
@@ -1163,7 +1171,8 @@ struct Context {
     std::optional<std::uint32_t> copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
                                          std::optional<base::Span> call = std::nullopt,
                                          std::optional<std::uint32_t> caller = std::nullopt,
-                                         const std::vector<bool>& given = {}, bool givesPlaces = false);
+                                         const std::vector<bool>& given = {}, bool givesPlaces = false,
+                                         bool forConst = false);
     std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
     // The copy running a struct's checks, its fields' types given: a function named `Range.check` in the call stack;
     // scratch while checking where written. A kind's, `Pair[f64]`'s, is made by its first build.
@@ -1381,7 +1390,7 @@ public:
     };
     BodyChecker(Context& context, DefinitionDefaults defaults);
     // defaults.cpp: checks each default with the parameters to its left in reach, marking those that told a mistake.
-    void checkDefaults();
+    void checkDefaults(const std::vector<bool>& wanted = {});
 
     // Checks these nodes at once; for a checker that never pauses, as the script's consts'.
     void checkNodes(parse::NodeRange range);
@@ -1675,10 +1684,9 @@ private:
     Operand constUsed(const Operand& held, base::Span span);
     diagnostics::Reported reportNotConstant(const Operand& value, std::uint32_t definitionNode,
                                             const ConstFormula& formula);
-    std::optional<diagnostics::Reported> reportLeftOutInside(const Operand& value, const ConstFormula& formula);
+    diagnostics::Reported reportDefaultStops(const KnownStop& stop, base::Span span);
+    void tryDefaultsOfConst(const Operand& written, program::Type type);
     bool needsItsBody(std::uint32_t callee) const;
-    diagnostics::Reported reportLeftOutInConst(base::Span span, const FunctionInfo& called,
-                                               const std::vector<bool>& given);
     diagnostics::Reported reportCallInConst(base::Span span, base::Span calleeName);
     Operand typedConst(const Operand& held, program::Type declared);
     std::optional<diagnostics::Reported> reportPartsOutside(const Operand& held, program::Type declared);
@@ -2720,6 +2728,7 @@ private:
     bool addUnmadeNames(std::uint32_t target, std::vector<base::NameId>& names) const;
     // A filler's body (defaults.cpp): its given parameters bound in order up to a default, each default defined as its
     // parameter once worked out, then the call of the definition's copy, which may pause for it.
+    void checkLeftOut(std::uint32_t structure, const std::vector<bool>& given);
     void startFilling();
     void bindGivenBefore(std::size_t parameter);
     void bindBlanksBefore(std::size_t parameter);
@@ -2913,6 +2922,10 @@ private:
     std::optional<ErrorCause> filledUnknown;
     // The script's const being worked out, when this checker works them out.
     std::optional<std::uint32_t> scriptConst;
+    // Inside a const's formula, or working out what a const needs of a struct's defaults.
+    bool inConst = false;
+    // This body is a filler's made for a const (CopyInfo::forConst).
+    bool fillsConst = false;
 };
 
 } // namespace check

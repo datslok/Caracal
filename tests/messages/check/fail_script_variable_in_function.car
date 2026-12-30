@@ -1,4 +1,4 @@
-# A function can't see a script's variables (docs/design/syntax.md): one never changed could be a const.
+# A function can't see a script's variables (docs/design/consts.md): one never changed could be a const.
 g := 9.81
 # message at 23: script-variable-in-function: `fall` can't see the script's variable `g`, defined on line 2 (1)
 # help: it never changes, so it can be a const: `const g := 9.81`

@@ -77,7 +77,7 @@ std::vector<bool> givenKeeps(const FunctionInfo& info, const std::vector<bool>& 
 std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                                               const std::vector<program::Type>& parameterTypes,
                                               std::optional<base::Span> call, std::optional<std::uint32_t> caller,
-                                              const std::vector<bool>& given, bool givesPlaces) {
+                                              const std::vector<bool>& given, bool givesPlaces, bool forConst) {
     // A filler is never seen: a copy it calls counts as made by the filler's own call.
     if (caller && !copies[*caller].given.empty()) {
         call = copies[*caller].madeBy;
@@ -94,7 +94,7 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
         // One made early to check a function where it is written is none of the program's.
         const bool usable = checkingWritten || !copies[id].scratch;
         if (usable && copies[id].parameterTypes == parameterTypes && copies[id].given == given &&
-            copies[id].givesPlaces == givesPlaces) {
+            copies[id].givesPlaces == givesPlaces && copies[id].forConst == forConst) {
             return id;
         }
     }
@@ -134,6 +134,7 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                       .madeIn = held ? caller : std::nullopt,
                       .depth = depth,
                       .given = given,
+                      .forConst = forConst,
                       .givesPlaces = givesPlaces});
     checksLists = checksLists || (givesPlaces && anyChecks);
     if (info.returnsLook) {

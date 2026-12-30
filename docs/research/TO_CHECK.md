@@ -41,7 +41,7 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | In Rust, `fn(&Vec<i64>) -> &Vec<i64>` and `fn(&Vec<i64>) -> Vec<i64>` are two types, and a function of one does not fit the other (Dec 15 2026) | RETURNED_LISTS.md, in a function's type |
 | Go's `-trimpath` and Rust's path remapping name sources relative to the project | errors.md, a source file's name |
 | Python's traceback names the top level `in <module>` | errors.md, the script's lines in a stack |
-| Go and Rust allow a `const` inside a function (Dec 4 2026) | syntax.md, a function's own consts |
+| Go and Rust allow a `const` inside a function (Dec 4 2026) | design/consts.md, a function's own consts |
 | Python unpacks `(a, b) = t` and `a, b = t` alike; Rust's `let (a, b) = t` and Swift's `let (a, b) = t` need the brackets; MSYS2's `nice -n 10` maps to Windows' below-normal class (measured, its mapping table unread) (Dec 6 2026, from memory) | tuples.md, unpacking's names; hooks.md, low priority |
 | Swift converts a named tuple to an unnamed type and back, `let t: (Int, Int) = (x: 1, y: 2)` (Dec 6 2026) | tuples.md, names part of the type |
 | Swift, Rust and C++ want every return of an inferred function alike or its type written, none joining tuple names across returns; Rust shortens long types in messages as `Cons<Cons<…>>` (Dec 6 2026, from memory) | tuples.md, returned names join; functions.md, types cut past 3 |

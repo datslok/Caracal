@@ -26,8 +26,9 @@ untypedHalf(x) := x / 2
 const quarter := untypedHalf(0.5) + 1
 Pair := struct
     a: f64
+    # message at 14: not-constant: a const is worked out from numbers and other consts, but this calls `untypedHalf` (14)
+    # note at 22:15: the call leaves out `b` (7)
     b: f64 = untypedHalf(1)
-# message at 15: not-built-yet: leaving a field out in a const isn't built yet: give `b` its value here too (7)
 const pair := Pair(1)
 HasHalf := interface
     half(self) -> f64
@@ -107,13 +108,14 @@ narrow: Kind[f32] = close
 Preset := struct
     speed: f64
     lives: i64 = 3
-# message at 15: not-built-yet: leaving a field out in a const isn't built yet: give `lives` its value here too (9)
 const easy := Preset(1)
 # message at 22: not-constant: a const is worked out while compiling, but `x` is the script's variable, known only as the program runs (1)
 const fast := Preset(x, 3)
 print(reversed, far, asked, none, many, narrow, easy, fast)
 # message at 12: script-variable-in-function: `hurry` can't see the script's variable `normal`, defined on line 81 (6)
-# help: pass it in as a parameter
+# help: it never changes, so it can be a const: `const normal := Preset(speed = 2, lives = 1)`
+# fix maybe: 81:1 (0) "const "
+# help: or pass it in as a parameter
 hurry() := normal.speed
 normal := Preset(speed = 2, lives = 1)
 # message at 13: script-variable-in-function: `lowest` can't see the script's variable `begin`, defined on line 83 (5)

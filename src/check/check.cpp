@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <format>
 #include <memory>
+#include <set>
 #include <utility>
 
 namespace check {
@@ -1417,6 +1418,16 @@ void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::option
     context.checkingWritten = outer;
 }
 
+} // namespace
+
+void checkConstFiller(Context& context, std::uint32_t copy) {
+    const bool outer = std::exchange(context.checkingWritten, false);
+    checkFrom(context, startBody(context, copy), copy);
+    context.checkingWritten = outer;
+}
+
+namespace {
+
 // Every copy not checked yet, in the order made: those no call needed checked first, as their return type is
 // written; the copies they make join the end of the list.
 void checkWaitingCopies(Context& context) {
@@ -1553,30 +1564,144 @@ void checkUncalledDefinitions(Context& context) {
     }
 }
 
-// The script's consts a script's const is worked out from.
-std::vector<std::uint32_t> constsUsed(const Context& context, const ConstInfo& info) {
-    std::vector<std::uint32_t> used;
-    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.nodes.end; ++node) {
-        if (context.node(node).kind != parse::NodeKind::name) {
-            continue;
+/*
+ * The script's consts a script's const is worked out from: those its formula names, and those the defaults its structs
+ * leave out name. Only those left out, so `const size := Ball(1, 3).radius` is fine where `radius`'s default is `size`.
+ * Grows with the formula and those defaults, each read once.
+ */
+class ConstsUsed {
+public:
+    explicit ConstsUsed(const Context& context) : context(context) {}
+
+    std::vector<std::uint32_t> of(const ConstInfo& info) {
+        waiting.push_back(info.nodes);
+        for (std::size_t next = 0; next < waiting.size(); ++next) {
+            read(waiting[next]);
         }
-        const Binding& binding = context.scopes.find(context.nameAt(node));
-        if (binding.kind == BindingKind::constant && std::ranges::find(used, binding.id) == used.end()) {
-            used.push_back(binding.id);
+        return used;
+    }
+
+private:
+    // What a build gives: the places of its unnamed arguments, named ones counted, and the names of the rest.
+    struct Given {
+        std::vector<std::size_t> places = {};
+        std::vector<base::NameId> names = {};
+    };
+
+    void read(parse::NodeRange range) {
+        const TreeShape shape(context.tree, range);
+        for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
+            const parse::NodeKind kind = context.node(node).kind;
+            if (kind == parse::NodeKind::callStart) {
+                readCall(shape, node);
+            }
+            if (kind != parse::NodeKind::name) {
+                continue;
+            }
+            const Binding& binding = context.scopes.find(context.nameAt(node));
+            if (binding.kind == BindingKind::constant && !std::ranges::contains(used, binding.id)) {
+                used.push_back(binding.id);
+            }
         }
     }
-    return used;
-}
+
+    void readCall(const TreeShape& shape, std::uint32_t callStart) {
+        // `Pair` of `Pair(1, 2)` and of `Pair[f32](1, 2)`.
+        const bool isIndexed = context.node(callStart - 1).kind == parse::NodeKind::index;
+        const std::uint32_t callee = isIndexed ? shape.subtreeBegin(callStart - 1) : callStart - 1;
+        const std::optional<std::uint32_t> structure = structNamed(callee);
+        if (!structure) {
+            return;
+        }
+        std::vector<std::uint32_t> arguments;
+        for (std::uint32_t node = shape.closingOf(callStart) - 1; node > callStart;
+             node = shape.subtreeBegin(node) - 1) {
+            arguments.push_back(node);
+        }
+        std::ranges::reverse(arguments);
+        Given given;
+        for (std::size_t place = 0; place < arguments.size(); ++place) {
+            if (context.node(arguments[place]).kind == parse::NodeKind::namedArgument) {
+                given.names.push_back(context.nameAt(shape.subtreeBegin(arguments[place])));
+            } else {
+                given.places.push_back(place);
+            }
+        }
+        addLeftOut(*structure, given);
+    }
+
+    std::optional<std::uint32_t> structNamed(std::uint32_t node) const {
+        if (context.node(node).kind != parse::NodeKind::name) {
+            return std::nullopt;
+        }
+        const Binding& binding = context.scopes.find(context.nameAt(node));
+        if (binding.kind == BindingKind::structWithBlanks) {
+            return binding.id;
+        }
+        const bool isStruct = binding.kind == BindingKind::type && !binding.builtIn;
+        return isStruct ? structOf(static_cast<Type>(binding.id)) : std::nullopt;
+    }
+
+    std::optional<std::uint32_t> structOf(std::optional<Type> type) const {
+        const bool isStruct =
+            type && !isBroken(*type) && context.program.types.isStruct(*type) && !context.isPlaceholder(*type);
+        return isStruct ? std::optional(context.program.types.shape(*type).definition) : std::nullopt;
+    }
+
+    std::optional<std::uint32_t> structHeld(const FunctionInfo& info, std::size_t field) const {
+        return structOf(info.parameterTypes[field] ? info.parameterTypes[field] : info.parameterPatterns[field]);
+    }
+
+    // Whether a build may give the name: a field's, or one a `use` part lends.
+    bool takes(std::uint32_t structure, base::NameId name) const {
+        const FunctionInfo& info = context.functions[structure];
+        return std::ranges::contains(info.parameterNames, name) ||
+               std::ranges::any_of(info.lends, [&](std::uint32_t part) {
+                   const std::optional<std::uint32_t> held = structHeld(info, part);
+                   return held && takes(*held, name);
+               });
+    }
+
+    // The defaults of the fields not given; a part given by the fields it lends is built, leaving its others out.
+    void addLeftOut(std::uint32_t structure, const Given& given) {
+        const FunctionInfo& info = context.functions[structure];
+        for (std::size_t field = 0; field < info.parameterNames.size(); ++field) {
+            if (std::ranges::contains(given.places, field) ||
+                std::ranges::contains(given.names, info.parameterNames[field])) {
+                continue;
+            }
+            Given lent;
+            const bool lends = std::ranges::contains(info.lends, field);
+            const std::optional<std::uint32_t> held = lends ? structHeld(info, field) : std::nullopt;
+            for (const base::NameId name : given.names) {
+                if (held && !std::ranges::contains(info.parameterNames, name) && takes(*held, name)) {
+                    lent.names.push_back(name);
+                }
+            }
+            if (!lent.names.empty()) {
+                addLeftOut(*held, lent);
+            } else if (info.defaults[field] && seen.insert(info.defaults[field]->begin).second) {
+                waiting.push_back(*info.defaults[field]);
+            }
+        }
+    }
+
+    const Context& context;
+    std::vector<std::uint32_t> used;
+    // The formula, then each default left out, once.
+    std::vector<parse::NodeRange> waiting;
+    std::set<std::size_t> seen;
+};
 
 /*
  * The script's consts, worked out before any body, each after the consts it is worked out from (Zig's order-free
- * top level, docs/design/syntax.md); a loop of them is reported once and its consts stay silent where used.
+ * top level, docs/design/consts.md); a loop of them is reported once and its consts stay silent where used.
  */
 void workOutScriptConsts(Context& context) {
     const std::size_t count = context.constants.size();
     std::vector<std::vector<std::uint32_t>> used(count);
     for (std::uint32_t id = 0; id < count; ++id) {
-        used[id] = constsUsed(context, context.constants[id]);
+        used[id] = ConstsUsed(context).of(context.constants[id]);
     }
     const std::vector<std::uint32_t> order = orderByNeeds(
         used, std::vector<bool>(count, true), [&](std::uint32_t looped, std::uint32_t through, std::uint32_t) {

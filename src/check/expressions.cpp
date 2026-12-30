@@ -765,6 +765,9 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         }
     case OperandKind::writtenTuple:
         if (!operand.given.empty()) {
+            if (operand.fromConst && !inConst && type != operand.type) {
+                tryDefaultsOfConst(operand, type);
+            }
             return buildWritten(operand, type);
         }
         // A struct, `Pair(3, 1)` made a Pair[i64] once met, is built as any, its checks run.
@@ -1982,12 +1985,14 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     OrderedArguments& arguments = *matched;
     const bool leavesDefaultOut = std::ranges::find(arguments.given, false) != arguments.given.end();
-    if (scriptConst && (!called.builds || leavesDefaultOut)) {
+    if (called.builds && leavesDefaultOut) {
+        checkLeftOut(callee.id, arguments.given);
+    }
+    if ((scriptConst || fillsConst) && !called.builds) {
         // No body is checked yet, so what the call gives may not be known: told here, never left to the const.
         const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
         return Operand::broken(failed != arguments.values.end() ? causeOf(*failed)
-                               : called.builds ? reportLeftOutInConst(callSpan, called, arguments.given)
-                                               : reportCallInConst(callSpan, callee.span));
+                                                                : reportCallInConst(callSpan, callee.span));
     }
     if (const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
         failed != arguments.values.end()) {
@@ -2087,7 +2092,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     const bool needsCopy =
         leavesDefaultOut ||
         std::ranges::any_of(called.parameterTypes, [](const std::optional<Type>& type) { return !type.has_value(); });
-    if (uncalledBody && needsCopy) {
+    // A const's struct is worked out by a filler of its own, called or not.
+    const bool forConst = inConst && called.builds && leavesDefaultOut;
+    if (uncalledBody && needsCopy && !forConst) {
         return Operand::broken(unknown());
     }
     if (called.isAsked) {
@@ -2106,8 +2113,16 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const auto unknown = std::ranges::find_if(key, [&](Type type) { return standInOf(type).has_value(); });
         return Operand::broken(reportUnknownStruct(*unknown, callSpan));
     }
+    const bool outer = std::exchange(context.checkingWritten, context.checkingWritten && !forConst);
     std::optional<std::uint32_t> made =
-        waits ? std::nullopt : context.copyFor(callee.id, key, callSpan, copy ? copy : comparesFor, filled);
+        waits ? std::nullopt
+              : context.copyFor(callee.id, key, callSpan, copy ? copy : comparesFor, filled, false, forConst);
+    context.checkingWritten = outer;
+    if (forConst && made && context.copies[*made].state == BodyState::unchecked) {
+        hideNames();
+        checkConstFiller(context, *made);
+        showNames();
+    }
     if (!waits && !made) {
         // Each copy asks for a bigger one: a tuple growing at every call (docs/design/functions.md).
         return Operand::broken(context.reportError(diagnostics::Kind::copiesTooDeep, callSpan,

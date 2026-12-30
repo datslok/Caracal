@@ -9,7 +9,7 @@
 #include <vector>
 
 // `const`: a number, a tuple or a struct with a name, worked out while compiling; it acts exactly as if written in its
-// place (docs/design/syntax.md).
+// place (docs/design/consts.md).
 
 namespace {
 
@@ -115,7 +115,7 @@ TEST(aConstsNameIsTakenOnce) {
     CHECK_EQUAL(messages("f(n: i64) :=\n    const n := 2\n"), (Messages{"already-defined"}));
 }
 
-// A function's own const (the user's choice, docs/design/syntax.md).
+// A function's own const (the user's choice, docs/design/consts.md).
 TEST(aFunctionsConstIsItsNumber) {
     CHECK_EQUAL(checkedProgram("fall(t: f32) -> f32 :=\n    const g := 9.81\n    return 0.5 * g * t^2\n", "fall"),
                 checkedProgram("fall(t: f32) -> f32 :=\n    return 0.5 * 9.81 * t^2\n", "fall"));
@@ -173,7 +173,7 @@ TEST(aConstCantChange) {
                 "const-cant-change: `g` is a const, which can't change");
 }
 
-// A tuple of numbers, `true`, `false` and other consts acts as it would written in its place (docs/design/syntax.md).
+// A tuple of numbers, `true`, `false` and other consts acts as it would written in its place (docs/design/consts.md).
 TEST(aConstTupleActsAsWrittenInItsPlace) {
     const std::string soft = "soft(color: (f32, f32)) := print(color)\n";
     CHECK_EQUAL(checkedProgram("const c := (40, 200)\n" + soft + "soft(c)\n"),
@@ -198,7 +198,7 @@ TEST(aConstTupleIsMadeOfOtherConsts) {
                 checkedProgram("f() :=\n    x := (1, 2)\n", "f"));
 }
 
-// A number read out of a written tuple stays a written number (the user's go, docs/design/syntax.md).
+// A number read out of a written tuple stays a written number (the user's go, docs/design/consts.md).
 TEST(aConstTuplesPartStaysAWrittenNumber) {
     const std::string pair = "const pair := (0.1, (300, 2^100))\n";
     CHECK_EQUAL(checkedProgram(pair + "x: f32 = 0.5\ny := x == pair[0]\n"),
@@ -379,7 +379,7 @@ Lamp(color = (1.0, 9.0)) Lamp(color = (1.0, 0.5)) Lamp(color = (0.1, 3.0))
     CHECK_EQUAL(run.exitCode, 0);
 }
 
-// A struct with every field given is a const too, as built in its place (docs/design/syntax.md).
+// A struct with every field given is a const too, as built in its place (docs/design/consts.md).
 TEST(aConstStructActsAsBuiltInItsPlace) {
     const std::string ball = "Ball := struct\n    x: f64\n    radius: f32\n";
     const std::string both = ball + "Both := struct\n    one: Ball\n    two: (bool, i64)\n";
@@ -411,7 +411,7 @@ TEST(aConstStructLeavesNoInstructions) {
                 programSize(structs + "print(1)\n"));
 }
 
-// Its check is worked out while compiling, used or not (the user's choice, docs/design/syntax.md).
+// Its check is worked out while compiling, used or not (the user's choice, docs/design/consts.md).
 TEST(aConstStructBreakingItsCheckIsTold) {
     const std::string bounds = "Bounds := struct\n    low: f64\n    high: f64\n    check low <= high\n";
     const std::string two = bounds + "Two := struct\n    a: Bounds\n    n: i64\n";
@@ -465,15 +465,225 @@ TEST(aConstStructsCheckThatStopsOrNeedsTheProgramIsTold) {
                 "check-fails: `Leg`'s check fails here: `sqrt(a^2 + b^2) <= 5`");
 }
 
-TEST(aConstStructLeavingAFieldOutWaits) {
-    const std::string ball = "Ball := struct\n    x: f64\n    radius: f64 = 1\n";
-    const std::string lone = "Lone[T] := struct\n    x: T\n    radius: f64 = 1\n";
-    const std::string waits =
-        "not-built-yet: leaving a field out in a const isn't built yet: give `radius` its value here too";
-    CHECK_EQUAL(onlyMessage(ball + "const b := Ball(1)\nprint(b)\n"), waits);
-    CHECK_EQUAL(onlyMessage(ball + "f() :=\n    const b := Ball(1)\n    print(b)\nf()\n"), waits);
-    CHECK_EQUAL(onlyMessage(lone + "const b := Lone(1)\nprint(b)\n"), waits);
-    CHECK_EQUAL(onlyMessage(lone + "f() :=\n    const b := Lone(1)\nf()\n"), waits);
+// A default left out is worked out as if written there (docs/design/arguments.md): naming a const, a field above it, or
+// building a struct leaving its own out.
+TEST(aConstStructLeavesFieldsToTheirDefaults) {
+    const std::string ball = "Ball := struct\n    x: f64\n    radius: f64 = normal\n    height: f64 = radius * 2\n";
+    const std::string normal = "const normal := 2.0\n";
+    const Lines written = checkedProgram(ball + normal + "y := Ball(1, 2, 4)\n");
+    CHECK_EQUAL(checkedProgram(ball + "const b := Ball(1)\n" + normal + "y := b\n"), written);
+    CHECK_EQUAL(checkedProgram(ball + normal + "const b := Ball(height = 4, x = 1)\ny := b\n"), written);
+    CHECK_EQUAL(checkedProgram(ball + normal + "const b: Ball = Ball(1)\ny := b\n"), written);
+    CHECK_EQUAL(checkedProgram(ball + normal + "f() :=\n    radius := 7\n    const b := Ball(1)\n    y := b\n", "f"),
+                checkedProgram(ball + normal + "f() :=\n    radius := 7\n    y := Ball(1, 2, 4)\n", "f"));
+    const std::string game = ball + "Game := struct\n    ball: Ball = Ball(3)\n    size: (i64, u8) = (1, 2)\n" + normal;
+    CHECK_EQUAL(checkedProgram(game + "const g := (Game(), 1)\ny := g\n"),
+                checkedProgram(game + "y := (Game(Ball(3, 2, 4), (1, 2)), 1)\n"));
+    CHECK_EQUAL(checkedProgram(game + "const h := Game().ball.height + 1\ny := h\n"),
+                checkedProgram(game + "y := 5.0\n"));
+    const std::string steps = "Steps := struct\n    n: i64\n    sum: i64 = if n > 0 then Steps(n - 1).sum + n else 0\n";
+    CHECK_EQUAL(checkedProgram(steps + "const s := Steps(4)\ny := s\n"), checkedProgram(steps + "y := Steps(4, 10)\n"));
+}
+
+TEST(aConstStructWithABlankLeavesFieldsToTheirDefaults) {
+    const std::string lone = "Lone[T] := struct\n    x: T\n    again: T = x\n    radius: f64 = 1\n";
+    CHECK_EQUAL(checkedProgram(lone + "const p: Lone[f32] = Lone(3)\ny := p\n"),
+                checkedProgram(lone + "y: Lone[f32] = Lone(3, 3, 1)\n"));
+    CHECK_EQUAL(checkedProgram(lone + "const p: (i64, Lone[f32]) = (1, Lone(3))\ny := p\n"),
+                checkedProgram(lone + "y: (i64, Lone[f32]) = (1, Lone(3, 3, 1))\n"));
+    CHECK_EQUAL(checkedProgram(lone + "const a := Lone(3).again\ny := a\n"), checkedProgram(lone + "y := 3\n"));
+    CHECK_EQUAL(messages(lone + "const p: Lone[u8] = Lone(300)\n"), (Messages{"number-doesnt-fit"}));
+    const ProgramRun run = buildAndRun("constStructDefaults", lone + R"(const p := Lone(3)
+const q := (p, 2)
+wide: Lone[f64] = p
+print(p, wide, q[0].again)
+print(q)
+f() :=
+    const inside := Lone(2.5)
+    small: Lone[f32] = p
+    print(inside, small)
+f()
+Whole := interface
+    writtenWhole -> ThisType
+One[T: Whole] := struct
+    x: T = 1
+const one := One()
+two: One[f32] = one
+print(one, two)
+)");
+    CHECK_EQUAL(run.output, R"(Lone(x = 3, again = 3, radius = 1.0) Lone(x = 3.0, again = 3.0, radius = 1.0) 3
+(Lone(x = 3, again = 3, radius = 1.0), 2)
+Lone(x = 2.5, again = 2.5, radius = 1.0) Lone(x = 3.0, again = 3.0, radius = 1.0)
+One(x = 1) One(x = 1.0)
+)");
+    CHECK_EQUAL(run.errors, "");
+}
+
+// Its check meets the values worked out for it, for each kind too.
+TEST(aConstStructsDefaultBreakingItsCheckIsTold) {
+    const std::string ball = "Ball := struct\n    x: f64\n    radius: f64 = x - 2\n    check radius > 0\n";
+    const std::string broken = "check-fails: `Ball`'s check fails here: `radius > 0`";
+    CHECK_EQUAL(messages(ball + "const b := Ball(3)\n"), (Messages{}));
+    CHECK_EQUAL(onlyMessage(ball + "const b := Ball(1)\n"), broken);
+    CHECK_EQUAL(onlyMessage(ball + "f() :=\n    const b := Ball(1)\nf()\nprint(Ball(5))\n"), broken);
+    CHECK_EQUAL(onlyMessage(ball + "f(x) :=\n    const b := Ball(1)\n    return x\n"), broken);
+    CHECK_EQUAL(onlyMessage(ball + "Game := struct\n    ball: Ball = Ball(1)\nconst g := Game()\n"), broken);
+    CHECK_EQUAL(messages(ball + "const a := Ball(1)\nconst b := Ball(2)\nconst c := Ball(3)\n"),
+                (Messages{"check-fails", "check-fails"}));
+    const std::string pair = "Pair[T: Ordered] := struct\n    a: T\n    b: T\n    n: i64 = 1\n    check a < b\n";
+    CHECK_EQUAL(messages(pair + "const p := Pair(16777216, 16777217)\ny := p\n"), (Messages{}));
+    CHECK_EQUAL(messages(pair + "const p := Pair(16777216, 16777217)\ny: Pair[f32] = p\n"), (Messages{"check-fails"}));
+    CHECK_EQUAL(messages(pair + "const p := Pair(2, 1)\n"), (Messages{"check-fails"}));
+    // A check building a struct that leaves a field out is worked out too.
+    const std::string inside = "In := struct\n    n: i64\n    twice: i64 = n * 2\n";
+    const std::string out = inside + "Out := struct\n    n: i64\n    check In(n).twice < 9\n";
+    CHECK_EQUAL(messages(out + "const o := Out(4)\n"), (Messages{}));
+    CHECK_EQUAL(onlyMessage(out + "const o := Out(5)\n"), "check-fails: `Out`'s check fails here: `In(n).twice < 9`");
+}
+
+// Only a default the const leaves out makes it wait for that default's consts.
+TEST(aConstNeedsOnlyTheDefaultsItLeavesOut) {
+    const std::string ball = "Ball := struct\n    x: f64\n    radius: f64 = size\n";
+    CHECK_EQUAL(checkedProgram(ball + "const size := Ball(1, 3).radius\ny := size\n"),
+                checkedProgram(ball + "const size := 3.0\ny := size\n"));
+    CHECK_EQUAL(messages(ball + "const size := Ball(radius = 3, x = 1).radius\n"), (Messages{}));
+    CHECK_EQUAL(onlyMessage(ball + "const size := Ball(1).radius\n"), "const-loop: `size` is worked out from itself");
+    CHECK_EQUAL(onlyMessage(ball + "const size := half * 2\nconst half := Ball(1).radius\n"),
+                "const-loop: `size` is worked out from itself, through `half`");
+    const std::string outer = ball + "Outer := struct\n    ball: Ball = Ball(1)\n";
+    CHECK_EQUAL(onlyMessage(outer + "const size := Outer().ball.x\n"), "const-loop: `size` is worked out from itself");
+    CHECK_EQUAL(messages(outer + "const size := Outer(Ball(1, 2)).ball.x\n"), (Messages{}));
+    // A lent field given builds the part, its other defaults left out.
+    const std::string lent = ball + "Body := struct\n    use ball: Ball = Ball(1, 2)\n    n: i64 = 0\n";
+    CHECK_EQUAL(onlyMessage(lent + "const size := Body(x = 1).n\n"), "const-loop: `size` is worked out from itself");
+    CHECK_EQUAL(messages(lent + "const size := Body(x = 1, radius = 2).n\n"), (Messages{}));
+    CHECK_EQUAL(messages(lent + "const size := Body(n = 1).n\n"), (Messages{}));
+}
+
+TEST(aConstsDefaultThatStopsOrNeedsTheProgramIsTold) {
+    const std::string half = "half(x) := x / 2\nBall := struct\n    x: f64\n    radius: f64 = half(3)\n";
+    const std::string calls =
+        "not-constant: a const is worked out from numbers and other consts, but this calls `half`";
+    CHECK_EQUAL(onlyMessage(half + "const b := Ball(1)\nprint(b, Ball(2))\n"), calls);
+    CHECK_EQUAL(onlyMessage(half + "f() :=\n    const b := Ball(1)\n    print(b)\nf()\nprint(Ball(2))\n"), calls);
+    CHECK_EQUAL(messages(half + "const b := Ball(1, 2)\nprint(b, Ball(2))\n"), (Messages{}));
+    CHECK_EQUAL(onlyMessage("Part := struct\n    n: i64\n    share: i64 = 100 // n\nconst p := Part(0)\n"),
+                "division-by-zero: `share`'s default stops here: division by zero");
+    CHECK_EQUAL(onlyMessage("Bag := struct\n    n: i64\n    xs: List[f64] = [1]\nconst b := Bag(1)\n"),
+                "not-constant: a const is worked out while compiling, but `xs`'s default needs the program running");
+    CHECK_EQUAL(messages("Stack[T] := struct\n    xs: List[T] = []\nconst b := Stack()\n"), (Messages{"not-constant"}));
+    CHECK_EQUAL(messages("Deep := struct\n    n: i64\n    m: i64 = Deep(n + 1).m\nconst d := Deep(0)\n"),
+                (Messages{"not-built-yet"}));
+    // A default wrong in itself is told once, where written.
+    CHECK_EQUAL(messages("Wrong := struct\n    n: i64\n    m: i64 = 2.5\nconst w := Wrong(1)\nprint(w)\n"),
+                (Messages{"mismatched-types"}));
+    const std::string car = "speed := 2.0\nCar := struct\n    n: i64\n    m: f64 = speed\n";
+    CHECK_EQUAL(messages(car + "const c := Car(1)\nprint(c)\n"), messages(car + "print(Car(1))\n"));
+}
+
+// What a default may be made of, each value as the program would have it; from the blind reader's cases.
+TEST(aConstsDefaultsAreWorkedOutAsTheProgramWould) {
+    const ProgramRun run = buildAndRun("constDefaultKinds", R"(const tenth := 0.1
+const big := 2^100
+const pair := (1, 2)
+Mixed := struct
+    a: f32 = tenth * tenth
+    b: f64 = tenth + 0.2
+    n: i64 = big // 2^90
+    half: f64 = n / 2
+    side: f64 = sqrt(half * 2)
+    whole: i64 = floor(side + 0.5)
+    isBig: bool = half > 10
+const mixed := Mixed()
+print(mixed)
+print(mixed == Mixed())
+Sheet := struct
+    size: (f64, f64) = pair
+    area: f64 = size[0] * size[1]
+const sheet := Sheet()
+print(sheet)
+Vec := struct
+    x: f64 = 4
+    y: f64 = x / 2
+const origin := Vec()
+Ball := struct
+    center: Vec = origin
+    low: f64 = center.y - 1
+const ball := Ball()
+print(ball)
+Twin[T] := struct
+    one: T
+    both: (T, T) = (one, one)
+const twin := Twin(true)
+print(twin)
+Body := struct
+    height: f64
+    speed: f64 = height / 2
+Thrown := struct
+    use motion: Body
+    radius: f64 = 0.5
+const thrown := Thrown(height = 20)
+print(thrown)
+Draw := struct
+    x: i64 = 7
+    y: i64 = x
+    size: i64 = 1
+const draw := Draw(size = 5, 10)
+print(draw)
+Chain := struct
+    x: f64
+    r: f64 = first.r * 2
+const second := Chain(1)
+const first := Chain(1, 3)
+print(first.r, second.r)
+Limited := struct
+    r: f64 = 2
+    check r <= limit
+const limit := Limited().r
+print(limit)
+)");
+    CHECK_EQUAL(
+        run.output,
+        R"(Mixed(a = 0.010000001, b = 0.30000000000000004, n = 1024, half = 512.0, side = 32.0, whole = 32, isBig = true)
+true
+Sheet(size = (1.0, 2.0), area = 2.0)
+Ball(center = Vec(x = 4.0, y = 2.0), low = 1.0)
+Twin(one = true, both = (true, true))
+Thrown(motion = Body(height = 20.0, speed = 10.0), radius = 0.5)
+Draw(x = 7, y = 10, size = 5)
+3.0 6.0
+2.0
+)");
+    CHECK_EQUAL(run.errors, "");
+}
+
+TEST(aConstsDefaultRefusedIsToldByWhatItDoes) {
+    const std::string calls = "not-constant: a const is worked out from numbers and other consts, but this calls ";
+    const std::string vec =
+        "Vec := struct\n    x: f64\n    twice(self) := self.x * 2\n(a: Vec) + (b: Vec) := Vec(a.x + b.x)\n";
+    CHECK_EQUAL(onlyMessage(vec + "Ball := struct\n    at: Vec\n    r: f64 = at.twice()\nconst ball := Ball(Vec(1))\n"),
+                calls + "`twice`");
+    CHECK_EQUAL(onlyMessage(vec + "Ball := struct\n    at: Vec\n    r: Vec = at + at\nconst ball := Ball(Vec(1))\n"),
+                calls + "`+`");
+    CHECK_EQUAL(onlyMessage("half(x: f64) := x / 2\nIn := struct\n    r: f64 = half(4)\n" +
+                            std::string("Out := struct\n    inner: In = In()\nconst o := Out()\n")),
+                calls + "`half`");
+    CHECK_EQUAL(onlyMessage("Byte := struct\n    a: u8\n    b: u8 = a + 1\nconst b := Byte(255)\n"),
+                "number-doesnt-fit: `b`'s default stops here: 255 + 1 doesn't fit in u8");
+    CHECK_EQUAL(onlyMessage("Box[T] := struct\n    value: T\n    count: i64 = 0\n    check count > 0\n" +
+                            std::string("const b := Box(2.5)\n")),
+                "check-fails: `Box`'s check fails here: `count > 0`");
+    CHECK_EQUAL(messages("const size := 9.0\nBall := struct\n    size: f64\n    r: f64 = size\nconst b := Ball(1)\n"),
+                (Messages{"ambiguous-name"}));
+}
+
+// A default may build a struct defined below it, its blank held by that struct's own default.
+TEST(aDefaultBuildsAStructDefinedBelow) {
+    const std::string first = "A := struct\n    a: f64 = Lone().x\n";
+    const std::string lone =
+        "Half := interface\n    writtenDecimal -> ThisType\nLone[T: Half] := struct\n    x: T = 1.5\n";
+    CHECK_EQUAL(buildAndRun("defaultBuildsBelow", first + lone + "print(A())\n").output, "A(a = 1.5)\n");
+    CHECK_EQUAL(buildAndRun("constBuildsBelow", first + lone + "const a := A()\nprint(a)\n").output, "A(a = 1.5)\n");
 }
 
 // What the program running is needed for is named, not the struct built around it.
