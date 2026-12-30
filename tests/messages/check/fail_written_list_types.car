@@ -1,0 +1,50 @@
+# A list written in place takes the type it is given, element by element (docs/design/lists.md); nothing else does.
+Vec2 := struct
+    x: f64
+    y: f64
+
+Vec3 := struct
+    x: f64
+    y: f64
+    z: f64
+
+total(ns: List[f64]) := ns[0]
+places(ps: List[(x: f64, y: f64)]) := ps[0].x
+ends[T](xs: List[T], y: T) := y
+early(n: i64) :=
+    if n > 1 then
+        return [0.5]
+    return [n]
+
+n := 3
+v := Vec2(1, 2)
+t := (x := 1.0, y := 2.0)
+# A list in a variable would be copied whole.
+ms := [n, n]
+ns: List[f64] = ms
+print(total(ms))
+# One element that doesn't fit.
+wrong: List[f64] = [n, true]
+whole: List[i64] = [n, 0.5]
+print(total([n, v]))
+print(places([v, Vec3(1, 2, 3)]))
+print(places([v, n]))
+rows: List[List[f64]] = [[n], [true]]
+apart: List[List[(x: f64, y: f64)]] = [[v, t], [n]]
+# Nothing says a type for these.
+alone := [v, t]
+print([t, v])
+print([v, t].len())
+for p in [v, t] do print(p.x)
+print([[v, t]])
+print([v, t] == [t])
+print(ends([v, t], t))
+print((v, [v, t]))
+picked := if n > 1 then [n] else [0.5]
+print(early(n))
+# What settled first stays.
+xs := [n, 0]
+xs.append(0.5)
+waits := []
+waits.append([n])
+waits.append([0.5])
