@@ -48,7 +48,7 @@ animate(gas, moveGas, drawGas, settings)
 - **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
 - **`draw` only looks at the state** and gives one `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares.
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
-- **Steps per frame and frames per second are settings,** apart from the time step, which stays in the program's own `step`. Steps are counted, not timed, so a slow computer gives the same numbers.
+- **The time step stays in the program's own `step`.** How many steps a picture takes is counted, not timed, so a slow computer plays slower but gives the same numbers.
 
 **The user's choice, Dec 30 2026: the settings are a struct,** given last, with a default for everything but the view; `AnimationSettings` is its working name:
 
@@ -57,7 +57,7 @@ settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 108
 animate(gas, stepGas, drawGas, settings)
 ```
 
-It holds what is true for the whole animation: the window's size, frames per second, steps per frame, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
 
 **The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. Not built yet. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
 
@@ -98,6 +98,29 @@ animateAll(gases, g => g.step(0.01), show, settings)
 - **A name of its own,** as a function has one version, and a single simulation may itself be a list, as a drum is.
 
 **Why:** Caracal should "handle as much of the complexity as possible so the guy trying to look at his physics doesnt have to know about it" (the user's words). Weighed, both with `animate` and a list as its state: `column([row([…]), row([…])])`, laid out like the window, which the user found overly complex; and each picture moved by hand in one world, exact, but the places and gaps are worked out by the program ([research](../research/PLOTS.md)).
+
+**The user's choice, Dec 30 2026: how fast it plays is said by `time` and `speed`, and both may be left out.** Not built yet:
+
+```
+stepPendulum(mut p: Pendulum) := p.step(0.001)
+
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, speed = 2)
+animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
+```
+
+| Written | What is seen |
+|---|---|
+| neither | 60 steps a second |
+| `time` | real time |
+| `time` and `speed = 2` | twice real time |
+| `speed = 2` | 120 steps a second |
+
+- **`time`, in the call, shows where the simulation keeps its clock.** Before each picture Caracal takes steps until the clock has caught up with the screen, so no one works out steps per picture. It may be any number that grows: `time = m => m.flips` with `speed = 200` shows 200 flips a second.
+- **`speed`, in the settings, is 1 when left out.**
+- **A step that doesn't move the time forward stops the program with an error,** or Caracal would step for ever, waiting for the clock (found by ChatGPT, whose answer the user pasted).
+- **Frames per second stays a setting,** and only decides how smooth it looks.
+
+**Why:** the time step decides how accurate the physics is, so it stays in the program's own `step`, and changing it never changes how fast the animation looks. Weighed: the time step in the settings, handed to `step` as `dt`, so Caracal knows the time by itself, but an animation's setting would then change the physics, and a magnet's spins have none; and `stepsPerSecond`, fit for every simulation, but worked out by hand, and beside `speed` one of the two would be ignored in silence ([research](../research/PLOTS.md)).
 
 **Still open:** two pictures of one simulation, as the pendulum beside its plot.
 
