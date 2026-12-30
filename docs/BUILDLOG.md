@@ -157,3 +157,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A script's `const` can't be called as a parameter is:** `dt` and `radius` were refused beside `step(mut self, dt: f64)`, and are `timeStep` and `dotRadius`.
 - No blind reader: no rule of the language changed.
 - Planted bugs: 3 tried, all caught.
+
+### `decide-command-window` (Dec 30 2026)
+
+- Docs only: a command window opens at a program's first print and stays until closed ([window.md](design/window.md)), to be built in phase 5, not 13.
+- **It came from the ideal gas:** the user started it by a double click, and its table, printed last, was gone with the command window.
+- **The user's rule beat Claude's "press any key to close":** a player pressing the arrow keys would have closed the score at once.
