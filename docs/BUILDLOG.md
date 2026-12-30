@@ -246,3 +246,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A left-out default naming a list no longer empties it:** `show(x, p = x)` gave `p` the list and left `x` empty inside `show`, with no message, where `x` has no type or a `T`. Found by planning the table of calls, with a struct holding a list as the state.
 - **Why it did:** whether a default may keep its value was asked at the definition alone, where an untyped parameter's type isn't known; filling it in moved the list unasked.
 - **The help was wrong too, with every type written:** "write `keep x`" never helped, as the function still gets `x`. A default has a message of its own, offering only `x.copy()`.
+
+### `every-call-table` (Dec 30 2026)
+
+- **A table test of calls** ([every-call.md](architecture/every-call.md)): every two of 21 kinds of parameter beside a `T`, each given in every way, right and wrong. The plan was tried in Python first, on some 250,000 calls.
+- **It paid before it was built:** a struct holding a list as the state found `show(x, p = x)` emptying `x` (`default-takes-list`), and 125,000 calls in one file found that the compiler numbers its types in 16 bits, unchecked (phase 7).
+- **Unoptimised for the whole, both levels for a part:** 22,664 calls took 10 to 13 s at `-O0` and about 160 s at `-O2`.
+- **Planted:** the old crash brings `tests.exe` down; a default taking a list unasked and an argument's name not looked at each fail it.
