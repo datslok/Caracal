@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-- **Next:** Built: a struct passes where a tuple with exactly its fields is expected, a `Vec2` as a point (tuples.md)
-- **Then:** Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
+- **Next:** Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
+- **Then:** The ideal gas moving on screen, its calculation and checks kept
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-    - [ ] Built: a struct passes where a tuple with exactly its fields is expected, a `Vec2` as a point (tuples.md)
     - [ ] Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
@@ -142,6 +141,8 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same for a row reached through a slice, `grid[0 ..][0].append(3)`, `grid[0 ..][0][1] = 3`
     - [ ] A length asked or a print two steps in, `grid[0 ..][0].len()`, `xs[0 ..][0 .. 1].len()`, settles the list
     - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
+- [ ] `same(a: (n: f64, xs: List[f64])) := a`, given an `n` that is an `i64` or a struct for a tuple: crashes
+    - [ ] The same with `-> look` written, its type converted: two messages, one offering `-> look look`
 - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
     - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`

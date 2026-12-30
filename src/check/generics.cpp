@@ -219,6 +219,18 @@ bool BodyChecker::addBlankArguments(const FunctionInfo& called, Type pattern, co
     }
     BlankArgument part = argument;
     part.whole = false;
+    // A struct where `(x: T, y: T)` is expected says each blank by its field of that name; one that may not
+    // pass there, given to a `mut` parameter or in a list, untakenAs refuses.
+    if (const auto fields = context.fieldsAsTuple(argument.type, pattern)) {
+        part.value = nullptr;
+        for (std::size_t index = 0; index < fields->size(); ++index) {
+            part.type = context.program.types.shape(argument.type).parts[(*fields)[index]];
+            if (!addBlankArguments(called, context.program.types.shape(pattern).parts[index], part, found)) {
+                return false;
+            }
+        }
+        return true;
+    }
     if (argument.value && argument.value->kind == OperandKind::writtenTuple) {
         const std::optional<std::vector<Type>> patterns = partTypesAs(*argument.value, pattern);
         for (std::size_t index = 0; patterns && index < patterns->size(); ++index) {
@@ -408,7 +420,7 @@ bool BodyChecker::takesBlank(const BlankArgument& argument, Type type) const {
     }
     const Operand part = {.kind = OperandKind::value, .type = argument.type};
     const Operand& value = argument.value ? *argument.value : part;
-    return argument.rule == BlankRule::fits ? fits(value, type) : meets(value, type);
+    return argument.rule == BlankRule::fits ? fits(value, type) : meets(value, type, StructAs::itself);
 }
 
 // The one type all these arguments take, as the sides of a sum do (the user's rule, docs/design/numbers.md): the first

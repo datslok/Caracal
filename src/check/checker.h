@@ -528,6 +528,13 @@ struct BuiltIn {
     std::uint32_t id = 0;
 };
 
+// Whether a struct may become a tuple with exactly its fields, as where one is expected, or stays itself, as where two
+// values only stand beside each other, `[t, v]` (the user's rule, docs/design/struct-as-tuple.md).
+enum class StructAs : std::uint8_t {
+    tuple,
+    itself,
+};
+
 // One part of what a box's `[ ]` holds: a type, or something else (no type), or a mistake already reported.
 struct LabelPart {
     std::optional<program::Type> type = std::nullopt;
@@ -1343,7 +1350,8 @@ struct Context {
     std::optional<diagnostics::Reported> partNamesBroken(const std::vector<PartName>& parts, bool inType,
                                                          std::vector<base::NameId>& found);
     bool fitsExceptNames(program::Type from, program::Type to) const;
-    bool widens(program::Type from, program::Type to) const;
+    bool widens(program::Type from, program::Type to, StructAs structs = StructAs::tuple) const;
+    std::optional<std::vector<std::uint32_t>> fieldsAsTuple(program::Type from, program::Type to) const;
     // Where two tuple types' names clash, `x` and `y` against `y` and `x`, nested ones too; none if at every level
     // they are the same or one side has none (docs/design/tuples.md).
     std::optional<NamesClash> namesClash(program::Type left, program::Type right) const;
@@ -1795,8 +1803,10 @@ private:
     Operand infix(std::uint32_t node, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
-    bool meets(const Operand& value, program::Type type) const;
+    bool meets(const Operand& value, program::Type type, StructAs structs = StructAs::tuple) const;
     program::InstructionId widened(const Operand& value, program::Type type, base::Span at);
+    program::InstructionId widenedLook(program::InstructionId whole, program::Type from, program::Type to,
+                                       base::Span at);
     bool takes(const FunctionInfo& called, std::size_t parameter, const Operand& value, program::Type type) const;
     diagnostics::Reported reportWrongArgument(const FunctionInfo& called, std::size_t parameter,
                                               const Operand& argument, program::Type type);
@@ -2285,7 +2295,9 @@ private:
     // own_operators.cpp: operators on structs.
     std::optional<program::Type> structAmong(const std::vector<Operand>& sides) const;
     std::vector<std::uint32_t> fittingVersions(lex::TokenKind symbol, const std::vector<Operand>& sides);
-    std::vector<std::uint32_t> versionsTaking(lex::TokenKind symbol, std::size_t sides, program::Type structure) const;
+    std::vector<std::uint32_t> versionsTaking(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    bool takesAsTuple(const FunctionInfo& version, std::size_t side, const Operand& value) const;
+    bool makesATuple(const FunctionInfo& version, const std::vector<Operand>& sides) const;
     bool blanksTakeSides(const FunctionInfo& version, const std::vector<Operand>& sides);
     std::optional<std::uint32_t> nearVersion(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
     std::optional<std::uint32_t> blankVersionNeeded(std::uint32_t version, const std::vector<Operand>& sides,

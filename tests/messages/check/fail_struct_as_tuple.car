@@ -1,0 +1,138 @@
+# A struct passes only as a tuple with exactly its fields (docs/design/struct-as-tuple.md).
+Vec2 := struct
+    x: f64
+    y: f64
+
+Vec3 := struct
+    x: f64
+    y: f64
+    z: f64
+
+Low := struct
+    low: f64
+    high: f64
+
+Small := struct
+    x: f32
+    y: f32
+
+Path := struct
+    xs: List[f64]
+    n: i64
+
+Pair[T] := struct
+    x: T
+    y: T
+
+at(center: (x: f64, y: f64)) := center.x
+move(mut center: (x: f64, y: f64)) := center.x = 1
+plain(pair: (f64, f64)) := pair[0]
+first(p: (xs: List[f64], n: i64)) := p.n
+bothOf[T](p: (x: T, y: T)) := p.x
+firstOf[T](ps: List[(x: T, y: T)]) := ps[0].x
+bothMut[T](mut p: (x: T, y: T)) := p.x = p.y
+one(p: Vec2) := p.x
+back(p: Vec2, c: bool) :=
+    if c then
+        # message at 16: return-types-differ: `back` returns a Vec2 on line 38 but a tuple (x: decimal, y: decimal) on line 37 (20)
+        return (x := 1.0, y := 2.0)
+    return p
+
+v := Vec2(1, 2)
+t := (x := 1.0, y := 2.0)
+# A `z` would be lost, and other names or types are another tuple.
+# message at 10: wrong-argument-type: `at` takes a tuple (x: f64, y: f64) here, but this is a Vec3 (13)
+print(at(Vec3(1, 2, 3)))
+# message at 10: wrong-argument-type: `at` takes a tuple (x: f64, y: f64) here, but this is a Low (9)
+print(at(Low(1, 2)))
+# message at 10: wrong-argument-type: `at` takes a tuple (x: f64, y: f64) here, but this is a Small (11)
+print(at(Small(1, 2)))
+# message at 14: wrong-argument-type: `bothOf` takes a tuple (x: T, y: T) here, but this is a Vec3 (13)
+print(bothOf(Vec3(1, 2, 3)))
+# message at 14: wrong-argument-type: `bothOf` takes a tuple (x: T, y: T) here, but this is a Low (9)
+print(bothOf(Low(1, 2)))
+# Not where names aren't asked for, where it would change, or where a list would be copied.
+# message at 13: wrong-argument-type: `plain` takes a tuple (f64, f64) here, but this is a Vec2 (1)
+print(plain(v))
+# message at 6: wrong-argument-type: `move` takes a tuple (x: f64, y: f64) here, but this is a Vec2 (1)
+# help: `move` changes it, so nothing is converted
+move(v)
+# message at 9: wrong-argument-type: `bothMut` takes a tuple (x: T, y: T) here, but this is a Vec2 (1)
+bothMut(v)
+# message at 13: wrong-argument-type: `first` takes a tuple (xs: List[f64], n: i64) here, but this is a Path (12)
+print(first(Path([1], 2)))
+# A list's elements would each be copied.
+vs := [v, v]
+# message at 15: wrong-argument-type: `firstOf` takes a List[(x: T, y: T)] here, but this is a List[Vec2] (2)
+print(firstOf(vs))
+# message at 15: wrong-argument-type: `firstOf` takes a List[(x: T, y: T)] here, but this is a List[Pair[i64]] (12)
+print(firstOf([Pair(1, 2)]))
+# message at 30: mismatched-types: `ts` is a List[(x: f64, y: f64)], but this is a List[Vec2] (2)
+ts: List[(x: f64, y: f64)] = vs
+# Never the other way.
+# message at 11: wrong-argument-type: `one` takes a Vec2 here, but this is a tuple (x: f64, y: f64) (1)
+print(one(t))
+# message at 11: mismatched-types: `w` is a Vec2, but this is a tuple (x: f64, y: f64) (1)
+w: Vec2 = t
+# Nothing asks for a tuple here.
+# message at 9: mismatched-types: `==` can't mix a Vec2 and a tuple (x: f64, y: f64) (2)
+print(v == t)
+# message at 18: mismatched-types: `==` can't mix a Pair[i64] and a tuple (x: f64, y: f64) (2)
+print(Pair(1, 2) == t)
+# message at 23: mismatched-types: `==` can't mix a Pair[i64] and a tuple (x: f64, y: f64) (2)
+print((Pair(1, 2), 1) == (t, 1))
+# message at 20: mismatched-types: `==` can't mix a List[Pair[i64]] and a List[(x: f64, y: f64)] (2)
+print([Pair(1, 2)] == [t])
+# message at 11: mismatched-types: a list's elements share one type, but this is a Vec2 and the first a tuple (x: f64, y: f64) (1)
+print([t, v])
+# message at 7: mismatched-types: the values after `then` and `else` have one type, but these are a tuple (x: f64, y: f64) and a Vec2 (2)
+print(if v.x > 0 then t else v)
+print(back(v, true))
+# message at 9: mismatched-types: only a tuple unpacks into several names, but this is a Vec2 (1)
+a, b := v
+# Two versions fit alike.
+(p: Vec2) + (q: (x: f64, y: f64)) := p.x
+(p: (x: f64, y: f64)) + (q: Vec2) := p.x
+# message at 9: no-such-operator: `+` could be `Vec2 + (x: f64, y: f64)` or `(x: f64, y: f64) + Vec2` here (1)
+# help: each takes a struct as a tuple; a version for the types as they are comes first
+print(v + v)
+
+Deep := struct
+    data: (pts: List[i64], n: i64)
+    id: i64
+
+Placed := struct
+    at: (x: f64, y: f64)
+    id: i64
+
+Ball := struct
+    use position: Vec2
+    r: f64
+
+HasAt := interface
+    at: (x: f64, y: f64)
+
+Held := struct
+    at: Vec2
+    id: i64
+
+show(b: HasAt) := print(b.at.x)
+# A list deeper in, a tuple inside with its names swapped, a decimal for a whole number, too few fields, lent ones.
+# message at 51: mismatched-types: `deep` is a tuple (data: (pts: List[i64], n: i64), id: i64), but this is a Deep (32)
+deep: (data: (pts: List[i64], n: i64), id: i64) = Deep((pts := [1, 2], n := 2), 3)
+# message at 43: mismatched-types: `turned` is a tuple (at: (y: f64, x: f64), id: i64), but this is a Placed (17)
+turned: (at: (y: f64, x: f64), id: i64) = Placed((1, 2), 3)
+# message at 27: mismatched-types: `whole` is a tuple (x: i64, y: i64), but this is a Vec2 (1)
+whole: (x: i64, y: i64) = v
+# message at 34: mismatched-types: `more` is a tuple (x: f64, y: f64, z: f64), but this is a Vec2 (1)
+more: (x: f64, y: f64, z: f64) = v
+# message at 34: mismatched-types: `lent` is a tuple (x: f64, y: f64, r: f64), but this is a Ball (10)
+lent: (x: f64, y: f64, r: f64) = Ball(v, 3)
+# An interface asks for the very type.
+# message at 6: doesnt-implement: a Held doesn't implement `HasAt`: its `at` is a Vec2, not a tuple (x: f64, y: f64) (10)
+# help: `HasAt` asks for `at: (x: f64, y: f64)`
+show(Held(v, 3))
+# message at 9: mismatched-types: `<` can't mix a Vec2 and a tuple (x: f64, y: f64) (1)
+print(v < t)
+# message at 8: mismatched-types: `v` is a Vec2, but this is a tuple (x: f64, y: f64) (1)
+v, t = t, v

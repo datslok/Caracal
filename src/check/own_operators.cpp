@@ -187,19 +187,28 @@ std::optional<Type> BodyChecker::structAmong(const std::vector<Operand>& sides) 
     return found;
 }
 
+// Whether the version takes this side, which it takes, by making a struct a tuple.
+bool BodyChecker::takesAsTuple(const FunctionInfo& version, std::size_t side, const Operand& value) const {
+    const std::optional<Type> type = version.parameterTypes[side];
+    if (type) {
+        return !meets(value, *type, StructAs::itself);
+    }
+    return typeOf(value) && context.fieldsAsTuple(value.type, Context::sideAsWritten(version, side)).has_value();
+}
+
 // The versions whose types the sides fit; if none, those where a typed whole number meets a decimal, as in `n * 0.5`
-// (the user's rule). Several can fit a written number or tuple: then the one of the types it has alone, if there is
-// one.
+// (the user's rule); if none, those taking a struct as a tuple. Several can fit a written number or tuple: then the one
+// of the types it has alone, if there is one.
 std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol, const std::vector<Operand>& sides) {
-    const std::optional<Type> structure = structAmong(sides);
     const bool known =
         std::ranges::all_of(sides, [&](const Operand& side) { return typeOf(side) || isConstant(side); });
     std::vector<std::uint32_t> fitting;
     std::vector<std::uint32_t> meeting;
-    if (!structure || !known) {
+    std::vector<std::uint32_t> asTuples;
+    if (!known) {
         return fitting;
     }
-    for (const std::uint32_t version : versionsTaking(symbol, sides.size(), *structure)) {
+    for (const std::uint32_t version : versionsTaking(symbol, sides)) {
         const FunctionInfo& info = context.functions[version];
         const std::vector<std::optional<Type>>& types = info.parameterTypes;
         bool meetsAll = true;
@@ -215,29 +224,58 @@ std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol, c
             fitsAll = fitsAll && fits(sides[side], *types[side]);
             exact = exact && defaultType(sides[side]) == *types[side];
         }
-        if (!info.blanks.empty() && !blanksTakeSides(info, sides)) {
+        if (!meetsAll || (!info.blanks.empty() && !blanksTakeSides(info, sides))) {
             continue;
         }
         if (fitsAll && exact) {
             return {version};
         }
-        if (fitsAll) {
-            fitting.push_back(version);
-        } else if (meetsAll) {
-            meeting.push_back(version);
+        if (makesATuple(info, sides)) {
+            asTuples.push_back(version);
+        } else {
+            (fitsAll ? fitting : meeting).push_back(version);
         }
     }
-    return fitting.empty() ? meeting : fitting;
+    if (!fitting.empty()) {
+        return fitting;
+    }
+    return meeting.empty() ? asTuples : meeting;
 }
 
-// The versions listed under a struct, then, for a kind of one with blanks, those under the struct's own `Pair[T]`.
-std::vector<std::uint32_t> BodyChecker::versionsTaking(lex::TokenKind symbol, std::size_t sides, Type structure) const {
-    std::vector<std::uint32_t> versions = context.versionsOf(symbol, sides, structure);
-    if (const std::optional<Type> own = context.structOfKind(structure); own && *own != structure) {
-        for (const std::uint32_t version : context.versionsOf(symbol, sides, *own)) {
+bool BodyChecker::makesATuple(const FunctionInfo& version, const std::vector<Operand>& sides) const {
+    for (std::size_t side = 0; side < sides.size(); ++side) {
+        if (takesAsTuple(version, side, sides[side])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The versions listed under a struct among the sides, then, for a kind of one with blanks, those under the struct's own
+// `Pair[T]`. Every struct's, as `(p: (x: f64, y: f64)) + (v: Vec2)` takes another on its left; a placeholder's alone.
+std::vector<std::uint32_t> BodyChecker::versionsTaking(lex::TokenKind symbol, const std::vector<Operand>& sides) const {
+    std::vector<Type> structures;
+    if (const std::optional<Type> placeholder = placeholderAmong(sides)) {
+        structures.push_back(*placeholder);
+    } else {
+        for (const Operand& side : sides) {
+            if (typeOf(side) && context.program.types.isStruct(side.type)) {
+                structures.push_back(side.type);
+            }
+        }
+    }
+    std::vector<std::uint32_t> versions;
+    const auto add = [&](Type structure) {
+        for (const std::uint32_t version : context.versionsOf(symbol, sides.size(), structure)) {
             if (!std::ranges::contains(versions, version)) {
                 versions.push_back(version);
             }
+        }
+    };
+    for (const Type structure : structures) {
+        add(structure);
+        if (const std::optional<Type> own = context.structOfKind(structure); own && *own != structure) {
+            add(*own);
         }
     }
     return versions;
@@ -253,12 +291,8 @@ bool BodyChecker::blanksTakeSides(const FunctionInfo& version, const std::vector
 // A version with blanks whose sides' shapes fit, though not its blanks' types: `Pair[bool] + Pair[bool]` for a `[T:
 // Adds]`. Its call tells why, as a function's does.
 std::optional<std::uint32_t> BodyChecker::nearVersion(lex::TokenKind symbol, const std::vector<Operand>& sides) const {
-    const std::optional<Type> structure = structAmong(sides);
-    if (!structure) {
-        return std::nullopt;
-    }
     const OrderedArguments arguments = {.values = sides, .given = std::vector<bool>(sides.size(), true)};
-    for (const std::uint32_t version : versionsTaking(symbol, sides.size(), *structure)) {
+    for (const std::uint32_t version : versionsTaking(symbol, sides)) {
         const FunctionInfo& info = context.functions[version];
         BlankArguments found;
         if (!info.blanks.empty() && !matchPatterns(info, arguments, found)) {
@@ -415,7 +449,9 @@ ErrorCause BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan
         // Versions with a blank may both take the very types the sides have: no conversion picks one.
         const bool anyBlank = std::ranges::any_of(
             fitting, [&](std::uint32_t version) { return !context.functions[version].blanks.empty(); });
-        const std::string help = anyBlank ? "both take these types; change one's sides so that only one does"
+        const std::string help = makesATuple(context.functions[fitting.front()], sides)
+                                     ? "each takes a struct as a tuple; a version for the types as they are comes first"
+                                 : anyBlank ? "both take these types; change one's sides so that only one does"
                                  : number == sides.end()
                                      ? "give the written number its type, as in `(2 -> f64)`"
                                      : std::format("say which, as in `({} -> f64)`", context.textOf(number->span));

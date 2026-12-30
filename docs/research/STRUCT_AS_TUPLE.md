@@ -1,6 +1,6 @@
 # A struct where a tuple with names is expected
 
-Research, Dec 30 2026, for the question: may a `Vec2` pass where `(x: f64, y: f64)` is expected? Decided the same day, yes ([tuples.md](../design/tuples.md), "A struct as a tuple"). It came from [shapes in a window](WINDOW_SHAPES.md). *(summary)* marks a page of which that part was seen only through a fetch tool's summary, not word for word.
+Research, Dec 30 2026, for the question: may a `Vec2` pass where `(x: f64, y: f64)` is expected? Decided the same day, yes ([struct-as-tuple.md](../design/struct-as-tuple.md)). It came from [shapes in a window](WINDOW_SHAPES.md). *(summary)* marks a page of which that part was seen only through a fetch tool's summary, not word for word.
 
 ## How others do it
 
@@ -19,7 +19,7 @@ Research, Dec 30 2026, for the question: may a `Vec2` pass where `(x: f64, y: f6
 - **Zig's trouble was with pointers,** so it speaks for leaving `mut` out, not against copying two numbers.
 - **Mojo's page** on conversions wasn't found.
 
-## Today in Caracal
+## In Caracal before the rule
 
 Each line run Dec 30 2026, with `v := Vec2(1, 2)`, `t := (x := 1.0, y := 2.0)` and `at(center: (x: f64, y: f64))`:
 
@@ -45,4 +45,4 @@ Each line run Dec 30 2026, with `v := Vec2(1, 2)`, `t := (x := 1.0, y := 2.0)` a
 
 **Outside the question,** each stays an error and can be loosened later: a tuple becoming a struct, which would have to run the struct's `check`; `v == t`; `x, y := v`.
 
-**To settle in the plan for building it:** an operator with versions for both a `Vec2` and such a tuple (the exact one should win), and a blank inside the tuple type, `(x: T, y: T)`.
+**Settled as it was built (Dec 30 2026):** an operator with versions for both a `Vec2` and such a tuple takes the exact one, and a blank inside the tuple type, `(x: T, y: T)`, takes the field's type.
