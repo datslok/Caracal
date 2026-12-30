@@ -1,0 +1,25 @@
+# `Window` is built in, in a file of its own: its lines are never named, and its names clash with none of the program's.
+
+const width := 100
+window := Window(width, 80)
+
+# message at 11: already-defined: `Window` is built in (6)
+# help: pick another name
+parameter(Window: i64) := Window
+
+# message at 7: already-defined: `Window` is built in (6)
+# help: pick another name
+blank[Window](a: Window) := a
+
+# message at 5: already-defined: `Window` is built in (6)
+# help: pick another name
+for Window in 0 ..< 3 do print(1)
+
+# message at 15: unknown-name: `Windw` isn't defined (5)
+# help: did you mean `Window`? It's built in
+# fix maybe: 15 (5) "Window"
+misspelled := Windw(width, 80)
+
+# In one file, a name is still defined once.
+# message at 10: already-defined: `width` is already defined on line 3 (5)
+sameFile(width: i64) := width
