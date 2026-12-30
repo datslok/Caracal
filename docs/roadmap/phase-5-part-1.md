@@ -58,3 +58,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Fix first: a function given beside a left-out default that is a function crashes the compiler: `default-function-crash`
 - [x] Fix first: a left-out default naming a list empties it, `show(x, p = x)`: `default-takes-list`
 - [x] A table test of calls: each way to give an argument with each kind of parameter: `every-call-table`
+- [x] `x.start` and `x.end` of an interval: `interval-ends` (intervals.md)

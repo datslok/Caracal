@@ -1400,6 +1400,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
         if (const std::optional<diagnostics::Reported> told = reportNoWayBack(target)) {
             return std::unexpected(*told);
         }
+        if (const std::optional<diagnostics::Reported> told = reportEndChanged(target)) {
+            return std::unexpected(*told);
+        }
     }
     if (!hasVariable && !changer.empty()) {
         return std::unexpected(

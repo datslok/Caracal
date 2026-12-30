@@ -2221,6 +2221,9 @@ private:
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPlaceAt(Place place, program::Type type, base::Span span);
+    // interval_ends.cpp.
+    std::optional<Operand> endNamed(std::uint32_t node, const Operand& whole, base::Span span);
+    std::optional<diagnostics::Reported> reportEndChanged(const Operand& target);
     // tuple_values.cpp.
     std::optional<Operand> valuesNamed(std::uint32_t node, const Operand& tuple);
     void dropNames(Operand& written);

@@ -5,21 +5,64 @@ double(mut n: f64) :=
     n = n * 2
 x := -1.5 .. 1.5
 view := View(x)
+# message at 1: not-assignable: an interval's ends are only read, so one can't be changed alone (5)
+# help: write a new interval, such as `x = x.start .. 10`
 x.end = 3.0
+# message at 1: not-assignable: an interval's ends are only read, so one can't be changed alone (7)
+# help: write a new interval, such as `x = 0 .. x.end`
 x.start += 1.0
+# message at 1: not-assignable: an interval's ends are only read, so one can't be changed alone (10)
+# help: write a new interval, such as `view.x = view.x.start .. 10`
 view.x.end = 3.0
+# message at 8: not-assignable: an interval's ends are only read, so one can't be changed alone (5)
+# help: write a new interval, such as `x = x.start .. 10`
 double(x.end)
+# message at 9: no-such-part: an interval has no `stop`; it has `start` and `end` (4)
 print(x.stop)
+# message at 9: no-such-part: an interval has no `stat`; it has `start` and `end` (4)
+# help: did you mean `start`?
+# fix maybe: 9 (4) "start"
 print(x.stat)
+# message at 7: not-callable: this can't be called; it isn't a function (5)
+# help: it's a value: take out the `()`
 print(x.end())
 # A range's ends wait for a use.
+# message at 7: not-built-yet: reading a range's ends isn't built yet; only an interval's are read (21)
 print((10 .. 0 by -1).start)
 steps := 0 .. 10 by 3
+# message at 7: not-built-yet: reading a range's ends isn't built yet; only an interval's are read (9)
 print(steps.end)
+# message at 7: mismatched-types: `.` reads a struct's field or a tuple's part, but this is a Range[i64] (5)
 print(steps.length)
 # An input's interval, and a T, which says nothing about ends.
 move(x: Interval[f64]) :=
+    # message at 5: not-assignable: an interval's ends are only read, so one can't be changed alone (5)
+    # help: write a new interval, such as `x = x.start .. 10`
     x.end = 2.0
 move(x)
+# message at 20: not-asked-for: `T` can be any type, so it may have no `start` (5)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `start: f64`
 ends[T](x: T) := x.start
+# message at 14: mismatched-types: `whole` is an i64, but this is an f64 (7)
 whole: i64 = x.start
+# One with no name has nothing to write again.
+upTo(n: i64) := 0 ..< n
+# message at 1: not-assignable: an interval's ends are only read, so one can't be changed alone (11)
+upTo(3).end = 4
+# Nor by any other way to change a value.
+# message at 10: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (5)
+e := mut x.end
+n := 0.0
+# message at 4: not-assignable: an interval's ends are only read, so one can't be changed alone (5)
+# help: write a new interval, such as `x = x.start .. 10`
+n, x.end = 7.0, 8.0
+# message at 1: not-assignable: an interval's ends are only read, so one can't be changed alone (7)
+# help: write a new interval, such as `x = 0 .. x.end`
+# message at 10: not-assignable: an interval's ends are only read, so one can't be changed alone (5)
+# help: write a new interval, such as `x = x.start .. 10`
+x.start, x.end = x.end, x.start
+stretch(mut x: Interval[f64]) :=
+    # message at 5: not-assignable: an interval's ends are only read, so one can't be changed alone (5)
+    # help: write a new interval, such as `x = x.start .. 10`
+    x.end += 1
+stretch(x)

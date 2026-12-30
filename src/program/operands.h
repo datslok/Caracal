@@ -54,6 +54,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::checkHolds:
     case Op::printOption:
     case Op::tuplePart:
+    case Op::intervalEnd:
     case Op::copyList:
     case Op::giveLook:
     case Op::handOver:

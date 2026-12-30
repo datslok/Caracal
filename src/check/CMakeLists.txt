@@ -19,6 +19,7 @@ add_library(check STATIC
     generics.cpp
     given_broken.cpp
     interfaces.cpp
+    interval_ends.cpp
     known_values.cpp
     clamp.cpp
     lists.cpp

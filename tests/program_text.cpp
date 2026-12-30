@@ -173,6 +173,8 @@ const char* opName(Op op) {
         return "loopEnd";
     case Op::makeInterval:
         return "makeInterval";
+    case Op::intervalEnd:
+        return "intervalEnd";
     case Op::inInterval:
         return "inInterval";
     case Op::makeRange:
@@ -349,6 +351,7 @@ std::vector<std::string> programText(const program::Program& program, const base
             }
             break;
         case Op::tuplePart:
+        case Op::intervalEnd:
             line += std::format(" {}[{}]", value(instruction.first), instruction.second);
             break;
         case Op::returnValue:

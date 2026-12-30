@@ -295,6 +295,7 @@ KnownRun::Result KnownRun::workOut(const Instruction& instruction) {
     case Op::checkHolds:
     case Op::maths:
     case Op::tuplePart:
+    case Op::intervalEnd:
     case Op::copyList:
         break;
     default:
@@ -313,6 +314,7 @@ KnownRun::Result KnownRun::workOut(const Instruction& instruction) {
     case Op::copyList:
         return *first;
     case Op::tuplePart:
+    case Op::intervalEnd:
         return first->parts[instruction.second];
     case Op::logicalNot:
         return boolean(!isTrue(*first));

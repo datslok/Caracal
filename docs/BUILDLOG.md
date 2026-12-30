@@ -257,3 +257,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `plan-default-looks` (Dec 30 2026)
 
 - Docs only: a left-out default naming a list is to look at it, the user's choice, in phase 7 ([arguments.md](design/arguments.md)).
+
+### `interval-ends` (Dec 30 2026)
+
+- **`x.start` and `x.end` of an interval,** as written, only read ([intervals.md](design/intervals.md)). An instruction of its own, not a tuple's part: those are places, which `=` and `mut` may reach.
+- **Ranges left out** (the user's go): one keeps its first and last points, so `(0 .. 10 by 3).end` would need the 10 stored too, 16 bytes more in a `Range[i64]`, and nothing uses it.
+- **Planted:** the other end read by the program, the other end in a const, a changed end told as any value, a help for an interval with no name; all caught.
+- **A blind reader** (59 cases, some 110,000 tokens) found no difference in the rule. Eight cases met older gaps: lists of intervals, `Interval[T]`, and the brackets `else` asks for beside `..`. Its wording of the help, `r = r.start .. 9`, was better than ours and taken.

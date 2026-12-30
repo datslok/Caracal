@@ -105,7 +105,7 @@ Tried Dec 30 2026 (laptop, window hidden): `animate`, `Picture`, `line`, `circle
 - **The core needs nothing new in the compiler.** The pendulum had the same time and angle at 1 and 2 seconds as its bare loop, and a second call went on from the first.
 - **No clock given** can be a default that gives `nan`: 60 steps a second then. A clock that forgets to move ran until the step count overflowed, so it needs its own stop.
 - **Four gases, 5,000 particles, 2,000 pictures** as fast as they come: 11 s, the start counted, so about 5 ms a picture.
-- **An interval's ends can't be read yet,** nor an interval printed. Swift has `lowerBound` and `upperBound` ([docs](https://developer.apple.com/documentation/swift/closedrange.md) *(summary)*).
+- **An interval's ends couldn't be read then** (built the same day, `x.start` and `x.end`), nor an interval printed. Swift has `lowerBound` and `upperBound` ([docs](https://developer.apple.com/documentation/swift/closedrange.md) *(summary)*).
 - **A crash in the way,** fixed the same day (`default-function-crash`): a function given beside a parameter whose default, an unnamed function, was left out ended the compiler:
 
 ```
