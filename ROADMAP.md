@@ -61,6 +61,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] Functions taking any number of arguments, or a list of them, for `plot` (arguments.md); researched first
     - [ ] Decide first: how such a function is written, and what a list given to it means
 - [ ] A plot alone in its window, `plot(curve(x, y))`, of one or more curves, written in Caracal (plotting.md)
+    - [ ] Its settings, `PlotSettings`; how one says that an axis fits itself, with no "nothing" value yet
     - [ ] Decide first: line or dots, and the colours, where the live plot hasn't settled them
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
 - [ ] A lesson on drawing and plotting

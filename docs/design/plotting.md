@@ -41,6 +41,18 @@ plot(curves)                                        # a list, collected in a loo
 - **`graph := Plot()`, `graph.add(times, angles)`, `graph.show()`:** nothing hidden, but three lines for one curve, and a `show()` to forget.
 - **`plot(overlay([…]))`** and **always a list, `plot([curve(times, angles)])`:** nothing new in the language, but more to know for the simplest plot.
 
+**The user's choice, Dec 30 2026: `plot` may be given a settings struct too,** as `animate` is; `PlotSettings` is its working name. Not built yet:
+
+```
+settings := PlotSettings(width = 1920, height = 1080, y = -2 .. 2)
+plot(curve(times, angles), curve(times, speeds), settings = settings)
+```
+
+- **It may always be left out,** as every setting has a default: the axes fit themselves, and `x` and `y` are given only to choose them. In `animate` the view must be said.
+- **It is given by name,** as `print`'s `decimals` is, since every place of `plot` is a curve.
+- **A struct of its own,** as `AnimationSettings` demands a view and holds a speed, which a plot has no use for.
+- **It holds what is true for the whole plot:** the window's size, the axes' ranges, the background, and titles once there is text. What belongs to one curve is said in `curve(…)`.
+
 ## One function animates a simulation
 
 **Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Not built yet.
