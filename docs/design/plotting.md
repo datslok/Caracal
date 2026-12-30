@@ -50,6 +50,16 @@ animate(gas, moveGas, drawGas)
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
 - **Steps per frame and frames per second are settings,** apart from the time step, which stays in the program's own `step`. Steps are counted, not timed, so a slow computer gives the same numbers.
 
+**The user's choice, Dec 30 2026: the settings are a struct with defaults,** given last and left out when nothing is changed; `AnimationSettings` is its working name:
+
+```
+settings := AnimationSettings(width = 1920, height = 1080)
+animate(gas, stepGas, drawGas)
+animate(gas, stepGas, drawGas, settings)
+```
+
+It holds what is true for the whole animation: the window's size, frames per second, steps per frame, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+
 **Still open:** how much of the world is shown, pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
