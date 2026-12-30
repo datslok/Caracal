@@ -119,6 +119,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] A change through a live name a function gave back: `x := mut pick(ships, j)`, `x.fuel = 9` under `a := ships[i]`
     - [ ] The same for a slice given back, `x := mut middle(u)`
 - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
+- [ ] The help for `x.start` on a `T` offers an interface with `start`, which no interval fits (intervals.md)
 - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
 - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
     - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
