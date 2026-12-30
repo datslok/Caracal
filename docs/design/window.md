@@ -36,6 +36,18 @@ window.circle((240, 40), 12, red)
 
 A struct of the program's own with just an `x` and a `y` passes as a point, `window.circle(p.position, 3, red)` ([a struct as a tuple](struct-as-tuple.md)).
 
+## Each shape says its colour and thickness
+
+**The user's choice, Dec 30 2026: a shape is given its colour, and a line its thickness, in the call that draws it,** as `window.square` takes its colour today. Not built yet:
+
+```
+window.line(pivot, bob, 3, grey)
+window.circle(bob, 12, red)
+window.circle(pivot, 4, grey)
+```
+
+**Why:** each line says everything about its shape, so it can be moved or deleted and no other shape changes. Weighed: `window.color = grey`, kept until changed, shorter for many shapes alike. But a function that sets the colour to red leaves it red for its caller's next circle, with no error. Shapes that look alike are drawn in a loop or a small function, which says the colour once. raylib, pygame and macroquad give it in the call, Processing and Luxor set it before ([research](../research/WINDOW_SHAPES.md)).
+
 ## For now, something playable
 
 **The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 13), so nothing here binds them. Until then:
@@ -45,6 +57,6 @@ A struct of the program's own with just an `x` and a `y` passes as a point, `win
 
 ## Still open
 
-- **How it is written:** the names, colours, a line's thickness, whether y grows down or up, and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
+- **How it is written:** the names, how a colour itself is written, whether y grows down or up, and keys, asked one at a time with the plots' window. Phase 5's quick shapes and plots ([plotting](plotting.md)) ask first how they are written themselves; they bind phase 13 no more than snake does.
 - **Where the window lives:** plots need the same one ([plotting](plotting.md)), so it isn't only for games. Until there is `import` (phase 9) it can only be built in; whether it then moves to the standard library is not decided.
 - **A title and a written score** wait for text, phase 8.
