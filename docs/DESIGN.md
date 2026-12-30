@@ -89,7 +89,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 
 ### Phase 5: basic plots and animations
 
-- *Animations:* how a line and a circle say their colour and thickness; several live plots, or several lines in one ([plotting](design/plotting.md))
+- *Animations:* several live plots, or several lines in one ([plotting](design/plotting.md))
 - *Any number of arguments:* how such a function is written, and what a list given to it means ([arguments](design/arguments.md))
 - *Plots:* line or dots, and the colours ([plotting](design/plotting.md))
 
