@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-- **Next:** Decide first: how they are written, colours and a line's thickness too (window.md)
-- **Then:** The ideal gas moving on screen, its calculation and checks kept
+- **Next:** Decide first, researched: may a struct pass as a tuple with its fields, a `Vec2` as a point (tuples.md)
+- **Then:** Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
 
 ---
 
@@ -53,7 +53,8 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-    - [ ] Decide first: how they are written, colours and a line's thickness too (window.md)
+    - [ ] Decide first, researched: may a struct pass as a tuple with its fields, a `Vec2` as a point (tuples.md)
+    - [ ] Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
     - [ ] Decide first: how a plot is written, alone in its window and beside a drawing

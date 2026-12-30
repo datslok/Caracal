@@ -92,3 +92,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `snake-const-colors` (Dec 30 2026)
 
 - Snake's four colours are `const`s, the last of the step that let a `const` be a tuple or a struct. The game plays as before: into the wall in a hidden window, its score printed.
+
+### `window-shapes` (Dec 30 2026)
+
+- Research on lines and circles, and the first decision: a place is a point ([window.md](design/window.md)). No code.
+- I had offered points and "anything with an `x` and a `y`" as opposites, having tried the second only with untyped parameters. The user brought ChatGPT's question why both couldn't be had; an interface asking for two fields already takes a `Vec2`. So whether a struct may pass as a tuple became a question of its own, before the ideal gas is drawn.
