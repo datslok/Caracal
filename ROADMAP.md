@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-- **Next:** Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
+- **Next:** Decide first: whether y grows down or up (window.md)
 - **Then:** The ideal gas moving on screen, its calculation and checks kept
 
 ---
@@ -53,7 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
-    - [ ] Decide first: colours and a line's thickness, then whether y grows down or up (window.md)
+    - [ ] Decide first: whether y grows down or up (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
     - [ ] Decide first: how a plot is written, alone in its window and beside a drawing
@@ -117,6 +117,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `t: (List[i64], i64) = ([], 1)` is told the empty list's type is unknown, though the line writes it
     - [ ] The same for a list whose elements share no type alone, `t: (List[f64], i64) = ([a, n], 1)`, `a` a `u8`
 - [ ] A function or a parameter named `Window` clashes with the built-in one, told at a line of `window.car`
+    - [ ] So does a const with the name of a field or parameter there: `const width := 480`, `framesPerSecond`
 - [ ] A comma after the last parameter, `f(x: i64,) := x`, is taken; undecided, so an error until then (DESIGN.md)
 - [ ] Decide: whether an empty slice with written ends, `u[3 .. 2]`, warns as a loop does (intervals.md)
 - [ ] Misleading messages, each found by hand
