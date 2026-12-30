@@ -122,11 +122,24 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
 
 **Why:** the time step decides how accurate the physics is, so it stays in the program's own `step`, and changing it never changes how fast the animation looks. Weighed: the time step in the settings, handed to `step` as `dt`, so Caracal knows the time by itself, but an animation's setting would then change the physics, and a magnet's spins have none; and `stepsPerSecond`, fit for every simulation, but worked out by hand, and beside `speed` one of the two would be ignored in silence ([research](../research/PLOTS.md)).
 
-**Still open:** two pictures of one simulation, as the pendulum beside its plot.
+**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Not built yet:
+
+```
+animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot = p => (p.time, p.angle))
+```
+
+- **It gives a point,** across and up, so anything is plotted against anything: `plot = p => (p.angle, p.speed)` gives a pendulum's phase portrait.
+- **Caracal asks for it at every step** (the user's choice, the same day; brought by ChatGPT, whose answer the user pasted), not only at each picture: 1,000 points a second with steps of 0.001, so no peak between two pictures is missed, and the curve is the same at any `speed`. A long run has more points than the plot has room for, so what is drawn is thinned out, never what is kept.
+- **Caracal keeps the points,** places the plot beside the picture, and fits its axes.
+- **A line is drawn from each point to the next, in the order they came,** so it may turn back on itself. Only dots, for values that jump, are a choice to come.
+
+**Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
+
+**Still open:** several plots, or several lines in one, as two energies; line or dots, and the colours; how a line and a circle in a picture say their colour and thickness.
 
 ## The program keeps a live plot's points
 
-**The user's choice, Dec 30 2026: the program keeps the points in lists of its own, and hands the lists over each frame.** Not built yet; the names, and how the plot is placed, are not decided:
+**The user's choice, Dec 30 2026, for a program with its own loop: it keeps the points in lists of its own, and hands the lists over each frame.** In `animate`, chosen later that day, [Caracal keeps them](#one-function-animates-a-simulation). Not built yet; the names, and how the plot is placed, are not decided:
 
 ```
 times.append(time)
