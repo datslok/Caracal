@@ -137,7 +137,7 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     for (Operand* side : {&left, &right}) {
         // `[]`, or `[[]]`, has no type alone; the other side is a list, whose type it takes.
         if (const std::expected<void, ErrorCause> value =
-                isEmptyList(*side) ? std::expected<void, ErrorCause>{} : isValue(*side);
+                isEmptyList(*side) && !side->clashes ? std::expected<void, ErrorCause>{} : isValue(*side);
             !value) {
             return Operand::broken(value.error(), span);
         }
@@ -215,12 +215,22 @@ Operand BodyChecker::listComparison(lex::TokenKind op, base::Span opSpan, Operan
     Operand compared = valueOperand(answer, Type::boolean, span);
     compared.chains = true;
     // A chain goes on from the side itself: a written list then meets the next one as written, and a call changing a
-    // variable's before it is compared again is told.
+    // variable's before it is compared again is told. One made of other lists has taken them, so it is made once.
+    if (isWritten(right) && holdsMadeList(right)) {
+        right = valueOperand(rightValue, rightType, right.span);
+    }
     compared.chainType = right.type;
     compared.chainKind = right.kind;
     compared.chainSpan = right.span;
     compared.chainParts = {std::move(right)};
     return compared;
+}
+
+// Whether a list already made, or a value holding one, is written in it.
+bool BodyChecker::holdsMadeList(const Operand& written) const {
+    return isWritten(written)
+               ? std::ranges::any_of(written.writtenParts, [&](const Operand& part) { return holdsMadeList(part); })
+               : holdsList(written);
 }
 
 // The side itself a chain goes on from, where that is or holds a list; none for any other chain, which goes on from its

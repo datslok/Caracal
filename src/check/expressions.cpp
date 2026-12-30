@@ -445,6 +445,9 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
         }
         return {};
     case OperandKind::writtenList:
+        if (operand.clashes) {
+            return std::unexpected(reportElementClash(operand.writtenParts));
+        }
         if (isEmptyList(operand)) {
             const Operand* empty = &operand;
             while (isEmptyList(*empty) && !empty->writtenParts.empty()) {
@@ -595,11 +598,14 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         }
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     case OperandKind::writtenList:
+        if (operand.clashes) {
+            return "a list of different types";
+        }
         if (isEmptyList(operand)) {
             return operand.writtenParts.empty() ? "an empty list" : "a list of empty lists";
         }
         // A written whole number goes where a decimal is expected, so one decimal among them makes them decimals.
-        if (program::isBuilt(context.program.types.shape(operand.type).element)) {
+        if (!isAllNumbers(operand) || program::isBuilt(context.program.types.shape(operand.type).element)) {
             return describe(operand.type);
         }
         return isDecimal(operand.type) || isDecimal(context.program.types.shape(operand.type).element)
@@ -952,10 +958,15 @@ Type BodyChecker::arithmeticType(const Operand& leftSide, const Operand& rightSi
 
 // Whether a value can be taken as the type expected: it fits it, or it is a typed whole number where a decimal is
 // expected or a struct where a tuple with its fields is (the user's rules, docs/design/numbers.md and
-// struct-as-tuple.md), a tuple's parts alike.
+// struct-as-tuple.md), the parts of a tuple and of a list written in place alike.
 bool BodyChecker::meets(const Operand& value, Type type, StructAs structs) const {
     if (fits(value, type)) {
         return true;
+    }
+    if (value.kind == OperandKind::writtenList) {
+        return context.program.types.isList(type) && std::ranges::all_of(value.writtenParts, [&](const Operand& part) {
+                   return meets(part, context.program.types.shape(type).element, structs);
+               });
     }
     if (value.kind != OperandKind::writtenTuple || context.fieldsAsTuple(value.type, type)) {
         return typeOf(value) && context.widens(value.type, type, structs);
@@ -971,8 +982,10 @@ bool BodyChecker::meets(const Operand& value, Type type, StructAs structs) const
 program::InstructionId BodyChecker::widened(const Operand& value, Type type, base::Span at) {
     const std::optional<Type> own = typeOf(value);
     const std::optional<std::vector<std::uint32_t>> fields = own ? context.fieldsAsTuple(*own, type) : std::nullopt;
-    // A written tuple's parts are each widened as it is made; a written struct is built first, its checks run.
-    if ((value.kind == OperandKind::writtenTuple && !fields) || fits(value, type)) {
+    // A written tuple's or list's parts are each widened as it is made; a written struct is built first, its checks
+    // run.
+    if ((value.kind == OperandKind::writtenTuple && !fields) || value.kind == OperandKind::writtenList ||
+        fits(value, type)) {
         return materialize(value, type);
     }
     const program::InstructionId whole = materialize(value, value.type);
@@ -1967,6 +1980,10 @@ bool BodyChecker::takes(const FunctionInfo& called, std::size_t parameter, const
 // An argument its parameter doesn't take; `type` is the parameter's, each blank in it its placeholder.
 diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& called, std::size_t parameter,
                                                        const Operand& argument, Type type) {
+    if (argument.clashes) {
+        return context.holdsBlank(called, type) ? reportElementClash(argument.writtenParts)
+                                                : reportElementMisfit(argument, type);
+    }
     // Clashing tuple names are told as in assigning, the parameter taking the value.
     if (const std::optional<NamesClash> clash = context.namesClash(type, argument.type)) {
         return context.reportError(diagnostics::Kind::partNamesDiffer, argument.span,

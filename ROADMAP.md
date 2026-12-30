@@ -116,6 +116,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same in lists: `xs == (if c then [0.1] else [0.2])`, `xs == [if c then 0.1 else 0.2]`, `xs` a `List[f32]`
     - [ ] The same for a struct with a blank: `p: Pair[f64] = if c then Pair(1, 2) else Pair(3, 4)`
 - [ ] `t: (List[i64], i64) = ([], 1)` is told the empty list's type is unknown, though the line writes it
+    - [ ] The same for a list whose elements share no type alone, `t: (List[f64], i64) = ([a, n], 1)`, `a` a `u8`
 - [ ] A function or a parameter named `Window` clashes with the built-in one, told at a line of `window.car`
 - [ ] A comma after the last parameter, `f(x: i64,) := x`, is taken; undecided, so an error until then (DESIGN.md)
 - [ ] Decide: whether an empty slice with written ends, `u[3 .. 2]`, warns as a loop does (intervals.md)
@@ -144,6 +145,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
 - [ ] `same(a: (n: f64, xs: List[f64])) := a`, given an `n` that is an `i64` or a struct for a tuple: crashes
     - [ ] The same with `-> look` written, its type converted: two messages, one offering `-> look look`
+- [ ] `made(k => [1, 0])` is refused where `f: i64 -> List[f64]` is asked, though `(1, 0)` for a tuple passes
 - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
     - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`

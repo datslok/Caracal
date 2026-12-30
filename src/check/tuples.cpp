@@ -290,6 +290,9 @@ std::string Context::clashMessage(const NamesClash& clash, base::Span left, base
 
 diagnostics::Reported BodyChecker::reportMisfit(const Operand& value, Type type, base::Span target,
                                                 std::string otherwise) {
+    if (value.clashes) {
+        return reportElementMisfit(value, type);
+    }
     if (const std::optional<NamesClash> clash = context.namesClash(type, value.type)) {
         return context.reportError(diagnostics::Kind::partNamesDiffer, value.span,
                                    context.clashMessage(*clash, target, value.span));

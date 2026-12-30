@@ -28,7 +28,7 @@ Built Dec 30 2026, told to the user, not reviewed:
 
 - **Expected** means a type is written or known for that place: a parameter, a variable's or a const's type, `=`, a field, a default, a written return type, a list's `append`, an element or a slice filled. A struct inside a struct or a tuple passes too.
 - **Where two values only stand beside each other nothing is expected,** so each stays an error: `[t, v]`, `if c then t else v`, `v == t`, returns of a function without a written type, and two arguments for one `T`.
-- **A list's elements aren't converted:** `ts: List[(x: f64, y: f64)] = [v, v]` is an error, as `ns: List[f64] = [n, n]` is for whole numbers.
+- **In a list written in place, yes,** `ts: List[(x: f64, y: f64)] = [v, v]` ([written lists](written-lists.md)); a list in a variable, no.
 - **Blanks take the fields' types:** `f[T](p: (x: T, y: T))` given a `Vec2` has `T` an f64.
 - **An operator's version that takes the struct as itself comes first,** as an exact version does for numbers. Two that each make a tuple of a struct are an error naming both.
 - **Lent fields don't count:** a `Ball` with `use position: Vec2` has the field `position`, so `ball.position` passes and `ball` doesn't.

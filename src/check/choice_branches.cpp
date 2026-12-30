@@ -219,7 +219,7 @@ void BodyChecker::lookAtChosen(OpenChoice& open, Operand& value) {
     if (open.broken) {
         return;
     }
-    const bool isEmpty = value.kind == OperandKind::writtenList;
+    const bool isEmpty = value.kind == OperandKind::writtenList && !value.clashes;
     if (const std::expected<void, ErrorCause> isOne = isEmpty ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {
         open.broken = isOne.error();

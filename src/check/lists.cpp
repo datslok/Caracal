@@ -71,7 +71,8 @@ Operand BodyChecker::list(base::Span closeSpan) {
         return Operand::broken(*broken, span);
     }
     // `[[]]` has no type alone either, and takes the one it meets.
-    if (std::ranges::all_of(elements, [&](const Operand& element) { return hasNoType(element); })) {
+    const bool rowClashes = std::ranges::any_of(elements, &Operand::clashes);
+    if (!rowClashes && std::ranges::all_of(elements, [&](const Operand& element) { return hasNoType(element); })) {
         return {
             .kind = OperandKind::writtenList, .span = span, .type = Type::nothing, .writtenParts = std::move(elements)};
     }
@@ -80,24 +81,23 @@ Operand BodyChecker::list(base::Span closeSpan) {
         values.push_back(&value);
     }
     const std::optional<Type> element = sharedElement(values);
-    if (!element) {
-        return Operand::broken(reportElementClash(elements), span);
+    // Made when it meets a type; a variable's value is read now, where it is written.
+    Operand list = {.kind = OperandKind::writtenList, .span = span, .type = Type::nothing, .clashes = !element};
+    if (element) {
+        list.type = context.program.types.intern({.kind = BuiltKind::list, .element = *element});
     }
-    const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = *element});
-    // Written tuples and lists wait for the type they meet too, `[(1, 2)]` fitting a `List[(f64, f64)]`.
-    const bool waits = std::ranges::all_of(elements, [](const Operand& element) {
-        return isConstant(element) || element.kind == OperandKind::writtenTuple ||
-               element.kind == OperandKind::writtenList;
-    });
-    if (waits) {
-        return {.kind = OperandKind::writtenList, .span = span, .type = type, .writtenParts = std::move(elements)};
+    for (const Operand& value : elements) {
+        list.writtenParts.push_back(readNow(value, MovedInto::writtenList));
     }
-    return valueOperand(makeList(elements, type, span), type, span);
+    return list;
 }
 
 // The one type a list's elements take, as the sides of a sum do; written tuples and rows share theirs part by part, so
 // `[(0, 1.5), (1.5, 0)]` holds pairs of decimals. None when they clash.
 std::optional<Type> BodyChecker::sharedElement(const std::vector<const Operand*>& values) {
+    if (std::ranges::any_of(values, &Operand::clashes)) {
+        return std::nullopt;
+    }
     program::TypeTable& types = context.program.types;
     // Those with a type of their own first, as theirs may be the one shared; an empty list takes the others'.
     std::vector<BlankArgument> typedFirst;
@@ -179,8 +179,11 @@ program::InstructionId BodyChecker::makeListOf(const std::vector<program::Instru
                  .at = span.start});
 }
 
-// Told at the first element that can't share the first one's type, nor give it its own.
+// Told at the first element that can't share the first one's type, nor give it its own; in a row, at the row's.
 diagnostics::Reported BodyChecker::reportElementClash(const std::vector<Operand>& elements) {
+    if (const auto row = std::ranges::find_if(elements, &Operand::clashes); row != elements.end()) {
+        return reportElementClash(row->writtenParts);
+    }
     const Operand& first =
         *std::ranges::find_if_not(elements, [&](const Operand& element) { return hasNoType(element); });
     const Operand* clashing = &elements.back();
@@ -194,6 +197,23 @@ diagnostics::Reported BodyChecker::reportElementClash(const std::vector<Operand>
         diagnostics::Kind::mismatchedTypes, clashing->span,
         std::format("a list's elements share one type, but this is {} and {} {}", describeOperand(*clashing),
                     &first == &elements.front() ? "the first" : "another", describeOperand(first)));
+}
+
+// A list whose elements share no type, given where `type` is expected: told at the first element that doesn't fit it,
+// in a row at the row's.
+diagnostics::Reported BodyChecker::reportElementMisfit(const Operand& list, Type type) {
+    if (!context.program.types.isList(type)) {
+        return reportElementClash(list.writtenParts);
+    }
+    const Type element = context.program.types.shape(type).element;
+    const auto misfit =
+        std::ranges::find_if_not(list.writtenParts, [&](const Operand& part) { return meets(part, element); });
+    if (misfit->kind == OperandKind::writtenList && context.program.types.isList(element)) {
+        return reportElementMisfit(*misfit, element);
+    }
+    return context.reportError(diagnostics::Kind::mismatchedTypes, misfit->span,
+                               std::format("an element of {} is {}, but this is {}", describe(type), describe(element),
+                                           describeOperand(*misfit)));
 }
 
 // `xs[i]`: one position, a whole number of any type, checked against the length when the program runs.

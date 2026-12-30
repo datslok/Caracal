@@ -246,7 +246,7 @@ Operand asWritten(program::TypeTable& types, const WaitingKind& kind, base::Span
 // Whether a written list says too little to have a type, so a variable it is given to waits.
 bool BodyChecker::leavesWaiting(const Operand& value) {
     // An empty struct in it, `[Stack()]`, waits for no later line yet.
-    return value.kind == OperandKind::writtenList && !holdsEmptyStruct(value) &&
+    return value.kind == OperandKind::writtenList && !value.clashes && !holdsEmptyStruct(value) &&
            writtenKind(value).known != Known::type;
 }
 
@@ -566,7 +566,7 @@ std::expected<bool, ErrorCause> BodyChecker::waitsAfter(const WaitingPlace& plac
 // gives its instruction, with the type it has for now; anything else settles it, giving none.
 std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::giveWaiting(const WaitingPlace& place,
                                                                                           const Operand& value) {
-    if (!isEmptyList(value) || holdsEmptyStruct(value)) {
+    if (!isEmptyList(value) || value.clashes || holdsEmptyStruct(value)) {
         if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
             return std::unexpected(isOne.error());
         }

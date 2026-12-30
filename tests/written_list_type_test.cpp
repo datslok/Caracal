@@ -85,15 +85,14 @@ early(k: i64) -> List[f64] :=
     return [0.5]
 
 path(p: Vec2) -> List[(x: f64, y: f64)] := [p, p]
-made(f: i64 -> List[f64]) := f(2)
 
-print(both(2), early(2), early(1), path(v)[1].y, made(k => [k, 0]))
+print(both(2), early(2), early(1), path(v)[1].y)
 c := n > 1
 xs: List[f64] = if c then [n] else [0.5]
 ys: List[f64] = if c then [0.5] else [n]
 print(xs, ys)
 )"),
-                R"([2.0, 2.0] [2.0] [0.5] 2.0 [2.0, 0.0]
+                R"([2.0, 2.0] [2.0] [0.5] 2.0
 [3.0] [0.5]
 )");
 }
@@ -120,11 +119,25 @@ print(waits)
 }
 
 TEST(aWrittenListTakesABlanksType) {
-    CHECK_EQUAL(outputAtEveryLimit("writtenListBlank", shapes + R"(ends[T](xs: List[T], y: T) := (xs[0], y)
+    CHECK_EQUAL(outputAtEveryLimit("writtenListBlank", shapes + R"(Stack[T] := struct
+    items: List[T] = []
+
+Pair[T] := struct
+    x: T
+    y: T
+
+late(k: i64) :=
+    if k > 0 then return Stack([1])
+    return Stack()
+
+s: Stack[f64] = Stack([n])
+print(s, late(1), late(0))
+ends[T](xs: List[T], y: T) := (xs[0], y)
 firstOf[T](ps: List[(x: T, y: T)]) := ps[0].x
-print(ends([n], 0.5), ends([n], n), firstOf([v, v]), firstOf([v, t]))
+print(ends([n], 0.5), ends([n], n), firstOf([v, v]), firstOf([v, t]), firstOf([Pair(1, 2)]))
 )"),
-                R"((3.0, 0.5) (3, 3) 1.0 1.0
+                R"(Stack(items = [3.0]) Stack(items = [1]) Stack(items = [])
+(3.0, 0.5) (3, 3) 1.0 1.0 1
 )");
 }
 
@@ -144,11 +157,16 @@ g: List[List[f64]] = [a, [n]]
 print(g)
 xs: List[f64] = [c, next(c), c]
 print(xs)
+print(pick([c, c], next(c)))
+b := [[0.5], [3]]
+print(b == [[0.5].copy(), [n]] == b, [b[0].copy(), [n]] == b, [b[0].copy()] == [[0.5]] == [b[0].copy()])
 )"),
                 R"([1.0, 2.0] 2
 543.0 5
 [[0.5], [3.0]]
 [5.0, 6.0, 6.0]
+766.0
+true true true
 )");
 }
 

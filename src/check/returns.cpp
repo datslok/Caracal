@@ -44,6 +44,10 @@ void BodyChecker::returnValue(const Operand& returned) {
         if (!written) {
             return;
         }
+        if (!meets(value, *written) && value.clashes) {
+            reportElementMisfit(value, *written);
+            return;
+        }
         if (!meets(value, *written)) {
             context.report(
                 diagnostics::Kind::mismatchedTypes, value.span,
@@ -79,6 +83,8 @@ void BodyChecker::returnValue(const Operand& returned) {
     }
     if (!returnType) {
         settleReturnType(value.type, value.span);
+        // A `Stack()` after a `return Stack([1])`.
+        takeSettledTypes(value);
     }
     if (!fits(value, *returnType)) {
         const diagnostics::Reported told =
@@ -99,7 +105,7 @@ void BodyChecker::returnValue(const Operand& returned) {
 // A value given back by a function whose first line says `-> nothing` (docs/design/functions.md).
 void BodyChecker::reportGivesNothing(const Operand& value) {
     // A list with no type is still one too many.
-    if (!isEmptyList(value) && !isValue(value)) {
+    if ((!isEmptyList(value) || value.clashes) && !isValue(value)) {
         return;
     }
     context.report(diagnostics::Kind::mismatchedTypes, value.span,

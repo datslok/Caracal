@@ -17,3 +17,13 @@ A list in a variable never changes its type: `ns: List[f64] = ms` stays an error
 **What follows from older rules:**
 
 - **Where nothing is expected the list has its elements' type,** as before: `xs := [n, 0]` is a `List[i64]`, and `[v, t]` alone an error.
+
+## As built
+
+Built Dec 30 2026, told to the user, not reviewed:
+
+- **Expected** is what it is for [a struct as a tuple](struct-as-tuple.md): a variable's type, `=`, a parameter, a field, a default, a written return type, `append`, a slice written over; and inside another list, a tuple or a struct written there, `(List[f64], i64)` given `([n], 1)`.
+- **Rows beside each other share a type as numbers do:** `[[n], [0.5]]` is a `List[List[f64]]`, as `[n, 0.5]` is a `List[f64]`; so is `[[n], a]` with `a` a `List[f64]`. A struct beside a tuple shares nothing.
+- **Beside a `T`:** `ends([n], 0.5)`, for `ends[T](xs: List[T], y: T)`, has `T` an `f64`, as two numbers given alone do.
+- **Still an error:** `if c then [n] else [0.5]` where no type is written, as a list with a type never widens there ([lists](lists.md)); returns of a function without a written type; and a list written in an unnamed function, `k => [k, 0]` given where `i64 -> List[f64]` is asked, `[1, 0]` too (`ROADMAP.md`, phase 7).
+- **Messages:** where a type is expected, elements sharing none are told at the first that doesn't fit: "an element of a List[f64] is an f64, but this is a bool".
