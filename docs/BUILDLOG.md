@@ -210,3 +210,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-plot-settings` (Dec 30 2026)
 
 - Docs only: `plot` takes a settings struct, `PlotSettings`, by name and always optional ([plotting.md](design/plotting.md)); the user's idea.
+
+### `decide-live-lines` (Dec 30 2026)
+
+- Docs only: several lines in the live plot are a list of points, and its settings a `PlotSettings` inside `AnimationSettings` ([plotting.md](design/plotting.md)).
+- **The user found the list:** Claude had proposed more numbers in one row, then agreed with ChatGPT's tuple of points; "why not a list?" showed that neither fits a number of pendulums known only while running.
+- **The nested settings are ChatGPT's, pasted by the user,** over Claude's `plotColors` in `AnimationSettings`, which would have written each plot setting twice.
+- **One line in one colour comes first** (the user's idea): several need a function that may give back one point or a list.
