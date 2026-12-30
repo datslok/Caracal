@@ -173,7 +173,7 @@ for i in 1 ..< t.len() do
     ω += α * dt
     θ[i] = θ[i - 1] + ω * dt
 
-plot(t, θ)
+plot(curve(t, θ))
 ```
 
 ## Where things stand

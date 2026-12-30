@@ -195,3 +195,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The crash found while planning `animate`** was wider than its program: any mistake in one argument, a misspelt name too, `both(missing, x => x * 2)`, ended the compiler if a later argument was a function whose body wasn't checked yet. So did a struct given for an interface, a condition on a `T`, a struct's own blanks and a default.
 - **The cause:** the silent question before a call, which bodies must be checked first, stopped at the first argument that didn't fit; the call then told every argument's mistake and met the unchecked one. The question now goes through what the call tells, in its order.
 - **Left out:** passing over an unchecked argument once a mistake is told. It is a smaller change, but a second mistake would come only at the next compile.
+
+### `decide-plot-alone` (Dec 30 2026)
+
+- Docs only: how a plot alone in its window is written, `plot(curve(x, y))` ([plotting.md](design/plotting.md), [research](research/PLOTS.md)). Nothing built.
+- **The user turned down `overlay`, then a list, for the simplest plot,** both recommended by Claude: one shouldn't have to know of either. A question of theirs, curves made in a loop, showed that a list must still be taken.
+- **Claude first offered `plot(…)` then `show()`** without seeing that it breaks the rule that functions never see a script's variables; found when the user liked it.
+- **The order changed:** the animations come first, then functions taking any number of arguments, then the plot.

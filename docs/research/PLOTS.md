@@ -40,6 +40,20 @@ At 60 frames a second a frame lasts 16.7 ms, so 100,000 points fill it. Both way
 
 Tried Dec 30 2026 with stand-in functions: `plot(times, [angles, speeds])` and `plot([Line(times, angles, blue)])` both **move** the lists into the new list or struct, so the program can't append to them on the next frame without `.copy()` on each. A plain argument is only lent. So each line is an argument of its own, or a call of its own, which must then share its axes with the others; not tried.
 
+## A plot alone in its window
+
+Tried Dec 30 2026 with stand-ins that print the curves they are given (`build/kept/plot/`, which git doesn't have). Other tools *(summary)*:
+
+- **matplotlib:** `show()` holds the program until every window is closed, unless in interactive mode ([docs](https://matplotlib.org/3.10.9/api/_as_gen/matplotlib.pyplot.show.html)).
+- **Plots.jl:** `plot!` adds to the current plot, and a script shows nothing until asked, by `display` or `gui()` ([forum](https://discourse.julialang.org/t/plotting-fails-silently/49406.md)).
+- **Mathematica:** several lists go in one plotting call, or `Show` lays finished plots over each other ([docs](https://reference.wolfram.com/language/workflow/CombineGraphics.html)).
+
+**One function for one curve and for a list isn't possible today:** where a `List[Picture]` is asked for, a `Picture` is refused, and a list can't implement an interface asking for a method of the program's own. Taking any number, in others *(summary)*:
+
+- **Java** takes an array in place of the arguments one by one; Kotlin's users find it unclear whether the array is one thing or its elements ([forum](https://discuss.kotlinlang.org/t/vararg-vs-array-parameter/4068)).
+- **Kotlin** asks for a mark, `*curves` ([Baeldung](https://www.baeldung.com/kotlin/varargs-spread-operator)).
+- **Swift** can't be given an array there, according to a proposal to allow it ([text](https://gist.github.com/owenv/34ddc5034980bef6521ce9ca85701717)); whether it was taken up wasn't checked.
+
 ## One function that animates
 
 After the user's rule of the same day ([plotting.md](../design/plotting.md)). From search results, the pages not read in full:
@@ -84,4 +98,4 @@ run(p, stepP, q => q.angle)
 
 ## Still to look at
 
-Each is a decision of its own: several lines on the same axes, a plot alone in its window and whether it needs `show()`, how pictures are placed beside or over each other, and `animate`'s settings (the time step, the speed, when it ends).
+Each is a decision of its own: several lines in a live plot, line or dots, the colours, and how a function taking any number of arguments is written.
