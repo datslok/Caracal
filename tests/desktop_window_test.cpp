@@ -7,9 +7,13 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
+#include <format>
 #include <limits>
+#include <random>
 #include <span>
 #include <string>
 #include <vector>
@@ -40,6 +44,57 @@ std::vector<std::string> rowsAfterFilling(const runtime::Box& box, double scale 
     const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
     runtime::fillBox(picture, box, scale, red);
     return rowsOf(picture, red);
+}
+
+// How red each dot of a 6 by 4 picture is after a stroke, 00 to FF.
+std::vector<std::string> redsAfterStroke(const runtime::Stroke& stroke) {
+    std::vector<std::uint32_t> dots(6 * 4, black);
+    const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
+    runtime::drawStroke(picture, stroke, 1.0, red);
+    std::vector<std::string> rows;
+    for (int row = 0; row < picture.height; ++row) {
+        std::string text;
+        for (int column = 0; column < picture.width; ++column) {
+            text += std::format("{:02X} ", dots[row * picture.width + column] >> 16);
+        }
+        rows.push_back(text);
+    }
+    return rows;
+}
+
+// How much of a dot a stroke covers, straight from its distance: the rule in docs/architecture/desktop-window.md, with
+// none of the runtime's shortcuts.
+double coveredBy(const runtime::Stroke& stroke, double scale, double x, double y) {
+    const double startX = stroke.startX * scale;
+    const double startY = stroke.startY * scale;
+    const double alongX = stroke.endX * scale - startX;
+    const double alongY = stroke.endY * scale - startY;
+    const double radius = stroke.radius * scale;
+    const double squared = alongX * alongX + alongY * alongY;
+    const double part =
+        squared == 0 ? 0 : std::clamp(((x - startX) * alongX + (y - startY) * alongY) / squared, 0.0, 1.0);
+    const double distance = std::hypot(x - startX - part * alongX, y - startY - part * alongY);
+    return std::clamp(std::min(radius + 0.5 - distance, 2 * radius), 0.0, 1.0);
+}
+
+// The first dot whose red is more than one step from the rule's, told in words; empty when none is.
+std::string firstWrongDot(const runtime::Stroke& stroke, double scale) {
+    constexpr int width = 40;
+    constexpr int height = 30;
+    std::vector<std::uint32_t> dots(width * height, black);
+    runtime::drawStroke({.dots = dots.data(), .width = width, .height = height}, stroke, scale, red);
+    for (int row = 0; row < height; ++row) {
+        for (int column = 0; column < width; ++column) {
+            const double wanted = 255 * coveredBy(stroke, scale, column + 0.5, row + 0.5);
+            const int drawn = static_cast<int>(dots[row * width + column] >> 16);
+            if (std::abs(drawn - wanted) > 1) {
+                return std::format("({}, {}) to ({}, {}), radius {}, scale {}: dot {}, {} is {}, not {}", stroke.startX,
+                                   stroke.startY, stroke.endX, stroke.endY, stroke.radius, scale, column, row, drawn,
+                                   wanted);
+            }
+        }
+    }
+    return "";
 }
 
 // Windows' own functions, as a program's import table gives them, in the order the runtime names them.
@@ -95,8 +150,9 @@ pipeline::Settings hidden() {
     return settings;
 }
 
-// What a program's squares ask the runtime to fill, printed as left, top, right and bottom: window.car itself, as the
-// program's own struct, over functions of these lines in place of the runtime's.
+// What a program's shapes ask the runtime to draw: a square printed as left, top, right and bottom, a line or a circle
+// as its two ends and its radius. It is window.car itself, as the program's own struct, over functions of these lines
+// in place of the runtime's.
 std::string filledBy(const std::string& testName, const std::string& drawing) {
     const std::span<const unsigned char> file = runtime::windowCar();
     std::string window(file.begin(), file.end());
@@ -108,6 +164,8 @@ std::string filledBy(const std::string& testName, const std::string& drawing) {
 toldIsOpen(number: i64) := true
 toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, green: i64, blue: i64) :=
     print(left, top, right, bottom)
+toldStroke(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, red: i64, green: i64, blue: i64) :=
+    print(startX, startY, endX, endY, radius, red, green, blue)
 toldPressed(number: i64, key: i64) := false
 toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
 const ink := (255, 0, 0)
@@ -146,6 +204,97 @@ TEST(boxesSideBySideMeetOnAScaledScreen) {
                 (std::vector<std::string>{"##....", "##....", "......", "......"}));
     CHECK_EQUAL(rowsAfterFilling({.left = 1, .top = 0, .right = 2, .bottom = 1}, 1.5),
                 (std::vector<std::string>{"..#...", "..#...", "......", "......"}));
+}
+
+// One dot thick, through the middles of a row's dots: that row and no other.
+TEST(aStrokeAlongARowOfDotsIsSharp) {
+    CHECK_EQUAL(redsAfterStroke({.startX = 1.5, .startY = 1.5, .endX = 3.5, .endY = 1.5, .radius = 0.5}),
+                (std::vector<std::string>{"00 00 00 00 00 00 ", "00 FF FF FF 00 00 ", "00 00 00 00 00 00 ",
+                                          "00 00 00 00 00 00 "}));
+}
+
+TEST(aStrokeBetweenTwoRowsOfDotsIsSharedByThem) {
+    CHECK_EQUAL(redsAfterStroke({.startX = 1.5, .startY = 2, .endX = 3.5, .endY = 2, .radius = 0.5}),
+                (std::vector<std::string>{"00 00 00 00 00 00 ", "00 80 80 80 00 00 ", "00 80 80 80 00 00 ",
+                                          "00 00 00 00 00 00 "}));
+}
+
+// Half a dot thick, it is half as strong, so a line growing thinner fades and doesn't break up.
+TEST(aStrokeThinnerThanADotIsFainter) {
+    CHECK_EQUAL(redsAfterStroke({.startX = 1.5, .startY = 1.5, .endX = 3.5, .endY = 1.5, .radius = 0.25}),
+                (std::vector<std::string>{"00 00 00 00 00 00 ", "00 80 80 80 00 00 ", "00 00 00 00 00 00 ",
+                                          "00 00 00 00 00 00 "}));
+}
+
+TEST(theEdgeOfAStrokeMixesWithWhatIsUnderIt) {
+    std::vector<std::uint32_t> dots = {0x00FF40, 0x00FF40};
+    runtime::drawStroke({.dots = dots.data(), .width = 1, .height = 2},
+                        {.startX = 0.5, .startY = 0, .endX = 0.5, .endY = 0, .radius = 1}, 1.0, red);
+    CHECK_EQUAL(dots[0], red);
+    CHECK_EQUAL(dots[1], 0x00FF40u);
+    runtime::drawStroke({.dots = dots.data(), .width = 1, .height = 2},
+                        {.startX = -5, .startY = 1, .endX = 5, .endY = 1, .radius = 0.5}, 1.0, 0x0000FF);
+    CHECK_EQUAL(dots[0], 0x800080u);
+    CHECK_EQUAL(dots[1], 0x0080A0u);
+}
+
+// Lines of every slope, thickness and length, circles, on screens of several scales, many partly outside.
+TEST(everyDotOfAStrokeIsAsItsDistanceSays) {
+    std::mt19937 random(20261230);
+    const auto between = [&random](double low, double high) { return low + (high - low) * (random() / 4294967296.0); };
+    for (int round = 0; round < 3000; ++round) {
+        runtime::Stroke stroke = {.startX = between(-10, 50),
+                                  .startY = between(-10, 40),
+                                  .endX = between(-10, 50),
+                                  .endY = between(-10, 40),
+                                  .radius = between(0, round % 2 == 0 ? 2 : 15)};
+        if (round % 5 == 0) {
+            stroke.endX = stroke.startX;
+        }
+        if (round % 7 == 0) {
+            stroke.endY = stroke.startY;
+        }
+        const std::string wrong = firstWrongDot(stroke, round % 3 == 0 ? 1.5 : 1.0);
+        CHECK_EQUAL(wrong, "");
+        if (!wrong.empty()) {
+            return;
+        }
+    }
+}
+
+// On whole and half places, where rounding an edge goes either way.
+TEST(everyDotOfAStrokeOnTheGridIsAsItsDistanceSays) {
+    for (int place = 0; place < 4 * 4 * 4 * 4; ++place) {
+        const runtime::Stroke stroke = {.startX = 10 + place % 4 * 0.5,
+                                        .startY = 10 + place / 4 % 4 * 0.5,
+                                        .endX = 20 + place / 16 % 4 * 0.5,
+                                        .endY = 10 + place / 64 * 2.5,
+                                        .radius = 0.5 + place % 5 * 0.5};
+        CHECK_EQUAL(firstWrongDot(stroke, 1.0), "");
+    }
+}
+
+TEST(aStrokeOfNoSizeOrNoPlaceDrawsNothing) {
+    const std::vector<std::string> nothing(4, "00 00 00 00 00 00 ");
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double infinite = std::numeric_limits<double>::infinity();
+    for (const double radius : {0.0, -1.0, nan, infinite}) {
+        CHECK_EQUAL(redsAfterStroke({.startX = 1, .startY = 1, .endX = 4, .endY = 2, .radius = radius}), nothing);
+    }
+    for (const double place : {nan, infinite, -infinite}) {
+        CHECK_EQUAL(redsAfterStroke({.startX = place, .startY = 1, .endX = 4, .endY = 2, .radius = 1}), nothing);
+        CHECK_EQUAL(redsAfterStroke({.startX = 1, .startY = 1, .endX = 4, .endY = place, .radius = 1}), nothing);
+        CHECK_EQUAL(redsAfterStroke({.startX = place, .startY = 1, .endX = place, .endY = 1, .radius = 1}), nothing);
+    }
+}
+
+TEST(aStrokeReachingFarOutsideThePictureIsCutOff) {
+    CHECK_EQUAL(redsAfterStroke({.startX = 3, .startY = -1e300, .endX = 3, .endY = 1e300, .radius = 1}),
+                (std::vector<std::string>(4, "00 00 FF FF 00 00 ")));
+    CHECK_EQUAL(redsAfterStroke({.startX = 3, .startY = 2, .endX = 3, .endY = 2, .radius = 1e300}),
+                (std::vector<std::string>(4, "FF FF FF FF FF FF ")));
+    CHECK_EQUAL(redsAfterStroke({.startX = 1e300, .startY = 2, .endX = 1e300, .endY = 2, .radius = 1}),
+                (std::vector<std::string>(4, "00 00 00 00 00 00 ")));
 }
 
 TEST(eachPartOfAColorIsKeptInItsRange) {
@@ -237,6 +386,26 @@ TEST(aClosedWindowIsNoLongerOpen) {
     CHECK(!window.pressed(VK_LEFT));
 }
 
+TEST(aStrokeIsDrawnInItsWindow) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    const auto dotAt = [&inside](double x, double y) {
+        return inside.shown.dots[static_cast<int>(y * inside.scale) * inside.shown.width +
+                                 static_cast<int>(x * inside.scale)];
+    };
+    runtime::caracalWindowStroke(window.number, 20, 20, 60, 20, 5, 255, 0, 0);
+    window.show();
+    CHECK_EQUAL(dotAt(40, 20), red);
+    CHECK_EQUAL(dotAt(17, 20), red);
+    CHECK_EQUAL(dotAt(63, 20), red);
+    CHECK_EQUAL(dotAt(40, 30), black);
+    PostMessageW(window.handle(), WM_CLOSE, 0, 0);
+    window.show();
+    // Closed, it has no picture to draw in.
+    runtime::caracalWindowStroke(window.number, 20, 20, 60, 20, 5, 255, 0, 0);
+    CHECK(runtime::caracalWindowIsOpen(window.number) == 0);
+}
+
 // So a test can run a game nobody is there to close.
 TEST(aWindowGivenAMostOfFramesClosesAfterThem) {
     const HiddenWindow window(100, 80, 2);
@@ -289,6 +458,29 @@ placed.square(Place(3, 4), 5, ink)
 )");
 }
 
+// A line is told as its two ends and half its thickness, a circle as a line of no length.
+TEST(aLineAndACircleAreCountedFromTheOrigin) {
+    const std::string drawn = filledBy("windowLines", R"(plain := Window(100, 80)
+plain.line((0, 0), (10, 20.5), 3, ink)
+plain.circle((30, 20), 12, (1, 2, 3))
+middle := Window(100, 80, origin = (50, 40))
+middle.line(start = (-10, 5), end = (0, 0), thickness = 1, color = (4, 5, 6))
+middle.circle(center = (0, -10), radius = 2.5, color = ink)
+Place := struct
+    x: f64
+    y: f64
+middle.line(Place(1, 2), Place(3, 4), 2, ink)
+middle.circle(Place(1, 2), 3, ink)
+)");
+    CHECK_EQUAL(drawn, R"(0.0 80.0 10.0 59.5 1.5 255 0 0
+30.0 60.0 30.0 60.0 12.0 1 2 3
+40.0 35.0 50.0 40.0 0.5 4 5 6
+50.0 50.0 50.0 50.0 2.5 255 0 0
+51.0 38.0 53.0 36.0 1.0 255 0 0
+51.0 38.0 51.0 38.0 3.0 255 0 0
+)");
+}
+
 // The one's right and top are the other's left and bottom to the last digit, so no line of dots opens between them.
 TEST(squaresSideBySideShareAnEdgeExactly) {
     const std::string filled = filledBy("windowEdges", R"(window := Window(100, 80, origin = (0.1, 0.1))
@@ -307,6 +499,8 @@ frames := 0
 while window.isOpen() and frames < 3 do
     window.square((1, 2.5), 30, green)
     window.square(corner = (40, 2), side = 30, color = (255, 0, 0))
+    window.line((10, 10), (90, 70), 3, green)
+    window.circle((50, 40), 12, green)
     window.show(framesPerSecond = 0)
     frames += 1
 print(frames, window.width, window.isOpen(), window.pressedLeft())
