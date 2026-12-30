@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** `x.start` and `x.end` of an interval or a range (intervals.md)
+- **Next:** `x.start` and `x.end` of an interval: `interval-ends` (intervals.md)
 - **Then:** `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
 
 ---
@@ -53,7 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] `x.start` and `x.end` of an interval or a range (intervals.md)
+    - [ ] `x.start` and `x.end` of an interval: `interval-ends` (intervals.md)
     - [ ] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
@@ -97,7 +97,7 @@ A phase of its own, as the particle box needs none of it (the user's choice, Dec
     - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
 - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
     - [ ] A function walking down a tree gives back a part at any depth: what its calls hold must not grow without end
-- [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing
+- [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, a range's ends
 - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
     - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
     - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it

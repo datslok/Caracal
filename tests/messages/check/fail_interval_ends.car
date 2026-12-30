@@ -1,0 +1,25 @@
+# An interval's ends are read, `x.start` and `x.end`, never changed alone (docs/design/intervals.md).
+View := struct
+    x: Interval[f64]
+double(mut n: f64) :=
+    n = n * 2
+x := -1.5 .. 1.5
+view := View(x)
+x.end = 3.0
+x.start += 1.0
+view.x.end = 3.0
+double(x.end)
+print(x.stop)
+print(x.stat)
+print(x.end())
+# A range's ends wait for a use.
+print((10 .. 0 by -1).start)
+steps := 0 .. 10 by 3
+print(steps.end)
+print(steps.length)
+# An input's interval, and a T, which says nothing about ends.
+move(x: Interval[f64]) :=
+    x.end = 2.0
+move(x)
+ends[T](x: T) := x.start
+whole: i64 = x.start
