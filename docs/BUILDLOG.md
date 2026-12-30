@@ -163,3 +163,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Docs only: a command window opens at a program's first print and stays until closed ([window.md](design/window.md)), to be built in phase 5, not 13.
 - **It came from the ideal gas:** the user started it by a double click, and its table, printed last, was gone with the command window.
 - **The user's rule beat Claude's "press any key to close":** a player pressing the arrow keys would have closed the score at once.
+
+### `drop-guard-reminder` (Dec 30 2026)
+
+- A session's start no longer tells of a missing delete guard ([hooks.md](architecture/hooks.md)), the user's choice. They asked whether others who clone Caracal are blocked by it: they aren't, but were told to clone the private `claude-setup`.
