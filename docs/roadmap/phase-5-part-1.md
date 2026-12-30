@@ -21,3 +21,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Shapes in the window: smooth lines and filled circles, beside the squares; researched first**
 
 - [x] How a place is given: a point, `(x, y)` (`window-shapes`, the user's choice, Dec 30 2026; window.md)
+- [x] Decided: a struct passes as a tuple with its fields (`struct-as-tuple`, the user's choice, Dec 30 2026)
