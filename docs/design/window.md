@@ -18,6 +18,8 @@ while window.isOpen() do
 
 **Why:** everything that happens stands in the program, read from top to bottom, and a simulation that draws as it goes looks the same as a game. Weighed: `play(game)`, where Caracal runs the loop and calls the program's `update` and `draw`, as LÖVE and Pygame Zero do ([research](../research/GAME_WINDOW.md)): no loop to write, but what runs when is hidden. It can be written on top of the window, in Caracal.
 
+**A simulation is the exception, the user's choice, Dec 30 2026:** it is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program ([plotting](plotting.md)). A program may still write its own loop.
+
 **Rule (the user's): no feature made only for games is built into Caracal;** if there is to be one, it goes in a library for games.
 
 ## A place is a point

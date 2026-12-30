@@ -36,6 +36,29 @@ Phase 5's milestone was written both ways on Dec 30 2026 (laptop), with the plot
 
 At 60 frames a second a frame lasts 16.7 ms, so 100,000 points fill it. Both ways cost the same here, as both draw every point. Drawing only the lowest and highest point of each column of dots would bound the drawing by the plot's width, though finding them still reads each point; not tried.
 
+## Several lines on the same axes
+
+Tried Dec 30 2026 with stand-in functions: `plot(times, [angles, speeds])` and `plot([Line(times, angles, blue)])` both **move** the lists into the new list or struct, so the program can't append to them on the next frame without `.copy()` on each. A plain argument is only lent. So each line is an argument of its own, or a call of its own, which must then share its axes with the others; not tried.
+
+## One function that animates
+
+After the user's rule of the same day ([plotting.md](../design/plotting.md)). From search results, the pages not read in full:
+
+| Tool | The call | How it learns what to show |
+|---|---|---|
+| Mathematica ([Animate](https://reference.wolfram.com/language/ref/Animate.html)) | `Animate[expr, {u, umin, umax}]` | An expression, worked out again for each `u`; up to `Infinity`, `u` grows by one a second |
+| Agents.jl, Julia ([abmplot, abmvideo](https://juliadynamics.github.io/InteractiveDynamics.jl/stable/agents/)) | `abmvideo("daisyworld.mp4", model; frames = 60, …)`; `abmplot(model; …)` is interactive once given a step function | The model; its agents' places *(from memory)*, with settings for colour and size *(from memory)* |
+| Mesa, Python ([visualization](https://mesa.readthedocs.io/stable/apis/visualization.html)) | `SolaraViz(model, renderer, components=[...])`, with buttons to step and run *(run: from memory)* | A function given each agent, giving back how it looks |
+| Plots.jl, Julia ([a copy of its docs](https://engee.com/helpcenter/stable/en/julia/juliaplots/index.html)) | `@gif for i in 1:1500 … end every 10` | The program's own loop, one frame a round |
+
+**Tried in Caracal** (Dec 30 2026, laptop, window hidden, 60 frames), the library's part written in Caracal too. The two gas programs print the same table as `examples/ideal_gas.car`.
+
+- **What to show, given in the call:** `animate(gases, g => dots(g.particles, g.size), 20, 0.01)`. `dots` gives back a picture, a value, so an unnamed function, whose body is one value, is enough.
+- **What to show, a method of the simulation:** `picture(self) := dots(self.particles, self.size)` inside `Gas`, then `animate(gases, 20, 0.01)`.
+- **The pendulum beside its live plot,** the first way: `animate(pendulum, p => [swing(p), curve(p.times, p.angles)], 10, 1 / 600)`, the two pictures side by side. The program keeps `times` and `angles` in its struct, and writes `swing`, the rod and the bob.
+- **Told by the caller here, to be settled:** the trial has one `animate` for a list of simulations and another for a single one, as a function has one version; both call `step(dt)` and read `time`.
+- **Caracal can't guess what to show yet:** a function can't ask what fields a struct has. For the gas or the planets, things with a `position`, it could be the default later; a pendulum has only an angle.
+
 ## Still to look at
 
-Each is a decision of its own, after the first: several lines on the same axes, a plot alone in its window and whether it needs `show()`, and how a plot is placed.
+Each is a decision of its own: several lines on the same axes, a plot alone in its window and whether it needs `show()`, how pictures are placed beside or over each other, and `animate`'s settings (the time step, the speed, when it ends).
