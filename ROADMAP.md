@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
-- **Next:** Decide first: how a plot is written alone in its window; several lines, line or dots, colours
-- **Then:** Decide first, for `animate`: how a line and a circle say their colour and thickness
+- **Next:** Fix first: a mistake in a step crashes the compiler beside an unnamed function (PLOTS.md)
+- **Then:** Decide first: how a plot is written alone in its window; several lines, line or dots, colours
 
 ---
 
@@ -53,9 +53,9 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
+    - [ ] Fix first: a mistake in a step crashes the compiler beside an unnamed function (PLOTS.md)
     - [ ] Decide first: how a plot is written alone in its window; several lines, line or dots, colours
     - [ ] Decide first, for `animate`: how a line and a circle say their colour and thickness
-    - [ ] Fix first: a mistake in a step crashes the compiler beside an unnamed function (PLOTS.md)
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, `plot`, pictures, `overlay`; the ideal gas rewritten (plotting.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
