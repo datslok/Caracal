@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
 - **Next:** Decide first: how a plot is written, alone in its window and beside a drawing
-- **Then:** Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+- **Then:** Decide first, for `animate`: how much of the world is shown, when it ends, several simulations at once
 
 ---
 
