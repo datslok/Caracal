@@ -62,7 +62,17 @@ It holds what is true for the whole animation: the window's size, frames per sec
 
 **The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. Not built yet. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
 
-**Still open:** how the view is written, and what is shown when it isn't said; pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026: the view is two intervals, from where to where in each direction:**
+
+```
+settings := AnimationSettings(x = -1.5 .. 1.5, y = -1.5 .. 0.5)
+```
+
+**When its shape isn't the window's, it is fitted in the best way possible,** "like an ultra widescreen video played on a 16:9 monitor" (the user's words): all of it is seen, as large as the window allows, one scale in both directions, and what is left of the window stays empty.
+
+**Why:** it reads as a graph's axes do, and the edges are seen in the program. Weighed: a middle and a width, `center = (0, -0.5), across = 3`, which always has the window's shape and moves like a camera, but its edges have to be worked out ([research](../research/PLOTS.md)).
+
+**Still open:** what is shown when no view is said; pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
 
