@@ -1,4 +1,4 @@
-# A list written in place takes the type it is given, element by element (docs/design/lists.md); nothing else does.
+# A list written in place takes the type it is given, element by element (docs/design/written-lists.md); nothing else does.
 Vec2 := struct
     x: f64
     y: f64
@@ -26,7 +26,13 @@ ms := [n, n]
 ns: List[f64] = ms
 # message at 13: wrong-argument-type: `total` takes a List[f64] here, but this is a List[i64] (2)
 print(total(ms))
+# message at 32: mismatched-types: an element of a List[List[f64]] is a List[f64], but this is a List[i64] (2)
+row: List[List[f64]] = [[0.5], ms]
+# message at 42: mismatched-types: `side` is a List[f64], but this is a List[i64] (2)
+side: List[f64] = if n > 1 then [n] else ms
 # One element that doesn't fit.
+# message at 26: mismatched-types: an element of a List[Vec2] is a Vec2, but this is a tuple (x: f64, y: f64) (1)
+turned: List[Vec2] = [v, t]
 # message at 24: mismatched-types: an element of a List[f64] is an f64, but this is a bool (4)
 wrong: List[f64] = [n, true]
 # message at 20: mismatched-types: `whole` is a List[i64], but this is a List[f64] (8)
@@ -77,5 +83,5 @@ xs := [n, 0]
 xs.append(0.5)
 waits := []
 waits.append([n])
-# message at 14: mismatched-types: `waits` became a List[List[i64]] on line 55, but this is a list of decimals (5)
+# message at 14: mismatched-types: `waits` became a List[List[i64]] on line 58, but this is a list of decimals (5)
 waits.append([0.5])

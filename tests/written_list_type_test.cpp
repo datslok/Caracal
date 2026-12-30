@@ -2,7 +2,7 @@
 
 #include "build_helpers.h"
 
-// A list written in place takes the type it is given, element by element (docs/design/lists.md).
+// A list written in place takes the type it is given, element by element (docs/design/written-lists.md).
 // What it doesn't take: tests/messages/check/fail_written_list_types.car.
 
 namespace {
@@ -74,6 +74,41 @@ print(g[1])
 ([3.0], 3) (xs := [3.0], n := 1.0)
 Path(n = 3, xs = [3.0, 3.0]) Path(n = 1, xs = [3.0])
 [5.0, 3.0]
+)");
+}
+
+// The blind reader's cases: a default, a method, a function as a value, a field given anew, several at once.
+TEST(aWrittenListTakesItsTypeWhereverItIsGiven) {
+    CHECK_EQUAL(outputAtEveryLimit("writtenListPlaces", shapes + R"(Run := struct
+    marks: List[f64]
+    ends(self, ns: List[f64]) := self.marks[0] * (ns[0] + ns[last])
+
+Pair[T] := struct
+    first: T
+    second: T
+
+ends(k: i64, ns: List[f64] = [k, k + 1]) := ns[0] + ns[last]
+on(f: List[f64] -> f64, k: i64) := f([k, k])
+r := Run([2])
+print(r.ends([n, n]), ends(3), on(total, 3))
+r.marks = [n, n]
+xs := [0.5]
+ys := [1.5]
+xs, ys = [n, n], [n]
+print(r, xs, ys)
+p: Pair[List[f64]] = Pair([n, n], [n])
+ps: List[Pair[f64]] = [Pair(n, n), Pair(0.5, n)]
+print(p.first, p.second, ps[0].first, ps[1].second)
+whole := (n, n)
+pairs: List[(f64, f64)] = [whole, (0.5, n)]
+picked: List[f64] = ([if n > 2 then n else 0, (n)])
+masses: List[(at: (x: f64, y: f64), kg: f64)] = [(at := v, kg := n)]
+print(pairs, picked, masses[0].at.y, masses[0].kg)
+)"),
+                R"(12.0 7.0 33.0
+Run(marks = [3.0, 3.0]) [3.0, 3.0] [3.0]
+[3.0, 3.0] [3.0] 3.0 3.0
+[(3.0, 3.0), (0.5, 3.0)] [3.0, 3.0] 2.0 3.0
 )");
 }
 

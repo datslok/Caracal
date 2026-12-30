@@ -23,3 +23,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] How a place is given: a point, `(x, y)` (`window-shapes`, the user's choice, Dec 30 2026; window.md)
 - [x] Decided: a struct passes as a tuple with its fields (`struct-as-tuple`, the user's choice, Dec 30 2026)
 - [x] Built: a struct passes where a tuple with exactly its fields is expected (`struct-passes-as-tuple`, Dec 30 2026)
+- [x] Built: a written list takes the type it is given, element by element (`written-list-takes-its-type`, Dec 30 2026; written-lists.md)
