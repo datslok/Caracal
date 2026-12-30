@@ -32,3 +32,4 @@ Built Dec 30 2026, told to the user, not reviewed:
 - **Blanks take the fields' types:** `f[T](p: (x: T, y: T))` given a `Vec2` has `T` an f64.
 - **An operator's version that takes the struct as itself comes first,** as an exact version does for numbers. Two that each make a tuple of a struct are an error naming both.
 - **Lent fields don't count:** a `Ball` with `use position: Vec2` has the field `position`, so `ball.position` passes and `ball` doesn't.
+- **An interface asking for a tuple field** isn't met by a struct field: it asks for the very type.

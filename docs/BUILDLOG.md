@@ -102,3 +102,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Research and the decision: a struct passes where a tuple with exactly its fields is expected ([struct-as-tuple.md](design/struct-as-tuple.md)). No code.
 - The first way of asking, with each rule that follows listed, was too much; two lines on one particle, "should this just work?", were enough.
+
+### `struct-passes-as-tuple` (Dec 30 2026)
+
+- A struct passes where a tuple with exactly its fields is expected ([struct-as-tuple.md](design/struct-as-tuple.md)), in the checker's one question of what a place takes, `meets`, so every such place got it at once. Asked where two values only stand beside each other, `[t, v]`, it says no.
+- **An older double free went with it:** a variable's tuple holding a list, given where a number in it becomes a decimal, was freed by the call and by its owner. The rule opened a second way there, a struct beside a list, so it was fixed here: such a tuple only looks at the list.
+- **Found and left for phase 7:** a function giving back that whole converted tuple crashes the compiler, with plain numbers too.
+- **An operator's versions** are now looked up under each side's struct, not the first one's alone, as a tuple side may take another struct.
+- **The blind reader:** 60 programs: 30 printed as predicted, 18 errors as meant, 11 on which the rule says nothing, 1 against its reading, `ts: List[(x: f64, y: f64)] = [v, w]`, an error as `[n, n]` is for a `List[f64]`: asked of the user. About 98,000 tokens, and 10,000 more to compare its cases with the tests, which gave two tests and eight error cases.
+- Planted bugs: 12 tried. Two were missed at first: one test line didn't reach its code and was replaced, and one guard did nothing and was taken out.

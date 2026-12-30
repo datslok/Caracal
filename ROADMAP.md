@@ -141,6 +141,8 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same for a row reached through a slice, `grid[0 ..][0].append(3)`, `grid[0 ..][0][1] = 3`
     - [ ] A length asked or a print two steps in, `grid[0 ..][0].len()`, `xs[0 ..][0 .. 1].len()`, settles the list
     - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
+- [ ] `same(a: (n: f64, xs: List[f64])) := a`, given an `n` that is an `i64` or a struct for a tuple: crashes
+    - [ ] The same with `-> look` written, its type converted: two messages, one offering `-> look look`
 - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
     - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`

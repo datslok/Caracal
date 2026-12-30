@@ -233,5 +233,74 @@ print(at(Low(1, n), 0))
 print(at(Low(6, n), 0))
 )");
     CHECK_EQUAL(run.output, "51.0\n");
-    CHECK(run.exitCode != 0);
+    CHECK_EQUAL(run.exitCode, 101);
+}
+
+// A part of a tuple, a field, a loop's element and a `mut` tuple each take one, as `=` to a variable does.
+TEST(aPartHoldingATupleIsGivenAStruct) {
+    CHECK_EQUAL(outputAtEveryLimit("structAsTupleParts", shapes + R"(Ball := struct
+    at: (x: f64, y: f64)
+    r: f64
+
+put(mut t: (y: f64, x: f64), v: Vec2) := t = v
+
+v := Vec2(1, 2)
+b := Ball((0, 0), 3)
+b.at = v
+v.y = 8
+print(b)
+t := (at := (x := 0.0, y := 0.0), id := 3)
+t.at = v
+t.at.x += 5
+print(t, v)
+ts := [(x := 0.0, y := 0.0), (x := 5.0, y := 5.0)]
+for one in mut ts do
+    one = Vec2(one.x + 1, 2)
+print(ts)
+turned := (y := 0.0, x := 0.0)
+put(turned, v)
+print(turned)
+)"),
+                R"(Ball(at = (x := 1.0, y := 2.0), r = 3.0)
+(at := (x := 6.0, y := 8.0), id := 3) Vec2(x = 1.0, y = 8.0)
+[(x := 1.0, y := 2.0), (x := 6.0, y := 2.0)]
+(y := 8.0, x := 1.0)
+)");
+}
+
+// Made once, however many fields are read; a part that is a `Vec2` stays one; and the tuple has no check of its own.
+TEST(aStructIsMadeOnceAndOnlyWhereATupleIsExpectedIsOne) {
+    CHECK_EQUAL(outputAtEveryLimit("structAsTupleOnce", shapes + R"(Bounds := struct
+    low: f64
+    high: f64
+    check low <= high
+
+Ball := struct
+    at: Vec2
+    id: i64
+
+made() :=
+    print(42)
+    return Vec2(1, 2)
+
+difference(p: (y: f64, x: f64)) := p[0] - p[1]
+used(f: Vec2 -> f64) := f(Vec2(1, 5))
+
+print(at(made(), 0))
+t: (id: i64, at: Vec2) = Ball(Vec2(1, 2), 3)
+print(t)
+q: ((y: f64, x: f64), i64) = (Vec2(1, 2), 3)
+print(q)
+ends: (high: f64, low: f64) = Bounds(0, 1)
+ends.low = 7
+print(ends)
+print(used(difference))
+)"),
+                R"(42
+21.0
+(id := 3, at := Vec2(x = 1.0, y = 2.0))
+((y := 2.0, x := 1.0), 3)
+(high := 1.0, low := 7.0)
+4.0
+)");
 }

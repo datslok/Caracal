@@ -96,3 +96,43 @@ a, b := v
 # message at 9: no-such-operator: `+` could be `Vec2 + (x: f64, y: f64)` or `(x: f64, y: f64) + Vec2` here (1)
 # help: each takes a struct as a tuple; a version for the types as they are comes first
 print(v + v)
+
+Deep := struct
+    data: (pts: List[i64], n: i64)
+    id: i64
+
+Placed := struct
+    at: (x: f64, y: f64)
+    id: i64
+
+Ball := struct
+    use position: Vec2
+    r: f64
+
+HasAt := interface
+    at: (x: f64, y: f64)
+
+Held := struct
+    at: Vec2
+    id: i64
+
+show(b: HasAt) := print(b.at.x)
+# A list deeper in, a tuple inside with its names swapped, a decimal for a whole number, too few fields, lent ones.
+# message at 51: mismatched-types: `deep` is a tuple (data: (pts: List[i64], n: i64), id: i64), but this is a Deep (32)
+deep: (data: (pts: List[i64], n: i64), id: i64) = Deep((pts := [1, 2], n := 2), 3)
+# message at 43: mismatched-types: `turned` is a tuple (at: (y: f64, x: f64), id: i64), but this is a Placed (17)
+turned: (at: (y: f64, x: f64), id: i64) = Placed((1, 2), 3)
+# message at 27: mismatched-types: `whole` is a tuple (x: i64, y: i64), but this is a Vec2 (1)
+whole: (x: i64, y: i64) = v
+# message at 34: mismatched-types: `more` is a tuple (x: f64, y: f64, z: f64), but this is a Vec2 (1)
+more: (x: f64, y: f64, z: f64) = v
+# message at 34: mismatched-types: `lent` is a tuple (x: f64, y: f64, r: f64), but this is a Ball (10)
+lent: (x: f64, y: f64, r: f64) = Ball(v, 3)
+# An interface asks for the very type.
+# message at 6: doesnt-implement: a Held doesn't implement `HasAt`: its `at` is a Vec2, not a tuple (x: f64, y: f64) (10)
+# help: `HasAt` asks for `at: (x: f64, y: f64)`
+show(Held(v, 3))
+# message at 9: mismatched-types: `<` can't mix a Vec2 and a tuple (x: f64, y: f64) (1)
+print(v < t)
+# message at 8: mismatched-types: `v` is a Vec2, but this is a tuple (x: f64, y: f64) (1)
+v, t = t, v
