@@ -105,7 +105,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 - *Comparing and sorting:* how a sort of tuples is told what to go by, as `<` gives them no order; where `nan` goes; whether equal elements keep their order ([sorting](design/sorting.md))
 - *Taking out:* by value, `xs.remove(value = 3)`, and what it gives back; putting one in at a position ([research](research/TAKING_OUT.md))
 - *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
-- *Defaults:* whether `show(x, p = x)`, left out where `x` is a list, makes `p` look at `x`, as `show(xs, xs)` does; until decided an error ([arguments](design/arguments.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
 
 ### Phase 6: after lists

@@ -164,6 +164,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`
     - [ ] Decide: does a list of written numbers in a tuple variable wait, `p := ([0, 0], 7)`, `p[0][0] = 2.5`
+- [ ] A left-out default looks at the list it names, `compare(xs, base = xs)`; an error until then (arguments.md)
 - [ ] More than some 65,000 types crash the compiler: `Type` holds 16 bits, unchecked; 70,000 unnamed functions did
 - [ ] The compiler's own code
     - [ ] Starting a program: Windows failing to resume, stop or wait for it is told, and no wait is endless

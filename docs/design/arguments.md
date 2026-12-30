@@ -39,6 +39,14 @@ Part of [Caracal's design](../DESIGN.md). Names, positions and defaults; the res
   - A method's positions start in its brackets, `self` being no argument there.
   - A conflict's help names the one parameter nothing goes to, "name the one it is for: `y = 10`", or each when there are several.
   - A default left out is worked out after the arguments given, whatever its place.
-- **A default can't take a list from another parameter** (Dec 30 2026, told to the user, not reviewed): `show(x, p = x)`, left out where `x` is a list or holds one, is "`show` still needs `x` itself, so a default can't take it", with the fix `x.copy()`, as for [a struct's fields](memory.md). `x.copy()` works for a number too, so a `T` may be either. Still open: whether `p` should only look at `x`, as in `show(xs, xs)` written out.
+- **The user's choice, Dec 30 2026: a left-out default naming a list looks at it,** as if the caller had written it. Not built yet, in phase 7:
+
+  ```
+  compare(xs, base = xs) := print(xs, base)
+  compare(speeds)            # as compare(speeds, speeds): both look at speeds, nothing is copied
+  ```
+
+  Where `xs` is `mut` it stays an error, as `compare(speeds, speeds)` is. **Why:** it is what "as if the caller had written it" says. Weighed: the error for good, which goes against that rule and forces a copy.
+- **Until then a default can't take a list from another parameter** (Dec 30 2026, told to the user, not reviewed): `show(x, p = x)`, left out where `x` is a list or holds one, is "`show` still needs `x` itself, so a default can't take it", with the fix `x.copy()`, as for [a struct's fields](memory.md). `x.copy()` works for a number too, so a `T` may be either.
 - **Where names can't be used:** a method an interface asks for, as each struct names its own ([interfaces](interfaces.md)); the maths functions; and a function called through a variable, not built yet.
 - **A function may take any number of the same thing, one by one or as a list** (the user's choice, Dec 30 2026, for `plot`): `plot(a)`, `plot(a, b)` and `plot(curves)` all fit one function, and a program's own functions can do the same. Not built yet. **Why:** one curve and several are then both written the plain way ([plotting](plotting.md)). Still open: how such a function is written, and what a list means where a list could itself be one of the things, as in `print(xs)`.
