@@ -106,9 +106,14 @@ Part of [Caracal's design](../DESIGN.md). Several values in one, `(low := 2.0, h
 - **Rule (the user's, Dec 6 2026): a right side without brackets goes only with several names on the left,** for `:=` and `=` alike: `x, v := 0.0, 1.0`, `a, b = b, a`; `r := 1, 2` is an error, "brackets make a tuple: `r := (1, 2)`", with that sure fix. **Why:** a stray comma never silently makes a tuple (`speed := 3,5` meant 3.5), as `(5,)` is ruled out, and a tuple is always spelled in brackets; Go allows `a, b := 1, 2` and has no bare tuples ([spec](https://go.dev/ref/spec#Short_variable_declarations)). Python's and Julia's `r = 1, 2` making a tuple was weighed; allowing it later breaks no program. `:=` needing brackets while `=` doesn't was left out: worse in every case.
 - **Rule (the user's, Dec 6 2026): one line changes a variable at most once:** `a, a = 1, 2` is an error, "`a` changes twice on this line". **Why:** such a line is almost always a typo, caught where it's made, and no one has to work out which value `a` keeps. Python lets the last win; allowing that later breaks no program.
 
-## Still open
+## A struct as a tuple
 
-- **May a struct pass where a tuple with names is expected?** Asked Dec 30 2026, to be researched, then decided, before the ideal gas is drawn ([window](window.md)). The sketch: one with exactly the tuple's fields fits, matched by name, so a `Vec2` is taken for `(x: f64, y: f64)` and a `Vec3` is not.
-  - **For it:** nobody takes `p.position` apart to put it together again, in any function, not only in drawing.
-  - **Against it:** a struct is a type of its own on purpose, and a `Size` with an `x` and a `y` would pass as a point.
-  - **Not covered:** a `List[Vec2]` for a list of points; `mut` parameters; private fields.
+**Rule (the user's, Dec 30 2026): a struct with exactly the fields of a tuple with names passes where that tuple is expected,** by itself. Not built yet:
+
+```
+window.circle(p.position, 3, red)     # a Vec2 where (x: f64, y: f64) is expected
+```
+
+**Why:** nobody takes `p.position` apart to put it together again. Against it: a velocity with an `x` and a `y` is drawn as a place, but we don't know whether someone wants that, and "we don't babysit" ([errors](errors.md)). Weighed: a method written in the struct, `p.position.asTuple()`, where nothing passes unasked, but a word more in every call. Go has nearly this rule ([research](../research/STRUCT_AS_TUPLE.md)).
+
+**What follows from older rules** (told to the user, Dec 30 2026): fields go by name, whatever their order; a `Vec3` is an error, as its `z` would be lost; not for a `mut` parameter, a struct holding a list, or a tuple type without names.

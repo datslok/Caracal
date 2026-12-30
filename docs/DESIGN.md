@@ -87,7 +87,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 
 ### Phase 5: basic plots and animations
 
-- *Structs as tuples:* whether a `Vec2` passes where `(x: f64, y: f64)` is expected ([tuples](design/tuples.md))
 - *Shapes:* their colours, a line's thickness, whether y grows down or up; a place is a point ([window](design/window.md))
 - *Plots:* how a basic plot is written, alone in its window and beside a drawing ([plotting](design/plotting.md))
 

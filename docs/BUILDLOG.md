@@ -97,3 +97,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Research on lines and circles, and the first decision: a place is a point ([window.md](design/window.md)). No code.
 - I had offered points and "anything with an `x` and a `y`" as opposites, having tried the second only with untyped parameters. The user brought ChatGPT's question why both couldn't be had; an interface asking for two fields already takes a `Vec2`. So whether a struct may pass as a tuple became a question of its own, before the ideal gas is drawn.
+
+### `struct-as-tuple` (Dec 30 2026)
+
+- Research and the decision: a struct passes where a tuple with exactly its fields is expected ([tuples.md](design/tuples.md)). No code.
+- The first way of asking, with each rule that follows listed, was too much; two lines on one particle, "should this just work?", were enough.
