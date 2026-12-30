@@ -316,19 +316,20 @@ Operand BodyChecker::asValue(Operand operand) {
  * `ball.mass` uses only `mass`, so moving the ball changes nothing the function uses.
  */
 std::vector<BodyChecker::UsedName> BodyChecker::namesUsed(std::uint32_t start, std::uint32_t end) const {
-    // The inputs in reach, each with the node its function ends at.
+    // The inputs in reach, each with how many functions it is inside. Counted here, not read from `shape`, as a
+    // default's names are asked for before its range is started (bindBlanksBefore).
     std::vector<std::pair<base::NameId, std::uint32_t>> inputs;
-    std::vector<std::uint32_t> ends;
+    std::uint32_t inside = 0;
     std::vector<UsedName> used;
     for (std::uint32_t node = start; node < end; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
         if (kind == parse::NodeKind::unnamedStart) {
-            ends.push_back(shape->closingOf(node));
+            ++inside;
         } else if (kind == parse::NodeKind::unnamedFunction) {
-            std::erase_if(inputs, [&](const auto& input) { return input.second == node; });
-            ends.pop_back();
+            std::erase_if(inputs, [&](const auto& input) { return input.second == inside; });
+            --inside;
         } else if (kind == parse::NodeKind::bindingName) {
-            inputs.emplace_back(context.nameAt(node), ends.back());
+            inputs.emplace_back(context.nameAt(node), inside);
         }
         if (kind != parse::NodeKind::name) {
             continue;
