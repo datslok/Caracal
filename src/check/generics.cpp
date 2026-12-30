@@ -860,25 +860,67 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
     return functionsFine(called, arguments, types);
 }
 
-// The first blank whose type doesn't fit a condition, or may not yet; a fit when all do. Blanks the arguments can't
-// work out are a misfit, which only blanksFine tells.
+static Fit unsolvedBlanks() {
+    return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
+}
+
+// The first blank whose type doesn't fit a condition; a fit when all do. One that may not be known yet goes first: it
+// asks what blanksFine tells, in the same order, and stops where that does. Blanks the arguments can't work out are a
+// misfit, which only blanksFine tells.
 // `missed`, if given, names the blank, its type and the condition.
 Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
                            std::optional<MissedCondition>* missed) {
     BlankArguments found;
-    std::optional<std::vector<Type>> types =
-        matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found, &called);
-    if (!types) {
-        return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
+    if (matchPatterns(called, arguments, found)) {
+        return unsolvedBlanks();
     }
-    std::vector<base::Span> settledAt(types->size());
-    if (Fit fit = settledByFunctions(called, arguments, *types, &settledAt); !fit.fits()) {
+    FirstMisfit first;
+    const auto conditionsWait = [&](std::size_t blank, Type type, base::Span at) {
+        for (const std::uint32_t interface : called.blanks[blank].interfaces) {
+            const bool fitted = first.fit.fits();
+            if (first.mustWait(fitOf(type, interface, at))) {
+                return true;
+            }
+            if (missed && fitted && !first.fit.fits()) {
+                *missed = MissedCondition{.blank = blank, .type = type, .interface = interface};
+            }
+        }
+        return false;
+    };
+    for (std::size_t index = 0; index < called.blanks.size(); ++index) {
+        if (found[index].empty()) {
+            continue;
+        }
+        const std::optional<Type> type = sharedType(found[index]);
+        if (type ? conditionsWait(index, *type, found[index].front().span) : first.mustWait(unsolvedBlanks())) {
+            return first.fit;
+        }
+    }
+    if (!first.fit.fits()) {
+        return first.fit;
+    }
+    std::vector<Type> types = sharedTypes(found, &called).value();
+    std::vector<base::Span> settledAt(types.size());
+    if (Fit fit = settledByFunctions(called, arguments, types, &settledAt); !fit.fits()) {
         return fit;
     }
-    settledByDefaults(called, arguments, *types, found, &settledAt);
-    if (unsaidBlank(called, arguments, *types, found) || unlistedArgument(called, arguments, *types)) {
-        return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
+    settledByDefaults(called, arguments, types, found, &settledAt);
+    if (unsaidBlank(called, arguments, types, found) || unlistedArgument(called, arguments, types)) {
+        return unsolvedBlanks();
     }
+    for (std::size_t index = 0; index < called.blanks.size(); ++index) {
+        const bool isSettledHere = found[index].empty() && types[index] != called.blanks[index].placeholder;
+        if (isSettledHere && conditionsWait(index, types[index], settledAt[index])) {
+            return first.fit;
+        }
+    }
+    return first.fit.fits() ? functionsFit(called, arguments, types) : first.fit;
+}
+
+// The first function given that doesn't fit its written type, each blank settled: functionsFine's question, in silence.
+Fit BodyChecker::functionsFit(const FunctionInfo& called, const OrderedArguments& arguments,
+                              const std::vector<Type>& types) {
+    FirstMisfit first;
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (!arguments.given[index]) {
@@ -889,30 +931,12 @@ Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& a
         if (!written || !context.holdsBlank(called, *written)) {
             continue;
         }
-        const Type signature = context.replaced(*written, Context::placeholdersOf(called), *types);
-        if (context.holdsBlank(called, signature)) {
-            return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
-        }
-        if (Fit fit = signatureFit(value, signature); !fit.fits()) {
-            return fit;
+        const Type signature = context.replaced(*written, Context::placeholdersOf(called), types);
+        if (first.mustWait(context.holdsBlank(called, signature) ? unsolvedBlanks() : signatureFit(value, signature))) {
+            break;
         }
     }
-    for (std::size_t index = 0; index < called.blanks.size(); ++index) {
-        if ((*types)[index] == called.blanks[index].placeholder) {
-            continue;
-        }
-        const base::Span at = found[index].empty() ? settledAt[index] : found[index].front().span;
-        for (const std::uint32_t interface : called.blanks[index].interfaces) {
-            Fit fit = fitOf((*types)[index], interface, at);
-            if (!fit.fits()) {
-                if (missed) {
-                    *missed = MissedCondition{.blank = index, .type = (*types)[index], .interface = interface};
-                }
-                return fit;
-            }
-        }
-    }
-    return {};
+    return first.fit;
 }
 
 } // namespace check

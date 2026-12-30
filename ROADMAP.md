@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
-- **Next:** Fix first: a mistake in a step crashes the compiler beside an unnamed function (PLOTS.md)
-- **Then:** Decide first: how a plot is written alone in its window; several lines, line or dots, colours
+- **Next:** Decide first: how a plot is written alone in its window; several lines, line or dots, colours
+- **Then:** Decide first, for `animate`: how a line and a circle say their colour and thickness
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)
-    - [ ] Fix first: a mistake in a step crashes the compiler beside an unnamed function: `given-beside-a-mistake`
     - [ ] Decide first: how a plot is written alone in its window; several lines, line or dots, colours
     - [ ] Decide first, for `animate`: how a line and a circle say their colour and thickness
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, `plot`, pictures, `overlay`; the ideal gas rewritten (plotting.md)
@@ -146,6 +145,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] Decide: a change through a name or a loop, `row := mut grid[0]`, `for row in mut grid`, settles or waits
 - [ ] `same(a: (n: f64, xs: List[f64])) := a`, given an `n` that is an `i64` or a struct for a tuple: crashes
     - [ ] The same with `-> look` written, its type converted: two messages, one offering `-> look look`
+- [ ] `const h := Box(Square(true, 2.0))`, `Box[S: Shape]`: a script's `const` asking what a struct does crashes
 - [ ] `made(k => [1, 0])` is refused where `f: i64 -> List[f64]` is asked, though `(1, 0)` for a tuple passes
 - [ ] An empty list or struct inside a tuple or list doesn't wait: `stacks.append(Stack())`, `p := ([], 7)`
     - [ ] The same for one with a name, `inner := []`, `outer.append(inner)`

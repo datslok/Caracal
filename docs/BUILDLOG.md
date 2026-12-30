@@ -189,3 +189,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Claude recommended the time step in the animation's settings, and took it back:** ChatGPT, whose answers the user pasted, saw that a setting for watching would then change the physics. It also found that a step forgetting its clock would hang the animation.
 - **A compiler crash found by the trials,** a mistake in a method reached beside an unnamed function; to be fixed before `animate` is built.
 - **Trials** are in `build/kept/plot/`, which git doesn't have.
+
+### `given-beside-a-mistake` (Dec 30 2026)
+
+- **The crash found while planning `animate`** was wider than its program: any mistake in one argument, a misspelt name too, `both(missing, x => x * 2)`, ended the compiler if a later argument was a function whose body wasn't checked yet. So did a struct given for an interface, a condition on a `T`, a struct's own blanks and a default.
+- **The cause:** the silent question before a call, which bodies must be checked first, stopped at the first argument that didn't fit; the call then told every argument's mistake and met the unchecked one. The question now goes through what the call tells, in its order.
+- **Left out:** passing over an unchecked argument once a mistake is told. It is a smaller change, but a second mistake would come only at the next compile.

@@ -295,6 +295,20 @@ struct Fit {
     }
 };
 
+// Several things asked whether they fit, before a call that tells every mistake: the first that doesn't is kept, but
+// one waiting on a body goes before them all, as nothing may still wait once the call tells.
+struct FirstMisfit {
+    Fit fit = {};
+
+    // Whether the asking stops here, for a body to be checked first.
+    bool mustWait(Fit next) {
+        if (next.needs || fit.fits()) {
+            fit = std::move(next);
+        }
+        return fit.needs.has_value();
+    }
+};
+
 // Where a list, or a value holding some, lies: the variable it is in, and the steps leading there, a part's number or
 // `anElement` of a list. Which element isn't kept, as it is known only when the program runs, so `grid[1]` and
 // `grid[2]` are one place. In a `T`, or a value known only by its interface, it is the step to somewhere inside.
@@ -2377,6 +2391,7 @@ private:
     Fit fitOf(program::Type type, std::uint32_t interface, base::Span at, FitsAsked& open);
     Fit fitOf(program::Type type, std::uint32_t interface, base::Span at);
     Fit argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments);
+    Fit interfaceFit(const Operand& argument, std::uint32_t interface);
     std::vector<diagnostics::Help> misfitHelp(std::uint32_t interface, const std::vector<Misfit>& misfits) const;
     void noteToldByBody(const Fit& fit, std::uint32_t interface, base::Span at);
     std::expected<void, ErrorCause> takenByInterface(const Operand& value, std::uint32_t interface);
@@ -2464,6 +2479,8 @@ private:
     };
     Fit blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
                   std::optional<MissedCondition>* missed = nullptr);
+    Fit functionsFit(const FunctionInfo& called, const OrderedArguments& arguments,
+                     const std::vector<program::Type>& types);
     void checkWrittenAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
     // placeholders.cpp: what a placeholder isn't asked to do.
     diagnostics::Reported reportFieldNotAsked(program::Type type, std::uint32_t node);

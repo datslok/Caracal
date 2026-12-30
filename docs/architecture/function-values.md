@@ -50,7 +50,7 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 - **Read as any written type,** its blanks the function's placeholders; `reportUnusedBlanks` counts them as said, so `made[T](f: () -> T)` is fine.
 - **At a call, functions last** (`settledByFunctions`, generics.cpp): the other arguments settle what they can (`sharedTypes`); a function value whose type is written joins them, its parts laid beside the pattern's (`addBlankArguments`). Then each function without a type whose inputs are settled is called with them (`givenWith`, through `calledWith`, the same way `signatureFit` asks), and what it gives settles the blanks still open in its answer; again while one settles more. The cost grows with the call's functions times its blanks.
-- **Checked once settled:** `functionsFine` runs `takenBySignature` with the settled type, or tells `blank-input-unknown` for an input still open; `blanksFit` fits the same silently, so no copy is made for a function that doesn't fit. The per-argument checks skip a type holding a blank.
+- **Checked once settled:** `functionsFine` runs `takenBySignature` with the settled type, or tells `blank-input-unknown` for an input still open; `blanksFit` fits the same silently (`functionsFit`), so no copy is made for a function that doesn't fit. The per-argument checks skip a type holding a blank.
 - **The copy's key** holds the function with its settled type (`copyKey`), and `blankTypes` reads the blanks back from it.
 - **Nothing as a `T`:** a function giving nothing settles `T` as `BuiltKind::nothing`, a type with no parts, an empty LLVM struct. A call through `f` giving no value, where `T` is it, holds one, an empty `makeTuple`. `print` refuses it; an interface is told plainly in `blanksFine`.
 

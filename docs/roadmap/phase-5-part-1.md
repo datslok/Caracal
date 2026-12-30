@@ -43,3 +43,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] The ideal gas moving on screen while it is measured, its checks kept (window.md): `ideal-gas-window`
 - [x] A session's start no longer tells of a missing delete guard (hooks.md): `drop-guard-reminder`
 - [x] A mistake at 10: every example shown to the user is run first (`CLAUDE.md`, rule 1): `run-shown-examples`
+
+**A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)**
+
+- [x] Fix first: a mistake in a step crashes the compiler beside an unnamed function: `given-beside-a-mistake`

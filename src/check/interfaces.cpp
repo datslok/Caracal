@@ -576,8 +576,10 @@ BodyChecker::Fit BodyChecker::fitOf(Type type, std::uint32_t interface, base::Sp
     return fitOf(type, interface, at, open);
 }
 
-// The first argument that doesn't fit its parameter's interface, or may not yet; a fit when all do.
+// The first argument that doesn't fit its parameter's interface or function type; a fit when all do. One that may not
+// be known yet goes first, wherever it stands: it asks about each argument callFunction tells about.
 BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments) {
+    FirstMisfit first;
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (!arguments.given[index]) {
@@ -585,27 +587,27 @@ BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const Ord
         }
         const Operand& argument = arguments.values[next++];
         // One with a blank is fitted once the blanks are settled (blanksFit).
-        if (called.parameterSignatures[index] && !context.holdsBlank(called, *called.parameterSignatures[index])) {
-            Fit fit = signatureFit(argument, *called.parameterSignatures[index]);
-            if (!fit.fits()) {
-                return fit;
-            }
+        if (called.parameterSignatures[index] && !context.holdsBlank(called, *called.parameterSignatures[index]) &&
+            first.mustWait(signatureFit(argument, *called.parameterSignatures[index]))) {
+            return first.fit;
         }
-        if (!called.parameterInterfaces[index]) {
-            continue;
-        }
-        if (argument.kind == OperandKind::error) {
-            return {.unknown = causeOf(argument)};
-        }
-        if (!typeOf(argument) && !isConstant(argument)) {
-            return {.misfits = {{.asked = nullptr, .why = "this isn't a value"}}};
-        }
-        Fit fit = fitOf(defaultType(argument), *called.parameterInterfaces[index], argument.span);
-        if (!fit.fits()) {
-            return fit;
+        if (called.parameterInterfaces[index] &&
+            first.mustWait(interfaceFit(argument, *called.parameterInterfaces[index]))) {
+            return first.fit;
         }
     }
-    return blanksFit(called, arguments);
+    return first.fit.fits() ? blanksFit(called, arguments) : first.fit;
+}
+
+// Whether an argument fits the interface its parameter takes.
+BodyChecker::Fit BodyChecker::interfaceFit(const Operand& argument, std::uint32_t interface) {
+    if (argument.kind == OperandKind::error) {
+        return {.unknown = causeOf(argument)};
+    }
+    if (!typeOf(argument) && !isConstant(argument)) {
+        return {.misfits = {{.asked = nullptr, .why = "this isn't a value"}}};
+    }
+    return fitOf(defaultType(argument), interface, argument.span);
 }
 
 // What the interface asks for, each line as it is written, and a misspelt method.
