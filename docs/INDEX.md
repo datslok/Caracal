@@ -9,6 +9,7 @@
 | [design/plain-names.md](design/plain-names.md) | Plain names: `first := ships[0]` once `ships[0]` changes, small or big; what is still open about it |
 | [design/heap.md](design/heap.md) | The heap: Caracal's own allocator, block sizes, the test build's checks, the leak report |
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
+| [design/consts.md](design/consts.md) | Consts: what one may hold, who sees it, structs in one |
 | [design/lines.md](design/lines.md) | Long lines: brackets, an operator with an indent, long `if` lines, piecewise functions |
 | [design/function-values.md](design/function-values.md) | Functions as values: unnamed ones, `x => x^2`, and the variables they use |
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `last` |

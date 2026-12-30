@@ -41,7 +41,8 @@ It has three jobs, and every decision is weighed against all three:
 | [Heap](design/heap.md) | Caracal's own allocator, its block sizes, the test build's checks, the leak report |
 | [How it's built](design/building.md) | LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
 | [The benchmark](design/benchmark.md) | What Caracal is timed against, and the outside code allowed for it |
-| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, brackets |
+| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, brackets |
+| [Consts](design/consts.md) | `const`: what it may hold, who sees it, a script's variables in functions |
 | [Long lines](design/lines.md) | How a line goes on to the next: brackets, operators, long `if` lines, piecewise functions |
 | [Intervals](design/intervals.md) | Intervals `a .. b` and ranges `a .. b by c`: open ends, `in`, empty ones, their type; slices and `last` |
 | [Tuples](design/tuples.md) | Several values in one: parts named or not, read, changed, compared, unpacked |

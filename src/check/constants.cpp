@@ -6,7 +6,7 @@
 #include <set>
 
 // `const`: a number, a tuple or a struct worked out while compiling, which each use becomes as if written there
-// (docs/design/syntax.md).
+// (docs/design/consts.md).
 
 namespace check {
 
@@ -150,7 +150,11 @@ Operand BodyChecker::workedOut(const Operand& value, std::optional<Type> declare
     }
     // One still waiting for its kind is built as the kind it has here, for its checks alone.
     buildChecked(value, declared.value_or(value.type));
-    noteConstChecks(workOutFrom(binding.second), value.span);
+    const ConstFormula built = workOutFrom(binding.second);
+    if (built.stop && built.stop->defaultOf) {
+        return broken(reportDefaultStops(*built.stop, value.span));
+    }
+    noteConstChecks(built, value.span);
     return declared ? typedConst(*held, *declared) : *held;
 }
 
@@ -169,13 +173,13 @@ void BodyChecker::noteConstChecks(const ConstFormula& formula, base::Span whole)
     }
 }
 
-// The structs with checks among these written parts, each made of its kind.
+// The structs with checks, or with defaults left out, among these written parts, each made of its kind.
 void BodyChecker::buildChecked(const Operand& value, Type type) {
     // A const's was, where it is defined.
     if (value.kind != OperandKind::writtenTuple || (value.fromConst && type == value.type)) {
         return;
     }
-    if (hasCheckLines(type)) {
+    if (hasCheckLines(type) || !value.given.empty()) {
         materialize(value, type);
         return;
     }
@@ -202,7 +206,8 @@ std::optional<Operand> BodyChecker::heldByConst(const Operand& value, const Cons
         }
         return held;
     }
-    if (value.kind != OperandKind::writtenTuple || !value.given.empty()) {
+    // One whose blank nothing says yet, `Stack()`, is no value to keep.
+    if (value.kind != OperandKind::writtenTuple || (!value.given.empty() && context.holdsUnsaid(value.type))) {
         return std::nullopt;
     }
     Operand tuple = value;
@@ -226,7 +231,8 @@ Operand BodyChecker::constUsed(const Operand& held, base::Span span) {
             part.inConstTuple = true;
             part = constUsed(part, span);
         }
-        return std::ranges::any_of(value.writtenParts, isWritten)
+        // One leaving a default out is built where it meets its kind.
+        return !value.given.empty() || std::ranges::any_of(value.writtenParts, isWritten)
                    ? value
                    : valueOperand(makeTuple(value.writtenParts, held.type), held.type, span);
     }
@@ -242,25 +248,45 @@ diagnostics::Reported BodyChecker::reportCallInConst(base::Span span, base::Span
                                            context.textOf(calleeName)));
 }
 
-// `const b := Ball(1)`, a default left out: worked out by the program so far.
-diagnostics::Reported BodyChecker::reportLeftOutInConst(base::Span span, const FunctionInfo& called,
-                                                        const std::vector<bool>& given) {
-    const auto field = static_cast<std::size_t>(std::ranges::find(given, false) - given.begin());
+// A default left out of a const's struct that can't be worked out: what the program would stop with there, or that only
+// the program running can tell.
+diagnostics::Reported BodyChecker::reportDefaultStops(const KnownStop& stop, base::Span span) {
+    const std::string_view field = context.names.text(stop.defaultOf.value());
+    if (stop.kind) {
+        return context.reportError(*stop.kind, span, std::format("`{}`'s default stops here: {}", field, stop.said));
+    }
     return context.reportError(
-        diagnostics::Kind::notBuiltYet, span,
-        std::format("leaving a field out in a const isn't built yet: give `{}` its value here too",
-                    context.names.text(called.parameterNames[field])));
+        diagnostics::Kind::notConstant, span,
+        std::format("a const is worked out while compiling, but `{}`'s default needs the program running", field));
 }
 
-// Why a const's formula isn't worked out: what the program would stop with; a field left out; the first function,
+/*
+ * A const's struct still waiting for its kind, built where it stands as another than its own: its defaults and checks
+ * tried for that kind too. The program builds it as one written there, so these instructions are taken back out.
+ */
+void BodyChecker::tryDefaultsOfConst(const Operand& written, Type type) {
+    const std::uint32_t begin = nextInstruction();
+    inConst = true;
+    materialize(written, type);
+    inConst = false;
+    const ConstFormula formula = workOutFrom(begin);
+    if (formula.stop && formula.stop->kind && formula.stop->defaultOf) {
+        reportDefaultStops(*formula.stop, written.span);
+    } else {
+        noteConstChecks(formula, written.span);
+    }
+    takeBack(begin);
+}
+
+// Why a const's formula isn't worked out: a default left out; what the program would stop with; the first function,
 // variable or parameter it names; else in general.
 diagnostics::Reported BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode,
                                                      const ConstFormula& formula) {
+    if (formula.stop && formula.stop->defaultOf) {
+        return reportDefaultStops(*formula.stop, value.span);
+    }
     if (formula.stop && formula.stop->kind) {
         return context.reportError(*formula.stop->kind, value.span, formula.stop->said);
-    }
-    if (const std::optional<diagnostics::Reported> told = reportLeftOutInside(value, formula)) {
-        return *told;
     }
     const std::uint32_t bindingNode = shape->subtreeBegin(definitionNode);
     for (std::uint32_t node = bindingNode + 1; node < definitionNode; ++node) {
@@ -294,48 +320,31 @@ bool BodyChecker::needsItsBody(std::uint32_t callee) const {
            kind != BindingKind::structWithBlanks;
 }
 
-// A struct in the formula that leaves a default out: still waiting for its kind, or by the call that fills it in.
-std::optional<diagnostics::Reported> BodyChecker::reportLeftOutInside(const Operand& value,
-                                                                      const ConstFormula& formula) {
-    if (value.kind == OperandKind::writtenTuple) {
-        if (!value.given.empty()) {
-            return reportLeftOutInConst(value.span, context.functions[context.structDefinition(value.type)],
-                                        value.given);
-        }
-        for (const Operand& part : value.writtenParts) {
-            if (const std::optional<diagnostics::Reported> told = reportLeftOutInside(part, formula)) {
-                return told;
-            }
-        }
-    }
-    if (!formula.stop || formula.stop->instruction.op != Op::call) {
-        return std::nullopt;
-    }
-    const auto filler = std::ranges::find_if(context.copies, [&](const CopyInfo& made) {
-        return !made.scratch && made.function.value == formula.stop->instruction.first && !made.given.empty();
-    });
-    if (filler == context.copies.end() || !context.functions[filler->definition].builds) {
-        return std::nullopt;
-    }
-    return reportLeftOutInConst(value.span, context.functions[filler->definition], filler->given);
-}
-
 // The const's whole numbers too small or too large for the type written after its name, each told: the first's receipt.
 std::optional<diagnostics::Reported> BodyChecker::reportPartsOutside(const Operand& held, Type declared) {
     if (held.kind == OperandKind::wholeNumber) {
         return isWhole(declared) ? reportIfOutside(held, declared) : std::nullopt;
     }
     std::optional<diagnostics::Reported> told;
+    const std::vector<Type> parts =
+        held.writtenParts.empty() ? std::vector<Type>{} : partTypesAs(held, declared).value();
     for (std::size_t part = 0; part < held.writtenParts.size(); ++part) {
-        const std::optional<diagnostics::Reported> outside =
-            reportPartsOutside(held.writtenParts[part], context.program.types.shape(declared).parts[part]);
+        const std::optional<diagnostics::Reported> outside = reportPartsOutside(held.writtenParts[part], parts[part]);
         told = told ? told : outside;
     }
     return told;
 }
 
-// The const's value in the type written after its name, which it meets; a tuple's parts each in theirs.
+// The const's value in the type written after its name, which it meets; a tuple's parts each in theirs, a struct
+// leaving a default out built whole.
 Operand BodyChecker::typedConst(const Operand& held, Type declared) {
+    if (!held.given.empty()) {
+        const std::uint32_t begin = nextInstruction();
+        const program::InstructionId made = materialize(held, declared);
+        Operand whole = operandOf(*workOutFrom(begin).run.valueOf(made.value)).value();
+        whole.span = held.span;
+        return whole;
+    }
     Operand typed = held;
     if (held.kind == OperandKind::writtenTuple) {
         const std::vector<Type> parts = context.program.types.shape(declared).parts;

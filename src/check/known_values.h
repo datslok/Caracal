@@ -47,13 +47,17 @@ struct KnownStop {
     std::optional<diagnostics::Kind> kind = std::nullopt;
     std::string said = {};
     program::Instruction instruction = {.op = program::Op::call};
+    // The field whose left-out default it stopped in, the innermost.
+    std::optional<base::NameId> defaultOf = std::nullopt;
 };
 
 class KnownRun {
 public:
-    // `checkName` is the name every struct's checks have as a function: a keyword, so no other function's.
+    // `checkName` is the name every struct's checks have as a function: a keyword, so no other function's. With no
+    // `arguments`, a const's formula, whose function's locals only the program running knows. `depth` counts the
+    // fillers this one runs inside.
     KnownRun(const program::Program& program, const program::Function& function, base::NameId checkName,
-             std::vector<KnownValue> arguments = {});
+             std::optional<std::vector<KnownValue>> arguments = std::nullopt, std::uint32_t depth = 0);
 
     // Works out the function's instructions from `begin` up to `end`, passing over what a program would; why it
     // stopped, if it did. Grows with the instructions passed.
@@ -73,7 +77,10 @@ private:
     Result workOut(const program::Instruction& instruction);
     Result local(const program::Instruction& instruction) const;
     Result parts(const program::Instruction& instruction) const;
-    Result callChecks(const program::Instruction& instruction);
+    Result writeLocal(const program::Instruction& instruction);
+    Result call(const program::Instruction& instruction);
+    Result fillDefaults(const program::Instruction& instruction, std::vector<KnownValue> given);
+    std::optional<base::NameId> defaultAt(std::uint32_t at) const;
     Result arithmetic(const program::Instruction& instruction, const KnownValue& left, const KnownValue& right) const;
     Result power(const program::Instruction& instruction, const KnownValue& number, const KnownValue& exponent) const;
     Result convert(const program::Instruction& instruction, const KnownValue& value) const;
@@ -83,7 +90,10 @@ private:
     const program::Program& program;
     const program::Function& function;
     base::NameId checkName;
-    std::vector<KnownValue> arguments;
+    // The function's locals, its arguments first; none for a const's formula.
+    std::vector<std::optional<KnownValue>> locals;
+    std::uint32_t depth = 0;
+    std::optional<KnownValue> returned;
     std::uint32_t firstAt = 0;
     // By instruction, from firstAt on.
     std::vector<std::optional<KnownValue>> values;

@@ -72,6 +72,17 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - It read "such a struct can't be a `const`" as whatever its numbers; built, only a check that comes to the call is refused. Told to the user.
 - Planted bugs: 22 caught of 24. The two missed work an f32's step or power out as an f64 and round it, which gives the same f32 on every number tried.
 
+### `const-struct-defaults` (Dec 30 2026)
+
+- A `const` struct may leave a field to its default, `const ball := Ball(1)`, worked out while compiling as if written there ([consts.md](architecture/consts.md)). The user's go; no choice was open, as the rule for defaults and the one for consts already said it.
+- **Which consts come first** is read from the fields left out alone. Taking every default of a struct named would have been simpler, and refused `const size := Ball(1, 3).radius` with `radius: f64 = size`, which worked before.
+- **The defaults run as the program's own instructions,** in small functions of the const's own: the program's may call functions whose bodies aren't checked yet when the consts are worked out.
+- **An older crash went with it:** a default building a struct with a blank defined below it stopped the compiler, as that struct's defaults weren't checked yet. They are now checked when first met.
+- **The help "it can be a const"** now comes for a struct with defaults too, unless one calls a function or holds a list.
+- **The blind reader:** 55 programs, none breaking the rule: 31 printed as predicted, 18 errors as meant, 6 on which the rule says nothing, each answered by an older decision or an "as built" note. It took about 77,000 tokens, and 32,000 more to compare its cases with the tests; the uncovered ones that could break on their own became two tests.
+- Planted bugs: 13 caught of 13.
+- `design/syntax.md` was at its 20 KB, so the rules for consts moved whole to [design/consts.md](design/consts.md).
+
 ### `session-end-cleanup` (Dec 29 2026)
 
 - The user noticed the folder at 6.5 GB: 3.2 the build, 3.2 `build/kept`, seven compilers saved for comparisons at about 400 MB each and a copy of phase 3 with its build. Those went, and `build/kept` is 28 MB.

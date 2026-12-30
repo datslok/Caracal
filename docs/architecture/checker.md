@@ -62,7 +62,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 ## The passes
 
 - **Functions and consts first:** the file's top-level statements come from `parse::topLevelStatements`; every function's and the script's consts' names are bound before any body is read, so both may be used above where they are defined. Then every first line is read: parameters, each with its type or with it left out, and a return type if one is written.
-- **Then the script's consts,** each after the consts its formula names, and before any body, so a function sees them all. A loop is `const-loop`, its consts silent where used.
+- **Then the script's consts,** each after the consts its formula and the defaults it leaves out name, and before any body, so a function sees them all. A loop is `const-loop`, its consts silent where used.
 - **Then the bodies,** each when a call needs it, once per set of parameter types; a call's arguments, defaults and copies: [calls.md](calls.md).
 - **One pass over each body,** reading the nodes children first with a stack of operands, as Carbon's checker does. Start nodes (`ifStart`, `blockStart`) come before their contents, so instructions are emitted in the order they run.
 - **The right side of `and`:** its nodes come before the `and` node, but `andStart` must be emitted before them. `TreeShape` finds where each `and`'s right side begins before the walk, and the walk starts the short circuit there.

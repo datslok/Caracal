@@ -24,6 +24,12 @@ bool isLogic(const Context& context, std::uint32_t node) {
            (token == lex::TokenKind::andKeyword || token == lex::TokenKind::orKeyword);
 }
 
+// Whether the name at this token is a const's: `const` stands before it.
+bool isAfterConst(const Context& context, lex::TokenIndex name) {
+    return name.value > 0 &&
+           context.tokens.tokens[lex::TokenIndex{.value = name.value - 1}].kind() == lex::TokenKind::constKeyword;
+}
+
 // A decimal's text, kept by the lexer until now, with its underscores left out.
 std::string decimalDigits(std::string_view text) {
     std::string digits;
@@ -67,6 +73,8 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
         defineParameters(context.copies[*copy].parameterTypes);
         defineKept();
     } else {
+        fillsConst = context.copies[*copy].forConst;
+        inConst = fillsConst;
         startFilling();
     }
 }
@@ -358,7 +366,8 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     if (context.node(node).kind != parse::NodeKind::call) {
-        return operatorNeededAt(node);
+        // A const's defaults call no operator of the program's own.
+        return fillsConst ? std::nullopt : operatorNeededAt(node);
     }
     const auto start = std::ranges::find(operands.rbegin(), operands.rend(), OperandKind::callStart, &Operand::kind);
     if (start == operands.rend() || std::next(start) == operands.rend()) {
@@ -373,7 +382,7 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
-    if (called.isAsked) {
+    if (called.isAsked || (fillsConst && !called.builds)) {
         return std::nullopt;
     }
     std::optional<OrderedArguments> arguments =
@@ -386,6 +395,9 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     arguments = waitingAsWritten(called, std::move(*arguments));
+    if (called.builds) {
+        checkLeftOut(callee.id, arguments->given);
+    }
     bool leavesDefaultOut = false;
     bool leavesBrokenOut = false;
     for (std::size_t index = 0; index < arguments->given.size(); ++index) {
@@ -394,7 +406,7 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     }
     // One that doesn't fit its parameter's interface makes no copy: the call reports it.
     if (const Fit fit = argumentsFit(called, *arguments); !fit.fits()) {
-        return fit.needs;
+        return fillsConst ? std::nullopt : fit.needs;
     }
     if (buildsKind) {
         return std::nullopt;
@@ -414,7 +426,11 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     // A copy too deep isn't made: the call reports it.
     const std::optional<std::uint32_t> needed =
         context.copyFor(callee.id, *key, joined(callee.span, context.nodeSpan(node)), copy,
-                        leavesDefaultOut ? arguments->given : std::vector<bool>{});
+                        leavesDefaultOut ? arguments->given : std::vector<bool>{}, false, fillsConst);
+    // A const's is run where the call stands, so it is checked first, though its type is written.
+    if (fillsConst && needed && context.copies[*needed].state == BodyState::unchecked) {
+        return needed;
+    }
     if (!needed || (called.returnWritten && !called.returnsMut) || context.copies[*needed].state == BodyState::open) {
         return std::nullopt;
     }
@@ -465,6 +481,7 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(boolOperand(context.tokenKind(node) == lex::TokenKind::trueKeyword, span));
         return;
     case parse::NodeKind::bindingName:
+        inConst = inConst || isAfterConst(context, context.node(node).token);
         // `second` marks where its value's instructions begin, so a const's can be taken back out.
         operands.push_back({.kind = OperandKind::binding,
                             .span = span,
@@ -622,6 +639,7 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::constDefinition:
     case parse::NodeKind::typedConstDefinition:
         defineConst(node);
+        inConst = false;
         return;
     case parse::NodeKind::assignment:
         assign(node);
