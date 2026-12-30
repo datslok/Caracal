@@ -53,3 +53,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Decided: a shape's size in the units of its position, its colour in its own call (animations.md)
 - [x] Decided: the live plot has a point for each line, its `PlotSettings` inside the animation's (animations.md)
 - [x] Decided: `animate` closed before its `until` is true stops the program (animations.md)
+- [x] Decided: `until` is checked after each step, never before the first (animations.md)

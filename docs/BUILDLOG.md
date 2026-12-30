@@ -222,3 +222,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Docs only: `animate` closed before its `until` is true stops the program ([animations.md](design/animations.md)); the user's idea, over the same day's "the rest is calculated at once".
 - **`plotting.md` was split:** what is decided on `animate` moved, word for word, to `animations.md`, as the file was at its budget.
+
+### `decide-until-check` (Dec 30 2026)
+
+- Docs only: `until` is checked after each step, never before the first ([animations.md](design/animations.md)). The question came from another chat with Claude, pasted by the user: a ball thrown from the ground would have ended at once.
