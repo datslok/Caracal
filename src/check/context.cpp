@@ -1,6 +1,7 @@
 #include "check/checker.h"
 
 #include "check/suggest.h"
+#include "program/window_functions.h"
 
 #include <algorithm>
 #include <cassert>
@@ -15,6 +16,28 @@ base::Span Context::spanOf(lex::TokenIndex token) const {
 
 std::uint32_t Context::lineOf(base::Position position) const {
     return files.locate(position).line;
+}
+
+bool Context::isWindow(base::NameId name, base::Position definedAt) const {
+    return names.text(name) == program::windowName && files.fileAt(definedAt) != tokens.file;
+}
+
+bool Context::isBuiltIn(const Binding& binding) const {
+    return binding.builtIn || files.fileAt(binding.definedAt) != tokens.file;
+}
+
+std::string Context::takenBy(base::NameId name, const Binding& existing) const {
+    return isBuiltIn(existing)
+               ? std::format("`{}` is built in", names.text(name))
+               : std::format("`{}` is already defined on line {}", names.text(name), lineOf(existing.definedAt));
+}
+
+diagnostics::Reported Context::reportTaken(base::NameId name, base::Span span, const Binding& existing) {
+    std::vector<diagnostics::Help> help;
+    if (isBuiltIn(existing)) {
+        help.push_back({.text = "pick another name"});
+    }
+    return reportError(diagnostics::Kind::alreadyDefined, span, takenBy(name, existing), std::move(help));
 }
 
 std::string_view Context::textOf(base::Span span) const {
@@ -485,7 +508,8 @@ std::optional<diagnostics::Help> Context::closeName(base::NameId name, base::Spa
         const Binding& binding = scopes.find(inReach);
         if (!binding.builtIn) {
             candidates.push_back(names.text(inReach));
-            where.push_back(std::format("It's defined on line {}", lineOf(binding.definedAt)));
+            where.push_back(isBuiltIn(binding) ? "It's built in"
+                                               : std::format("It's defined on line {}", lineOf(binding.definedAt)));
         }
     }
     const std::optional<std::size_t> closest = closestName(names.text(name), candidates);

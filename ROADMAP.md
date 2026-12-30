@@ -116,8 +116,8 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same for a struct with a blank: `p: Pair[f64] = if c then Pair(1, 2) else Pair(3, 4)`
 - [ ] `t: (List[i64], i64) = ([], 1)` is told the empty list's type is unknown, though the line writes it
     - [ ] The same for a list whose elements share no type alone, `t: (List[f64], i64) = ([a, n], 1)`, `a` a `u8`
-- [ ] A function or a parameter named `Window` clashes with the built-in one, told at a line of `window.car`
-    - [ ] So does a const with the name of a field or parameter there: `const width := 480`, `framesPerSecond`
+- [ ] A variable called `Window` in one function hides the built-in one from every other (modules.md)
+    - [ ] Decide: whether a variable may be called `Window` at all; `Window, door := 3, 4` is refused today
 - [ ] A comma after the last parameter, `f(x: i64,) := x`, is taken; undecided, so an error until then (DESIGN.md)
 - [ ] Decide: whether an empty slice with written ends, `u[3 .. 2]`, warns as a loop does (intervals.md)
 - [ ] Misleading messages, each found by hand

@@ -3,6 +3,7 @@
 #include "base/interner.h"
 #include "base/position.h"
 #include "diagnostics/collector.h"
+#include "source/source_files.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -89,19 +90,31 @@ struct Partial {
 
 /*
  * Which name means what, at the place being checked. A name can't be defined again while it lives
- * (docs/design/syntax.md), so each has at most one binding: a table indexed by the name's number, with a list of
- * what each open block defined to undo when it ends. Looking a name up costs one index, whatever the program's size.
+ * (docs/design/syntax.md), so each has at most one binding in a file: a table indexed by the name's number, with a list
+ * of what each open block defined to undo when it ends. A file sees its own names and those every file sees
+ * (docs/design/modules.md). Looking a name up costs one index, and one step for each other file defining it.
  */
 class Scopes {
 public:
-    explicit Scopes(std::size_t nameCount) : bindings(nameCount) {}
+    explicit Scopes(std::size_t nameCount) : bindings(nameCount), latestGlobals(nameCount) {}
 
+    // From the file being checked: a block's name, else the file's own, else one every file sees.
     const Binding& find(base::NameId name) const {
-        return bindings[name.value];
+        const Binding& inBlock = bindings[name.value];
+        return inBlock.kind != BindingKind::none ? inBlock : findGlobal(name, file);
     }
 
-    // A name for the whole file: a function, or a built-in name.
+    const Binding& findGlobal(base::NameId name, source::FileId from) const;
+
+    // The names looked up from here on are this file's.
+    void enterFile(source::FileId entered) {
+        file = entered;
+    }
+
+    // A name for the whole of the file being checked: a function, a struct or a const.
     void defineGlobal(base::NameId name, Binding binding);
+    // One every file sees, unless it has its own: a built-in name.
+    void defineEverywhere(base::NameId name, Binding binding);
 
     void open();
     // Ends the innermost block; returns what it defined, in order.
@@ -122,9 +135,10 @@ public:
     struct Hidden {
         std::vector<std::pair<base::NameId, Binding>> bindings = {};
         std::vector<std::size_t> blockStarts = {};
+        source::FileId file = {};
     };
     // Takes every open block's names out of reach; only the globals stay. The blocks are shown again, as they were,
-    // once the body checked meanwhile has closed its own.
+    // once the body checked meanwhile, perhaps in another file, has closed its own.
     Hidden hide();
     void show(Hidden hidden);
 
@@ -138,8 +152,23 @@ public:
     }
 
 private:
+    struct Global {
+        base::NameId name;
+        // The file it is seen from; none for one every file sees.
+        std::optional<source::FileId> file;
+        Binding binding;
+        // The one of this name defined before it, in `globals`.
+        std::optional<std::uint32_t> before;
+    };
+
+    void addGlobal(base::NameId name, std::optional<source::FileId> seenFrom, Binding binding);
+
+    source::FileId file = {};
+    // What the open blocks defined.
     std::vector<Binding> bindings;
-    std::vector<base::NameId> globals;
+    std::vector<Global> globals;
+    // By name, its latest in `globals`.
+    std::vector<std::optional<std::uint32_t>> latestGlobals;
     // What each open block defined, in order, and where each block's names start in it.
     std::vector<base::NameId> defined;
     std::vector<std::size_t> blockStarts;

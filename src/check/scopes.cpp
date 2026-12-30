@@ -2,9 +2,32 @@
 
 namespace check {
 
+void Scopes::addGlobal(base::NameId name, std::optional<source::FileId> seenFrom, Binding binding) {
+    std::optional<std::uint32_t>& latest = latestGlobals[name.value];
+    globals.push_back({.name = name, .file = seenFrom, .binding = binding, .before = latest});
+    latest = static_cast<std::uint32_t>(globals.size() - 1);
+}
+
 void Scopes::defineGlobal(base::NameId name, Binding binding) {
-    bindings[name.value] = binding;
-    globals.push_back(name);
+    addGlobal(name, file, binding);
+}
+
+void Scopes::defineEverywhere(base::NameId name, Binding binding) {
+    addGlobal(name, std::nullopt, binding);
+}
+
+const Binding& Scopes::findGlobal(base::NameId name, source::FileId from) const {
+    static const Binding none;
+    const Binding* everywhere = &none;
+    for (std::optional<std::uint32_t> at = latestGlobals[name.value]; at; at = globals[*at].before) {
+        if (globals[*at].file == from) {
+            return globals[*at].binding;
+        }
+        if (!globals[*at].file) {
+            everywhere = &globals[*at].binding;
+        }
+    }
+    return *everywhere;
 }
 
 void Scopes::open() {
@@ -32,7 +55,7 @@ void Scopes::define(base::NameId name, Binding binding) {
 }
 
 Scopes::Hidden Scopes::hide() {
-    Hidden hidden = {.bindings = {}, .blockStarts = std::move(blockStarts)};
+    Hidden hidden = {.bindings = {}, .blockStarts = std::move(blockStarts), .file = file};
     for (const base::NameId name : defined) {
         hidden.bindings.emplace_back(name, bindings[name.value]);
     }
@@ -51,13 +74,14 @@ void Scopes::show(Hidden hidden) {
         defined.push_back(name);
     }
     blockStarts = std::move(hidden.blockStarts);
+    file = hidden.file;
 }
 
 std::vector<base::NameId> Scopes::namesInReach() const {
     std::vector<base::NameId> names;
-    for (const base::NameId name : globals) {
-        if (bindings[name.value].kind != BindingKind::none) {
-            names.push_back(name);
+    for (const Global& global : globals) {
+        if (!global.file || *global.file == file) {
+            names.push_back(global.name);
         }
     }
     for (const base::NameId name : defined) {

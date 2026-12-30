@@ -19,7 +19,7 @@ Both run from the repo root, after `python -I tools/run.py --name "Blind reader"
 
 `python -I tools/blind_reader.py run <topic> <agent id> [--build debug|release]` takes the report from the reader's own session log, so nobody copies it, and keeps it in `predictions.txt` before anything runs. A report that differs from the one kept is refused, and so is a case not in the brief's form: left out quietly, it would look like one that agreed.
 
-It builds `caracal.exe`, runs each case with a timeout and a cache of its own, and prints, in `result.txt` too:
+It builds `caracal.exe`, runs each case with a timeout, a cache of its own and its windows hidden, closed after 30 frames, and prints, in `result.txt` too:
 
 - **Those that disagree,** whole: another output, a warning beside the right one, an error where output was predicted, or a crash.
 - **Those where the rule doesn't say,** with what Caracal does.

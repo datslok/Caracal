@@ -119,3 +119,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Found and left for phase 7:** a list written in an unnamed function doesn't take the type its function is asked to give, `k => [1, 0]` for `i64 -> List[f64]`.
 - **The blind reader:** 55 programs: 30 printed as predicted, 10 errors as meant, 12 on which the rule says nothing, 3 against its reading: the unnamed function above, a slip of its own, and a list of functions, not built yet. About 63,000 tokens, and 8,000 more to compare its cases with the tests, which gave one test of ten more places and three error cases.
 - Planted bugs: 10 tried, all caught; one was rewritten twice, as it crashed the compiler instead of failing a test.
+
+### `window-names-apart` (Dec 30 2026)
+
+- `window.car` sees none of the program's names, nor the program its, but for `Window` ([modules.md](design/modules.md)). Each global name is kept with its file, and a body is checked from its own: the first piece of `import`.
+- Found by trying a pendulum at half speed for the user: `const framesPerSecond := 60` was told at a line of `window.car`, and so was `const width := 480`. Phase 7 already listed a function called `Window`; the consts are what ordinary programs write.
+- Weighed: odd names inside `window.car`, but a parameter is named in the call, `show(framesPerSecond = 10)`.
+- **The blind reader:** 58 programs: 31 printed as predicted, 20 errors as meant, 4 on which the rule says nothing, each as `print` is or by an older rule, 3 against its reading. One was a parameter in an interface's line, free for `print` too. Two were variables called `Window`, which my wording of the rule promised and the user never decided: the wording is mended, the question in phase 7. About 81,000 tokens for the reading; comparing its cases with the tests gave one test and two error cases.
+- `blind_reader.py` now runs its programs with their windows hidden.
+- Planted bugs: 11 tried. Three were missed at first, as no test used the program's own names beside a window where nothing calls them, in a first line, or in a const made from another; a new test and a line in another catch them.

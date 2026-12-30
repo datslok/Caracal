@@ -246,6 +246,8 @@ class RunTest(unittest.TestCase):
         self.assertEqual([one.code for one in ran], [0, 0, None])
         for command, settings in commands:
             self.assertIn("runName=claude", command)
+            self.assertIn("showWindows=false", command)
+            self.assertIn("windowFrames=30", command)
             self.assertTrue(any(word.startswith("cache.folder=") for word in command))
             self.assertGreater(settings["timeout"], 0)
 

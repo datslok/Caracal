@@ -1,5 +1,6 @@
 #include "pipeline/window_file.h"
 
+#include "program/window_functions.h"
 #include "runtime/window_car.h"
 
 #include <cstdint>
@@ -43,7 +44,7 @@ bool defines(const lex::TokenizedFile& tokens, base::NameId name) {
 
 void joinWindowFile(lex::TokenizedFile& tokens, source::SourceFiles& files, base::Interner& names,
                     const lex::Options& options, diagnostics::Collector& collector) {
-    const std::optional<base::NameId> name = names.find("Window");
+    const std::optional<base::NameId> name = names.find(program::windowName);
     if (!name || defines(tokens, *name)) {
         return;
     }

@@ -270,6 +270,115 @@ print(Window(4).panes)
     CHECK_EQUAL(run.output, "4\n");
 }
 
+// As a struct of that name is the program's, so is a function.
+TEST(aProgramMayHaveAFunctionCalledWindow) {
+    const ProgramRun run = buildAndRun("windowFunction", R"(const width := 4
+Window(panes: i64) := panes * width
+print(Window(2))
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "8\n");
+}
+
+// The built-in one would take these numbers too, and open a window without a word.
+TEST(aProgramMayHaveItsOwnWindowBelowItsUse) {
+    const ProgramRun function = buildAndRun("windowBelow", R"(open() := Window(10, 20)
+Window(a: i64, b: i64) := a * b
+print(open())
+)");
+    CHECK_EQUAL(function.errors, "");
+    CHECK_EQUAL(function.output, "200\n");
+    const ProgramRun structure = buildAndRun("windowTypeBelow", R"(widened(w: Window) := Window(w.width + 1, w.height)
+Window := struct
+    width: i64
+    height: i64
+windows: List[Window] = [widened(Window(10, 20))]
+print(windows)
+)");
+    CHECK_EQUAL(structure.errors, "");
+    CHECK_EQUAL(structure.output, "[Window(width = 11, height = 20)]\n");
+}
+
+// window.car is a file of its own, which sees only its own names (docs/design/modules.md).
+TEST(aProgramsConstsMayBeNamedAsTheWindowsOwnNames) {
+    const ProgramRun run = buildAndRun("windowConsts", R"(const width := 100
+const height := 80
+const number := 7
+const x := 1
+const y := 2.5
+const side := 30
+const color := (40, 200, 80)
+const framesPerSecond := 0
+window := Window(width, height)
+window.square(x, y, side, color)
+window.show(framesPerSecond)
+print(window.width, window.height, number, x, y, side, color[0], framesPerSecond)
+)",
+                                       {}, hidden());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "100 80 7 1 2.5 30 40 0\n");
+}
+
+TEST(aProgramsFunctionsAndStructsMayBeNamedAsTheWindowsOwnNames) {
+    const ProgramRun run = buildAndRun("windowFunctions", R"(width(a: i64) := a + 1
+color(a) := (a, a, a)
+side := struct
+    x: f64
+doubled(s: side) := s.x * 2
+
+window := Window(width(99), 80)
+window.square(1, 2, side(30).x, color(200))
+window.show(framesPerSecond = 0)
+print(window.width, width(1), doubled(side(3)))
+)",
+                                       {}, hidden());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "100 2 6.0\n");
+}
+
+// window.car comes last, so its names are the ones in reach until each part of the program goes back to its own.
+TEST(aProgramSeesItsOwnNamesBesideAWindow) {
+    const ProgramRun run = buildAndRun("windowOwnNames", R"(const width := 100
+const area := width * width
+Cell := struct
+    side: i64
+HasCell := interface
+    cell: Cell
+    fits(self, other: Cell) -> bool
+Room := struct
+    cell: Cell = Cell(width)
+    implements HasCell
+    fits(self, other: Cell) := other.side <= width
+sideOf(cell: Cell) := cell.side + width
+neverCalled(extra) := sideOf(Cell(width)) + extra
+window := Window(width, 80)
+print(area, sideOf(Cell(1)), Room().fits(Cell(200)), window.width)
+)",
+                                       {}, hidden());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "10000 101 false 100\n");
+}
+
+// A body waits while the window's methods and defaults it needs are checked, then sees its own file's names again.
+TEST(aBodyUsingAWindowKeepsItsOwnFilesNames) {
+    const ProgramRun run = buildAndRun("windowInBodies", R"(const width := 100
+const side := 30
+framed(window: Window) :=
+    window.square(1, 2, side, (200, 0, 0))
+    window.show(framesPerSecond = 0)
+    return width + side
+opened(height) :=
+    window := Window(width, height)
+    frame := framed(window)
+    return (window, frame + side)
+window, total := opened(80)
+print(window.width, total, framed(window))
+)",
+                                       {}, hidden());
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "100 160 130\n");
+}
+
 TEST(aWindowOfNoSizeStopsTheProgram) {
     const ProgramRun run = buildAndRun("windowOfNoSize", "window := Window(100, 0)\n", {}, hidden());
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);

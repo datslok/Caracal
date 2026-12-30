@@ -12,8 +12,8 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 
 ## Joining `window.car`
 
-- **When:** the program names `Window` anywhere and no line of it defines one. A program with a `Window` of its own, a struct or a variable, keeps it; a function or a parameter so named clashes (phase 7).
-- **How:** its tokens are added after the program's before parsing, so the two are parsed and checked as one. Its lines keep positions of their own, so a message or a call stack names `window.car`.
+- **When:** the program names `Window` anywhere and no line of it defines one. A program with a `Window` of its own, a struct or a variable, keeps it. So does one with a function, but there `window.car` is joined all the same, unseen: `Window(panes: i64) := …` starts as a call does.
+- **How:** its tokens are added after the program's before parsing, so one tree holds both. Its lines keep positions of their own, so a message or a call stack names `window.car`, and by them each name is kept with its file ([checker.md](checker.md), "Names"): neither file sees the other's but for `Window`.
 - **Cost:** a program without the name pays one lookup. The names `window.car` calls are found only where written, and are never suggested in a message.
 
 ## A frame
