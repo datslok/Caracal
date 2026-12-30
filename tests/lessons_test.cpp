@@ -175,8 +175,35 @@ TEST(everyExampleRunsCleanly) {
 
 // The particle box tests itself on 1,000 particles: none outside, each as fast as it started, exactly, as a wall only
 // turns a speed round. Then every gas's pressure is within 1% of the gas law's. A leak would end with exit code 102.
+// A window of the test's own counts the circles in each quarter of it, one gas to each, and those reaching outside it.
+// Closed after 20 frames or left open to the end, it changes nothing in what is measured.
 TEST(theIdealGasStaysInItsBoxAndFollowsTheGasLaw) {
     const std::string checks = R"(
+Window := struct
+    # closedAfter is set below, a const of its own for each run.
+    width: i64
+    height: i64
+    origin: (x: f64, y: f64) = (0, 0)
+    frames: i64 = 0
+    lines: i64 = 0
+    beyond: i64 = 0
+    quarters: List[i64] = [0, 0, 0, 0]
+
+    isOpen(self) := self.frames < closedAfter
+
+    show(mut self, framesPerSecond: f64 = 60) := self.frames += 1
+
+    line(mut self, start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64, color: (i64, i64, i64)) :=
+        self.lines += 1
+
+    circle(mut self, center: (x: f64, y: f64), radius: f64, color: (i64, i64, i64)) :=
+        x := self.origin.x + center.x
+        y := self.origin.y + center.y
+        if not (radius <= x <= self.width - radius and radius <= y <= self.height - radius) then self.beyond += 1
+        right := if x > self.width / 2 then 1 else 0
+        below := if y < self.height / 2 then 2 else 0
+        self.quarters[right + below] += 1
+
 gas := fill(1000, Vec2(2, 1), 1.0)
 start := gas.copy()
 while gas.time < 20 do
@@ -192,16 +219,26 @@ offTheLaw := 0
 for g in gases do
     ratio := g.pressure() * g.area() / (g.particles.len() * g.temperature())
     if not (0.99 < ratio < 1.01) then offTheLaw += 1
+print(window.lines, window.beyond, window.quarters)
 print(gases.len(), outside, changed, offTheLaw)
 )";
     const std::filesystem::path folder = freshFolder("ideal_gas_checked");
-    std::ofstream(folder / "gas.car", std::ios::binary)
-        << bytesOf(repoFolder() / "examples" / "ideal_gas.car") << checks;
-    const ProgramRun run = runCaracal(folder, L"run gas.car --set color=never --set timeout=10");
-    CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.exitCode, 0);
-    // Four gases; no particle outside, none changed, no gas off the law.
-    if (!run.output.ends_with(textLines({"]", "4 0 0 0"}))) {
+    const auto runClosedAfter = [&](int frames) {
+        std::ofstream(folder / "gas.car", std::ios::binary)
+            << bytesOf(repoFolder() / "examples" / "ideal_gas.car") << checks
+            << std::format("const closedAfter := {}\n", frames);
+        const ProgramRun run = runCaracal(folder, L"run gas.car --set color=never --set timeout=10");
+        CHECK_EQUAL(run.errors, "");
+        CHECK_EQUAL(run.exitCode, 0);
+        return run;
+    };
+    const ProgramRun run = runClosedAfter(20);
+    // Four walls and every particle of four gases in 20 frames, none beyond the window; then four gases, no particle
+    // outside its box, none changed, no gas off the law.
+    if (!run.output.ends_with(textLines({"]", "320 0 [20000, 20000, 40000, 20000]", "4 0 0 0"}))) {
         test::recordFailure("examples/ideal_gas.car", 1, "it printed:" + run.output);
     }
+    // 3000 frames are more than the 2000 steps measured.
+    const auto tableOf = [](const std::string& output) { return output.substr(0, output.find("\n]")); };
+    CHECK_EQUAL(tableOf(runClosedAfter(3000).output), tableOf(run.output));
 }
