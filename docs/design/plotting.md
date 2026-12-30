@@ -30,14 +30,14 @@ show()
 
 **The user's choice, Dec 30 2026: it needs no control while it runs, and nothing beyond 2D, for now.** A program steered by keys writes its own loop, as snake does.
 
-**The user's choice, Dec 30 2026: it is `animate(state, step, draw)`,** what it is, how it changes, and how it looks. `step` and `draw` are functions, unnamed or with names of the program's own:
+**The user's choice, Dec 30 2026: it is `animate(state, step, draw, settings)`,** what it is, how it changes, and how it looks; the settings, chosen after, are further down. `step` and `draw` are functions, unnamed or with names of the program's own:
 
 ```
-animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size))
+animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size), settings = settings)
 
 moveGas(mut g: Gas) := g.step(0.01)
 drawGas(g: Gas) := dots(g.particles, g.size)
-animate(gas, moveGas, drawGas)
+animate(gas, moveGas, drawGas, settings)
 ```
 
 **Why:** it asks nothing of the simulation, which may be a struct, a list or a number, with or without a time: a drum's two lists that swap, or a formula of `t`. Weighed: a method `picture(self)` in the simulation, the shortest call, but drawing is then back inside the physics; `animate` calling `step(dt)` and reading `time` itself, which only some simulations have. Of the names, `move` says too little for a drum or a magnet's spins, and `picture` sounds as if it took a picture, not the function making one ([research](../research/PLOTS.md)).
@@ -50,11 +50,10 @@ animate(gas, moveGas, drawGas)
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
 - **Steps per frame and frames per second are settings,** apart from the time step, which stays in the program's own `step`. Steps are counted, not timed, so a slow computer gives the same numbers.
 
-**The user's choice, Dec 30 2026: the settings are a struct with defaults,** given last and left out when nothing is changed; `AnimationSettings` is its working name:
+**The user's choice, Dec 30 2026: the settings are a struct,** given last, with a default for everything but the view; `AnimationSettings` is its working name:
 
 ```
-settings := AnimationSettings(width = 1920, height = 1080)
-animate(gas, stepGas, drawGas)
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 1080)
 animate(gas, stepGas, drawGas, settings)
 ```
 
@@ -72,7 +71,9 @@ settings := AnimationSettings(x = -1.5 .. 1.5, y = -1.5 .. 0.5)
 
 **Why:** it reads as a graph's axes do, and the edges are seen in the program. Weighed: a middle and a width, `center = (0, -0.5), across = 3`, which always has the window's shape and moves like a camera, but its edges have to be worked out ([research](../research/PLOTS.md)).
 
-**Still open:** what is shown when no view is said; pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026: the view must be said,** so `animate` without settings is an error, and so are settings without `x` and `y`. This changes the same day's choice that the settings may be left out. **Why:** nobody gets a half-empty window and wonders why, and it can be loosened later with no old program breaking. Weighed: a standard view from -1 to 1 both ways, so the shortest call works, but half of a gas 2 wide is then out of sight, and planets altogether, with no message. Left out: fitted to the first picture, which a pendulum starting at one side swings out of.
+
+**Still open:** pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
 
