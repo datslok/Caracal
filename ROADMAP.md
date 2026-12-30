@@ -14,7 +14,7 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
 - **Next:** `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
 - **Then:** Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
 
@@ -52,12 +52,12 @@ Milestone: a pendulum swinging beside its own live plot.
 
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
-- [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)
+- [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
-- [ ] Several lines in the live plot, `[(x, y), (x, z)]` (plotting.md)
+- [ ] Several lines in the live plot, `[(x, y), (x, z)]` (animations.md)
     - [ ] A function given may give back one thing or a list of them; researched first
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line

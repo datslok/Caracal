@@ -18,7 +18,7 @@ while window.isOpen() do
 
 **Why:** everything that happens stands in the program, read from top to bottom, and a simulation that draws as it goes looks the same as a game. Weighed: `play(game)`, where Caracal runs the loop and calls the program's `update` and `draw`, as LÖVE and Pygame Zero do ([research](../research/GAME_WINDOW.md)): no loop to write, but what runs when is hidden. It can be written on top of the window, in Caracal.
 
-**A simulation is the exception, the user's choice, Dec 30 2026:** it is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program ([plotting](plotting.md)). A program may still write its own loop.
+**A simulation is the exception, the user's choice, Dec 30 2026:** it is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program ([animations](animations.md)). A program may still write its own loop.
 
 **Rule (the user's): no feature made only for games is built into Caracal;** if there is to be one, it goes in a library for games.
 
@@ -107,7 +107,7 @@ while window.isOpen() and gases[0].time < measuredFor do
 
 **Why:** the picture shows what the table says. That the numbers come last is no loss: "if you just want the numbers at once you just dont ask for an animation" (the user's reason). Weighed: the table first, at once, then a gas of its own to look at, which isn't one of those measured.
 
-**What is measured never depends on the window** (brought by the user the same day): the simulation says when it is done, and the window then closes by itself. Closed early, it only ends the watching: the rest is calculated at once, and the table is the same.
+**What is measured never depends on the window** (brought by the user the same day), in a program with its own loop, as this one: the simulation says when it is done, and the window then closes by itself. Closed early, it only ends the watching: the rest is calculated at once, and the table is the same. In `animate`, chosen later that day, [closing early stops the program](animations.md), so the ideal gas rewritten with it prints no table then.
 
 ## A command window only for a program that prints
 
