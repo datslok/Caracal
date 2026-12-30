@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
 - **Next:** `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
-- **Then:** Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
+- **Then:** Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
 
 ---
 
@@ -54,6 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
+    - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
@@ -65,6 +66,8 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
     - [ ] Decide first: how such a function is written, and what a list given to it means
 - [ ] A plot alone in its window, `plot(curve(x, y))`, of one or more curves, written in Caracal (plotting.md)
     - [ ] Its settings, `PlotSettings`; how one says that an axis fits itself, with no "nothing" value yet
+    - [ ] Decide: a `width` in the live plot's `PlotSettings` an error, as a default can't be told from a given one
+    - [ ] Decide: what a shape does in `plot` alone, as `plot(circle(…))`, its axes in seconds and radians
     - [ ] Decide first: line or dots, and the colours, where the live plot hasn't settled them
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
 - [ ] A lesson on drawing and plotting

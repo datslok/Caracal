@@ -98,6 +98,28 @@ run(p, stepP, q => q.angle)
 
 - **Caracal can't guess what to show yet:** a function can't ask what fields a struct has. For the gas or the planets, things with a `position`, it could be the default later; a pendulum has only an angle.
 
+## How `animate` can be built
+
+Tried Dec 30 2026 (laptop, window hidden): `animate`, `Picture`, `line`, `circle` and `overlay` written in Caracal over today's `Window`, with `x` and `y` as pairs.
+
+- **The core needs nothing new in the compiler.** The pendulum had the same time and angle at 1 and 2 seconds as its bare loop, and a second call went on from the first.
+- **No clock given** can be a default that gives `nan`: 60 steps a second then. A clock that forgets to move ran until the step count overflowed, so it needs its own stop.
+- **Four gases, 5,000 particles, 2,000 pictures** as fast as they come: 11 s, the start counted, so about 5 ms a picture.
+- **An interval's ends can't be read yet,** nor an interval printed. Swift has `lowerBound` and `upperBound` ([docs](https://developer.apple.com/documentation/swift/closedrange.md) *(summary)*).
+- **A crash in the way:** a function given beside a parameter whose default is an unnamed function ends the compiler. With that parameter given too, `go(x, twice, y => false)`, it runs:
+
+```
+twice(mut x: f64) := x *= 2
+go[T](mut s: T, step: mut T -> nothing, until: T -> bool = q => false) := step(s)
+x := 1.0
+go(x, twice)
+```
+
+## Drawing a long live plot
+
+- **Lowest and highest per column** (above) suits only a curve that never turns back: a closed loop would be filled in solid. It also reads every point again for each picture. Reasoned, not tried.
+- **Keeping the picture and drawing only the new pieces** costs what is new, but everything is drawn again when the axes change. Against the time they grow at every picture, unless they grow in jumps. Reasoned, not tried.
+
 ## Still to look at
 
 Each is a decision of its own: several live plots, line or dots, and how a function taking any number of arguments is written.
