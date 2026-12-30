@@ -100,5 +100,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ### `struct-as-tuple` (Dec 30 2026)
 
-- Research and the decision: a struct passes where a tuple with exactly its fields is expected ([tuples.md](design/tuples.md)). No code.
+- Research and the decision: a struct passes where a tuple with exactly its fields is expected ([struct-as-tuple.md](design/struct-as-tuple.md)). No code.
 - The first way of asking, with each rule that follows listed, was too much; two lines on one particle, "should this just work?", were enough.

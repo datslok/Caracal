@@ -1,6 +1,6 @@
 # Tuples in the checker
 
-Covers: `src/check/tuples.cpp`, `src/check/tuple_values.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/tuple_order_test.cpp`, `tests/tuple_values_test.cpp`, `tests/swap_test.cpp`
+Covers: `src/check/tuples.cpp`, `src/check/tuple_values.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/tuple_order_test.cpp`, `tests/tuple_values_test.cpp`, `tests/swap_test.cpp`, `tests/struct_as_tuple_test.cpp`
 
 A window among several changed on one line: [windows.md](windows.md).
 
@@ -23,5 +23,7 @@ How the checker ([checker.md](checker.md)) makes and reads tuples, decided in do
   - **A written one** drops its names and stays written (`dropNames`).
   - Costs one step a level of the type while compiling, nothing while running.
   - **The help naming it** in the `==` error is `compareValuesHelp` (`tuples.cpp`), given only where the two types without names compare (`comparesEqual`); one look over the names and what is written, when the error is made.
+- **A struct as a tuple** ([decided](../design/struct-as-tuple.md)): `fieldsAsTuple` finds each part's field by name, none for a struct holding a list. `widens` and `meets` take it where a type is expected; where two values only stand beside each other (`sharedType`, `metBy`, `takesBlank`, `meetingType`'s structs) they are asked with `StructAs::itself`. `widened` builds the struct, then reads its fields in the tuple's order; a const does so while compiling (`typedConst`). A tuple type with blanks is laid beside the fields (`addBlankArguments`). Costs one comparison of names where a struct meets a tuple type.
+- **A variable's tuple holding a list, given where a part of it is converted,** `(n := 1, xs := [2.0])` for an `(n: f64, xs: List[f64])`: a new tuple that only looks at the list (`widenedLook`, a `makeTuple` with `second` 1), so the list stays the variable's and is freed once ([last-uses.md](last-uses.md)).
 - **`<`, `<=`, `>` and `>=`** go part by part as `==` does (`partsComparison`), each pair by the same sign, stopping at the first that fails. `unorderedPart` (`own_order.cpp`) finds beforehand the first two parts with no order: true, or a list of them, is told by its place (`refuseUnordered`), two that only don't go together as they are alone. Lists in them have their lengths looked at before any pair ([list-equality.md](list-equality.md)). `comparesInOrder` still refuses tuples, so they aren't `Ordered`.
 - **Their messages:** `no-such-part`, `part-needs-number`, `mixed-part-names`, `wrong-part-count`, `part-names-differ`, `part-name-sign`, `changed-twice`.

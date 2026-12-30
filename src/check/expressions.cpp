@@ -951,38 +951,68 @@ Type BodyChecker::arithmeticType(const Operand& leftSide, const Operand& rightSi
 }
 
 // Whether a value can be taken as the type expected: it fits it, or it is a typed whole number where a decimal is
-// expected (the user's rule, docs/design/numbers.md), a tuple's parts alike.
-bool BodyChecker::meets(const Operand& value, Type type) const {
+// expected or a struct where a tuple with its fields is (the user's rules, docs/design/numbers.md and
+// struct-as-tuple.md), a tuple's parts alike.
+bool BodyChecker::meets(const Operand& value, Type type, StructAs structs) const {
     if (fits(value, type)) {
         return true;
     }
-    if (value.kind != OperandKind::writtenTuple) {
-        return typeOf(value) && context.widens(value.type, type);
+    if (value.kind != OperandKind::writtenTuple || context.fieldsAsTuple(value.type, type)) {
+        return typeOf(value) && context.widens(value.type, type, structs);
     }
     const std::optional<std::vector<Type>> parts = partTypesAs(value, type);
     return parts && !context.namesClash(value.type, type) &&
            std::ranges::equal(value.writtenParts, *parts,
-                              [&](const Operand& part, Type partType) { return meets(part, partType); });
+                              [&](const Operand& part, Type partType) { return meets(part, partType, structs); });
 }
 
-// The value as one of the type it meets, a typed whole number converted to the decimal as `->` converts it.
+// The value as one of the type it meets, a typed whole number converted to the decimal as `->` converts it, a struct
+// read field by field.
 program::InstructionId BodyChecker::widened(const Operand& value, Type type, base::Span at) {
-    // A written tuple's parts are each widened as it is made.
-    if (value.kind == OperandKind::writtenTuple || fits(value, type)) {
+    const std::optional<Type> own = typeOf(value);
+    const std::optional<std::vector<std::uint32_t>> fields = own ? context.fieldsAsTuple(*own, type) : std::nullopt;
+    // A written tuple's parts are each widened as it is made; a written struct is built first, its checks run.
+    if ((value.kind == OperandKind::writtenTuple && !fields) || fits(value, type)) {
         return materialize(value, type);
     }
     const program::InstructionId whole = materialize(value, value.type);
     if (!context.program.types.isTuple(type)) {
         return emit({.op = Op::convert, .type = type, .first = whole.value, .at = at.start});
     }
+    if (holdsList(value) && (placeOfList(value) || elementPlace(value))) {
+        return widenedLook(whole, value.type, type, at);
+    }
     const std::vector<Type> partTypes = context.program.types.shape(value.type).parts;
     std::vector<Operand> parts;
     for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
+        const std::uint32_t from = fields ? (*fields)[part] : part;
         const program::InstructionId read =
-            emit({.op = Op::tuplePart, .type = partTypes[part], .first = whole.value, .second = part});
-        parts.push_back(valueOperand(read, partTypes[part], at));
+            emit({.op = Op::tuplePart, .type = partTypes[from], .first = whole.value, .second = from});
+        parts.push_back(valueOperand(read, partTypes[from], at));
     }
     return makeTuple(parts, type);
+}
+
+// A tuple holding a list, which a variable or a list keeps, as another tuple type: its other parts converted, the lists
+// only looked at.
+program::InstructionId BodyChecker::widenedLook(program::InstructionId whole, Type from, Type to, base::Span at) {
+    const std::vector<Type> fromParts = context.program.types.shape(from).parts;
+    const std::vector<Type> toParts = context.program.types.shape(to).parts;
+    std::vector<program::InstructionId> values;
+    for (std::uint32_t part = 0; part < fromParts.size(); ++part) {
+        const program::InstructionId read =
+            emit({.op = Op::tuplePart, .type = fromParts[part], .first = whole.value, .second = part});
+        if (!context.program.types.holdsList(fromParts[part])) {
+            values.push_back(widened(valueOperand(read, fromParts[part], at), toParts[part], at));
+        } else if (context.fitsExceptNames(fromParts[part], toParts[part])) {
+            values.push_back(read);
+        } else {
+            values.push_back(widenedLook(read, fromParts[part], toParts[part], at));
+        }
+    }
+    const program::InstructionId made = makeTupleOf(values, to);
+    body().instructions[made].second = 1;
+    return made;
 }
 
 /*

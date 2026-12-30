@@ -289,7 +289,8 @@ enum class Op : std::uint8_t {
     // `first`, a number of any type, a point of the range `second`, by true value; the instruction's type is boolean.
     inRange,
     // A tuple or struct of the instruction's type (docs/design/tuples.md): its parts' values start at `first` in
-    // Program::arguments, as many as the type has parts.
+    // Program::arguments, as many as the type has parts. With `second` 1 it only looks at the lists in them, which
+    // stay their owner's: a variable's tuple given to a call with a number in it made a decimal.
     makeTuple,
     // Part `second` of the tuple or struct `first`, a value not in a local, counted from 0; the instruction's type is
     // the part's.

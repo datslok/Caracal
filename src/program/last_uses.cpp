@@ -131,12 +131,18 @@ private:
         case Op::removeFromList:
         case Op::liftFromList:
         case Op::cutList:
-        case Op::makeTuple:
         case Op::call:
             return holdsList(instruction.type);
+        case Op::makeTuple:
+            return !onlyLooks(instruction) && holdsList(instruction.type);
         default:
             return false;
         }
+    }
+
+    // A tuple made to look at another's lists.
+    static bool onlyLooks(const Instruction& instruction) {
+        return instruction.op == Op::makeTuple && instruction.second != 0;
     }
 
     bool isLook(std::uint32_t local) const {
@@ -170,8 +176,12 @@ private:
             // A new list straight from a call goes on to the caller.
             visit(instruction.first);
             return;
-        case Op::makeList:
         case Op::makeTuple:
+            if (!onlyLooks(instruction)) {
+                eachOperand(program, instruction, visit);
+            }
+            return;
+        case Op::makeList:
         case Op::returnValue:
             eachOperand(program, instruction, visit);
             return;
@@ -268,6 +278,14 @@ private:
         case Op::listWindow:
         case Op::tuplePart:
             return itemsOfValue[instruction.first];
+        case Op::makeTuple: {
+            std::vector<Item> lookedAt;
+            if (onlyLooks(instruction)) {
+                eachOperand(program, instruction,
+                            [&](std::uint32_t part) { lookedAt.append_range(itemsOfValue[part]); });
+            }
+            return lookedAt;
+        }
         case Op::choiceEnd: {
             std::vector<Item> either = itemsOfValue[instruction.first];
             const std::vector<Item>& second = itemsOfValue[instruction.second];

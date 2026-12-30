@@ -34,7 +34,7 @@ window.circle((240, 40), 12, red)
 
 **Why:** a line connects two points, as in maths, and four numbers in a row lose that: `line(240, bobX, 40, bobY, …)` draws another line in silence. Weighed: plain numbers, as `window.square` takes today, with the fewest brackets; and anything having an `x` and a `y`, which takes a struct of the program's own but not a bare `(240, 40)` ([research](../research/WINDOW_SHAPES.md)). `window.square` is to take a point too.
 
-A struct of the program's own with just an `x` and a `y` is to pass as a point, `window.circle(p.position, 3, red)` ([tuples](tuples.md), "A struct as a tuple").
+A struct of the program's own with just an `x` and a `y` passes as a point, `window.circle(p.position, 3, red)` ([a struct as a tuple](struct-as-tuple.md)).
 
 ## For now, something playable
 

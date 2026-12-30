@@ -175,6 +175,10 @@ void BodyChecker::noteConstChecks(const ConstFormula& formula, base::Span whole)
 
 // The structs with checks, or with defaults left out, among these written parts, each made of its kind.
 void BodyChecker::buildChecked(const Operand& value, Type type) {
+    // One becoming a tuple is built as itself first.
+    if (value.kind == OperandKind::writtenTuple && context.fieldsAsTuple(value.type, type)) {
+        type = value.type;
+    }
     // A const's was, where it is defined.
     if (value.kind != OperandKind::writtenTuple || (value.fromConst && type == value.type)) {
         return;
@@ -325,6 +329,10 @@ std::optional<diagnostics::Reported> BodyChecker::reportPartsOutside(const Opera
     if (held.kind == OperandKind::wholeNumber) {
         return isWhole(declared) ? reportIfOutside(held, declared) : std::nullopt;
     }
+    // A struct's fields took their types as it was built.
+    if (held.kind == OperandKind::writtenTuple && context.fieldsAsTuple(held.type, declared)) {
+        return std::nullopt;
+    }
     std::optional<diagnostics::Reported> told;
     const std::vector<Type> parts =
         held.writtenParts.empty() ? std::vector<Type>{} : partTypesAs(held, declared).value();
@@ -336,11 +344,12 @@ std::optional<diagnostics::Reported> BodyChecker::reportPartsOutside(const Opera
 }
 
 // The const's value in the type written after its name, which it meets; a tuple's parts each in theirs, a struct
-// leaving a default out built whole.
+// leaving a default out, or becoming a tuple, built whole.
 Operand BodyChecker::typedConst(const Operand& held, Type declared) {
-    if (!held.given.empty()) {
+    const bool becomesTuple = held.kind == OperandKind::writtenTuple && context.fieldsAsTuple(held.type, declared);
+    if (!held.given.empty() || becomesTuple) {
         const std::uint32_t begin = nextInstruction();
-        const program::InstructionId made = materialize(held, declared);
+        const program::InstructionId made = widened(held, declared, held.span);
         Operand whole = operandOf(*workOutFrom(begin).run.valueOf(made.value)).value();
         whole.span = held.span;
         return whole;

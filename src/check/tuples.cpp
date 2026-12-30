@@ -173,14 +173,44 @@ bool Context::fitsExceptNames(Type from, Type to) const {
     return true;
 }
 
-// Whether a value of `from` becomes one of `to` with only whole numbers made decimals, in tuples part by part.
-bool Context::widens(Type from, Type to) const {
+// Whether a value of `from` becomes one of `to` with only whole numbers made decimals and, if they may, structs made
+// tuples, in tuples part by part.
+bool Context::widens(Type from, Type to, StructAs structs) const {
     if (fitsExceptNames(from, to) || (program::isWhole(from) && program::isDecimal(to))) {
         return true;
     }
+    if (const std::optional<std::vector<std::uint32_t>> fields = fieldsAsTuple(from, to)) {
+        const std::vector<Type>& fieldTypes = program.types.shape(from).parts;
+        return structs == StructAs::tuple &&
+               std::ranges::equal(*fields, program.types.shape(to).parts, [&](std::uint32_t field, Type toPart) {
+                   return widens(fieldTypes[field], toPart, structs);
+               });
+    }
     return program.types.isTuple(from) && program.types.isTuple(to) && !namesClash(from, to) &&
            std::ranges::equal(program.types.shape(from).parts, program.types.shape(to).parts,
-                              [&](Type part, Type toPart) { return widens(part, toPart); });
+                              [&](Type part, Type toPart) { return widens(part, toPart, structs); });
+}
+
+// The struct's field of each part's name, in the tuple's order; none unless they are exactly its fields. Never one
+// holding a list, which would be copied in silence.
+std::optional<std::vector<std::uint32_t>> Context::fieldsAsTuple(Type from, Type to) const {
+    if (!program.types.isStruct(from) || isPlaceholder(from) || !program.types.isTuple(to)) {
+        return std::nullopt;
+    }
+    const std::vector<base::NameId>& fields = program.types.shape(from).names;
+    const std::vector<base::NameId>& parts = program.types.shape(to).names;
+    if (fields.size() != parts.size() || program.types.holdsList(from)) {
+        return std::nullopt;
+    }
+    std::vector<std::uint32_t> found;
+    for (const base::NameId part : parts) {
+        const auto field = std::ranges::find(fields, part);
+        if (field == fields.end()) {
+            return std::nullopt;
+        }
+        found.push_back(static_cast<std::uint32_t>(field - fields.begin()));
+    }
+    return found;
 }
 
 std::optional<NamesClash> Context::namesClash(Type left, Type right) const {

@@ -14,6 +14,7 @@
 | [design/function-values.md](design/function-values.md) | Functions as values: unnamed ones, `x => x^2`, and the variables they use |
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `last` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
+| [design/struct-as-tuple.md](design/struct-as-tuple.md) | A struct passing where a tuple with exactly its fields is expected, a `Vec2` as a point |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
 | [design/arguments.md](design/arguments.md) | A call's arguments: names by name, positions by position, defaults |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |

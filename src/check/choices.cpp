@@ -175,11 +175,12 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
         span);
 }
 
-// The type both values take: the first one's that the other meets too (the user's rule), or, for two written tuples or
-// intervals, the one their numbers take together. Names missing on one side come from the other.
+// The type both values take: the first one's that the other meets too (the user's rule), a struct staying
+// itself; or, for two written tuples or intervals, the one their numbers take together. Names missing on one side come
+// from the other.
 std::optional<Type> BodyChecker::sharedType(const Operand& first, const Operand& second) {
     for (const Type type : {defaultType(first), defaultType(second)}) {
-        if (meets(first, type) && meets(second, type)) {
+        if (meets(first, type, StructAs::itself) && meets(second, type, StructAs::itself)) {
             return context.joinNames(context.joinNames(type, first.type), second.type);
         }
     }

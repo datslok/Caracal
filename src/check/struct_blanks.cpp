@@ -399,7 +399,7 @@ Operand BodyChecker::metBy(const Operand& side, const Operand& other) {
         return met && holdsChoice(*met, side) ? valueOperand(materialize(side, *met), *met, side.span) : side;
     }
     const bool isWrittenStruct = side.kind == OperandKind::writtenTuple && context.program.types.isStruct(side.type);
-    if (!isWrittenStruct || !typeOf(other) || side.type == other.type || !meets(side, other.type)) {
+    if (!isWrittenStruct || !typeOf(other) || side.type == other.type || !meets(side, other.type, StructAs::itself)) {
         return side;
     }
     return valueOperand(widened(side, other.type, side.span), other.type, side.span);

@@ -55,7 +55,7 @@ Type BodyChecker::meetingType(const std::vector<const Operand*>& written, Type o
         return own;
     }
     if (types.isStruct(own)) {
-        return all([&](const Operand& value) { return meets(value, other); }) ? other : own;
+        return all([&](const Operand& value) { return meets(value, other, StructAs::itself); }) ? other : own;
     }
     if (!types.isTuple(own) || !types.isTuple(other) ||
         types.shape(own).parts.size() != types.shape(other).parts.size()) {
