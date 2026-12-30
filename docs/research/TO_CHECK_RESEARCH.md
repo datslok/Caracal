@@ -94,3 +94,5 @@ Background only: no decision rests on these.
 | BLANKS_IN_FUNCTION_TYPES.md's claims marked *(from memory)*, sections 3 to 5: how Rust, Swift, F#, Haskell, Go, Nim, Odin and Zig write a function type giving nothing, and whether the result may be left out; Kotlin drops a lambda's value, Rust and Swift refuse a named function giving one, where nothing is asked; Swift and Rust refuse such a method in a protocol or trait, TypeScript takes it, Kotlin's rule inferred (Dec 15 2026) | BLANKS_IN_FUNCTION_TYPES.md; function-values.md; interfaces.md |
 | Swift's `==` on arrays gives one bool; numpy's `array_equal` and `==` on Rust's `std::simd` vectors too (Dec 24 2026) | COMPARING_LISTS.md, the table |
 | A console program started by a double click gets a console window of its own beside any window it opens (Dec 28 2026) | GAME_WINDOW.md, not looked at yet |
+| macroquad's and Processing's lines take four numbers, not two points (Dec 30 2026) | WINDOW_SHAPES.md, how others write them |
+| A shape's smooth edge goes from full to no shade over about one dot (Dec 30 2026) | WINDOW_SHAPES.md, smooth edges |
