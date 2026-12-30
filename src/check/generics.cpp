@@ -303,6 +303,10 @@ bool BodyChecker::addElements(const FunctionInfo& called, Type pattern, const Bl
     BlankArgument inside = elements;
     inside.value = *first;
     if (const std::optional<std::size_t> blank = Context::blankOf(called, pattern)) {
+        // A `T` alone says no type for elements that share none.
+        if (elements.type == Type::nothing) {
+            return false;
+        }
         found[*blank].push_back(inside);
         return true;
     }
@@ -315,7 +319,7 @@ bool BodyChecker::addElements(const FunctionInfo& called, Type pattern, const Bl
                 inside.elements.push_back(&element);
             }
         }
-        inside.type = types.shape(elements.type).element;
+        inside.type = types.isList(elements.type) ? types.shape(elements.type).element : Type::nothing;
         return addElements(called, types.shape(pattern).element, inside, found);
     }
     inside.rule = BlankRule::fits;
@@ -412,8 +416,9 @@ BodyChecker::untakenAs(const FunctionInfo& called, const OrderedArguments& argum
 
 bool BodyChecker::takesBlank(const BlankArgument& argument, Type type) const {
     if (!argument.elements.empty()) {
-        return argument.type == type ||
-               std::ranges::all_of(argument.elements, [&](const Operand* element) { return fits(*element, type); });
+        return argument.type == type || std::ranges::all_of(argument.elements, [&](const Operand* element) {
+                   return meets(*element, type, StructAs::itself);
+               });
     }
     if (argument.rule == BlankRule::same) {
         return argument.type == type;

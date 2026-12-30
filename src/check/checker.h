@@ -664,8 +664,9 @@ enum class OperandKind : std::uint8_t {
     // An interval of two written ends, `0 .. 10`, made only when it meets a type, as a written tuple: its ends in
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
     writtenInterval,
-    // A list of written numbers, `[0, 1]`, made only when it meets a type, as a written tuple: its elements in
-    // `writtenParts`; `type` is the one it takes alone, `List[i64]` (docs/design/lists.md). `[]` and `[[]]` have none
+    // A list written in place, `[0, n]`, made only when it meets a type, as a written tuple, each element taking that
+    // type's (docs/design/written-lists.md): its elements in `writtenParts`; `type` is the one it takes alone,
+    // `List[i64]`. One whose elements share none alone says so (`clashes`). `[]` and `[[]]` have none
     // alone (`type` is `nothing`) and fit any list type, or list of lists type, so each is a value only where one is
     // expected (`isEmptyList`).
     writtenList,
@@ -740,6 +741,8 @@ struct Operand {
     // which fields those are.
     std::vector<Operand> writtenParts = {};
     std::vector<bool> given = {};
+    // A writtenList whose elements share no type alone, `[v, t]`: a value only where each fits the type expected.
+    bool clashes = false;
     // A part read from a variable's tuple, `pair[1][0]`: the variable's LocalId and the parts' numbers, outermost
     // first, so an assignment can write it back (docs/design/functions.md).
     std::optional<std::uint32_t> placeLocal = std::nullopt;
@@ -1932,8 +1935,10 @@ private:
     program::InstructionId makeList(const std::vector<Operand>& elements, program::Type type, base::Span span);
     program::InstructionId makeListOf(const std::vector<program::InstructionId>& values, program::Type type,
                                       base::Span span);
+    bool holdsMadeList(const Operand& written) const;
     std::optional<program::Type> sharedElement(const std::vector<const Operand*>& values);
     diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
+    diagnostics::Reported reportElementMisfit(const Operand& list, program::Type type);
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     std::expected<void, ErrorCause> isPosition(const Operand& position);
     Operand lastPosition(base::Span span);

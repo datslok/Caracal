@@ -47,6 +47,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Intervals](design/intervals.md) | Intervals `a .. b` and ranges `a .. b by c`: open ends, `in`, empty ones, their type; slices and `last` |
 | [Tuples](design/tuples.md) | Several values in one: parts named or not, read, changed, compared, unpacked |
 | [A struct as a tuple](design/struct-as-tuple.md) | A struct passing where a tuple with exactly its fields is expected |
+| [Written lists](design/written-lists.md) | A list written in place taking the type it is given, element by element |
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
 | [Arguments](design/arguments.md) | A call's arguments by position and by name, and defaults |
 | [Functions as values](design/function-values.md) | Unnamed functions, `x => x^2`, and the variables they use |

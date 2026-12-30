@@ -1119,7 +1119,7 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         settleMeeting(*declared, value, value.span);
     }
     // `[]` or `Stack()` is a value where its type is expected; any other type tells it apart below.
-    const bool emptyForDeclared = declared && hasNoType(value);
+    const bool emptyForDeclared = declared && (value.clashes ? mayBecome(value, *declared) : hasNoType(value));
     if (const std::expected<void, ErrorCause> isOne =
             emptyForDeclared ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {

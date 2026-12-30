@@ -63,10 +63,11 @@ bothMut(v)
 print(first(Path([1], 2)))
 # A list's elements would each be copied.
 vs := [v, v]
+pairs := [Pair(1, 2)]
 # message at 15: wrong-argument-type: `firstOf` takes a List[(x: T, y: T)] here, but this is a List[Vec2] (2)
 print(firstOf(vs))
-# message at 15: wrong-argument-type: `firstOf` takes a List[(x: T, y: T)] here, but this is a List[Pair[i64]] (12)
-print(firstOf([Pair(1, 2)]))
+# message at 15: wrong-argument-type: `firstOf` takes a List[(x: T, y: T)] here, but this is a List[Pair[i64]] (5)
+print(firstOf(pairs))
 # message at 30: mismatched-types: `ts` is a List[(x: f64, y: f64)], but this is a List[Vec2] (2)
 ts: List[(x: f64, y: f64)] = vs
 # Never the other way.

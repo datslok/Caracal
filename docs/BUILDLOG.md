@@ -111,3 +111,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **An operator's versions** are now looked up under each side's struct, not the first one's alone, as a tuple side may take another struct.
 - **The blind reader:** 60 programs: 30 printed as predicted, 18 errors as meant, 11 on which the rule says nothing, 1 against its reading, `ts: List[(x: f64, y: f64)] = [v, w]`, an error as `[n, n]` is for a `List[f64]`: asked of the user. About 98,000 tokens, and 10,000 more to compare its cases with the tests, which gave two tests and eight error cases.
 - Planted bugs: 12 tried. Two were missed at first: one test line didn't reach its code and was replaced, and one guard did nothing and was taken out.
+
+### `written-list-takes-its-type` (Dec 30 2026)
+
+- A list written in place takes the type it is given, element by element ([written-lists.md](design/written-lists.md)). Every written list now keeps its elements apart until it meets a type, as a written tuple does; before, one with a variable in it was made at its `]`. Converting the finished list was too little: `[v, t]` and `[n, 0.5]` for a `List[f32]` ask each element.
+- **An older bug went with it:** `return Stack()` after `return Stack([1])` was told as two types, as the return went by the type read before it settled. The change would have brought `Stack([n])` there too.
+- **Found and left for phase 7:** a list written in an unnamed function doesn't take the type its function is asked to give, `k => [1, 0]` for `i64 -> List[f64]`.
+- **The blind reader:** 55 programs: 30 printed as predicted, 10 errors as meant, 12 on which the rule says nothing, 3 against its reading: the unnamed function above, a slip of its own, and a list of functions, not built yet. About 63,000 tokens, and 8,000 more to compare its cases with the tests, which gave one test of ten more places and three error cases.
+- Planted bugs: 10 tried, all caught; one was rewritten twice, as it crashed the compiler instead of failing a test.

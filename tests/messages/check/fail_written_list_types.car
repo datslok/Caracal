@@ -1,0 +1,87 @@
+# A list written in place takes the type it is given, element by element (docs/design/written-lists.md); nothing else does.
+Vec2 := struct
+    x: f64
+    y: f64
+
+Vec3 := struct
+    x: f64
+    y: f64
+    z: f64
+
+total(ns: List[f64]) := ns[0]
+places(ps: List[(x: f64, y: f64)]) := ps[0].x
+ends[T](xs: List[T], y: T) := y
+early(n: i64) :=
+    if n > 1 then
+        return [0.5]
+    # message at 12: return-types-differ: `early` returns a List[f64] on line 16 but a List[i64] on line 17 (3)
+    return [n]
+
+n := 3
+v := Vec2(1, 2)
+t := (x := 1.0, y := 2.0)
+# A list in a variable would be copied whole.
+ms := [n, n]
+# message at 17: mismatched-types: `ns` is a List[f64], but this is a List[i64] (2)
+ns: List[f64] = ms
+# message at 13: wrong-argument-type: `total` takes a List[f64] here, but this is a List[i64] (2)
+print(total(ms))
+# message at 32: mismatched-types: an element of a List[List[f64]] is a List[f64], but this is a List[i64] (2)
+row: List[List[f64]] = [[0.5], ms]
+# message at 42: mismatched-types: `side` is a List[f64], but this is a List[i64] (2)
+side: List[f64] = if n > 1 then [n] else ms
+# One element that doesn't fit.
+# message at 26: mismatched-types: an element of a List[Vec2] is a Vec2, but this is a tuple (x: f64, y: f64) (1)
+turned: List[Vec2] = [v, t]
+# message at 24: mismatched-types: an element of a List[f64] is an f64, but this is a bool (4)
+wrong: List[f64] = [n, true]
+# message at 20: mismatched-types: `whole` is a List[i64], but this is a List[f64] (8)
+whole: List[i64] = [n, 0.5]
+# message at 17: mismatched-types: an element of a List[f64] is an f64, but this is a Vec2 (1)
+print(total([n, v]))
+# message at 18: mismatched-types: an element of a List[(x: f64, y: f64)] is a tuple (x: f64, y: f64), but this is a Vec3 (13)
+print(places([v, Vec3(1, 2, 3)]))
+# message at 18: mismatched-types: an element of a List[(x: f64, y: f64)] is a tuple (x: f64, y: f64), but this is an i64 (1)
+print(places([v, n]))
+# message at 32: mismatched-types: an element of a List[f64] is an f64, but this is a bool (4)
+rows: List[List[f64]] = [[n], [true]]
+# message at 49: mismatched-types: an element of a List[(x: f64, y: f64)] is a tuple (x: f64, y: f64), but this is an i64 (1)
+apart: List[List[(x: f64, y: f64)]] = [[v, t], [n]]
+# message at 35: mismatched-types: an element of a List[f64] is an f64, but this is a bool (4)
+mixed(k: i64) -> List[f64] := [k, true]
+# message at 19: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+number: f64 = [v, t]
+moved := [1]
+# message at 15: mismatched-types: a list's elements share one type, but this is a bool and the first a List[i64] (4)
+print([moved, true])
+print(moved)
+# Nothing says a type for these.
+# message at 14: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+alone := [v, t]
+# message at 11: mismatched-types: a list's elements share one type, but this is a Vec2 and the first a tuple (x: f64, y: f64) (1)
+print([t, v])
+# message at 11: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+print([v, t].len())
+# message at 14: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+for p in [v, t] do print(p.x)
+# message at 12: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+print([[v, t]])
+# message at 13: mismatched-types: a list's elements share one type, but this is a List[(x: f64, y: f64)] and the first a List[Vec2] (3)
+print([[v], [t]])
+# message at 11: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+print([v, t] == [t])
+# message at 16: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+print(ends([v, t], t))
+# message at 15: mismatched-types: a list's elements share one type, but this is a tuple (x: f64, y: f64) and the first a Vec2 (1)
+print((v, [v, t]))
+# message at 11: mismatched-types: the values after `then` and `else` have one type, but these are a List[i64] and a list of decimals (2)
+picked := if n > 1 then [n] else [0.5]
+print(early(n))
+# What settled first stays.
+xs := [n, 0]
+# message at 11: mismatched-types: an element of `xs` is an i64, but this is a decimal (3)
+xs.append(0.5)
+waits := []
+waits.append([n])
+# message at 14: mismatched-types: `waits` became a List[List[i64]] on line 58, but this is a list of decimals (5)
+waits.append([0.5])
