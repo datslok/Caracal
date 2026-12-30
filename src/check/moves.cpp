@@ -103,6 +103,13 @@ diagnostics::Reported BodyChecker::reportParameterMoved(const Operand& list) {
                                                context.names.text(info->name)),
                                    {help});
     }
+    // `again = xs`: the function gets `xs` too, so saying `keep` would not help.
+    if (filling || defaultOf) {
+        return context.reportError(
+            diagnostics::Kind::movedOutOfList, list.span,
+            std::format("`{}` still needs `{}` itself, so a default can't take it", context.nameOf(*info), name),
+            {help});
+    }
     const base::NameId parameter = body().locals[program::LocalId{.value = list.placeLocal.value_or(list.id)}].name;
     const auto found = std::ranges::find(info->parameterNames, parameter);
     if (found == info->parameterNames.end()) {

@@ -240,3 +240,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `plan-call-table` (Dec 30 2026)
 
 - Docs only: a table test of calls goes on the roadmap before `animate`, the user's choice after the sixteenth meeting of rules nobody had tried together ([MISTAKES.md](MISTAKES.md)). `animate` mixes nearly all of them in one call.
+
+### `default-takes-list` (Dec 30 2026)
+
+- **A left-out default naming a list no longer empties it:** `show(x, p = x)` gave `p` the list and left `x` empty inside `show`, with no message, where `x` has no type or a `T`. Found by planning the table of calls, with a struct holding a list as the state.
+- **Why it did:** whether a default may keep its value was asked at the definition alone, where an untyped parameter's type isn't known; filling it in moved the list unasked.
+- **The help was wrong too, with every type written:** "write `keep x`" never helped, as the function still gets `x`. A default has a message of its own, offering only `x.copy()`.

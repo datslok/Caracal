@@ -62,12 +62,12 @@ void BodyChecker::checkDefaults(const std::vector<bool>& wanted) {
             const std::size_t errorsBefore = context.collector.errorCount();
             defaultOf = index;
             checkNodes(*info->defaults[index]);
-            defaultOf.reset();
             Operand value = asValue(pop());
             const bool isEmpty = mayBecome(value, asked);
             // Asked once, as asking tells what isn't a value, or can't be kept.
             const bool usable = isEmpty || (value.kind != OperandKind::error && !typeFromBroken(value, asked) &&
                                             isValue(value) && !mayOwn(value, "", asked));
+            defaultOf.reset();
             if (usable && asked != Type::nothing && !meets(value, asked)) {
                 reportMisfit(value, asked, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
@@ -287,8 +287,14 @@ void BodyChecker::takeDefault(std::size_t parameter) {
                                       describeOperand(value))));
         return;
     }
+    // Asked here too: at the definition a parameter's type may not be known yet, so whether it holds a list neither.
+    if (const std::optional<ErrorCause> told = mayOwn(value, "", declared)) {
+        fail(*told);
+        return;
+    }
     const Type type = declared.value_or(defaultType(value));
-    const program::InstructionId stored = own(value, type, MovedInto::structure);
+    const program::InstructionId stored =
+        own(value, type, MovedInto::definition, std::string(context.names.text(name)));
     const auto local = static_cast<std::uint32_t>(body().locals.size());
     body().locals.push({.name = name, .type = type, .storage = program::LocalId{.value = local}});
     // A `mut` one with a default was reported; as a variable its call says nothing more.
