@@ -3,10 +3,10 @@
 const size := 16                  # cells along each side of the board
 const cellSide := 32
 
-snakeColor := (90, 200, 110)
-headColor := (170, 240, 150)
-deadColor := (120, 120, 120)
-foodColor := (230, 70, 60)
+const snakeColor := (90, 200, 110)
+const headColor := (170, 240, 150)
+const deadColor := (120, 120, 120)
+const foodColor := (230, 70, 60)
 
 Cell := struct
     x: i64

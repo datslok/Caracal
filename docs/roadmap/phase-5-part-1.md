@@ -12,3 +12,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] A number read from one stays a written number, `x: u8 = green[0]` (syntax.md)
 - [x] Structs, one breaking its own `check` told while compiling (syntax.md): `const-structs`
 - [x] A struct leaving a field to its default, `const ball := Ball(1)` (consts.md): `const-struct-defaults`
+
+**Phase 5**
+
+- [x] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
+    - [x] Snake's colours made `const`s: `snake-const-colors`
