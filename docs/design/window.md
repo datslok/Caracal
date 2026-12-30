@@ -91,6 +91,22 @@ for i in 1 ..< points.len() do
 - **What is drawn later covers what was drawn before.**
 - **Left out until something needs them:** a circle's outline, see-through colours, and one call for many points.
 
+## A simulation is watched while it is measured
+
+**The user's choice, Dec 30 2026: the ideal gas is shown while it is measured,** its four gases side by side, and its table is printed after:
+
+```
+while window.isOpen() and gases[0].time < measuredFor do
+    for i in 0 ..< gases.len() do
+        gases[i].step(0.01)
+        draw(window, gases[i], corners[i])
+    window.show()
+```
+
+**Why:** the picture shows what the table says. That the numbers come last is no loss: "if you just want the numbers at once you just dont ask for an animation" (the user's reason). Weighed: the table first, at once, then a gas of its own to look at, which isn't one of those measured.
+
+**What is measured never depends on the window** (brought by the user the same day): the simulation says when it is done, and the window then closes by itself. Closed early, it only ends the watching: the rest is calculated at once, and the table is the same.
+
 ## For now, something playable
 
 **The user's choice, Dec 28 2026:** something to play with first; the window is designed much more carefully with the plots (phase 13), so nothing here binds them. Until then:

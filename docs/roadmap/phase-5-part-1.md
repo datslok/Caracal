@@ -36,3 +36,8 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Snake drawn and steered with y growing up
 - [x] Decided: a line's ends are round (`window-lines-circles`, the user's choice, Dec 30 2026; window.md)
 - [x] Built: `window.line` and `window.circle`, smooth: `window-lines-circles` (window.md)
+
+**Phase 5**
+
+- [x] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
+    - [x] The ideal gas moving on screen while it is measured, its checks kept (window.md): `ideal-gas-window`

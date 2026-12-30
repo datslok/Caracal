@@ -1,5 +1,5 @@
 # An ideal gas in a flat box: particles that never notice each other, bouncing off the walls.
-# The push they give the walls is measured and compared with the gas law, P A = N k T.
+# The push they give the walls is measured while you watch, and compared with the gas law, P A = N k T.
 # Units where a particle's mass and Boltzmann's constant k are both 1.
 
 Vec2 := struct
@@ -65,11 +65,52 @@ gases := [
     fill(2000, Vec2(2, 1), 1.0),
     fill(1000, Vec2(2, 1), 2.0)
 ]
+
+const measuredFor := 20
+const timeStep := 0.01
+
+const scale := 240                # a box's side of length 1, in the window
+const gap := 20                   # between the boxes, and around them
+const dotRadius := 2.5
+const wallThickness := 2
+const wallColor := (110, 110, 120)
+const gasColor := (90, 170, 240)
+
+# With the window's origin in the box's corner, a place in the gas only has to be scaled.
+draw(mut window: Window, gas: Gas, corner: (x: f64, y: f64)) :=
+    window.origin = corner
+    for p in gas.particles do
+        window.circle((p.position.x * scale, p.position.y * scale), dotRadius, gasColor)
+
+    # A particle turns when its middle is at a wall, so the walls are drawn its radius further out.
+    out := dotRadius + wallThickness / 2
+    right := gas.size.x * scale + out
+    top := gas.size.y * scale + out
+    window.line((-out, -out), (right, -out), wallThickness, wallColor)
+    window.line((-out, top), (right, top), wallThickness, wallColor)
+    window.line((-out, -out), (-out, top), wallThickness, wallColor)
+    window.line((right, -out), (right, top), wallThickness, wallColor)
+
+# In the same order in the window: the first two above, the others below.
+window := Window(4 * scale + 3 * gap, 2 * scale + 3 * gap)
+corners := [
+    (gap, scale + 2 * gap),
+    (2 * scale + 2 * gap, scale + 2 * gap),
+    (gap, gap),
+    (2 * scale + 2 * gap, gap)
+]
+while window.isOpen() and gases[0].time < measuredFor do
+    for i in 0 ..< gases.len() do
+        gases[i].step(timeStep)
+        draw(window, gases[i], corners[i])
+    window.show()
+
 # N, A and T, then the pressure measured and the one the gas law gives.
 table := []
 for gas in mut gases do
-    while gas.time < 20 do
-        gas.step(0.01)
+    # A window closed early ends the watching, not the measuring.
+    while gas.time < measuredFor do
+        gas.step(timeStep)
     n := gas.particles.len()
     law := n * gas.temperature() / gas.area()
     table.append([n * 1.0, gas.area(), gas.temperature(), gas.pressure(), law])

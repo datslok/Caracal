@@ -147,3 +147,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A `nan` end drew nothing only by luck:** its length came out as 0, but every row's part was empty. The length is `nan` now, and a test holds it.
 - No blind reader: no rule of the language changed, only the built-in window.
 - Planted bugs: 11 tried, all caught.
+
+### `ideal-gas-window` (Dec 30 2026)
+
+- `examples/ideal_gas.car` shows its four gases side by side while it measures them ([window.md](design/window.md)). The user chose it over a table first and a gas to look at after, from two programs to run.
+- **How long you watch changes nothing:** my first version measured for as long as its window was open. The user brought ChatGPT's point that the simulation should say when it is done.
+- **Its table is as before,** digit for digit. Nothing in the compiler changed.
+- **The test's own `Window`** stands in for the real one, so what a program draws is counted with no picture read.
+- **A script's `const` can't be called as a parameter is:** `dt` and `radius` were refused beside `step(mut self, dt: f64)`, and are `timeStep` and `dotRadius`.
+- No blind reader: no rule of the language changed.
+- Planted bugs: 3 tried, all caught.
