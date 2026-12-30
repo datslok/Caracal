@@ -84,7 +84,22 @@ animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
 
 **The user's choice, Dec 30 2026: with no `until` it goes on forever,** until the window is closed. **Why:** `animate` has the loop, so nothing else says how many steps there are, and a pendulum or planets have no end of their own. Weighed: an error, as for the view, so that every calculation has a length; but a missing end only means that it keeps moving.
 
-**Still open:** pictures beside or above each other, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026, "a good place to start": several simulations are animated by describing one,** and Caracal moves, draws and places them all. Not built yet; `animateAll` is its working name:
+
+```
+show(gas: Gas) := dots(gas.particles, gas.size)
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1)
+animateAll(gases, g => g.step(0.01), show, settings)
+```
+
+- **Caracal picks the number of columns that makes the places largest,** filled in the list's order, left to right, then down, with equal gaps, the whole in the window's middle. It goes by the view, the window and the number of simulations, never by what moves, so the places stay put.
+- **All have the same view,** so sizes can be compared: a place is as large as the view, and a gas half as wide fills half of it.
+- **An `until` counts for each one:** each stops at its own end, and the animation ends when the last one stops.
+- **A name of its own,** as a function has one version, and a single simulation may itself be a list, as a drum is.
+
+**Why:** Caracal should "handle as much of the complexity as possible so the guy trying to look at his physics doesnt have to know about it" (the user's words). Weighed, both with `animate` and a list as its state: `column([row([…]), row([…])])`, laid out like the window, which the user found overly complex; and each picture moved by hand in one world, exact, but the places and gaps are worked out by the program ([research](../research/PLOTS.md)).
+
+**Still open:** two pictures of one simulation, as the pendulum beside its plot.
 
 ## The program keeps a live plot's points
 
