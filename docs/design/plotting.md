@@ -166,6 +166,25 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot
 
 **Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
 
+**The user's choice, Dec 30 2026: several lines in the live plot are a list of points,** one for each line. Not built yet:
+
+```
+plot = p => (p.time, p.angle)                                      # one line
+plot = p => [(p.time, p.kinetic()), (p.time, p.potential())]       # several lines
+```
+
+**Why:** `( )` is one point and `[ ]` several of the same thing, as `plot` takes a list of curves; a loop can make one point for each pendulum, however many there are; and each line has its own value across, so two pendulums' phase portraits fit in one plot. One line stays as it was. Weighed: a tuple of points, `((…), (…))`, written down first, until the user asked why it wasn't a list, but its length has to stand in the program; more numbers in one row, `(p.time, p.kinetic(), p.potential())`, shorter, but it reads as a point in 3D and all lines share what goes across; and `[point(p.time, p.kinetic(), red), …]`, each colour beside its line, but one line then needs the list too ([research](../research/PLOTS.md)).
+
+**The user's choice, Dec 30 2026: the live plot's settings are a `PlotSettings` inside the animation's,** and may be left out (ChatGPT's idea, pasted by the user):
+
+```
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(colors = [red, blue]))
+```
+
+**Why:** `animate` still has one settings struct, and what is added to plots later works in both. Weighed: `plotColors = […]` in `AnimationSettings`, which would repeat every plot setting there. A setting with no meaning beside an animation, as the window's width, is to be an error, not ignored (told to the user before the choice).
+
+**One line in one colour is built first** (the user's choice, the same day); several wait until a function given may give back one thing or a list of them.
+
 **The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`. Not built yet:
 
 ```
@@ -180,7 +199,7 @@ drawPendulum(p: Pendulum) :=
 
 **Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
 
-**Still open:** several live plots, or several lines in one, as two energies; line or dots, and the colours, here and in a plot alone; how a line and a circle in a picture say their colour and thickness.
+**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.
 
 ## The program keeps a live plot's points
 

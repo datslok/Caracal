@@ -51,3 +51,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)**
 
 - [x] Decided: a shape's size in the units of its position, its colour in its own call (plotting.md)
+- [x] Decided: the live plot has a point for each line, its `PlotSettings` inside the animation's (plotting.md)
