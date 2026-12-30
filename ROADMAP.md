@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
-- **Next:** Snake's colours made `const`s
-- **Then:** Decide first: how they are written, colours and a line's thickness too (window.md)
+- **In:** Shapes in the window: smooth lines and filled circles, beside the squares; researched first
+- **Next:** Decide first: how they are written, colours and a line's thickness too (window.md)
+- **Then:** The ideal gas moving on screen, its calculation and checks kept
 
 ---
 
@@ -52,8 +52,6 @@ Milestone: a pendulum swinging beside its own live plot.
 
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
-- [ ] A `const` can be a tuple or a struct, `const green := (40, 200, 80)`, so functions see a program's colours
-    - [ ] Snake's colours made `const`s
 - [ ] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [ ] Decide first: how they are written, colours and a line's thickness too (window.md)
     - [ ] The ideal gas moving on screen, its calculation and checks kept

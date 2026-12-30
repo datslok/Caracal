@@ -88,3 +88,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user noticed the folder at 6.5 GB: 3.2 the build, 3.2 `build/kept`, seven compilers saved for comparisons at about 400 MB each and a copy of phase 3 with its build. Those went, and `build/kept` is 28 MB.
 - At a session's end only the newest build stays, the user's choice: a step in the `new-session` skill. My first idea, deleting at each merge, would have missed trials that never reach one.
 - The small scripts and notes in `build/kept` stay, as git doesn't have them and `GAME_WINDOW.md` points to some.
+
+### `snake-const-colors` (Dec 30 2026)
+
+- Snake's four colours are `const`s, the last of the step that let a `const` be a tuple or a struct. The game plays as before: into the wall in a hidden window, its score printed.
