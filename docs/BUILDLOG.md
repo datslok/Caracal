@@ -176,3 +176,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **"Would that work for any physics?" changed the design:** `animate` had called `step(dt)` and read `time`, which a drum or a formula doesn't have. The step is now given, as the drawing is.
 - **ChatGPT's questions, pasted by the user, found two faults:** a list can't mix a line and a circle, and `+` between pictures copies them each time, 1,198 ms against 12 for 40,000 circles. `step` with `draw` was its pick too, over Claude's `step` with `picture`.
 - **Trials** are in `build/kept/plot/`, which git doesn't have.
+
+### `run-shown-examples` (Dec 30 2026)
+
+- Docs only: the mistake at 10, a claim reasoned and not measured. Explaining `animate`, Claude showed examples that couldn't compile, and `plan-change` asks for a run only of an option's example. The user chose that every example shown to them is run, with a stand-in for what isn't built.
+- **It stands in `CLAUDE.md`,** read in every session, as an explanation loads no skill. To make room, its dates say "the user's" for "the user's rule", and two sentences are shorter.

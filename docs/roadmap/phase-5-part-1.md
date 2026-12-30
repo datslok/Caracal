@@ -42,3 +42,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Shapes in the window: smooth lines and filled circles, beside the squares; researched first
     - [x] The ideal gas moving on screen while it is measured, its checks kept (window.md): `ideal-gas-window`
 - [x] A session's start no longer tells of a missing delete guard (hooks.md): `drop-guard-reminder`
+- [x] A mistake at 10: every example shown to the user is run first (`CLAUDE.md`, rule 1): `run-shown-examples`
