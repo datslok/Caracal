@@ -24,11 +24,33 @@ show()
 
 ## One function animates a simulation
 
-**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Not built yet; how it is written is still open, `animate(...)` only a working name.
+**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Not built yet.
 
 **Why:** "a physicist shouldnt need to know how to make an animation to be able to do it in caracal" (the user's words). They had noticed that the ideal gas was cluttered with animation code: 32 of its 100 lines that aren't blank only draw. Weighed: the program keeps its loop and Caracal only scales and places what is drawn, 6 lines instead of 32; what happens each frame is then seen in the program, but the loop is still written in every simulation.
 
 **The user's choice, Dec 30 2026: it needs no control while it runs, and nothing beyond 2D, for now.** A program steered by keys writes its own loop, as snake does.
+
+**The user's choice, Dec 30 2026: it is `animate(state, step, draw)`,** what it is, how it changes, and how it looks. `step` and `draw` are functions, unnamed or with names of the program's own:
+
+```
+animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size))
+
+moveGas(mut g: Gas) := g.step(0.01)
+drawGas(g: Gas) := dots(g.particles, g.size)
+animate(gas, moveGas, drawGas)
+```
+
+**Why:** it asks nothing of the simulation, which may be a struct, a list or a number, with or without a time: a drum's two lists that swap, or a formula of `t`. Weighed: a method `picture(self)` in the simulation, the shortest call, but drawing is then back inside the physics; `animate` calling `step(dt)` and reading `time` itself, which only some simulations have. Of the names, `move` says too little for a drum or a magnet's spins, and `picture` sounds as if it took a picture, not the function making one ([research](../research/PLOTS.md)).
+
+**With it** (told to the user before the choice):
+
+- **The starting state is drawn before the first step,** or the initial conditions are never seen.
+- **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
+- **`draw` only looks at the state** and gives one `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares.
+- **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
+- **Steps per frame and frames per second are settings,** apart from the time step, which stays in the program's own `step`. Steps are counted, not timed, so a slow computer gives the same numbers.
+
+**Still open:** how much of the world is shown, pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
 
