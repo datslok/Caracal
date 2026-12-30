@@ -47,3 +47,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **A basic plot, written in Caracal: one or more lines from lists, axes that fit themselves (plotting.md)**
 
 - [x] Fix first: a mistake in a step crashes the compiler beside an unnamed function: `given-beside-a-mistake`
+
+**Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)**
+
+- [x] Decided: a shape's size in the units of its position, its colour in its own call (plotting.md)

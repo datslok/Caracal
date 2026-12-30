@@ -202,3 +202,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The user turned down `overlay`, then a list, for the simplest plot,** both recommended by Claude: one shouldn't have to know of either. A question of theirs, curves made in a loop, showed that a list must still be taken.
 - **Claude first offered `plot(…)` then `show()`** without seeing that it breaks the rule that functions never see a script's variables; found when the user liked it.
 - **The order changed:** the animations come first, then functions taking any number of arguments, then the plot.
+
+### `decide-shape-sizes` (Dec 30 2026)
+
+- Docs only: in an animation, a shape's size is in the units of its position ([plotting.md](design/plotting.md)). The user first said SI units, then asked whether binding to them was wise; `planets.car`, in AU, shows why not.

@@ -154,6 +154,20 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot
 
 **Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
 
+**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`. Not built yet:
+
+```
+drawPendulum(p: Pendulum) :=
+    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
+    return overlay([line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)])
+```
+
+- **In metres, the rod is 2 cm thick;** shown from twice as far, it looks half as thick, as everything else does.
+- **What is too small to see is drawn larger by the program,** as planets are: with a view 3 AU high in a window 1080 dots high, the Earth's radius is 0.015 dots.
+- **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
+
+**Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
+
 **Still open:** several live plots, or several lines in one, as two energies; line or dots, and the colours, here and in a plot alone; how a line and a circle in a picture say their colour and thickness.
 
 ## The program keeps a live plot's points

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)
-- **Next:** Decide first: how a line and a circle say their colour and thickness
-- **Then:** Decide first: several live plots, or several lines in one; line or dots, colours
+- **Next:** Decide first: several live plots, or several lines in one; line or dots, colours
+- **Then:** `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; plotting.md)
-    - [ ] Decide first: how a line and a circle say their colour and thickness
     - [ ] Decide first: several live plots, or several lines in one; line or dots, colours
     - [ ] `animate(state, step, draw, settings)`, `animateAll`, pictures, `overlay`; the ideal gas rewritten
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, with axes that fit themselves
