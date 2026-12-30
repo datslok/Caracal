@@ -11,19 +11,20 @@ struct Picture {
     int height = 0;
 };
 
-// In the program's units, which a scaled screen shows as more dots than one.
+// Its edges, from the picture's top left corner, in the program's units, which a scaled screen shows as more dots than
+// one.
 struct Box {
-    double x;
-    double y;
-    double width;
-    double height;
+    double left;
+    double top;
+    double right;
+    double bottom;
 };
 
 // Each part from 0 to 255; one outside is taken to the nearest.
 unsigned int colorOf(long long red, long long green, long long blue);
 
-// Fills the dots of the box that lie in the picture. Each edge is rounded to a dot, never the size, so boxes side by
-// side meet. A place or size that is nan fills nothing.
+// Fills the dots of the box that lie in the picture. Each edge is rounded to a dot, so boxes sharing an edge meet. An
+// edge that is nan fills nothing.
 void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color);
 
 } // namespace runtime

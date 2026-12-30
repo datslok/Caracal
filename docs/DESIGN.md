@@ -89,7 +89,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 
 ### Phase 5: basic plots and animations
 
-- *Shapes:* whether y grows down or up; a place is a point, colour and thickness are given in each call ([window](design/window.md))
 - *Plots:* how a basic plot is written, alone in its window and beside a drawing ([plotting](design/plotting.md))
 
 ### Phase 6: everyday lists and functions

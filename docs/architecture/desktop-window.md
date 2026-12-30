@@ -19,7 +19,8 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 ## A frame
 
 - **Two pictures,** 32 bits a dot: the one being drawn and the last finished one, which Windows is given whenever it asks for the window again. `show` swaps them and makes the new one black.
-- **Units:** the program's are those of a 100% screen. A square's edges are multiplied by the screen's scale and then rounded, never its size, so squares side by side meet with no gap. Moved to another screen, the window gets new pictures at that scale, black until the next frame.
+- **Places:** `window.car` adds the program's origin and turns `y` over, as the runtime counts its rows from the top. It hands over a square's four edges, not its size: `corner.x + side` is added first, as a program does for the next square, so two side by side share an edge to the last digit.
+- **Units:** the program's are those of a 100% screen. An edge is multiplied by the screen's scale and then rounded, so squares sharing one meet with no gap. Moved to another screen, the window gets new pictures at that scale, black until the next frame.
 - **The beat:** each frame is due one step after the last was due, not after it came, so lateness doesn't add up. A frame late by a whole step starts the beat anew, as catching up would run a game too fast. The wait is on an exact timer (Windows 10 version 1803), else in whole milliseconds, and wakes for messages.
 - **Keys:** a press is kept from the moment its message is read, in one `show`, to the next `show`. A held key repeats in Windows, and only its first message counts.
 - **Closed,** by its button or Alt+F4: the pictures are freed, `isOpen` is false, and drawing on goes nowhere.
@@ -33,5 +34,5 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 
 ## Tests
 
-- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden, and `windowFrames` closes it after so many frames. `everyExampleRunsCleanly` (`tests/lessons_test.cpp`) runs the games in `examples/` with both. The runtime's tests read its picture in memory and post keys to it.
+- **Nothing is shown:** the setting `showWindows`, off in the tests, leaves a window made and drawn in but hidden, and `windowFrames` closes it after so many frames. `everyExampleRunsCleanly` (`tests/lessons_test.cpp`) runs the games in `examples/` with both. The runtime's tests read its picture in memory and post keys to it. Where `window.car` puts a square is tested by making its text the program's own struct, over functions that print what they are told.
 - **Not tested:** what Windows puts on the glass, two screens of different scales, and the beat's exactness, as tests use no real time.

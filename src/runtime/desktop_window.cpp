@@ -357,11 +357,11 @@ int caracalWindowIsOpen(long long number) {
     return window != nullptr && window->handle != nullptr ? 1 : 0;
 }
 
-void caracalWindowFill(long long number, double x, double y, double width, double height, long long red,
+void caracalWindowFill(long long number, double left, double top, double right, double bottom, long long red,
                        long long green, long long blue) {
     // A closed one's picture has no dots.
     if (const DesktopWindow* window = desktopWindow(number)) {
-        fillBox(window->drawn, {.x = x, .y = y, .width = width, .height = height}, window->scale,
+        fillBox(window->drawn, {.left = left, .top = top, .right = right, .bottom = bottom}, window->scale,
                 colorOf(red, green, blue));
     }
 }
