@@ -48,17 +48,8 @@ def run_hook(check, event, project=None, **variables):
                               capture_output=True, text=True, encoding="utf-8", timeout=60, env=environment)
 
 
-# Claude Code's user settings with the delete guard on.
-GUARDED = json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
-    {"type": "command", "command": "python -I C:/x/hooks/delete_guard.py"}]}]}})
-
-
-# The session-start check, with made-up user settings (None: no file), so what this PC has doesn't count.
-def run_start(project, settings=GUARDED):
-    with tempfile.TemporaryDirectory() as folder:
-        if settings is not None:
-            (Path(folder) / "settings.json").write_text(settings, encoding="utf-8")
-        return run_hook("session-start", {}, project, CLAUDE_CONFIG_DIR=folder)
+def run_start(project):
+    return run_hook("session-start", {}, project)
 
 
 class ReadingTheEvent(unittest.TestCase):
@@ -1427,7 +1418,7 @@ class BackgroundRuns(unittest.TestCase):
 
 
 # The session-start check (SessionStart): mistakes at 3 still waiting for the user's answer, shown to both; a plant
-# left in; a PC without the delete guard.
+# left in.
 class UndecidedMistakesAtStart(unittest.TestCase):
     def project(self, mistakes):
         folder = tempfile.TemporaryDirectory()
@@ -1466,19 +1457,12 @@ class UndecidedMistakesAtStart(unittest.TestCase):
             self.assertIn("plant.py --restore", text)
         self.assertNotIn("Decision needed", answer["systemMessage"])
 
-    # The delete guard is switched on once per PC, so a new one is easily forgotten.
-    def test_a_pc_without_the_delete_guard_is_told(self):
+    # The user's own hooks for every project are no business of this repo's, which others clone.
+    def test_nothing_is_told_about_the_users_own_settings(self):
         root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n")
-        elsewhere = GUARDED.replace("PreToolUse", "PostToolUse")
-        other = GUARDED.replace("delete_guard", "other")
-        for settings in [None, "{}", "{broken", '{"hooks": {}}', elsewhere, other]:
-            result = run_start(root, settings)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertNotEqual(result.stdout, "", settings)
-            answer = json.loads(result.stdout)
-            for text in [answer["systemMessage"], answer["hookSpecificOutput"]["additionalContext"]]:
-                self.assertIn("delete guard", text)
-                self.assertIn("install.py", text)
+        with tempfile.TemporaryDirectory() as folder:
+            result = run_hook("session-start", {}, root, CLAUDE_CONFIG_DIR=folder)
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
 
 
 if __name__ == "__main__":
