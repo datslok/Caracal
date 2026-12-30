@@ -73,7 +73,16 @@ settings := AnimationSettings(x = -1.5 .. 1.5, y = -1.5 .. 0.5)
 
 **The user's choice, Dec 30 2026: the view must be said,** so `animate` without settings is an error, and so are settings without `x` and `y`. This changes the same day's choice that the settings may be left out. **Why:** nobody gets a half-empty window and wonders why, and it can be loosened later with no old program breaking. Weighed: a standard view from -1 to 1 both ways, so the shortest call works, but half of a gas 2 wide is then out of sight, and planets altogether, with no message. Left out: fitted to the first picture, which a pendulum starting at one side swings out of.
 
-**Still open:** pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026: it ends when a condition on the state is true,** given in the call as `until`. Not built yet:
+
+```
+animate(pendulum, p => p.step(0.01), swing, settings, until = p => p.time >= 20)
+animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
+```
+
+**Why:** it says what is meant, and it can stop at an event, as a ball landing, with no length known beforehand. Weighed: a number of steps in the settings, `steps = 2000`, always exact and fit for a simulation without a time, but worked out by hand from the time step ([research](../research/PLOTS.md)). A sum of time steps is rounded, so a condition on time may take one step more: up to 10 by 0.01 takes 1,001.
+
+**Still open:** when it ends if no `until` is given; pictures beside or above each other, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
 
