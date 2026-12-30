@@ -60,7 +60,9 @@ animate(gas, stepGas, drawGas, settings)
 
 It holds what is true for the whole animation: the window's size, frames per second, steps per frame, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
 
-**Still open:** how much of the world is shown, pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
+**The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. Not built yet. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
+
+**Still open:** how the view is written, and what is shown when it isn't said; pictures beside or above each other, when it ends, and several simulations at once, as the ideal gas's four.
 
 ## The program keeps a live plot's points
 
