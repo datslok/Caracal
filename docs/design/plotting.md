@@ -21,3 +21,16 @@ show()
 - **Everywhere Caracal runs,** ClowderOS included, with no Python installed.
 
 **Why:** quick prototyping rarely needs unusual plots (the user's experience), and a bridge would need Python installed, pass big data across slowly, and mix two languages' errors.
+
+## The program keeps a live plot's points
+
+**The user's choice, Dec 30 2026: the program keeps the points in lists of its own, and hands the lists over each frame.** Not built yet; the names, and how the plot is placed, are not decided:
+
+```
+times.append(time)
+angles.append(angle)
+window.plot(times, angles, corner, size, blue)
+window.show()
+```
+
+**Why:** the same kind of call draws a finished calculation and a live one, the lists stay the program's, to measure or print, and it fits a program that has the loop and [says everything in each call](window.md). Weighed: a plot that keeps the points, given one at a time, `graph.add(time, angle)`, as in VPython: no lists to look after, and `x` and `y` always arrive together, but lists already filled need a second way in. It can be written on top of this one later ([research](../research/PLOTS.md)).
