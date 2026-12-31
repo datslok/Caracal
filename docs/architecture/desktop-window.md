@@ -7,7 +7,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 ## Three layers
 
 - **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
-- **Seven functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **Eight functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
 ## Joining `window.car`
@@ -21,6 +21,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 - **Two pictures,** 32 bits a dot: the one being drawn and the last finished one, which Windows is given whenever it asks for the window again. `show` swaps them and makes the new one black.
 - **Places:** `window.car` adds the program's origin and turns `y` over, as the runtime counts its rows from the top. It hands over a square's four edges, not its size: `corner.x + side` is added first, as a program does for the next square, so two side by side share an edge to the last digit.
 - **Units:** the program's are those of a 100% screen. An edge is multiplied by the screen's scale and then rounded, so squares sharing one meet with no gap. Moved to another screen, the window gets new pictures at that scale, black until the next frame.
+- **The clip** (`caracalWindowClip`, only `animate.car`'s so far): what is drawn after it stays within a box, until the frame is shown. Its edges are kept in the program's units and fall on dots as a square's do, so two clips sharing an edge share no dot. A shape is cut before its dots are worked out, so what lies outside costs nothing.
 - **The beat:** each frame is due one step after the last was due, not after it came, so lateness doesn't add up. A frame late by a whole step starts the beat anew, as catching up would run a game too fast. The wait is on an exact timer (Windows 10 version 1803), else in whole milliseconds, and wakes for messages.
 - **Keys:** a press is kept from the moment its message is read, in one `show`, to the next `show`. A held key repeats in Windows, and only its first message counts.
 - **Closed,** by its button or Alt+F4: the pictures are freed, `isOpen` is false, and drawing on goes nowhere.

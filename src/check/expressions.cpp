@@ -2093,7 +2093,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                         : std::nullopt) {
             note(*told);
         } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
-            note(reportWrongArgument(called, index, argument, *parameterType));
+            const std::optional<ErrorCause> told =
+                typeOf(argument) ? brokenForTuple(argument.type, *parameterType) : std::nullopt;
+            note(told ? *told : reportWrongArgument(called, index, argument, *parameterType));
         } else if (!called.brokenSignature && !called.builds) {
             const std::optional<std::uint32_t> interface = called.parameterInterfaces[index];
             const std::optional<Type> signature = called.parameterSignatures[index];

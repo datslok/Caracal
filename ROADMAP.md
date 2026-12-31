@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** `animateAll`, several simulations at once (animations.md); the ideal gas rewritten
-- **Then:** Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
+- **Next:** Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
+- **Then:** Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] `animateAll`, several simulations at once (animations.md); the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
@@ -121,6 +120,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] The same for a slice given back, `x := mut middle(u)`
 - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
 - [ ] A mistake in `mass := 0.0 $` also calls `mass` ambiguous in a struct's `check mass > 0` (structs.md)
+- [ ] A struct with a broken line, set, returned or put in a list as an `(x, y)`, gives a second message
 - [ ] The help for `x.start` on a `T` offers an interface with `start`, which no interval fits (intervals.md)
 - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
 - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size

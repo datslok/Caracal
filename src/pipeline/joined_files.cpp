@@ -3,6 +3,7 @@
 #include "program/joined_files.h"
 #include "runtime/car_files.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -112,9 +113,11 @@ void join(lex::TokenizedFile& tokens, std::string_view fileName, std::span<const
 
 void joinFiles(lex::TokenizedFile& tokens, source::SourceFiles& files, base::Interner& names,
                const lex::Options& options, diagnostics::Collector& collector) {
-    const std::optional<base::NameId> animate = names.find(program::animateName);
     const std::optional<base::NameId> window = names.find(program::windowName);
-    const bool animates = animate && !definesForAll(tokens, *animate);
+    const bool animates = std::ranges::any_of(program::animateNames, [&](std::string_view name) {
+        const std::optional<base::NameId> animate = names.find(name);
+        return animate && !definesForAll(tokens, *animate);
+    });
     // animate.car draws in the built-in window, whatever the program calls so.
     const bool needsWindow = animates || (window && !defines(tokens, *window));
     if (animates) {

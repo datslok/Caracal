@@ -17,6 +17,7 @@ enum class WindowFunction : std::uint8_t {
     isOpen,
     fill,
     stroke,
+    clip,
     pressed,
     show,
     close,
@@ -42,6 +43,7 @@ inline constexpr std::array fill = {Type::i64, Type::f64, Type::f64, Type::f64,
                                     Type::f64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array stroke = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64,
                                       Type::f64, Type::i64, Type::i64, Type::i64};
+inline constexpr std::array clip = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64};
 inline constexpr std::array pressed = {Type::i64, Type::i64};
 inline constexpr std::array show = {Type::i64, Type::f64};
 inline constexpr std::array close = {Type::i64};
@@ -53,6 +55,7 @@ inline constexpr std::array windowFunctions = {
     WindowFunctionRow{.name = "caracalWindowIsOpen", .parameters = window_parameters::isOpen, .gives = Type::boolean},
     WindowFunctionRow{.name = "caracalWindowFill", .parameters = window_parameters::fill, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowStroke", .parameters = window_parameters::stroke, .gives = Type::nothing},
+    WindowFunctionRow{.name = "caracalWindowClip", .parameters = window_parameters::clip, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowPressed", .parameters = window_parameters::pressed, .gives = Type::boolean},
     WindowFunctionRow{.name = "caracalWindowShow", .parameters = window_parameters::show, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowClose", .parameters = window_parameters::close, .gives = Type::nothing},

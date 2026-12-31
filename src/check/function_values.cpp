@@ -904,6 +904,9 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     const Operand answer = {.kind = OperandKind::value, .type = gives};
     const Operand result = wanted.givesSeveral && isOneThing(answer) ? asSeveral(answer) : answer;
     if (program::isToChange(wanted.givenBack) ? !fits(result, wanted.element) : !meets(result, wanted.element)) {
+        if (const std::optional<ErrorCause> broken = brokenForTuple(gives, wanted.element)) {
+            return {.unknown = broken};
+        }
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
                                   wanted.givesSeveral ? describeSeveral(wanted.element) : describe(wanted.element)));
     }

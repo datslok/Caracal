@@ -193,7 +193,7 @@ animate(counter, stepCounter, drawCounter, settings, time = c => if c.steps < 3 
     CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
 }
 
-// 2 by 1 in a window 100 by 100: 50 to a unit, 25 left empty above and below, covered after the shapes. Black, as no
+// 2 by 1 in a window 100 by 100: 50 to a unit, 25 left empty above and below, where no shape reaches. Black, as no
 // background is said.
 TEST(aViewIsFittedWholeInTheMiddleOfTheWindow) {
     const std::string drawn = drawnBy("animateWide", R"(
@@ -204,12 +204,9 @@ shapes(m: i64) := overlay([circle((1, 0.5), 0.1, ink), line((0, 0), (2, 1), 2, (
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     const std::string picture = R"(0.0 0.0 100.0 100.0 0 0 0
+0.0 25.0 100.0 75.0
 50.0 50.0 50.0 50.0 5.0 255 0 0
 0.0 75.0 100.0 25.0 1.0 1 2 3
-0.0 0.0 0.0 100.0 0 0 0
-100.0 0.0 100.0 100.0 0 0 0
-0.0 0.0 100.0 25.0 0 0 0
-0.0 75.0 100.0 100.0 0 0 0
 1000.0
 )";
     CHECK_EQUAL(drawn, picture + picture + "-1\n");
@@ -224,7 +221,9 @@ told(reach: f64, size: i64) :=
     start := (0.0, 0.0)
     end := (reach, reach)
     shapes := [line(start, end), line(start, end, 3), line(start, end, color = ink), line(start, end, 0.5, ink), circle(start, reach / 8, ink)]
-    drawInView(Window(size, size), shapes, settings)
+    window := Window(size, size)
+    fillBackground(window, settings)
+    drawInView(window, shapes, settings, layOut(1, settings), 0)
 told(0.0009765625, 100)
 told(2, 100)
 told(1099511627776, 100)
@@ -235,9 +234,8 @@ told(2, 1000)
         const std::string corner = "0.0 " + size + " ";
         const std::string shapes = line + "1.0 255 255 255\n" + line + "1.5 255 255 255\n" + line + "1.0 255 0 0\n" +
                                    line + "0.25 255 0 0\n" + corner + corner + radius + " 255 0 0\n";
-        const std::string sides = "0.0 0.0 0.0 " + size + " 0 0 0\n" + size + " 0.0 " + size + " " + size + " 0 0 0\n";
-        const std::string strips = "0.0 0.0 " + size + " 0.0 0 0 0\n" + corner + size + " " + size + " 0 0 0\n";
-        return "0.0 0.0 " + size + " " + size + " 0 0 0\n" + shapes + sides + strips;
+        const std::string whole = "0.0 0.0 " + size + " " + size;
+        return whole + " 0 0 0\n" + whole + "\n" + shapes;
     };
     const std::string small = picture("100.0", "12.5");
     CHECK_EQUAL(drawn, small + small + small + picture("1000.0", "125.0"));
@@ -251,17 +249,20 @@ told(width: i64, height: i64) :=
     heights := [0, 0.5]
     none: List[f64] = []
     shapes := [dots(heights, h => (2 * h, h)), dots(none, h => (h, h)), dots(heights, h => (h, 0), 8, ink), dots([(1, 0.5)], p => p, color = ink)]
-    drawInView(Window(width, height), shapes, settings)
+    window := Window(width, height)
+    fillBackground(window, settings)
+    drawInView(window, shapes, settings, layOut(1, settings), 0)
 told(100, 50)
 told(1000, 500)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
+0.0 0.0 100.0 50.0
 0.0 50.0 0.0 50.0 1.5 255 255 255
 50.0 25.0 50.0 25.0 1.5 255 255 255
 0.0 50.0 0.0 50.0 4.0 255 0 0
 25.0 50.0 25.0 50.0 4.0 255 0 0
 50.0 25.0 50.0 25.0 1.5 255 0 0
-0.0 0.0 0.0 50.0 0 0 0
+0.0 0.0 1000.0 500.0 0 0 0
 )"));
     CHECK(drawn.find("500.0 250.0 500.0 250.0 1.5 255 255 255\n") != std::string::npos);
     CHECK(drawn.find("250.0 500.0 250.0 500.0 4.0 255 0 0\n") != std::string::npos);
@@ -272,9 +273,9 @@ TEST(aBoxIsTheOutlineBetweenTwoCorners) {
     const std::string drawn = drawnBy("animateBox", R"(
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50)
 shapes := [box((0.5, 0), (2, 1)), box((2, 0), (0.5, 1), 4, ink), box((0, 0), (1, 1), color = ink)]
-drawInView(Window(100, 50), shapes, settings)
+drawInView(Window(100, 50), shapes, settings, layOut(1, settings), 0)
 )");
-    CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
+    CHECK_EQUAL(drawn, R"(0.0 0.0 100.0 50.0
 25.0 50.0 100.0 50.0 1.0 255 255 255
 100.0 50.0 100.0 0.0 1.0 255 255 255
 100.0 0.0 25.0 0.0 1.0 255 255 255
@@ -287,8 +288,7 @@ drawInView(Window(100, 50), shapes, settings)
 50.0 50.0 50.0 0.0 1.0 255 0 0
 50.0 0.0 0.0 0.0 1.0 255 0 0
 0.0 0.0 0.0 50.0 1.0 255 0 0
-0.0 0.0 0.0 50.0 0 0 0
-)"));
+)");
 }
 
 // The program's own structs, a place of its own type, and its own function saying where, asked once for each picture.
@@ -323,11 +323,8 @@ add(mut m: i64) := m += 1
 animate(moved, add, m => circle((0, 0), 1, ink), settings, until = m => m >= 1, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 300.0 200.0 0 0 0
+100.0 0.0 200.0 200.0
 150.0 50.0 150.0 50.0 50.0 255 0 0
-0.0 0.0 100.0 200.0 0 0 0
-200.0 0.0 300.0 200.0 0 0 0
-0.0 0.0 300.0 0.0 0 0 0
-0.0 200.0 300.0 200.0 0 0 0
 1000.0
 )"));
 }
@@ -341,11 +338,8 @@ add(mut m: i64) := m += 1
 animate(moved, add, m => circle((1, 0.5), 0.1, ink), settings, until = m => m >= 1, time = m => m)
 )");
     const std::string picture = R"(0.0 0.0 100.0 100.0 250 240 230
+0.0 25.0 100.0 75.0
 50.0 50.0 50.0 50.0 5.0 255 0 0
-0.0 0.0 0.0 100.0 250 240 230
-100.0 0.0 100.0 100.0 250 240 230
-0.0 0.0 100.0 25.0 250 240 230
-0.0 75.0 100.0 100.0 250 240 230
 1000.0
 )";
     CHECK_EQUAL(drawn, picture + picture + "-1\n");
@@ -362,6 +356,7 @@ shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1)), circle((1, 0.5),
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
+0.0 0.0 100.0 50.0
 50.0 25.0 50.0 25.0 5.0 255 255 255
 0.0 50.0 100.0 0.0 1.0 255 255 255
 50.0 25.0 50.0 25.0 1.0 255 0 0
@@ -379,6 +374,7 @@ shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1)), circle((1, 0.5),
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 250 240 230
+0.0 0.0 100.0 50.0
 50.0 25.0 50.0 25.0 5.0 10 20 30
 0.0 50.0 100.0 0.0 1.0 10 20 30
 50.0 25.0 50.0 25.0 1.0 255 0 0
@@ -476,6 +472,7 @@ shapes(m: i64) := overlay([spot(0.1), overlay([spot(0.2), spot(0.3)]), spot(0.4)
 animate(moved, add, shapes, settings, until = m => true, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 100.0 100.0 0 0 0
+0.0 0.0 100.0 100.0
 10.0 100.0 10.0 100.0 50.0 255 0 0
 20.0 100.0 20.0 100.0 50.0 255 0 0
 30.0 100.0 30.0 100.0 50.0 255 0 0
@@ -494,10 +491,10 @@ spot(x: f64) := circle((x, 0), 0.5, ink)
     const std::string end = "\nanimate(moved, add, shapes, settings, until = m => true, time = m => m)\n";
     const std::string first = "10.0 100.0 10.0 100.0 50.0 255 0 0\n";
     const std::string second = "20.0 100.0 20.0 100.0 50.0 255 0 0\n";
-    const std::string blackAll = "0.0 0.0 100.0 100.0 0 0 0\n";
-    const std::string blackLeft = "0.0 0.0 0.0 100.0 0 0 0\n";
+    const std::string start = "0.0 0.0 100.0 100.0 0 0 0\n0.0 0.0 100.0 100.0\n";
+    const std::string shown = "1000.0\n";
     const std::string both = drawnBy("animateList", settings + "shapes(m) := [spot(0.1), spot(0.2)]" + end);
-    CHECK(both.starts_with(blackAll + first + second + blackLeft));
+    CHECK(both.starts_with(start + first + second + shown));
     const std::string looped = drawnBy("animateLoopedList", settings + R"(shapes(m) :=
     all := []
     for i in 1 .. 2 do all.append(spot(i / 10))
@@ -506,7 +503,7 @@ spot(x: f64) := circle((x, 0), 0.5, ink)
     const std::string mixed = drawnBy("animateMixed", settings + R"(shapes(m) -> Picture* :=
     if m == 1 then return []
     return spot(0.1))" + end);
-    CHECK(mixed.starts_with(blackAll + first + blackLeft));
+    CHECK(mixed.starts_with(start + first + shown));
     // The second picture, after one step, is empty.
     CHECK_EQUAL(mixed.rfind(first), mixed.find(first));
 }
@@ -622,4 +619,194 @@ if Choice().animate then animate(counter, stepCounter, drawCounter, settings, un
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "0\n1\n");
+}
+
+// Each with a length of its own, so an end of its own.
+const std::string severalCounting = R"(Counter := struct
+    most: i64
+    steps: i64 = 0
+stepCounter(mut c: Counter) := c.steps += 1
+drawCounter(c: Counter) :=
+    print(c.most, c.steps)
+    return circle((0, 0), 0.5, (255, 0, 0))
+isDone(c: Counter) := c.steps >= c.most
+settings := AnimationSettings(x = -1 .. 1, y = -1 .. 1, width = 100, height = 80, framesPerSecond = 1000, speed = 100)
+counters := [Counter(8), Counter(3), Counter(15)]
+)";
+
+// 6 steps a picture. All are drawn in the list's order before any step and in every picture, a finished one too, and
+// the last to end ends it all.
+TEST(severalAreAnimatedEachToItsOwnEnd) {
+    const ProgramRun run = animated("animateAllEnds", severalCounting + R"(
+animateAll(counters, stepCounter, drawCounter, settings, until = isDone)
+print(true, counters[0].steps, counters[1].steps, counters[2].steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"(8 0
+3 0
+15 0
+8 6
+3 3
+15 6
+8 8
+3 3
+15 12
+8 8
+3 3
+15 15
+true 8 3 15
+)");
+}
+
+// Asked after a step, never before the first, as for one; a second animation goes on from there.
+TEST(severalAnimatedAgainGoOnFromTheFirst) {
+    const ProgramRun run = animated("animateAllTwice", severalCounting + R"(
+animateAll(counters, stepCounter, c => overlay([]), settings, until = isDone)
+animateAll(counters, stepCounter, c => overlay([]), settings, until = isDone)
+print(counters[0].steps, counters[1].steps, counters[2].steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "9 4 16\n");
+}
+
+// 0.1 seconds a picture on every clock, wherever it starts: 26 steps of 1/256, 13 of 1/128 and 7 of 1/64.
+TEST(severalKeepTheirOwnClocksTogether) {
+    const ProgramRun run = animated("animateAllClocks", R"(Clock := struct
+    dt: f64
+    time: f64
+    steps: i64 = 0
+    step(mut self) :=
+        self.time += self.dt
+        self.steps += 1
+show(c: Clock) :=
+    print(c.steps)
+    return overlay([])
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+clocks := [Clock(1 / 256, 0), Clock(1 / 128, 50), Clock(1 / 64, -50)]
+animateAll(clocks, c => c.step(), show, settings, time = c => c.time)
+)",
+                                    3);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n0\n0\n26\n13\n7\n52\n26\n13\n");
+}
+
+TEST(aClockStandingStillAmongSeveralStopsTheProgram) {
+    const ProgramRun run = animated("animateAllStuck", severalCounting + R"(
+animateAll(counters, stepCounter, c => overlay([]), settings, time = c => if c.most == 3 then 1.0 else (c.steps * 1.0))
+)");
+    CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
+    CHECK(run.errors.find("called from program.car:12:1") != std::string::npos);
+}
+
+// With an `until`, one that hasn't ended is enough to stop the program; with none, closing is the end.
+TEST(severalClosedEarlyStopTheProgramOnlyWithAnUntil) {
+    const ProgramRun stopped = animated("animateAllClosed", severalCounting + R"(
+animateAll(counters, stepCounter, c => overlay([]), settings, until = isDone)
+print(true)
+)",
+                                        2);
+    CHECK_EQUAL(stopped.errors,
+                "the window was closed before the animation's `until` was true, so the program stops\n");
+    CHECK_EQUAL(stopped.output, "");
+    CHECK_EQUAL(stopped.exitCode, 0ul);
+    const ProgramRun endless = animated("animateAllEndless", severalCounting + R"(
+animateAll(counters, stepCounter, c => overlay([]), settings)
+print(counters[0].steps, counters[1].steps)
+)",
+                                        3);
+    CHECK_EQUAL(endless.errors, "");
+    CHECK_EQUAL(endless.output, "12 12\n");
+}
+
+// Three views 20 by 20, 10 pixels to a unit in two columns and a twentieth between them, the whole in the middle of a
+// window 100 wider than it: left to right, then down. A shape is drawn within its own view's place alone.
+TEST(severalAreLaidOutInTheListsOrder) {
+    const std::string drawn = drawnBy("animateAllPlaces", R"(
+settings := AnimationSettings(x = 0 .. 20, y = -10 .. 10, width = 510, height = 410, framesPerSecond = 1000, speed = 50)
+moved := [1, 2, 3]
+add(mut m: i64) := m += 1
+animateAll(moved, add, m => circle((m, 0), 1, ink), settings, until = m => true, time = m => m)
+)");
+    CHECK(drawn.starts_with(R"(0.0 0.0 510.0 410.0 0 0 0
+50.0 0.0 250.0 200.0
+60.0 100.0 60.0 100.0 10.0 255 0 0
+260.0 0.0 460.0 200.0
+280.0 100.0 280.0 100.0 10.0 255 0 0
+50.0 210.0 250.0 410.0
+80.0 310.0 80.0 310.0 10.0 255 0 0
+1000.0
+)"));
+}
+
+// Worked out by a script trying every number of columns; of two as large, the fewer columns.
+TEST(theNumberOfColumnsMakesTheViewsLargest) {
+    const std::string drawn = drawnBy("animateAllColumns", R"(
+told(across: f64, up: f64) :=
+    settings := AnimationSettings(x = 0 .. across, y = 0 .. up)
+    columns := []
+    for count in [1, 2, 3, 4, 5, 12, 100] do columns.append(layOut(count, settings).columns)
+    print(columns)
+told(2, 1)
+told(1, 3)
+told(1, 1)
+)");
+    CHECK_EQUAL(drawn, "[1, 1, 2, 2, 2, 3, 10]\n[1, 2, 3, 4, 5, 6, 25]\n[1, 2, 3, 2, 3, 4, 13]\n");
+}
+
+TEST(oneOfAListIsDrawnAsOneAlone) {
+    const std::string start = R"(
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 300, height = 100, framesPerSecond = 1000, speed = 50)
+add(mut m: i64) := m += 1
+shapes(m: i64) := [box((0, 0), (2, 1)), dots([m], m => (m, 0.5))]
+)";
+    const std::string alone = drawnBy("animateAlone", start + R"(moved := 0
+animate(moved, add, shapes, settings, until = m => m >= 2, time = m => m)
+)");
+    CHECK_EQUAL(drawnBy("animateAllOne", start + R"(moved := [0]
+animateAll(moved, add, shapes, settings, until = m => m >= 2, time = m => m)
+)"),
+                alone);
+}
+
+// Nothing to show and nothing to wait for, with an `until` or without.
+TEST(noneOfThemOpensNoWindow) {
+    const std::string drawn = drawnBy("animateAllNone", R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1)
+none: List[i64] = []
+add(mut m: i64) := m += 1
+animateAll(none, add, m => overlay([]), settings, until = m => true)
+animateAll(none, add, m => overlay([]), settings)
+print(none)
+)");
+    CHECK_EQUAL(drawn, "[]\n");
+}
+
+// A drum is a list itself.
+TEST(eachOfSeveralMayBeAListItself) {
+    const ProgramRun run = animated("animateAllLists", R"(grow(mut xs: List[i64]) := xs.append(xs.len())
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+drums := [[0], [0, 1, 2]]
+animateAll(drums, grow, xs => dots(xs, x => (x, x)), settings, until = xs => xs.len() >= 4)
+print(drums)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[[0, 1, 2, 3], [0, 1, 2, 3]]\n");
+}
+
+// Either name brings the file, unless the program defines it; one of its own leaves the other built in.
+TEST(aProgramsOwnAnimateAllWins) {
+    const auto isJoined = [](const std::string& program) {
+        return runFrontEnd(program)->names.find("drawInView").has_value();
+    };
+    const std::string own = "animateAll(times: i64) :=\n    return times * 2\nprint(animateAll(21))\n";
+    CHECK_EQUAL(animated("ownAnimateAll", own).output, "42\n");
+    CHECK(!isJoined(own));
+    CHECK(isJoined("print(animateAll(21))\n"));
+    const ProgramRun both = animated("ownAnimateBesideAll", severalCounting + R"(
+animate(times: i64) := times * 2
+animateAll(counters, stepCounter, c => overlay([]), settings, until = isDone)
+print(animate(21), counters[2].steps)
+)");
+    CHECK_EQUAL(both.errors, "");
+    CHECK_EQUAL(both.output, "42 15\n");
 }

@@ -1,0 +1,27 @@
+# A struct with a broken line may have the field a tuple asks for, so only that line is told where it is given for one.
+Vec2 := struct
+    # message at 12: unexpected-character: unexpected character `$` (1)
+    x: f64 $
+    y: f64
+
+Body := struct
+    place: Vec2
+
+Kept := struct
+    point: (x: f64, y: f64)
+
+far(p: (x: f64, y: f64)) := p.x + p.y
+both(p: ((x: f64, y: f64), i64)) := p[1]
+apply(b: Body, f: Body -> (x: f64, y: f64)) := f(b)
+
+given(b: Body) :=
+    print(far(b.place))
+    print(Kept(b.place))
+    print(both((b.place, 1)))
+    print(apply(b, c => c.place))
+    # What isn't a tuple is told as ever, and so is a tuple of another length.
+    # message at 16: mismatched-types: `sqrt` takes a number, but this is a Vec2 (7)
+    # help: a struct goes in by a method of its own, `sqrt(self)` inside `Vec2`
+    print(sqrt(b.place))
+    # message at 16: wrong-argument-type: `both` takes a tuple ((x: f64, y: f64), i64) here, but this is a tuple (Vec2, whole number, whole number) (15)
+    print(both((b.place, 1, 2)))

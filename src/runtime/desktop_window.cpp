@@ -369,7 +369,7 @@ void caracalWindowFill(long long number, double left, double top, double right, 
     // A closed one's picture has no dots.
     if (const DesktopWindow* window = desktopWindow(number)) {
         fillBox(window->drawn, {.left = left, .top = top, .right = right, .bottom = bottom}, window->scale,
-                colorOf(red, green, blue));
+                colorOf(red, green, blue), window->clip);
     }
 }
 
@@ -378,7 +378,13 @@ void caracalWindowStroke(long long number, double startX, double startY, double 
     // A closed one's picture has no dots.
     if (const DesktopWindow* window = desktopWindow(number)) {
         drawStroke(window->drawn, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
-                   window->scale, colorOf(red, green, blue));
+                   window->scale, colorOf(red, green, blue), window->clip);
+    }
+}
+
+void caracalWindowClip(long long number, double left, double top, double right, double bottom) {
+    if (DesktopWindow* window = desktopWindow(number)) {
+        window->clip = {.left = left, .top = top, .right = right, .bottom = bottom};
     }
 }
 
@@ -401,6 +407,7 @@ void caracalWindowShow(long long number, double framesPerSecond) {
     const Picture finished = window->drawn;
     window->drawn = window->shown;
     window->shown = finished;
+    window->clip = everywhere;
     for (long long dot = 0; dot < dotCount(window->drawn); ++dot) {
         window->drawn.dots[dot] = 0;
     }
