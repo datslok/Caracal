@@ -205,6 +205,13 @@ told([2 * 10^9, 7 * 10^9])
 told([0, 1, 4.7, 4.8, 9.6], 5)
 told([2000, 2001], 5)
 told([0, 1, 2, -1, 9])
+told([0, 1, -1], 5)
+both := Axis()
+for value in [1, 2] do both.reach(value)
+both.grow(0)
+for value in [0.5, 2.5] do both.reach(value)
+both.grow(0)
+print(both.low, both.high, 1)
 )");
     checkRows(rowsOf(drawn), {{-1, 1, 1},
                               {0, 0.02, 1},
@@ -242,7 +249,11 @@ told([0, 1, 2, -1, 9])
                               {0, 1.2, 1},
                               {0, 2.5, 1},
                               {-3, 3, 1},
-                              {-4, 10, 1}});
+                              {-4, 10, 1},
+                              {-1, 1, 1},
+                              {0, 5, 1},
+                              {-6, 6, 1},
+                              {0, 3, 1}});
 }
 
 // Four pictures a second, so the fifth is the first with a curve, all of it; an animation that ends sooner shows it at
@@ -303,8 +314,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 60, time = m =
             CHECK_EQUAL(pictures[steps].pieces.front()[1], pictures[steps - 1].pieces.back()[3]);
         }
     }
-    // Five seconds long, then 10, 20, 40 and 80, and upwards once.
-    CHECK_EQUAL(jumps, 6u);
+    // Both axes at once, the time's 5 seconds long; then it is 10, 20, 40 and 80.
+    CHECK_EQUAL(jumps, 5u);
 }
 
 // As after a move to a screen of another scale.
@@ -324,15 +335,15 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m =
     }
 }
 
-// Twice round a circle in one picture: few pieces, every point within a quarter of a pixel of one, and none closes the
-// ring by a shortcut.
+// Twice round a figure eight in one picture, as it bends both ways: few pieces, each going on from the one before, and
+// every point within a quarter of a pixel of one.
 TEST(aLongCurveIsThinnedNoFurtherThanAQuarterOfAPixel) {
     const int count = 10000;
     const std::string drawn = plottedBy("plotThinned", R"(
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 20000)
 moved := 0
 add(mut m: i64) := m += 1
-turn(m: i64) := (cos(4 * pi * m / 10000), sin(4 * pi * m / 10000))
+turn(m: i64) := (cos(4 * pi * m / 10000), sin(8 * pi * m / 10000))
 animate(moved, add, m => overlay([]), settings, until = m => m >= 10000, time = m => m, plot = turn)
 )");
     const std::vector<PlotPicture> pictures = picturesOf(drawn);
@@ -344,7 +355,7 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 10000, time = 
         const double angle = 4 * 3.14159265358979323846 * index / count;
         // Both axes from -1.5 to 1.5, the plot 432 by 492 pixels.
         const double x = 504 + (std::cos(angle) + 1.5) * 144;
-        const double y = 516 - (std::sin(angle) + 1.5) * 164;
+        const double y = 516 - (std::sin(2 * angle) + 1.5) * 164;
         double nearest = 1000;
         for (const Row& piece : pieces) {
             nearest = std::min(nearest, distanceTo(piece, x, y));

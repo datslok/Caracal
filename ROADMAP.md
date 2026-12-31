@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
-- **Next:** `plot` in `animate`, beside the picture, its axes growing in jumps, a long curve thinned
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves > Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
+- **Next:** Decide first: how they are written, and what a curve reaching past them does
 - **Then:** The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
 
 ---
@@ -54,9 +54,6 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
-        - [x] Decided: half the window each, `portion` and `aspect` in `PlotSettings` (live-plot.md)
-        - [x] Decided: a calm start, an empty frame for a second, an axis at least doubling (live-plot.md)
-        - [ ] `plot` in `animate`, with `portion` and `aspect`, axes growing in jumps, a long curve thinned
         - [ ] Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
             - [ ] Decide first: how they are written, and what a curve reaching past them does
     - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)

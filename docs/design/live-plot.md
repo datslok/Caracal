@@ -2,7 +2,7 @@
 
 Part of [Caracal's design](../DESIGN.md): what `animate` plots while [a simulation is shown moving](animations.md). Every decision here is the user's, made on Dec 30 2026 unless it says otherwise. A plot alone: [plotting](plotting.md).
 
-**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Not built yet:
+**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Built Dec 31 2026, one line for one simulation:
 
 ```
 animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot = p => (p.time, p.angle))
@@ -36,7 +36,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 ## How the window is shared
 
-**The user's choice, Dec 31 2026: the picture and the plot get half of the window each, the plot as tall as the window,** seen beside the two others in a real window. The plot stands to the right. Two settings change it, the user's idea. Not built yet:
+**The user's choice, Dec 31 2026: the picture and the plot get half of the window each, the plot as tall as the window,** seen beside the two others in a real window. The plot stands to the right. Two settings change it, the user's idea:
 
 ```
 settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(portion = 0.6, aspect = 1.5))
@@ -60,7 +60,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 ## How its axes grow
 
-**The user's choice, Dec 31 2026: the plot shows the whole run, and an axis grows in jumps, to a round number with a little room beyond the curve.** Not built yet:
+**The user's choice, Dec 31 2026: the plot shows the whole run, and an axis grows in jumps, to a round number with a little room beyond the curve:**
 
 - **The curve stands still between two jumps** and grows into the empty part.
 - **A little room is always left** (the user's wish), so the curve never touches the plot's edge.
@@ -87,5 +87,16 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 - **The axis upwards grows in jumps** and never shrinks, as above.
 
 **Why:** in a long simulation, watched for 30 minutes, one may only care about the last 10 seconds (the user's reason). It draws only the part shown, and a swing keeps its width. A phase portrait becomes a trail that shows which way it goes.
+
+## As built
+
+Told to the user, not reviewed, but for the first two, told before the choice:
+
+- **The room beyond the curve is at least a twentieth of the axis,** but none beyond zero, so a time from 0 doesn't start below it.
+- **It is a frame, a thin line at zero in each direction, and the curve,** blue and 2 pixels thick. The frame and the lines are the background's colour drawn towards white, or black on a light one. Numbers along the axes are a later step.
+- **24 pixels stay empty around it,** less in a small window.
+- **A value that is `nan` or endless leaves a gap in the curve,** and a point alone between two gaps is a dot.
+- **A value that stands still is a flat line in the middle,** also when it changes in its last digits only, by less than a part in 10^9, as an energy does.
+- **`PlotSettings` without a `plot` changes nothing,** and `animateAll` has no `plot` yet.
 
 **Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; one scale for both axes; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

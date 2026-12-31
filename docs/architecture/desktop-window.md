@@ -7,7 +7,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 ## Three layers
 
 - **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
-- **Eight functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **Twelve functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `AddToCurve`, `DrawCurve`, `HasCurve`, `ClearCurve`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
 ## Joining `window.car`
@@ -36,7 +36,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 
 ## A curve kept
 
-For [the live plot](../design/live-plot.md), whose curve is too long to draw anew each frame ([measured](../research/LONG_LIVE_PLOT.md)). No Caracal code calls it yet.
+For [the live plot](../design/live-plot.md), whose curve is too long to draw anew each frame ([measured](../research/LONG_LIVE_PLOT.md)); [`animate.car`](animate.md#the-live-plot) calls it.
 
 - **A window has one curve,** a `Cover`: for each dot, how much of it the curve covers, 0 to 255. `caracalWindowAddToCurve` adds a stroke, `DrawCurve` mixes a colour into the frame by the cover, `ClearCurve` forgets it.
 - **The most any stroke covered of a dot is kept,** not all of them mixed. Mixed again and again, as by a pendulum going round the same loop, a smooth edge would turn hard.
