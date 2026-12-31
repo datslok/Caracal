@@ -182,6 +182,7 @@ add_executable(tests
     debug_locations_test.cpp
     animate_test.cpp
     live_plot_test.cpp
+    trails_test.cpp
     one_or_many_test.cpp
     desktop_window_test.cpp
     stack_table_test.cpp

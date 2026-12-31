@@ -99,3 +99,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept**
 
 - [x] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
+
+**Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)**
+
+- [x] Trails: Caracal remembers where something has been (moved from phase 13, the user's choice, Dec 31 2026)

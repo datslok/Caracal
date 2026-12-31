@@ -103,6 +103,10 @@ inline constexpr long long longestWindowSide = 16384;
 // The keys Windows numbers from 0 to 255.
 inline constexpr int keyCount = 256;
 
+// Holds nothing, and grows to hold what it is given.
+inline constexpr Box nowhere = {
+    .left = __builtin_inf(), .top = __builtin_inf(), .right = -__builtin_inf(), .bottom = -__builtin_inf()};
+
 struct DesktopWindow {
     // None once closed.
     WindowHandle handle = nullptr;
@@ -115,6 +119,10 @@ struct DesktopWindow {
     Picture shown;
     // The curve kept from frame to frame, as large as the pictures; no parts before its first stroke, or once cleared.
     Cover curve;
+    // The trails added since they were last drawn, as large as the pictures too, and the box all of them lie in, in the
+    // program's units: nothing outside it is covered.
+    Cover trails;
+    Box trailsBox = nowhere;
     // Where it may draw until the frame is shown, in its own units, as the scale may change meanwhile.
     Box clip = everywhere;
     // Keys pressed since the frame before.
@@ -164,6 +172,13 @@ void caracalWindowDrawCurve(long long number, long long red, long long green, lo
 int caracalWindowHasCurve(long long number);
 
 void caracalWindowClearCurve(long long number);
+
+// Adds a stroke to the window's trails, which are kept until they are drawn. Counted as above, and kept within the
+// clip.
+void caracalWindowAddToTrail(long long number, double startX, double startY, double endX, double endY, double radius);
+
+// Draws the trails added so far in the frame, as one however often they cross, and forgets them.
+void caracalWindowDrawTrail(long long number, long long red, long long green, long long blue);
 
 // Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
 int caracalWindowPressed(long long number, long long key);

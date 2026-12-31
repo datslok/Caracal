@@ -824,6 +824,82 @@ TEST(aCurveStaysWithinTheClip) {
     CHECK(redAt(50, 20));
 }
 
+// Drawn once and forgotten, so the next is drawn in a colour of its own; crossed twice, no stronger than once.
+TEST(aTrailIsForgottenOnceDrawn) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    const auto shownAt = [&inside](double x, double y) {
+        return inside.shown
+            .dots[static_cast<int>(y * inside.scale) * inside.shown.width + static_cast<int>(x * inside.scale)];
+    };
+    constexpr std::uint32_t blue = 0x0000FF;
+    runtime::caracalWindowAddToTrail(window.number, 60, 20, 20, 20, 5);
+    runtime::caracalWindowAddToTrail(window.number, 20, 40, 20, 70, 5);
+    runtime::caracalWindowDrawTrail(window.number, 255, 0, 0);
+    runtime::caracalWindowAddToTrail(window.number, 60, 60, 80, 60, 5);
+    runtime::caracalWindowDrawTrail(window.number, 0, 0, 255);
+    window.show();
+    CHECK_EQUAL(shownAt(24, 20), red);
+    CHECK_EQUAL(shownAt(56, 20), red);
+    CHECK_EQUAL(shownAt(20, 66), red);
+    CHECK_EQUAL(shownAt(70, 60), blue);
+    // Nothing is left for the next frame, not at the strokes' very edges either.
+    runtime::caracalWindowDrawTrail(window.number, 255, 0, 0);
+    runtime::caracalWindowAddToTrail(window.number, 0, 0, 100, 80, 0);
+    runtime::caracalWindowDrawTrail(window.number, 255, 0, 0);
+    window.show();
+    const std::uint32_t* dots = inside.shown.dots;
+    CHECK_EQUAL(std::count(dots, dots + inside.shown.width * inside.shown.height, black),
+                static_cast<std::ptrdiff_t>(inside.shown.width * inside.shown.height));
+}
+
+TEST(aTrailLooksAsAStrokeDoesAndCrossedNoStronger) {
+    const auto pictureOf = [](const auto& drawIn) {
+        const HiddenWindow window(100, 80);
+        drawIn(window.number);
+        window.show();
+        const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+        return std::vector<std::uint32_t>(inside.shown.dots,
+                                          inside.shown.dots + inside.shown.width * inside.shown.height);
+    };
+    const auto stroke = pictureOf([](long long number) {
+        runtime::caracalWindowClip(number, 10, 0, 60, 80);
+        runtime::caracalWindowStroke(number, 0, 10, 70, 60, 0.5, 255, 0, 0);
+    });
+    const auto trail = pictureOf([](long long number) {
+        runtime::caracalWindowClip(number, 10, 0, 60, 80);
+        runtime::caracalWindowAddToTrail(number, 0, 10, 70, 60, 0.5);
+        runtime::caracalWindowAddToTrail(number, 0, 10, 70, 60, 0.5);
+        runtime::caracalWindowDrawTrail(number, 255, 0, 0);
+    });
+    int wrong = 0;
+    for (std::size_t dot = 0; dot < stroke.size(); ++dot) {
+        wrong += std::abs(static_cast<int>(stroke[dot] >> 16) - static_cast<int>(trail[dot] >> 16)) > 2 ? 1 : 0;
+    }
+    CHECK_EQUAL(wrong, 0);
+    CHECK(std::ranges::count_if(trail, [](std::uint32_t dot) { return dot >> 16 > 100; }) > 40);
+}
+
+// Added at one scale and not drawn, they are lost at the next; and a window closed or not there has none.
+TEST(trailsAreLostWithTheirWindowsDots) {
+    const HiddenWindow window(100, 80);
+    runtime::caracalWindowAddToTrail(window.number, 20, 20, 60, 20, 5);
+    RECT suggested = {.left = 10, .top = 10, .right = 300, .bottom = 300};
+    SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(72, 72), reinterpret_cast<LPARAM>(&suggested));
+    CHECK(runtime::desktopWindow(window.number)->trails.parts == nullptr);
+    runtime::caracalWindowAddToTrail(window.number, 90, 70, 100, 80, 5);
+    runtime::caracalWindowDrawTrail(window.number, 255, 0, 0);
+    window.show();
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    CHECK_EQUAL(inside.shown.dots[75 * 60 - 1], red);
+    runtime::caracalWindowClose(window.number);
+    runtime::caracalWindowAddToTrail(window.number, 20, 20, 60, 20, 5);
+    runtime::caracalWindowDrawTrail(window.number, 255, 0, 0);
+    CHECK(inside.trails.parts == nullptr);
+    runtime::caracalWindowAddToTrail(1000, 20, 20, 60, 20, 5);
+    runtime::caracalWindowDrawTrail(1000, 255, 0, 0);
+}
+
 // On another screen the dots are others, so the curve has to be drawn again, and the program can ask.
 TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
     const HiddenWindow window(100, 80);

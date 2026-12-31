@@ -508,9 +508,9 @@ TEST(withoutAClockAPlotFollowsSixtyStepsASecond) {
 add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1)
 moved := 0
-run := Run(0)
+run := Run(0, 0)
 live := LivePlot(true, [], false, Axis(), Axis(), follow = 1)
-catchUp(moved, run, live, add, m => false, m => 0, m => (m, m), false, 3, settings)
+catchUp(moved, run, live, add, m => overlay([]), m => false, m => 0, m => (m, m), false, 3, settings, 1)
 print(live.times.len(), live.times[59], live.times[179])
 )");
     checkRows(rowsOf(drawn), {{180, 1, 3}});

@@ -18,6 +18,9 @@ toldAddToCurve(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radi
 toldDrawCurve(number: i64, red: i64, green: i64, blue: i64) := print(red, green, blue)
 toldHasCurve(number: i64) := true
 toldClearCurve(number: i64) := print(-2)
+toldAddToTrail(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64) :=
+    print(startX, startY, endX, endY, radius)
+toldDrawTrail(number: i64, red: i64, green: i64, blue: i64) := print(red, green, blue)
 toldPressed(number: i64, key: i64) := false
 toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
 toldClose(number: i64) := print(-1)

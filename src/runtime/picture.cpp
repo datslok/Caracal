@@ -41,14 +41,6 @@ void fillRow(unsigned int* dots, int from, int to, unsigned int color) {
     }
 }
 
-double smaller(double a, double b) {
-    return a < b ? a : b;
-}
-
-double larger(double a, double b) {
-    return a > b ? a : b;
-}
-
 // Without overflowing on the way, as the squares of two large numbers would.
 double lengthOf(double x, double y) {
     const double most = larger(__builtin_fabs(x), __builtin_fabs(y));
@@ -261,6 +253,16 @@ void drawCover(const Picture& picture, const Cover& cover, double scale, unsigne
                 unsigned int& dot = picture.dots[start + column];
                 dot = mixed(dot, color, covered / static_cast<double>(fullCover));
             }
+        }
+    }
+}
+
+void clearCover(const Cover& cover, double scale, const Box& box) {
+    const Part part = partWithin(cover.width, cover.height, box, scale);
+    for (int row = part.top; row < part.bottom; ++row) {
+        unsigned char* parts = cover.parts + static_cast<long long>(row) * cover.width;
+        for (int column = part.left; column < part.right; ++column) {
+            parts[column] = 0;
         }
     }
 }

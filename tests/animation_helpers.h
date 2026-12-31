@@ -38,13 +38,18 @@ inline ProgramRun animated(const std::string& testName, const std::string& progr
 }
 
 // Over the told window every default is the program's own, so none counts as left out: the text says whether there is a
-// plot, and `time` is always given.
+// plot, and a clock.
 inline std::string toldBy(const std::string& testName, const std::string& program, const std::string& functions,
-                          bool hasPlot) {
+                          bool hasPlot, bool hasClock = true) {
     const std::span<const unsigned char> window = runtime::windowCar();
     std::string animate = toldText(bytesOf(repoFolder() / "src/runtime/animate.car"));
     const std::string question = "caracalIsLeftOut(plot)";
     animate.replace(animate.find(question), question.size(), hasPlot ? "false" : "true");
+    const std::string clockQuestion = "caracalIsLeftOut(time)";
+    std::size_t at = hasClock ? std::string::npos : animate.find(clockQuestion);
+    for (; at != std::string::npos; at = animate.find(clockQuestion)) {
+        animate.replace(at, clockQuestion.size(), "true");
+    }
     const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" + animate;
     const ProgramRun run = buildAndRun(testName, functions + files + "\n" + program);
     CHECK_EQUAL(run.errors, "");

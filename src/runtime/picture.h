@@ -4,6 +4,14 @@
 
 namespace runtime {
 
+inline double smaller(double a, double b) {
+    return a < b ? a : b;
+}
+
+inline double larger(double a, double b) {
+    return a > b ? a : b;
+}
+
 // Row by row from the top, each dot 0x00RRGGBB, as Windows takes them.
 struct Picture {
     unsigned int* dots = nullptr;
@@ -61,5 +69,8 @@ void coverStroke(const Cover& cover, const Stroke& stroke, double scale, double 
 // Mixes the colour into a picture of the cover's size, by how much of each dot is covered.
 void drawCover(const Picture& picture, const Cover& cover, double scale, unsigned int color,
                const Box& clip = everywhere);
+
+// Nothing within the box is covered any longer.
+void clearCover(const Cover& cover, double scale, const Box& box);
 
 } // namespace runtime
