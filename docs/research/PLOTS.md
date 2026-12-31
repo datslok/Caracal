@@ -98,6 +98,8 @@ run(p, stepP, q => q.angle)
 
 - **Caracal can't guess what to show yet:** a function can't ask what fields a struct has. For the gas or the planets, things with a `position`, it could be the default later; a pendulum has only an angle.
 
+- **The background when none is said** (Dec 31 2026): black in VPython ([docs](https://glowscript.org/docs/VPythonDocs/canvas.html)), white in Makie ([a summary, not its own docs](https://deepwiki.com/MakieOrg/Makie.jl/2.4-theming-system)), black in Manim *(from memory)*. The pendulum was drawn on black, dark grey (24, 24, 28) and white with `animate.car`'s own drawing.
+
 ## How `animate` can be built
 
 Tried Dec 30 2026 (laptop, window hidden): `animate`, `Picture`, `line`, `circle` and `overlay` written in Caracal over today's `Window`, with `x` and `y` as pairs.

@@ -37,7 +37,15 @@ settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 108
 animate(gas, stepGas, drawGas, settings)
 ```
 
-It holds what is true for the whole animation: the window's size, frames per second, the speed, and, not built yet, the background and a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, and, not built yet, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+
+**The user's choice, Dec 31 2026: the background is black when the settings don't say one,** and `background` changes it:
+
+```
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, background = (255, 255, 255))
+```
+
+It fills the whole window, what the view leaves of it too (told to the user before the choice). **Why:** what moves is mostly bright, and stands out most on black. Weighed, all three drawn: dark grey, softer to look at for long; and white, which fits a report, but pale colours fade on it ([research](../research/PLOTS.md)).
 
 **The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
 
@@ -191,7 +199,7 @@ drawPendulum(p: Pendulum) :=
 
 **As built,** told to the user, not reviewed:
 
-- **The window is 960 by 540, `framesPerSecond` 60,** when the settings don't say, and the background black.
+- **The window is 960 by 540, `framesPerSecond` 60,** when the settings don't say.
 - **An empty or endless view, a `speed` or a `framesPerSecond` of 0 or less** stops the program where the settings are made.
 - **What reaches out of the view isn't seen,** also where the window is larger than the view.
 - **The state `until` was true for is drawn** before the window closes.

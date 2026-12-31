@@ -152,8 +152,8 @@ pipeline::Settings hidden() {
 }
 
 // What a program's shapes ask the runtime to draw: a square printed as left, top, right and bottom, a line or a circle
-// as its two ends and its radius. It is window.car itself, as the program's own struct, over functions of these lines
-// in place of the runtime's.
+// as its two ends and its radius, each with its colour. It is window.car itself, as the program's own struct, over
+// functions of these lines in place of the runtime's.
 std::string filledBy(const std::string& testName, const std::string& drawing) {
     const std::span<const unsigned char> file = runtime::windowCar();
     const std::string window = toldText(std::string(file.begin(), file.end()));
@@ -458,11 +458,11 @@ Place := struct
 placed := Window(100, 80, origin = Place(1, 2))
 placed.square(Place(3, 4), 5, ink)
 )");
-    CHECK_EQUAL(filled, R"(1.0 47.5 31.0 77.5
-50.0 30.0 60.0 40.0
-40.0 40.0 50.0 50.0
-20.0 70.0 30.0 80.0
-4.0 69.0 9.0 74.0
+    CHECK_EQUAL(filled, R"(1.0 47.5 31.0 77.5 255 0 0
+50.0 30.0 60.0 40.0 255 0 0
+40.0 40.0 50.0 50.0 255 0 0
+20.0 70.0 30.0 80.0 255 0 0
+4.0 69.0 9.0 74.0 255 0 0
 )");
 }
 
@@ -495,8 +495,8 @@ TEST(squaresSideBySideShareAnEdgeExactly) {
 window.square((0.1, 0.1), 0.4, ink)
 window.square((0.1 + 0.4, 0.1 + 0.4), 0.4, ink)
 )");
-    CHECK_EQUAL(filled, R"(0.2 79.4 0.6 79.8
-0.6 79.0 1.0 79.4
+    CHECK_EQUAL(filled, R"(0.2 79.4 0.6 79.8 255 0 0
+0.6 79.0 1.0 79.4 255 0 0
 )");
 }
 

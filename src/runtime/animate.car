@@ -37,6 +37,8 @@ AnimationSettings := struct
     framesPerSecond: f64 = 60
     # How many seconds of the simulation pass in one of the screen's.
     speed: f64 = 1
+    # Of the whole window, what the view leaves of it too.
+    background: (red: i64, green: i64, blue: i64) = (0, 0, 0)
     check x.start < x.end < inf
     check y.start < y.end < inf
     check framesPerSecond > 0
@@ -51,16 +53,18 @@ drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings)
     scale := if fitsAcross < fitsUp then fitsAcross else fitsUp
     side := (settings.width - across * scale) / 2
     strip := (settings.height - up * scale) / 2
+    fill := settings.background
+    caracalWindowFill(window.number, 0, 0, settings.width, settings.height, fill.red, fill.green, fill.blue)
     for picture in pictures do
         for stroke in picture.strokes do
             start := (side + (stroke.start.x - settings.x.start) * scale, strip + (stroke.start.y - settings.y.start) * scale)
             end := (side + (stroke.end.x - settings.x.start) * scale, strip + (stroke.end.y - settings.y.start) * scale)
             window.line(start, end, 2 * stroke.radius * scale, stroke.color)
     # Over the shapes reaching out of the view: left, right, top and bottom.
-    caracalWindowFill(window.number, 0, 0, side, settings.height, 0, 0, 0)
-    caracalWindowFill(window.number, settings.width - side, 0, settings.width, settings.height, 0, 0, 0)
-    caracalWindowFill(window.number, 0, 0, settings.width, strip, 0, 0, 0)
-    caracalWindowFill(window.number, 0, settings.height - strip, settings.width, settings.height, 0, 0, 0)
+    caracalWindowFill(window.number, 0, 0, side, settings.height, fill.red, fill.green, fill.blue)
+    caracalWindowFill(window.number, settings.width - side, 0, settings.width, settings.height, fill.red, fill.green, fill.blue)
+    caracalWindowFill(window.number, 0, 0, settings.width, strip, fill.red, fill.green, fill.blue)
+    caracalWindowFill(window.number, 0, settings.height - strip, settings.width, settings.height, fill.red, fill.green, fill.blue)
 
 animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture*, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0) -> nothing :=
     hasClock := not caracalIsLeftOut(time)
