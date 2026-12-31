@@ -190,3 +190,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The test runs the animation to its end unseen,** in under a second instead of 24. The benchmark puts a loop where the animation is, and its answers still agree with C++, Python and numpy; nothing was timed again.
 - **Planted:** three bugs, all caught: ended before Jupiter's lap, steps ten times too large, a radius given for a mass.
 - **No blind reader:** an example, no rule of the language.
+
+### `planets-900` (Dec 31 2026)
+
+- **The planets' window is 900 by 900,** the user's choice, where it was 1300: they wanted to send the program to a friend, and 1300 pixels don't fit on a screen 1080 high. The sizes are in AU, so they shrink with it: Mercury is 1.4 pixels across, where it was 2.1.
