@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Decide: a default style, what it is and how it is written (animations.md)
-- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
+- **Next:** A shape's colour may be left out, `color` in `AnimationSettings`: `default-color` (animations.md)
+- **Then:** Decide: may a line's thickness be left out too, and what is it then (animations.md)
 
 ---
 
@@ -53,7 +53,8 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] Decide: a default style, what it is and how it is written (animations.md)
+    - [ ] A shape's colour may be left out, `color` in `AnimationSettings`: `default-color` (animations.md)
+    - [ ] Decide: may a line's thickness be left out too, and what is it then (animations.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
