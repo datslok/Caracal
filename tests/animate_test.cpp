@@ -1,0 +1,291 @@
+#include "test.h"
+
+#include "build_helpers.h"
+#include "process_helpers.h"
+#include "runtime/window_car.h"
+#include "told_window.h"
+
+#include <cstddef>
+#include <span>
+#include <string>
+#include <utility>
+
+// `animate` and its shapes (docs/architecture/animate.md), never shown. Frames are due 1,000 times a second, and
+// `speed` is turned up to match, so no test waits.
+
+namespace {
+
+// Closed after so many pictures; 0 leaves it open.
+pipeline::Settings unseen(int pictures = 0) {
+    pipeline::Settings settings;
+    settings.lower.showWindows = false;
+    settings.lower.windowFrames = pictures;
+    return settings;
+}
+
+// Something to animate that only counts, and says which of its states are drawn. 6 steps a picture without a clock.
+const std::string counting = R"(Counter := struct
+    steps: i64 = 0
+stepCounter(mut c: Counter) := c.steps += 1
+drawCounter(c: Counter) :=
+    print(c.steps)
+    return circle((0, 0), 0.5, (255, 0, 0))
+settings := AnimationSettings(x = -1 .. 1, y = -1 .. 1, width = 100, height = 80, framesPerSecond = 1000, speed = 100)
+counter := Counter()
+)";
+
+ProgramRun animated(const std::string& testName, const std::string& program, int pictures = 0) {
+    return buildAndRun(testName, program, {}, unseen(pictures));
+}
+
+// What a program's animations ask the runtime to draw: animate.car itself as the program's own lines, over a window
+// that prints.
+std::string drawnBy(const std::string& testName, const std::string& program) {
+    const std::span<const unsigned char> window = runtime::windowCar();
+    const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" +
+                              toldText(bytesOf(repoFolder() / "src/runtime/animate.car"));
+    const ProgramRun run = buildAndRun(testName, toldFunctions + files + "\n" + program);
+    CHECK_EQUAL(run.errors, "");
+    return run.output;
+}
+
+} // namespace
+
+TEST(theFirstPictureShowsTheStateBeforeAnyStep) {
+    const ProgramRun run = animated("animateFirst", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 15)
+print(true, counter.steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n6\n12\n15\ntrue 15\n");
+}
+
+TEST(aSecondAnimateGoesOnFromTheFirst) {
+    const ProgramRun run = animated("animateTwice", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 6)
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 8)
+print(true, counter.steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n6\n6\n8\ntrue 8\n");
+}
+
+// Thrown up from the ground, a ball is at its end before it has moved.
+TEST(untilIsAskedAfterAStepAndNeverBeforeTheFirst) {
+    const ProgramRun run = animated("animateUntil", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 0)
+print(true, counter.steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n1\ntrue 1\n");
+}
+
+// 0.1 seconds a picture by its own clock, which steps of 1/256 have caught up with after 26, not 25.
+TEST(aClockSaysHowManyStepsAPictureTakes) {
+    const ProgramRun run = animated("animateClock", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 52, time = c => c.steps / 256)
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 55, time = c => c.steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output.substr(0, 8), "0\n26\n52\n");
+    // A clock of whole numbers, one for every 10 pictures, counted from where the first animation stopped.
+    CHECK(run.output.substr(8).starts_with("52\n53\n53\n53\n"));
+    CHECK(run.output.ends_with("55\n"));
+}
+
+TEST(anAnimatedPendulumMovesAsItsBareLoopDoes) {
+    const ProgramRun run = animated("animatePendulum", R"(Pendulum := struct
+    angle: f64
+    speed: f64 = 0.0
+    time: f64 = 0.0
+    step(mut self, dt: f64) :=
+        self.speed -= 9.81 * sin(self.angle) * dt
+        self.angle += self.speed * dt
+        self.time += dt
+swing(p: Pendulum) :=
+    bob := (sin(p.angle), -cos(p.angle))
+    return overlay([line((0, 0), bob, 0.02, (110, 110, 120)), circle(bob, 0.08, (230, 80, 70))])
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, framesPerSecond = 1000, speed = 100)
+shown := Pendulum(1.2)
+bare := Pendulum(1.2)
+animate(shown, p => p.step(0.001), swing, settings, until = p => p.time >= 1, time = p => p.time)
+while bare.time < 1 do bare.step(0.001)
+print(shown.angle == bare.angle, shown.time == bare.time)
+animate(shown, p => p.step(0.001), swing, settings, until = p => p.time >= 2)
+while bare.time < 2 do bare.step(0.001)
+print(shown.angle == bare.angle, shown.time == bare.time)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "true true\ntrue true\n");
+}
+
+TEST(withNoUntilClosingIsTheEndAndTheProgramGoesOn) {
+    const ProgramRun run = animated("animateEndless", counting + R"(
+animate(counter, stepCounter, drawCounter, settings)
+print(true, counter.steps)
+)",
+                                    3);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n6\n12\ntrue 12\n");
+    CHECK_EQUAL(run.exitCode, 0ul);
+}
+
+// Nothing after it may run, as the numbers would be those of a run half done.
+TEST(closedBeforeItsUntilTheProgramStops) {
+    const ProgramRun run = animated("animateClosed", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 1000)
+print(true, counter.steps)
+)",
+                                    3);
+    CHECK_EQUAL(run.errors, "the window was closed before the animation's `until` was true, so the program stops\n");
+    CHECK_EQUAL(run.output, "0\n6\n12\n");
+    CHECK_EQUAL(run.exitCode, 0ul);
+}
+
+// Closed as it ends, it ended.
+TEST(closedAtItsLastPictureTheProgramGoesOn) {
+    const ProgramRun run = animated("animateClosedLast", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 12)
+print(true, counter.steps)
+)",
+                                    3);
+    CHECK_EQUAL(run.errors, "");
+    CHECK(run.output.ends_with("true 12\n"));
+}
+
+TEST(anUntilOfTheProgramsOwnByNameCountsAsOne) {
+    const ProgramRun run = animated("animateNamedUntil", counting + R"(
+isDone(c: Counter) := c.steps >= 1000
+run(mut c: Counter, end: Counter -> bool, settings: AnimationSettings) :=
+    animate(c, stepCounter, drawCounter, settings, until = end)
+run(counter, isDone, settings)
+print(true)
+)",
+                                    2);
+    CHECK_EQUAL(run.output, "0\n6\n");
+}
+
+TEST(aStepThatLeavesTheClockStandingStopsTheProgram) {
+    const ProgramRun run = animated("animateStuck", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, time = c => 1)
+)");
+    CHECK_EQUAL(run.output, "0\n");
+    CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
+    CHECK(run.errors.find("called from program.car:11:1") != std::string::npos);
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(aClockThatIsNoNumberStopsTheProgram) {
+    const ProgramRun run = animated("animateNan", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, time = c => if c.steps < 3 then c.steps / 1000 else nan)
+)");
+    CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
+}
+
+// 2 by 1 in a window 100 by 100: 50 to a unit, 25 left empty above and below, covered after the shapes.
+TEST(aViewIsFittedWholeInTheMiddleOfTheWindow) {
+    const std::string drawn = drawnBy("animateWide", R"(
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50)
+moved := 0
+shapes(m: i64) := overlay([circle((1, 0.5), 0.1, ink), line((0, 0), (2, 1), 0.04, (1, 2, 3))])
+animate(moved, m => m += 1, shapes, settings, until = m => m >= 1)
+)");
+    const std::string picture = R"(50.0 50.0 50.0 50.0 5.0 255 0 0
+0.0 75.0 100.0 25.0 1.0 1 2 3
+0.0 0.0 0.0 100.0
+100.0 0.0 100.0 100.0
+0.0 0.0 100.0 25.0
+0.0 75.0 100.0 100.0
+1000.0
+)";
+    CHECK_EQUAL(drawn, picture + picture + "-1\n");
+}
+
+TEST(aTallViewLeavesTheSidesEmpty) {
+    const std::string drawn = drawnBy("animateTall", R"(
+settings := AnimationSettings(x = -1 .. 1, y = -3 .. 1, width = 300, height = 200, framesPerSecond = 1000, speed = 50)
+moved := 0
+animate(moved, m => m += 1, m => circle((0, 0), 1, ink), settings, until = m => m >= 1)
+)");
+    CHECK(drawn.starts_with(R"(150.0 50.0 150.0 50.0 50.0 255 0 0
+0.0 0.0 100.0 200.0
+200.0 0.0 300.0 200.0
+0.0 0.0 300.0 0.0
+0.0 200.0 300.0 200.0
+1000.0
+)"));
+}
+
+TEST(settingsNoAnimationCanHaveStopTheProgram) {
+    const std::string sides = "x = 0 .. 1, y = 0 .. 1";
+    const std::pair<std::string, std::string> wrong[] = {
+        {"x = 0 .. 1, y = a .. 0", "y.start < y.end < inf"},
+        {"x = a .. 1, y = 0 .. 1", "x.start < x.end < inf"},
+        {"x = 0 .. a / 0, y = 0 .. 1", "x.start < x.end < inf"},
+        {sides + ", framesPerSecond = a - 1", "framesPerSecond > 0"},
+        {sides + ", speed = a - 1", "speed > 0"},
+    };
+    std::size_t number = 0;
+    for (const auto& [settings, check] : wrong) {
+        const ProgramRun run =
+            animated("animateSettings" + std::to_string(number++),
+                     "start(a: f64) := AnimationSettings(" + settings +
+                         ")\nmade := start(1.0)\nanimate(made, s => print(1), " "s => overlay([]), made)\n");
+        CHECK(run.errors.starts_with("error at run time: check failed: " + check + "\n"));
+        CHECK(run.errors.find("called from program.car:2:9") != std::string::npos);
+    }
+}
+
+// The program's own come first, whatever they are; the ones animate.car uses stay its own.
+TEST(aProgramsOwnNamesWinOverTheAnimations) {
+    const ProgramRun run = animated("animateOwnNames", counting + R"(
+const overlay := 7
+Window := struct
+    panes: i64
+Stroke := struct
+    line: i64
+    circle: i64 = line + 1
+twice[Picture](line: Picture, circle: Picture = line) := line + circle
+total(xs: List[i64]) :=
+    line := 0
+    for circle in xs do line += circle
+    return line
+line := 3
+print(overlay, Window(4).panes, Stroke(5).circle, twice(2.5), total([1, 2]), line, (circle => circle + 1)(8))
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 1)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "7 4 6 5.0 3 3 9\n0\n1\n");
+}
+
+TEST(aProgramMayHaveACircleOfItsOwnBesideAnimate) {
+    const ProgramRun run = animated("animateOwnCircle", R"(circle(radius: f64) := 3 * radius²
+line := struct
+    length: f64
+count := 0
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+animate(count, n => n += 1, n => overlay([]), settings, until = n => n >= 2)
+print(count, circle(2), line(4).length)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "2 12.0 4.0\n");
+}
+
+// Its shapes are there only for a program that animates.
+TEST(aProgramWithAnAnimateOfItsOwnCarriesNoWindow) {
+    const std::string own = "animate(times: i64) :=\n    return times * 2\nprint(animate(21))\n";
+    const ProgramRun run = animated("ownAnimate", own);
+    CHECK_EQUAL(run.output, "42\n");
+    CHECK(bytesOf(build("ownAnimateBytes", own).executable).find("user32.dll") == std::string::npos);
+}
+
+// A field or a method so called is no function of the program's.
+TEST(aStructsAnimateLeavesTheBuiltInOne) {
+    const ProgramRun run = animated("animateField", counting + R"(
+Choice := struct
+    animate: bool = true
+if Choice().animate then animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 1)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0\n1\n");
+}

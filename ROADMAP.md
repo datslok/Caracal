@@ -53,7 +53,9 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
+    - [ ] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own: `animate` (PLOTS.md)
+        - [ ] A pendulum in `examples/`
+    - [ ] Its background colour and a default style, in `AnimationSettings` (animations.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)

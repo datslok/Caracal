@@ -1,0 +1,25 @@
+# `animate` is told as any function is (docs/design/animations.md): its mistakes stand at the program's own lines.
+Ball := struct
+    height: f64
+fall(mut b: Ball) := b.height -= 0.01
+picture(b: Ball) := circle((0, b.height), 0.1, (230, 80, 70))
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1)
+ball := Ball(1.0)
+
+# The view has to be said, and the state has to be a variable, as it is moved on.
+animate(ball, fall, picture)
+animate(ball, fall, picture, AnimationSettings())
+animate(Ball(1.0), fall, picture, settings)
+
+# `draw` gives a picture, and only looks; `until` gives a bool.
+animate(ball, fall, b => b.height, settings)
+animate(ball, fall, fall, settings)
+animate(ball, fall, picture, settings, until = b => b.height)
+
+# A shape's place is a point, and its colour is always said.
+animate(ball, fall, b => circle(b.height, 0.1, (230, 80, 70)), settings)
+animate(ball, fall, b => circle((0, b.height), 0.1), settings)
+
+# Its names are built in, but `Stroke`, which only animate.car knows.
+overlay = 3
+print(Stroke)

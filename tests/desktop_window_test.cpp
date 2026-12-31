@@ -4,6 +4,7 @@
 #include "runtime/desktop_window.h"
 #include "runtime/picture.h"
 #include "runtime/window_car.h"
+#include "told_window.h"
 
 #include <windows.h>
 
@@ -155,22 +156,8 @@ pipeline::Settings hidden() {
 // in place of the runtime's.
 std::string filledBy(const std::string& testName, const std::string& drawing) {
     const std::span<const unsigned char> file = runtime::windowCar();
-    std::string window(file.begin(), file.end());
-    const std::string runtimesPrefix = "caracalWindow";
-    for (std::size_t at = window.find(runtimesPrefix); at != std::string::npos; at = window.find(runtimesPrefix)) {
-        window.replace(at, runtimesPrefix.size(), "told");
-    }
-    const std::string told = R"(toldOpen(width: i64, height: i64) := 1
-toldIsOpen(number: i64) := true
-toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, green: i64, blue: i64) :=
-    print(left, top, right, bottom)
-toldStroke(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, red: i64, green: i64, blue: i64) :=
-    print(startX, startY, endX, endY, radius, red, green, blue)
-toldPressed(number: i64, key: i64) := false
-toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
-const ink := (255, 0, 0)
-)";
-    const ProgramRun run = buildAndRun(testName, told + window + "\n" + drawing);
+    const std::string window = toldText(std::string(file.begin(), file.end()));
+    const ProgramRun run = buildAndRun(testName, toldFunctions + window + "\n" + drawing);
     CHECK_EQUAL(run.errors, "");
     return run.output;
 }
