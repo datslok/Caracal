@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > Trails: Caracal remembers where something has been (moved from phase 13, the user's choice, Dec 31 2026)
-- **Next:** Decide first: how one is asked for (shapes.md)
-- **Then:** The planets moving on screen with trails, their table and checks kept; the benchmark's source follows
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
+- **Next:** The planets moving on screen with trails, their table and checks kept; the benchmark's source follows
+- **Then:** Decide first, researched: how a coloured surface is drawn in `animate`
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [x] Trails: Caracal remembers where something has been (moved from phase 13, the user's choice, Dec 31 2026)
     - [ ] The planets moving on screen with trails, their table and checks kept; the benchmark's source follows
     - [ ] The drum and the two slits moving on screen, their calculations and checks kept
         - [ ] Decide first, researched: how a coloured surface is drawn in `animate`
