@@ -1,6 +1,6 @@
 # Plotting
 
-Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise. A simulation shown moving, and the live plot beside it: [animations](animations.md).
+Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise. A simulation shown moving: [animations](animations.md); the plot beside it: [the live plot](live-plot.md).
 
 ## Our own plotting library
 
@@ -55,7 +55,7 @@ plot([curve(times, angles), curve(times, speeds)], settings)
 
 ## The program keeps a live plot's points
 
-**The user's choice, Dec 30 2026, for a program with its own loop: it keeps the points in lists of its own, and hands the lists over each frame.** In `animate`, chosen later that day, [Caracal keeps them](animations.md). Not built yet; the names, and how the plot is placed, are not decided:
+**The user's choice, Dec 30 2026, for a program with its own loop: it keeps the points in lists of its own, and hands the lists over each frame.** In `animate`, chosen later that day, [Caracal keeps them](live-plot.md). Not built yet; the names, and how the plot is placed, are not decided:
 
 ```
 times.append(time)

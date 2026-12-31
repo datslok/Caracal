@@ -45,7 +45,8 @@
 | [design/modules.md](design/modules.md) | Modules and imports |
 | [design/tests.md](design/tests.md) | Tests |
 | [design/plotting.md](design/plotting.md) | Plotting |
-| [design/animations.md](design/animations.md) | Animations: `animate`, its settings, its live plot |
+| [design/animations.md](design/animations.md) | Animations: `animate`, its settings, its shapes |
+| [design/live-plot.md](design/live-plot.md) | The live plot beside an animation: `plot`, several lines, `PlotSettings` |
 | [design/window.md](design/window.md) | A window to draw in: the program has the loop; what is still open |
 | [design/errors.md](design/errors.md) | Errors |
 | [design/lessons.md](design/lessons.md) | Lessons: one short page a topic, output blocks checked by tests |
