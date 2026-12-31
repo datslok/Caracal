@@ -104,6 +104,8 @@ run(p, stepP, q => q.angle)
 
 - **A line's thickness when none is given** (Dec 31 2026): 1.5 points in matplotlib, "line width in points" ([customizing](https://matplotlib.org/stable/users/explain/customizing.html)); in Makie from the theme, "in screen units" ([lines](https://docs.makie.org/stable/reference/plots/lines)); VPython's curve has radius 0, "a very thin curve" ([docs](https://glowscript.org/docs/VPythonDocs/curve.html)). Stand-ins in a window 960 by 540: 0.02 of the simulation's units was 7.7 pixels for a pendulum, 5e-11 for the Earth's orbit in metres, and 8e10 for a molecule in metres.
 
+- **Many things as dots** (Dec 31 2026, stand-ins shown by `animate`): by a function saying where, by a field called `position`, and by a loop making circles, all ran for a gas. By name, a list of points is refused, having no named parts.
+
 ## How `animate` can be built
 
 Tried Dec 30 2026 (laptop, window hidden): `animate`, `Picture`, `line`, `circle` and `overlay` written in Caracal over today's `Window`, with `x` and `y` as pairs.

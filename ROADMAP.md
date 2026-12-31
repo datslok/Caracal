@@ -16,7 +16,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
 - **Next:** A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (animations.md)
-- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
+- **Then:** Decide first: who draws the walls of the gas's box, and how large a dot is (animations.md)
 
 ---
 
@@ -54,7 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (animations.md)
-    - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
+    - [ ] Decide first: who draws the walls of the gas's box, and how large a dot is (animations.md)
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves

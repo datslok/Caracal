@@ -13,10 +13,10 @@ Part of [Caracal's design](../DESIGN.md): a simulation shown moving. Every decis
 **The user's choice, Dec 30 2026: it is `animate(state, step, draw, settings)`,** what it is, how it changes, and how it looks; the settings, chosen after, are further down. `step` and `draw` are functions, unnamed or with names of the program's own:
 
 ```
-animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size), settings = settings)
+animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, p => p.position), settings = settings)
 
 moveGas(mut g: Gas) := g.step(0.01)
-drawGas(g: Gas) := dots(g.particles, g.size)
+drawGas(g: Gas) := dots(g.particles, p => p.position)
 animate(gas, moveGas, drawGas, settings)
 ```
 
@@ -97,7 +97,7 @@ print(ball.time)            # printed only if the ball landed
 **The user's choice, Dec 30 2026, "a good place to start": several simulations are animated by describing one,** and Caracal moves, draws and places them all. Not built yet; `animateAll` is its working name:
 
 ```
-show(gas: Gas) := dots(gas.particles, gas.size)
+show(gas: Gas) := dots(gas.particles, p => p.position)
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1)
 animateAll(gases, g => g.step(0.01), show, settings)
 ```
@@ -177,6 +177,19 @@ line((0, 0), bob, 3, red)             # 3 pixels
 - **A circle's radius stays in the simulation's units,** and is always written, as its size usually means something.
 
 **Why:** a simulation is there to be seen, whatever its scale, and a game draws in its own way anyway (the user's reason). A line looks the same for a molecule, a pendulum or an orbit, as a curve's in a plot does. The user saw 2 and 4 pixels side by side in a window, and found 4 overly thick. This changes the choice of Dec 30, the simulation's units for a thickness too. Weighed: keeping those, so a rod 2 cm thick is to scale with its bob, but beside a default in pixels `line((0, 0), bob, 3)` is then 3 metres, wider than the picture; and always written, but a line from the Sun to the Earth in metres then needs some 500 million. Left out: a default of 0.02 in the simulation's units, which fits a pendulum, but that line isn't seen and a molecule's fills the window ([research](../research/PLOTS.md)).
+
+### Many things as dots
+
+**The user's choice, Dec 31 2026: `dots` is given a list and a function saying where each one's dot is.** Not built yet:
+
+```
+drawGas(g: Gas) := dots(g.particles, p => p.position)
+drawPendulums(angles: List[f64]) := dots(angles, a => (sin(a), -cos(a)))
+```
+
+**Why:** what is animated may not be a position (the user's reason), and it reads as `time = p => p.time` does. A list of points needs `p => p`. Weighed: `dots(g.particles)`, looking for a field called `position`, the shortest, but an error for points or angles; and no `dots`, a loop making a list of circles, which works today and gives each its own size and colour, but takes four lines in every simulation ([research](../research/PLOTS.md)).
+
+**Still open:** how large a dot is, and who draws the walls of a gas's box.
 
 ### One shape or a list of them
 
