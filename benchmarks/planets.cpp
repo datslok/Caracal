@@ -72,7 +72,25 @@ struct System {
 };
 
 Body planet(double mass, double distance) {
-    return {.mass = mass, .position = {.x = distance, .y = 0}, .velocity = {.x = 0, .y = std::sqrt(G / distance)}};
+    return {.mass = mass,
+            .position = {.x = distance, .y = 0},
+            .velocity = {.x = 0, .y = std::sqrt(G * (1 + mass) / distance)}};
+}
+
+// The barycenter at rest in (0, 0), as in the example.
+void putBarycenterAtRest(std::vector<Body>& bodies) {
+    double mass = 0.0;
+    Vec2 center{.x = 0, .y = 0};
+    Vec2 momentum{.x = 0, .y = 0};
+    for (const Body& body : bodies) {
+        mass += body.mass;
+        center = center + body.position * body.mass;
+        momentum = momentum + body.velocity * body.mass;
+    }
+    for (Body& body : bodies) {
+        body.position = body.position - center * (1 / mass);
+        body.velocity = body.velocity - momentum * (1 / mass);
+    }
 }
 
 int main() {
@@ -82,6 +100,7 @@ int main() {
                              planet(3.0e-6, 1.0),
                              planet(3.2e-7, 1.524),
                              planet(9.5e-4, 5.203)}};
+    putBarycenterAtRest(system.bodies);
     while (system.time < SIZE) {
         system.step(0.0005);
     }

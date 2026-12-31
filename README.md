@@ -98,7 +98,7 @@ Here are ten pieces of work from the [examples](examples/), timed in Caracal, C+
 | [Two slits](examples/interference.car), one step of one point | 52 ns | level | 4.3 times slower | 30 times slower |
 | [A circle's area](examples/integrate.car), one strip | 2.0 ns | level | 6.9 times slower | 91 times slower |
 | [Bouncing balls](examples/bounce.car), one ball | 73 ns | 2.5 times slower | 1.4 times faster | 55 times slower |
-| [Planets](examples/planets.car), one step of one pair | 13 ns | 3 times faster | 63 times slower | 190 times slower |
+| [Planets, as timed](../../blob/fe78158ef3bc660de2b7771ef4251d16d07cede4/examples/planets.car), one step of one pair | 13 ns | 3 times faster | 63 times slower | 190 times slower |
 | Planets, with `fastPower` | 4.4 ns | level | 190 times slower | 570 times slower |
 | [Fibonacci](examples/fib.car), one call | 1.1 ns | 2.6 times faster | 7.1 times slower | 49 times slower |
 | [The area under a sine](examples/integrate.car), one strip | 9.0 ns | 1.9 times faster | 1.5 times slower | 13 times slower |
@@ -116,6 +116,8 @@ Where C++ wins:
 Where numpy wins:
 
 - **Bouncing balls:** numpy bounces 30,000 balls at once and keeps their heights together, one array for each bounce, where the others make a list for each ball.
+
+Both planets rows were timed with an older version of the example, the one the table links to (commit `fe78158`). [Today's](examples/planets.car) starts the planets a little differently, with the barycenter at rest, and hasn't been timed. Each step does the same work.
 
 numpy is made for long arrays. The planets are only six bodies, so there it spends its time getting started.
 

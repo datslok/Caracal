@@ -192,3 +192,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `default-thickness-rule` (Dec 31 2026)
 
 - Docs only, the user's rule: 2 pixels is the default thickness of every geometric shape that isn't a dot ([shapes.md](design/shapes.md)).
+
+### `planets-barycenter` (Dec 31 2026)
+
+- **`examples/planets.car` drifted, found by the user:** the Sun started at rest and nothing balanced the planets' momentum, so in 12 years the barycenter carried everything 0.031 AU along, 6 times the size of the Sun's own orbit. It now rests in (0, 0), its velocity and place taken from every body.
+- **Weighed:** the opposite momentum to the Sun alone, five lines shorter, but the planets then fly too fast for their circles, Jupiter's year 11.880.
+- **The planets' masses count in their starting speed and in Kepler's law,** T² = a³ / (M + m), after the user asked why they were left out. Jupiter's year is 11.8620 against Kepler's 11.8625, one step of 0.0005 apart; it was 11.834 against 11.868, a third of that gap being the drift.
+- **Left as it is:** a lap ends at y = 0, not at the Sun's height, so Earth's year reads 1.0005.
+- **The benchmark's three copies start the same way,** and aren't timed again; the README's results link to the version timed ([benchmark.md](design/benchmark.md)).
+- **Planted:** four bugs, all caught: the drift left in, the barycenter off the middle, a planet's mass left out of its speed, the drift in the Python copy alone.

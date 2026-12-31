@@ -43,8 +43,8 @@ System := struct
         self.time += dt
         for body in mut self.bodies do body.move(dt, self.time)
 
-# A planet starting on the x-axis, at the speed that keeps it on a circle.
-planet(mass: f64, distance: f64) := Body(mass, Vec2(distance, 0), Vec2(0, √(G / distance)))
+# A planet starting on the x-axis, at the speed that keeps it on a circle around the Sun, whose mass is 1.
+planet(mass: f64, distance: f64) := Body(mass, Vec2(distance, 0), Vec2(0, √(G * (1 + mass) / distance)))
 
 system := System([
     Body(1, Vec2(0, 0), Vec2(0, 0)),      # the Sun
@@ -57,13 +57,25 @@ system := System([
 distances := []
 for body in system.bodies[1 .. last] do distances.append(body.position.x)
 
+# The barycenter, the point they all circle, is put at rest in (0, 0). The Sun circles it too.
+mass := 0.0
+center := Vec2(0, 0)
+momentum := Vec2(0, 0)
+for body in system.bodies do
+    mass += body.mass
+    center += body.position * body.mass
+    momentum += body.velocity * body.mass
+for body in mut system.bodies do
+    body.position -= center * (1 / mass)
+    body.velocity -= momentum * (1 / mass)
+
 while system.time < 12 do system.step(0.0005)
 
-# Each planet's distance, the length of its year as it flew it, and as Kepler says: T² = a³.
-# Jupiter comes in a little early: at a thousandth of the Sun's mass, it makes the Sun itself move.
+# Each planet's distance, the length of its year as it flew it, and as Kepler says: T² = a³ / (M + m).
+# M is the Sun's mass and m the planet's. Only Jupiter's shows: it takes two days off its twelve years.
 table := []
 for i in 0 ..< distances.len() do
-    table.append([distances[i], system.bodies[i + 1].laps[0], √(distances[i]³)])
+    table.append([distances[i], system.bodies[i + 1].laps[0], √(distances[i]³ / (1 + system.bodies[i + 1].mass))])
 print(table, decimals = 2, aligned = true)
 
 # The thing in a list that scores highest: a look at it where it lies, not a copy.

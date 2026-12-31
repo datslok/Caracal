@@ -62,12 +62,27 @@ class System:
 
 
 def planet(mass, distance):
-    return Body(mass, Vec2(distance, 0.0), Vec2(0.0, sqrt(G / distance)))
+    return Body(mass, Vec2(distance, 0.0), Vec2(0.0, sqrt(G * (1 + mass) / distance)))
+
+
+# The barycenter at rest in (0, 0), as in the example.
+def put_barycenter_at_rest(bodies):
+    mass = 0.0
+    center = Vec2(0.0, 0.0)
+    momentum = Vec2(0.0, 0.0)
+    for body in bodies:
+        mass += body.mass
+        center += body.position * body.mass
+        momentum += body.velocity * body.mass
+    for body in bodies:
+        body.position -= center * (1 / mass)
+        body.velocity -= momentum * (1 / mass)
 
 
 def main():
     system = System([Body(1.0, Vec2(0.0, 0.0), Vec2(0.0, 0.0)), planet(1.7e-7, 0.387), planet(2.4e-6, 0.723),
                      planet(3.0e-6, 1.0), planet(3.2e-7, 1.524), planet(9.5e-4, 5.203)])
+    put_barycenter_at_rest(system.bodies)
     years = int(sys.argv[1])
     while system.time < years:
         system.step(0.0005)
