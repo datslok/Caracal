@@ -365,6 +365,34 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 14, time = m =
     CHECK(heights[0] < 516 && heights[0] - heights[1] > 100 && heights[1] - heights[2] > 30 && heights[2] > 24);
 }
 
+// From the third step on the curve is above the set height: an axis showing the time goes on, 5, 10 and 20 long, and
+// any other fits the thousandths seen before, not the 50 after.
+TEST(whatLeavesTheHeightSetMovesOnlyAnAxisShowingTheTime) {
+    const auto plotted = [](const std::string& name, const std::string& across) {
+        return picturesOf(plottedBy(name, R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1))
+moved := 0
+leaving(m: i64) := ()" + across + R"(, if m < 3 then 0.5 else 9.0)
+animate(moved, add, m => overlay([]), settings, until = m => m >= 12, time = m => m, plot = leaving)
+)"));
+    };
+    std::vector<std::size_t> jumps;
+    const std::vector<PlotPicture> time = plotted("plotLeavingTime", "m");
+    for (std::size_t steps = 0; steps < time.size(); ++steps) {
+        if (time[steps].isCleared) {
+            jumps.push_back(steps);
+        }
+    }
+    CHECK((jumps == std::vector<std::size_t>{1, 5, 10}));
+    std::vector<Row> newest;
+    for (const PlotPicture& picture : plotted("plotLeavingOther", "if m < 3 then m / 1000 else 50.0")) {
+        newest = picture.isCleared ? picture.pieces : newest;
+    }
+    REQUIRE(!newest.empty());
+    CHECK(newest.front()[2] > 700 && newest.front()[2] < 936 && std::abs(newest.front()[3] - 270) < 0.01);
+}
+
 // Both start at 0, but the second point tells them apart: the axis fits a thousandth, not five seconds.
 TEST(anAxisThatStartsAsTheTimeDoesIsNotTakenForIt) {
     const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotChance", R"(
@@ -390,7 +418,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 3, time = m =>
     REQUIRE_EQUAL(pictures.size(), 2u);
     const std::vector<Row>& pieces = pictures.back().pieces;
     REQUIRE_EQUAL(pieces.size(), 3u);
-    CHECK(isClose({pieces[0][0], pieces[0][1], pieces[0][2]}, {504, 516, 612}) && pieces[0][3] < -1e14);
+    CHECK(isClose({pieces[0][0], pieces[0][1], pieces[0][2]}, {504, 516, 612}) && pieces[0][3] < -1e14 &&
+          pieces[0][3] > -1e16);
     CHECK(isClose({pieces[1][2], pieces[1][3], pieces[2][2], pieces[2][3]}, {720, 516, 828, 516}));
 }
 

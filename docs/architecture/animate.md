@@ -26,10 +26,11 @@ How `animate(state, step, draw, settings)` and `animateAll`, for a list of state
 
 - **A `LivePlot` keeps every point,** 16 bytes each: `catchUp` adds one after each step, and `animate` one before the first. `animateAll` hands over one that isn't shown.
 - **An `Axis` holds the lowest and highest value so far** and its own two ends. `grow` moves them only when a value lacks its room: at least twice as long, at the end that ran out, then outwards to a multiple of a round step (`roundStep`: 1, 2 or 5 times a power of ten). Before two values differ it stands around the one there is, and isn't bound by it.
-- **Empty at first** (`emptyFor`), counted in pictures, not timed. An axis showing the time starts `timeShownFirst * speed` long; `isTimeAcross` holds as long as every point's `x` is exactly what `time` gave.
+- **An axis with bounds** (`isSet`) never moves. A free one is given only the values the other's bounds let through (`LivePlot.add`), but the whole run when it shows the time. Left out, a bound is `inf .. inf`, which no program can mean, as there is no "nothing" value yet.
+- **Empty at first** (`emptyFor`), counted in pictures, not timed, from the first one in which both axes have something to show (`knownFrom`), and not at all where neither may jump (`isSettled`). An axis showing the time starts `timeShownFirst * speed` long; `isTimeAcross` holds as long as every point's `x` is exactly what `time` gave.
 - **Only what is new is drawn** (`drawPlot`): the points since the last picture go on [the curve the window keeps](desktop-window.md#a-curve-kept). When an axis jumps, or the window lost the curve, it is cleared and every point added again. A picture's cost grows with the new points and the plot's size, the memory with the steps.
 - **Thinned on the way** (`addToCurve`), the new points too: a `Stretch` takes in points while one line from its start passes within a quarter of a pixel of each (`thinnedOff`). It keeps the two directions such a line must lie between, so a point costs the same however long the stretch is. A point nearer the start than the end is begins a new one, as the curve turns back there.
-- **No digits run out:** a value past `endlessValue` counts as endless and leaves a gap, and values within a part in 10^9 count as one.
+- **No digits run out:** a point is placed at most 10^15 pixels outside the plot (`farthestOutside`), as bounds may be narrow; a value past `endlessValue` counts as endless and leaves a gap, and values within a part in 10^9 count as one.
 
 ## What Caracal has no way to say
 

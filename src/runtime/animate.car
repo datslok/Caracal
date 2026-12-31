@@ -39,6 +39,9 @@ const sameValue := 0.000000001
 # A value as large as this counts as endless, and one as small as its inverse as 0, so no scale runs out of digits.
 const endlessValue := 1e300
 
+# In pixels, how far outside a plot a point is taken to lie at most, so a line to it has digits left.
+const farthestOutside := 1e15
+
 # In pixels, how far a point left out of a long curve may lie from the line drawn.
 const thinnedOff := 0.25
 
@@ -104,8 +107,13 @@ PlotSettings := struct
     portion: f64 = 0.5
     # How many times wider than high it is; 0 fills its part of the window.
     aspect: f64 = 0
+    # From where to where it is seen; `inf .. inf` for an axis that fits itself.
+    x: Interval[f64] = inf .. inf
+    y: Interval[f64] = inf .. inf
     check 0 < portion < 1
     check 0 <= aspect < inf
+    check x.start == inf or -inf < x.start < x.end < inf
+    check y.start == inf or -inf < y.start < y.end < inf
 
 AnimationSettings := struct
     # How much of the world is shown, from where to where; it has to be said.
@@ -203,10 +211,17 @@ roundStep(range: f64) -> f64 :=
 Axis := struct
     low: f64 = 0
     high: f64 = 0
-    # Once set by two values apart; before that it stands around the one there is, and may shrink.
+    # By the program, and then it never moves.
+    isSet: bool = false
+    # Once fitted to two values apart; before that it stands around the one there is, and may shrink.
     isFitted: bool = false
     lowest: f64 = inf
     highest: f64 = -inf
+
+    shows(self, value: f64) := not self.isSet or self.low <= value <= self.high
+
+    # Whether it can say where a value stands.
+    isKnown(self) := self.isSet or self.lowest <= self.highest
 
     reach(mut self, value: f64) :=
         if value < self.lowest then self.lowest = value
@@ -219,9 +234,11 @@ Axis := struct
 
     # Makes room for the values, if there isn't, and says whether it did. At first it is at least so long.
     grow(mut self, leastLength: f64) -> bool :=
+        if self.isSet then return false
         size := if -self.lowest > self.highest then -self.lowest else self.highest
         range := self.highest - self.lowest
-        if range <= size * sameValue or range * endlessValue < 1 then
+        isOneValue := range <= size * sameValue or range * endlessValue < 1
+        if isOneValue then
             if self.hasRoom() then return false
             half := if size * endlessValue < 1 then 1.0 else (size / 2)
             self.low = self.lowest - half
@@ -257,6 +274,10 @@ Axis := struct
         if isLow then self.low -= missing
         if isHigh then self.high += missing
 
+# As its bounds say, or to be fitted.
+axisWithin(bounds: Interval[f64]) -> Axis :=
+    return if bounds.start == inf then Axis() else Axis(bounds.start, bounds.end, isSet = true)
+
 # A plot's curve as it grows: a point after every step, all of them kept.
 LivePlot := struct
     # Asked for in the call.
@@ -264,17 +285,23 @@ LivePlot := struct
     points: List[(x: f64, y: f64)]
     # Whether the simulation has a clock, and every point so far has its time across.
     isTimeAcross: bool
-    across: Axis = Axis()
-    up: Axis = Axis()
+    across: Axis
+    up: Axis
+    # The number of the first picture both axes were known in; -1 before it.
+    knownFrom: i64 = -1
     # How many of the points the window's curve holds.
     drawn: i64 = 0
 
     add(mut self, point: (x: f64, y: f64), time: f64) :=
         self.points.append(point)
         if point.x != time then self.isTimeAcross = false
-        if isDrawable(point) then
-            self.across.reach(point.x)
-            self.up.reach(point.y)
+        if not isDrawable(point) then return
+        # An axis fits what the other's bounds let through, but the time is that of the whole run.
+        if self.isTimeAcross or self.up.shows(point.y) then self.across.reach(point.x)
+        if self.across.shows(point.x) then self.up.reach(point.y)
+
+    # Whether no axis may jump in the next seconds. One point alone may have the time across by chance.
+    isSettled(self) := self.up.isSet and (self.across.isSet or (self.isTimeAcross and self.points.len() > 1))
 
 # One that isn't leaves a gap in the curve.
 isDrawable(point: (x: f64, y: f64)) -> bool :=
@@ -349,7 +376,9 @@ addToCurve(window: Window, live: LivePlot, frame: Frame, first: i64) :=
             if isStarted then stretch.addTo(window)
             isStarted = false
             continue
-        place := (frame.left + (point.x - live.across.low) * scaleAcross, frame.bottom - (point.y - live.up.low) * scaleUp)
+        x := clamp((point.x - live.across.low) * scaleAcross, -farthestOutside .. farthestOutside)
+        y := clamp((point.y - live.up.low) * scaleUp, -farthestOutside .. farthestOutside)
+        place := (frame.left + x, frame.bottom - y)
         if not isStarted then
             stretch = Stretch(place, place)
             isStarted = true
@@ -379,9 +408,10 @@ drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictur
     plotLine(window, frame.right, frame.top, frame.right, frame.bottom, edge)
     plotLine(window, frame.right, frame.bottom, frame.left, frame.bottom, edge)
     plotLine(window, frame.left, frame.bottom, frame.left, frame.top, edge)
-    if not isLast and pictures < emptyFor * settings.framesPerSecond then return
-    # No point yet that can be drawn.
-    if live.across.lowest > live.across.highest then return
+    # Nothing yet to be seen.
+    if not live.across.isKnown() or not live.up.isKnown() then return
+    if live.knownFrom < 0 then live.knownFrom = pictures
+    if not isLast and not live.isSettled() and pictures - live.knownFrom < emptyFor * settings.framesPerSecond then return
     grewAcross := live.across.grow(if live.isTimeAcross then timeShownFirst * settings.speed else 0.0)
     grewUp := live.up.grow(0)
     zero := faded(settings, zeroStrength)
@@ -393,7 +423,7 @@ drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictur
         plotLine(window, frame.left, y, frame.right, y, zero)
     caracalWindowClip(window.number, frame.left, frame.top, frame.right, frame.bottom)
     # Only what is new is added, so a picture costs the same however long the curve is.
-    if grewAcross or grewUp or not caracalWindowHasCurve(window.number) then
+    if live.drawn == 0 or grewAcross or grewUp or not caracalWindowHasCurve(window.number) then
         caracalWindowClearCurve(window.number)
         addToCurve(window, live, frame, 0)
     elif live.drawn < live.points.len() then
@@ -425,7 +455,7 @@ catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothin
 animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture*, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0, plot: T -> (x: f64, y: f64) = s => (0, 0)) -> nothing :=
     hasClock := not caracalIsLeftOut(time)
     run := Run(time(state))
-    live := LivePlot(not caracalIsLeftOut(plot), [], isTimeAcross = hasClock)
+    live := LivePlot(not caracalIsLeftOut(plot), [], hasClock, axisWithin(settings.plot.x), axisWithin(settings.plot.y))
     if live.isShown then live.add(plot(state), time(state))
     layout := layOut(1, settings, if live.isShown then settings.width * settings.plot.portion else 0.0)
     window := Window(settings.width, settings.height)
@@ -457,7 +487,7 @@ animateAll[T](mut states: List[T], step: mut T -> nothing, draw: T -> Picture*, 
     window.show(settings.framesPerSecond)
     pictures := 0
     # No plot of several yet.
-    live := LivePlot(false, [], isTimeAcross = false)
+    live := LivePlot(false, [], false, Axis(), Axis())
     moving := states.len()
     while moving > 0 and window.isOpen() do
         pictures += 1

@@ -60,7 +60,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 ## Its bounds
 
-**The user's ask, Dec 31 2026: a plot's bounds may be set, for both axes or for either one,** "since very often you know them", or to see one feature along an axis. Written as the picture's own view. Not built yet:
+**The user's ask, Dec 31 2026: a plot's bounds may be set, for both axes or for either one,** "since very often you know them", or to see one feature along an axis. Written as the picture's own view. Built the same day:
 
 ```
 plot = PlotSettings(x = 0 .. 20, y = -1.5 .. 1.5)    # both set
@@ -72,6 +72,7 @@ plot = PlotSettings(x = 10 .. 12)                    # only across; upwards it f
 
 - **An axis left free fits only what the bounds of the other let through** (told to the user, not reviewed), or a peak outside would squash the feature looked for. One showing the time shows the whole run.
 - **No empty first second where no axis has to guess** (told to the user before the choice): both set, or up set and the time across. Else the second starts when the curve first comes within the bounds.
+- **Bounds that are empty, turned round or endless** stop the program where the settings are made, as the picture's do.
 - **A curve that leaves them is no error and gives no message** (told to the user before the choice).
 
 ## How its axes grow
@@ -85,7 +86,7 @@ plot = PlotSettings(x = 10 .. 12)                    # only across; upwards it f
 
 **Why:** a million points then cost a picture under 1 ms instead of 33 to 66 ([measured](../research/LONG_LIVE_PLOT.md)). Weighed: an axis that always ends at the newest point, so the plot is always full, but the whole curve squeezes together all the time and is drawn again at each picture.
 
-**The user's choice, Dec 31 2026: the plot is an empty frame for its first second,** then appears with the curve so far (the user had seen it: "it jumps up in size several time in under a second, so it needs a larger minimum size"). An animation that ends sooner shows its curve at the end. With it (told to the user before the choice):
+**The user's choice, Dec 31 2026: the plot is an empty frame for its first second,** unless [its bounds](#its-bounds) leave nothing to guess, then appears with the curve so far (the user had seen it: "it jumps up in size several time in under a second, so it needs a larger minimum size"). An animation that ends sooner shows its curve at the end. With it (told to the user before the choice):
 
 - **An axis at least doubles when it jumps,** so one showing the time jumps after about 5, 10 and 20 seconds.
 - **An axis showing the time starts 5 seconds of watching long,** which is `5 * speed` in the simulation's own time: 0 to 2.5 for planets in years at `speed = 0.5`. Caracal knows it by `time` giving the same numbers as the plot's across.

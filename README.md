@@ -191,7 +191,7 @@ plot(curve(t, θ))
 - **Tables:** `print(grid, aligned = true)` lines up the columns.
 - **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
 - **A window to draw in:** coloured squares, smooth lines and circles, and the arrow keys, enough for [a game of snake](examples/snake.car).
-- **A simulation shown moving:** `animate(pendulum, step, draw, settings)`, told how it moves and how it looks; the window, the timing and the scaling are Caracal's ([a pendulum](examples/pendulum.car)). `animateAll` shows several side by side, and `plot = p => (p.time, p.angle)` draws a live plot beside one.
+- **A simulation shown moving:** `animate(pendulum, step, draw, settings)`, told how it moves and how it looks; the window, the timing and the scaling are Caracal's ([a pendulum](examples/pendulum.car)). `animateAll` shows several side by side, and `plot = p => (p.time, p.angle)` draws a live plot beside one, its axes fitting themselves or held to bounds.
 - **Slices:** a part of a list, used where it lies, with nothing copied:
 
 ```
