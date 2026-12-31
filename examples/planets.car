@@ -75,8 +75,8 @@ for body in mut system.bodies do
 
 stepSystem(mut s: System) := s.step(0.0005)
 
-# At its true size even the Sun would be a single pixel. The square root makes the small ones grow the most, and keeps
-# their order.
+# At its true size even the Sun would be less than a pixel. The square root makes the small ones grow the most, and
+# keeps their order.
 shownRadius(b: Body) := 2.2 * √(b.radius)
 
 # Behind each body, where it was in the last quarter of a year.
@@ -86,7 +86,7 @@ drawSystem(s: System) :=
     return shapes
 
 # Half a year each second, for twelve years: Jupiter goes round once.
-settings := AnimationSettings(x = -5.6 .. 5.6, y = -5.6 .. 5.6, width = 1300, height = 1300, speed = 0.5)
+settings := AnimationSettings(x = -5.6 .. 5.6, y = -5.6 .. 5.6, width = 900, height = 900, speed = 0.5)
 animate(system, stepSystem, drawSystem, settings, time = s => s.time, until = s => s.time >= 12)
 
 # Each planet's distance, the length of its year as it flew it, and as Kepler says: T² = a³ / (M + m).
