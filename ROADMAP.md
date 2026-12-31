@@ -55,7 +55,6 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] The drum and the two slits moving on screen, their calculations and checks kept
         - [ ] Decide first, researched: how a coloured surface is drawn in `animate`
-- [x] Only examples changed: the suite runs what reads them, nothing else (testing.md)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
