@@ -267,3 +267,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Its cost** (laptop, 20,000 pictures, the window hidden): the whole plot, its numbers included, took 0.02 to 0.07 ms of processor time a picture, of 0.5. Timed by the clock it showed nothing, as the window holds the pace.
 - **Planted:** 15 bugs. One was missed at first, a 6 with its bow at the wrong side: the places looked at were too far out to tell.
 - **No blind reader:** nothing of the language's rules changed.
+
+### `planets-table` (Dec 31 2026)
+
+- **The planets' table line is five short ones now,** `body`, `d`, `measured`, `predicted` and the row, as agreed in `plan-planets-table`. It prints the same, byte for byte.
