@@ -11,8 +11,8 @@ inline constexpr std::string_view windowName = "Window";
 
 // Those of animate.car's (docs/design/animations.md); a program naming the first gets the file.
 inline constexpr std::string_view animateName = "animate";
-inline constexpr std::array<std::string_view, 6> animationNames = {animateName, "overlay", "line",
-                                                                   "circle",    "Picture", "AnimationSettings"};
+inline constexpr std::array<std::string_view, 8> animationNames = {
+    animateName, "overlay", "line", "circle", "dots", "box", "Picture", "AnimationSettings"};
 
 inline bool isAnimationName(std::string_view name) {
     return std::ranges::contains(animationNames, name);

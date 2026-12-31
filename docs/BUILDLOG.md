@@ -215,3 +215,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **`line(a, b, red)`,** the colour where the thickness stands, is an error at the colour, "`line` takes an f64 here", which doesn't name `color`.
 - **Planted:** four bugs, all caught: the thickness scaled with the view, a circle's radius taken for pixels, 3 as the default, and the thickness taken for the radius.
 - **No blind reader:** a shape of `animate`, no rule of the language.
+
+### `dots-and-box` (Dec 31 2026)
+
+- **`dots(things, at)` and `box(corner, opposite)`** ([shapes.md](design/shapes.md)), both strokes in pixels, so the drawing itself is unchanged.
+- **Tried first as stand-ins:** structs with a place of their own type, points, angles, rows of numbers, a named function and an empty list all went in.
+- **A gas of 1,000 particles** needs one line to be drawn, `[box((0, 0), g.size), dots(g.particles, p => p.position)]`. The ideal gas itself is rewritten with `animateAll`, now a step of its own.
+- **Planted:** seven bugs, all caught: a dot twice its size, in the simulation's units, and 2 pixels by default; a box's corners swapped, a side a diagonal, a side's thickness in the simulation's units; and `box` left out of the names a program sees.
+- **No blind reader:** shapes of `animate`, no rule of the language.

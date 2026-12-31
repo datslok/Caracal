@@ -40,10 +40,17 @@ animate(ball, fall, b => line((0, 0), (0, b.height)), settings)
 animate(ball, fall, b => line((0, 0), (0, b.height), (230, 80, 70)), settings)
 
 # `dots` is told where each thing's dot is, and a box has two corners.
-balls := [Ball(1.0)]
-animate(ball, fall, b => dots(balls), settings)
-animate(ball, fall, b => dots(balls, b => b.height), settings)
+# message at 26: missing-argument: `dots` needs an argument for `at` (4)
+# note at 21: b is a Ball in this copy, made by the call (17)
+animate(ball, fall, b => dots([1, 2]), settings)
+# message at 39: wrong-argument-type: `at` is a function i64 -> (x: f64, y: f64), but `n => n` gives an i64, not a tuple (x: f64, y: f64) (6)
+# note at 21: b is a Ball in this copy, made by the call (25)
+animate(ball, fall, b => dots([1, 2], n => n), settings)
+# message at 31: wrong-argument-type: `dots` takes a List[T] here, but this is a Ball (1)
+# note at 21: b is a Ball in this copy, made by the call (32)
 animate(ball, fall, b => dots(b, b => (0, b.height)), settings)
+# message at 26: missing-argument: `box` needs an argument for `opposite` (3)
+# note at 21: b is a Ball in this copy, made by the call (23)
 animate(ball, fall, b => box((0, b.height)), settings)
 
 # Its names are built in, but `Stroke`, which only animate.car knows.
