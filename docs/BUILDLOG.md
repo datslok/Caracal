@@ -160,3 +160,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The table of calls** has two kinds more, `f64*` and `T -> f64*` ([every-call.md](architecture/every-call.md)); all agreed.
 - **Planted:** ten bugs, nine caught. The tenth, a missing mark on a method that forgot `self`, changes nothing a program can show, as its call is silent then.
 - **A blind reader** (58 cases, some 64,000 tokens before its look at the tests) found three differences, all not built rather than wrong: one thing holding a list lent from a variable, `HasArea*`, and `n => []`, which a `List[f64]` meets too. Ten of its forms are tests now.
+
+### `to-check-xpath` (Dec 31 2026)
+
+- Docs only: a claim about XPath, made from memory in the research of `T*`, put on the list to check.
