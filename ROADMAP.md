@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Its background colour and a default style, in `AnimationSettings` (animations.md)
-- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
+- **Next:** Decide first: how a function says it takes one thing or a list of them (ONE_OR_A_LIST.md)
+- **Then:** A function given may give back one thing or a list of them
 
 ---
 
@@ -53,6 +53,9 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
+    - [ ] Decide first: how a function says it takes one thing or a list of them (ONE_OR_A_LIST.md)
+    - [ ] A function given may give back one thing or a list of them
+    - [ ] `draw` gives one shape or a list, laid over each other by `animate` (animations.md)
     - [ ] Its background colour and a default style, in `AnimationSettings` (animations.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
@@ -61,7 +64,6 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (animations.md)
-    - [ ] A function given may give back one thing or a list of them; researched first
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
 - [ ] Functions taking any number of arguments, or a list of them, for `plot` (arguments.md); researched first
