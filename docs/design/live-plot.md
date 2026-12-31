@@ -1,6 +1,6 @@
 # The live plot beside an animation
 
-Part of [Caracal's design](../DESIGN.md): what `animate` plots while [a simulation is shown moving](animations.md). Every decision here is the user's, made on Dec 30 2026. A plot alone: [plotting](plotting.md).
+Part of [Caracal's design](../DESIGN.md): what `animate` plots while [a simulation is shown moving](animations.md). Every decision here is the user's, made on Dec 30 2026 unless it says otherwise. A plot alone: [plotting](plotting.md).
 
 **The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Not built yet:
 
@@ -34,6 +34,30 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **One line in one colour is built first** (the user's choice, the same day).
 
+## How the window is shared
+
+**The user's choice, Dec 31 2026: the picture and the plot get half of the window each, the plot as tall as the window,** seen beside the two others in a real window. The plot stands to the right. Two settings change it, the user's idea. Not built yet:
+
+```
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(portion = 0.6, aspect = 1.5))
+```
+
+- **`portion` is the plot's part of the window's width,** 0.5 when left out. It is exact: a narrow picture leaves its place partly empty, and gives nothing to the plot.
+- **`aspect` is how many times wider than high the plot is.** Left out, the plot fills its part. Said, it is as large as fits, in the middle of its part.
+- **A `portion` outside 0 to 1, or a negative or endless `aspect`,** stops the program where the settings are made (told to the user before the choice).
+
+| Written, in a window of 960 by 540 | Width for the picture | The plot |
+|---|---|---|
+| nothing | 480 | 432 by 492 |
+| `aspect = 1.5` | 480 | 432 by 288 |
+| `aspect = 1` | 480 | 432 by 432 |
+| `portion = 0.6` | 384 | 528 by 492 |
+| `portion = 0.6, aspect = 1.5` | 384 | 528 by 352 |
+
+**Why:** half each works for a view of any shape, and `aspect` calms steep waves, or makes a phase portrait square. Weighed: a plot as tall as the picture, the two in one row, but a flat view then gives a flat plot; and two thirds for the picture, larger, but the waves crowd together soonest. The name `aspect` is ChatGPT's, pasted by the user, over `ratio`: "ratio of what?" (the user's words). In matplotlib, [`set_aspect`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_aspect.html) is the scale of the axes instead, and [`set_box_aspect`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_box_aspect.html) the height over the width.
+
+**A square plot doesn't make the units equal:** each axis fits itself, so a circle may look like an ellipse. One scale for both axes is still open (ChatGPT's point).
+
 ## How its axes grow
 
 **The user's choice, Dec 31 2026: the plot shows the whole run, and an axis grows in jumps, to a round number with a little room beyond the curve.** Not built yet:
@@ -57,4 +81,4 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **Why:** in a long simulation, watched for 30 minutes, one may only care about the last 10 seconds (the user's reason). It draws only the part shown, and a swing keeps its width. A phase portrait becomes a trail that shows which way it goes.
 
-**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.
+**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; one scale for both axes; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

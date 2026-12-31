@@ -54,7 +54,8 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
-        - [ ] `plot` in `animate`, beside the picture, its axes growing in jumps, a long curve thinned
+        - [x] Decided: half the window each, `portion` and `aspect` in `PlotSettings` (live-plot.md)
+        - [ ] `plot` in `animate`, with `portion` and `aspect`, axes growing in jumps, a long curve thinned
     - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
@@ -62,6 +63,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
+    - [ ] Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
 - [ ] `T+`, at least one, for `plot` (one-or-many.md)
     - [ ] One thing holding a list, kept in a variable, lent to a `T*` without `[ ]`: `count(shape)`
     - [ ] `shapes: HasArea*` and `p: Pair*`, an interface and a struct with a blank left open
