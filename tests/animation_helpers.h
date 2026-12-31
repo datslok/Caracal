@@ -45,8 +45,7 @@ inline std::string toldBy(const std::string& testName, const std::string& progra
     std::string animate = toldText(bytesOf(repoFolder() / "src/runtime/animate.car"));
     const std::string question = "caracalIsLeftOut(plot)";
     animate.replace(animate.find(question), question.size(), hasPlot ? "false" : "true");
-    const std::string numbers = toldText(bytesOf(repoFolder() / "src/runtime/axis_numbers.car"));
-    const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" + animate + "\n" + numbers;
+    const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" + animate;
     const ProgramRun run = buildAndRun(testName, functions + files + "\n" + program);
     CHECK_EQUAL(run.errors, "");
     return run.output;

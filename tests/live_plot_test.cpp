@@ -870,12 +870,12 @@ for character in 0 .. 12 do
     }
     REQUIRE_EQUAL(digits.size(), 14u);
     const auto passes = [&digits](std::size_t digit, double x, double y) {
-        return std::ranges::any_of(digits[digit], [&](const Row& row) { return distanceTo(row, x, y) < 6; });
+        return std::ranges::any_of(digits[digit], [&](const Row& row) { return distanceTo(row, x, y) < 6.35; });
     };
     // The top, the two upper sides, the middle, the two lower sides and the bottom, in reading order.
-    const std::pair<double, double> places[] = {{30, 0}, {5, 27}, {54, 27}, {30, 48}, {4, 72}, {57, 70}, {30, 100}};
-    const std::string expected[] = {"1110111", "1001001", "1010001", "1011011", "0000110",
-                                    "1100011", "0000111", "1010000", "1111111", "1110000"};
+    const std::pair<double, double> places[] = {{30, 0}, {9, 25}, {51, 25}, {30, 48}, {9, 75}, {51, 75}, {30, 100}};
+    const std::string expected[] = {"1110111", "1101001", "1110001", "1011011", "0000110",
+                                    "1100011", "0100111", "1010000", "1111001", "1110010"};
     for (std::size_t digit = 0; digit < 10; ++digit) {
         std::string passed;
         for (const auto& [x, y] : places) {

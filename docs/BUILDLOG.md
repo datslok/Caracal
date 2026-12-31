@@ -258,3 +258,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Its cost is lost in the noise,** at most 0.4 ms a picture ([measured](research/LONG_LIVE_PLOT.md#following)).
 - **Planted:** eleven bugs, all caught.
 - **No blind reader:** a setting of `animate`'s, no rule of the language.
+
+### `plot-numbers` (Dec 31 2026)
+
+- **Round numbers along the live plot's axes** ([live-plot.md](design/live-plot.md)), every digit drawn as lines. The power of ten once at the axis's end, the user's choice of two ways seen at full size.
+- **The user asked about several orders of magnitude:** one curve over many of them needs a logarithmic axis, which no plan had. It is in phase 13 now, their choice.
+- **Meant for a file of its own, `axis_numbers.car`:** each joined file sees only its own names, so `Axis` was unknown there. It is a section of `animate.car` until there is `import`.
+- **Its cost** (laptop, 20,000 pictures, the window hidden): the whole plot, its numbers included, took 0.02 to 0.07 ms of processor time a picture, of 0.5. Timed by the clock it showed nothing, as the window holds the pace.
+- **Planted:** 15 bugs. One was missed at first, a 6 with its bow at the wrong side: the places looked at were too far out to tell.
+- **No blind reader:** nothing of the language's rules changed.

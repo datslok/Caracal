@@ -205,7 +205,7 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** numbers along a live plot's axes, several lines in it, and plots alone. After those sorting, trees and random numbers, then threads and text.
+**Next:** more simulations shown moving, several lines in a live plot, and plots alone. After those sorting, trees and random numbers, then threads and text.
 
 **Later:** modules, whole-array maths, a phase for making everything faster, the full plotting library, then Linux and ClowderOS.
 
