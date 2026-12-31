@@ -64,3 +64,4 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Maths calls a grid's rows and planes slices, one index held still (Dec 22 2026, from memory) | given-back-to-change.md, the word `slice` |
 | C#'s `Span<T>`, numpy's and Julia's "view" (`view(u, 2:4)`) name a part of an array that shares its numbers (Dec 22 2026, from memory) | RETURNED_LISTS.md, what a piece of a list is called |
 | XPath's types mark none or more with `*` and at least one with `+` (Dec 31 2026, from memory) | ONE_OR_A_LIST.md, the spelling `T*` |
+| Manim's background is black when none is said (Dec 31 2026, from memory); Makie's white is from a summary, not its own docs | PLOTS.md, the background when none is said |

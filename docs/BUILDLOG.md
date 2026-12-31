@@ -171,3 +171,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The tests' window prints a fill's colour now,** not only its place, so a square's colour is tested too.
 - **Planted:** four bugs, all caught: the first fill only as wide as the view, a strip left black, red and blue swapped, white as the default.
 - **No blind reader:** a setting of `animate`, no rule of the language.
+
+### `to-check-manim` (Dec 31 2026)
+
+- Docs only: two claims about default backgrounds, in the research of `background`, put on the list to check.
