@@ -173,8 +173,8 @@ line((0, 0), bob, color = red)        # 2 pixels, red
 line((0, 0), bob, 3, red)             # 3 pixels
 ```
 
-- **Pixels of a window 540 high, growing with it,** so 2 become 4 in one 1080 high (told to the user before the choice, as the next).
-- **A circle's radius stays in the simulation's units,** and is always written, as its size usually means something.
+- **Still open:** whether 2 stay 2 in a larger window, or grow with it (the user's question).
+- **A circle's radius stays in the simulation's units,** and is always written, as its size usually means something (told to the user before the choice).
 
 **Why:** a simulation is there to be seen, whatever its scale, and a game draws in its own way anyway (the user's reason). A line looks the same for a molecule, a pendulum or an orbit, as a curve's in a plot does. The user saw 2 and 4 pixels side by side in a window, and found 4 overly thick. This changes the choice of Dec 30, the simulation's units for a thickness too. Weighed: keeping those, so a rod 2 cm thick is to scale with its bob, but beside a default in pixels `line((0, 0), bob, 3)` is then 3 metres, wider than the picture; and always written, but a line from the Sun to the Earth in metres then needs some 500 million. Left out: a default of 0.02 in the simulation's units, which fits a pendulum, but that line isn't seen and a molecule's fills the window ([research](../research/PLOTS.md)).
 
@@ -189,7 +189,7 @@ drawPendulums(angles: List[f64]) := dots(angles, a => (sin(a), -cos(a)))
 
 **Why:** what is animated may not be a position (the user's reason), and it reads as `time = p => p.time` does. A list of points needs `p => p`. Weighed: `dots(g.particles)`, looking for a field called `position`, the shortest, but an error for points or angles; and no `dots`, a loop making a list of circles, which works today and gives each its own size and colour, but takes four lines in every simulation ([research](../research/PLOTS.md)).
 
-**Still open:** how large a dot is.
+**The user's choice, Dec 31 2026: a dot is 3 pixels across when its size isn't said,** seen beside 5 and 8 in a window. `size = 8` changes it. True sizes, as of balls that hit each other, are `circle`'s.
 
 ### A box
 
