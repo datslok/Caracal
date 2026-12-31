@@ -48,11 +48,11 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 | Written, in a window of 960 by 540 | Width for the picture | The plot |
 |---|---|---|
-| nothing | 480 | 432 by 492 |
-| `aspect = 1.5` | 480 | 432 by 288 |
-| `aspect = 1` | 480 | 432 by 432 |
-| `portion = 0.6` | 384 | 528 by 492 |
-| `portion = 0.6, aspect = 1.5` | 384 | 528 by 352 |
+| nothing | 480 | 396 by 468 |
+| `aspect = 1.5` | 480 | 396 by 264 |
+| `aspect = 1` | 480 | 396 by 396 |
+| `portion = 0.6` | 384 | 492 by 468 |
+| `portion = 0.6, aspect = 1.5` | 384 | 492 by 328 |
 
 **Why:** half each works for a view of any shape, and `aspect` calms steep waves, or makes a phase portrait square. Weighed: a plot as tall as the picture, the two in one row, but a flat view then gives a flat plot; and two thirds for the picture, larger, but the waves crowd together soonest. The name `aspect` is ChatGPT's, pasted by the user, over `ratio`: "ratio of what?" (the user's words). In matplotlib, [`set_aspect`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_aspect.html) is the scale of the axes instead, and [`set_box_aspect`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_box_aspect.html) the height over the width.
 
@@ -120,13 +120,45 @@ Told to the user before the go:
 
 As built, told to the user, not reviewed: with [no bounds upwards](#its-bounds) the first second is empty here too, and a piece of the curve is as strong as its newer end, so the newest is always seen whole.
 
+## Numbers along its axes
+
+**The user's choice, Dec 31 2026: a very large or very small axis has its power of ten once, at its end,** seen beside the other way in a real window. Built the same day:
+
+```
+·10¹¹
+  2 ┤
+  1 ┤
+  0 ┤
+```
+
+**Why:** the numbers stay short, so the curve keeps its room and they don't crowd along the bottom. Weighed: the power at every number, `2·10¹¹`, each read on its own, but wider and repeated. Left out: `1.5e11`, as `print` writes it, since only digits, minus and dot are drawn [for now](plotting.md).
+
+**The user's choice, the same day: only linear axes for now;** logarithmic ones, and more of what plots can do, come with the full plotting phase, 13. They had asked what happens when an axis goes through several orders of magnitude: its numbers and its power change together as it jumps, but on one curve covering many of them the small values lie flat at zero, which no way of writing numbers helps.
+
+Told to the user before the go:
+
+- **The numbers stand below and left of the frame,** each at a short tick, at the axis's round steps: 1, 2 or 5 times a power of ten, at most seven of them.
+- **A power is used only where a number would take more than five characters** and is shorter without it: `10000`, `0.001` and `100002` are written out.
+- **As many decimals all along an axis,** `0.5`, `1.0`, `1.5`, but zero is `0`. They come from whole steps, so `0.30000000000000004` can't appear.
+- **Where numbers would touch, there are fewer,** still evenly apart, in a small plot down to none.
+- **Following the newest part, they slide with the curve.**
+- **No setting turns them off** yet, and no lines cross the plot at them, as those compete with the curve.
+
+As built, told to the user, not reviewed:
+
+- **The digits are 10 pixels high,** in the frame's colour, and shrink with the margin in a small window.
+- **The power is the largest number's,** so an axis up to 1.5 times 10¹¹ has `0.5`, `1.0`, `1.5`, but a 10 stays: `2` to `10` with `·10⁵`.
+- **Numbers too wide for their room,** as with `y = 1000.001 .. 1000.002`, move the plot's left side, by at most half its width.
+- **The minus isn't counted** among the five characters.
+- **An empty first second has no numbers** either.
+
 ## As built
 
 Told to the user, not reviewed, but for the first two, told before the choice:
 
 - **The room beyond the curve is at least a twentieth of the axis,** but none beyond zero, so a time from 0 doesn't start below it.
-- **It is a frame, a thin line at zero in each direction, and the curve,** blue and 2 pixels thick. The frame and the lines are the background's colour drawn towards white, or black on a light one. Numbers along the axes are a later step.
-- **24 pixels stay empty around it,** less in a small window.
+- **It is a frame, a thin line at zero in each direction, and the curve,** blue and 2 pixels thick. The frame and the lines are the background's colour drawn towards white, or black on a light one. [Its numbers](#numbers-along-its-axes) have the frame's colour.
+- **24 pixels stay empty around it and its numbers,** less in a small window. The numbers have 36 more at its left and 24 below.
 - **A value that is `nan` or endless leaves a gap in the curve,** and a point alone between two gaps is a dot.
 - **A value that stands still is a flat line in the middle,** also when it changes in its last digits only, by less than a part in 10^9, as an energy does.
 - **`PlotSettings` without a `plot` changes nothing,** and `animateAll` has no `plot` yet.

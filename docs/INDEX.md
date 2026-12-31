@@ -47,7 +47,7 @@
 | [design/plotting.md](design/plotting.md) | Plotting |
 | [design/animations.md](design/animations.md) | Animations: `animate`, `animateAll`, their settings, how they end |
 | [design/shapes.md](design/shapes.md) | An animation's shapes: units and pixels, colours left out, `dots`, `box`, one or a list |
-| [design/live-plot.md](design/live-plot.md) | The live plot beside an animation: `plot`, several lines, `PlotSettings` with bounds and `follow` |
+| [design/live-plot.md](design/live-plot.md) | The live plot beside an animation: `plot`, several lines, `PlotSettings` with bounds and `follow`, the numbers along its axes |
 | [design/window.md](design/window.md) | A window to draw in: the program has the loop; what is still open |
 | [design/errors.md](design/errors.md) | Errors |
 | [design/lessons.md](design/lessons.md) | Lessons: one short page a topic, output blocks checked by tests |

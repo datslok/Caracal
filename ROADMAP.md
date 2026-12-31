@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
-- **Then:** The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
+- **Next:** The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
+- **Then:** Decide first: the number of points changing while it runs, an error or not
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
         - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
@@ -311,6 +310,8 @@ Milestone: a million points read from a file and plotted live.
 - [ ] Text on the axes
     - [ ] Decide first, researched: letters drawn by us from a font, or by Windows
 - [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
+- [ ] Logarithmic axes, in the live plot too (the user's choice, Dec 31 2026; live-plot.md)
+    - [ ] Decide first, researched: how one is asked for, what zero and negative values do, how it grows
 - [ ] Trails in `animate`: Caracal remembers where something has been (the user's go, Dec 30 2026)
 - [ ] An animation saved as a video or a picture; researched first (the user's go, Dec 30 2026)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)

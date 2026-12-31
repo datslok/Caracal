@@ -16,8 +16,15 @@ const defaultDotSize := 3
 # Between the views of several simulations, as a part of a view's shorter side: however many there are, there is room.
 const gapPart := 0.05
 
-# In pixels, around a live plot; in a small window a tenth of the shorter side of its part.
+# In pixels, around a live plot and its numbers; in a small window a tenth of the shorter side of its part.
 const plotMargin := 24
+
+# In margins, the room for the numbers left of the plot and below it.
+const roomLeft := 1.5
+const roomBelow := 1
+
+# In pixels, between the widest number at the left and the plot's part of the window, at least.
+const besideNumbers := 4
 
 # What stays empty of an axis beyond the curve, at least.
 const axisRoom := 0.05
@@ -32,6 +39,43 @@ const axisGrowth := 2
 
 # How many round steps an axis covers, at most, before the room beyond the curve.
 const mostAxisSteps := 6
+
+# How many characters a number has, at most, its minus not counted, before a shorter way with a power is looked for.
+const mostCharacters := 5
+
+# The largest number left standing beside a power of ten.
+const mostBesidePower := 10
+
+# How far from a round step an axis may end and still count as ending there, as a part of the step.
+const nearStep := 0.000001
+
+# In pixels, as all below but where it says otherwise; in a small window all shrink with the plot's margin.
+const digitHeight := 10
+const tickLength := 5
+# From a tick to its number, and at least between two numbers side by side.
+const tickGap := 4
+const numberGap := 8
+# From the numbers to the axis's power of ten, below them or above the frame.
+const powerGap := 8
+
+# As parts of the digits' height: how thick their lines are, and from one character's left side to the next one's.
+const digitRadius := 0.065
+const digitAdvance := 0.82
+const pointAdvance := 0.32
+const raisedDotAdvance := 0.4
+# Between a digit and the next character.
+const characterGap := 0.22
+# How large an exponent is, and how far up it stands.
+const exponentSize := 0.72
+const exponentLift := 0.5
+
+# How many straight lines a round part of a digit is drawn as.
+const arcPieces := 16
+
+# A number is written as a list of characters: its digits as themselves, and these.
+const minusSign := 10
+const decimalPoint := 11
+const raisedDot := 12
 
 # Values this close, as a part of the largest, count as one: an energy kept to its last digits is a flat line.
 const sameValue := 0.000000001
@@ -211,14 +255,6 @@ drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings,
             radius := if stroke.radiusInPixels then stroke.radius else (stroke.radius * scale)
             window.line(start, end, 2 * radius, if stroke.color == noColor then unsaid else stroke.color)
 
-# The smallest of 1, 2 and 5 times a power of ten that covers the range in so many steps.
-roundStep(range: f64) -> f64 :=
-    power := 1.0
-    while power * mostAxisSteps < range do power *= 10
-    while power * mostAxisSteps / 10 >= range do power /= 10
-    if power * mostAxisSteps / 5 >= range then return power / 5
-    return if power * mostAxisSteps / 2 >= range then power / 2 else power
-
 # One of a live plot's two axes, and the values it has to show.
 Axis := struct
     low: f64 = 0
@@ -263,7 +299,7 @@ Axis := struct
             self.low = self.lowest
             self.high = if range < leastLength then self.lowest + leastLength else self.highest
         self.isFitted = true
-        step := roundStep(self.high - self.low)
+        step := roundStep(self.high - self.low).size
         self.low = step * floor(self.low / step)
         self.high = -step * floor(-self.high / step)
         while not self.hasRoom() do
@@ -344,6 +380,21 @@ LivePlot := struct
     # Whether no axis may jump in the next seconds. One point alone may have the time across by chance.
     isSettled(self) := self.up.isSet and (self.across.isSet or (self.isTimeAcross and self.points.len() > 1))
 
+    # Whether picture number `pictures`, the animation's last or not, shows the curve; before that its frame is empty.
+    isSeen(mut self, settings: AnimationSettings, pictures: i64, isLast: bool) -> bool :=
+        if not self.across.isKnown() or not self.up.isKnown() then return false
+        if self.knownFrom < 0 then self.knownFrom = pictures
+        return isLast or self.isSettled() or pictures - self.knownFrom >= emptyFor * settings.framesPerSecond
+
+    # Moves both axes to what they have to show, and says whether one jumped.
+    fitAxes(mut self, settings: AnimationSettings) -> bool :=
+        if self.isFollowing() then self.leaveOld()
+        slides := self.isFollowing() and self.isTimeAcross and not self.across.isSet
+        if slides then self.slide()
+        grewAcross := not slides and self.across.grow(if self.isTimeAcross then timeShownFirst * settings.speed else 0.0)
+        grewUp := self.up.grow(0)
+        return grewAcross or grewUp
+
 # One that isn't leaves a gap in the curve.
 isDrawable(point: (x: f64, y: f64)) -> bool :=
     return -endlessValue < point.x < endlessValue and -endlessValue < point.y < endlessValue
@@ -354,21 +405,29 @@ Frame := struct
     top: f64
     right: f64
     bottom: f64
+    # Of its numbers and their ticks: 1, or less in a small window.
+    size: f64
 
-# In the middle of the plot's part of the window, at its right.
-plotFrame(settings: AnimationSettings) -> Frame :=
+# At the window's right, its numbers left of it and below, so many pixels wide; it gives them more room where they need
+# it, but at most half of its width.
+plotFrame(settings: AnimationSettings, numbersWidth: f64 = 0) -> Frame :=
     part := settings.width * settings.plot.portion
     shorter := if part < settings.height then part else (settings.height * 1.0)
     margin := if shorter < 10 * plotMargin then shorter / 10 else (plotMargin * 1.0)
-    width := part - 2 * margin
-    height := settings.height - 2 * margin
+    size := margin / plotMargin
+    width := part - (2 + roomLeft) * margin
+    height := settings.height - (2 + roomBelow) * margin
+    missing := (numbersWidth + tickLength + tickGap + besideNumbers) * size - (1 + roomLeft) * margin
+    width -= clamp(missing, 0 .. width / 2)
+    # The middle of what the numbers leave.
+    across := settings.width - margin - width / 2
+    down := margin + height / 2
     aspect := settings.plot.aspect
     if aspect > 0 and width > height * aspect then
         width = height * aspect
     elif aspect > 0 then
         height = width / aspect
-    middle := settings.width - part / 2
-    return Frame(middle - width / 2, (settings.height - height) / 2, middle + width / 2, (settings.height + height) / 2)
+    return Frame(across - width / 2, down - height / 2, across + width / 2, down + height / 2, size)
 
 # A piece of a curve that one straight line stands for, in pixels, each point it takes in lying near the line.
 Stretch := struct
@@ -447,25 +506,238 @@ faded(settings: AnimationSettings, strength: f64) -> (red: i64, green: i64, blue
 plotLine(window: Window, startX: f64, startY: f64, endX: f64, endY: f64, color: (red: i64, green: i64, blue: i64)) :=
     caracalWindowStroke(window.number, startX, startY, endX, endY, frameThickness / 2, color.red, color.green, color.blue)
 
+# 1, 2 or 5 times a power of ten.
+RoundStep := struct
+    digit: i64
+    power: i64
+    size: f64
+
+# The smallest that covers the range in so many steps.
+roundStep(range: f64, most: i64 = mostAxisSteps) -> RoundStep :=
+    size := 1.0
+    power := 0
+    while size * most < range do
+        size *= 10
+        power += 1
+    while size * most / 10 >= range do
+        size /= 10
+        power -= 1
+    if size * most / 5 >= range then return RoundStep(2, power - 1, size / 5)
+    return if size * most / 2 >= range then RoundStep(5, power - 1, size / 2) else RoundStep(1, power, size)
+
+digitCount(number: i64) -> i64 :=
+    count := 1
+    rest := number // 10
+    while rest > 0 do
+        rest //= 10
+        count += 1
+    return count
+
+# Of the number times that power of ten, written out; the number isn't negative.
+characterCount(number: i64, power: i64) -> i64 :=
+    digits := digitCount(number)
+    if power >= 0 then return digits + power
+    # Its decimals, a digit before them and the point.
+    return (if digits > 1 - power then digits else (1 - power)) + 1
+
+# The number times that power of ten, written out. Its decimals are kept where they are 0, so all along an axis have as
+# many, but zero is only 0.
+written(number: i64, power: i64) -> List[i64] :=
+    if number == 0 then return [0]
+    backwards := []
+    for i in 0 ..< power do backwards.append(0)
+    decimals := if power < 0 then -power else 0
+    rest := if number < 0 then -number else number
+    placed := 0
+    while rest > 0 or placed <= decimals do
+        if placed == decimals and decimals > 0 then backwards.append(decimalPoint)
+        backwards.append(rest % 10)
+        rest //= 10
+        placed += 1
+    if number < 0 then backwards.append(minusSign)
+    characters := []
+    for i in 1 .. backwards.len() do characters.append(backwards[backwards.len() - i])
+    return characters
+
+advance(character: i64) -> f64 :=
+    if character == decimalPoint then return pointAdvance
+    return if character == raisedDot then raisedDotAdvance else digitAdvance
+
+# As a part of the digits' height.
+textWidth(characters: List[i64]) -> f64 :=
+    width := -characterGap
+    for character in characters do width += advance(character)
+    return width
+
+# Those along an axis, at every round step from one to another.
+AxisNumbers := struct
+    step: RoundStep
+    # Counted in steps from zero; the second below the first where there are none.
+    lowest: i64
+    highest: i64
+    # Of ten, written once at the axis's end; 0 where there is none.
+    power: i64
+
+    value(self, i: i64) := i * self.step.size
+    text(self, i: i64) := written(i * self.step.digit, self.step.power - self.power)
+
+    # In pixels, of the widest number.
+    widest(self) -> f64 :=
+        most := 0.0
+        for i in self.lowest .. self.highest do
+            width := digitHeight * textWidth(self.text(i))
+            if width > most then most = width
+        return most
+
+# As many as have room along an axis so many pixels long, side by side or over each other.
+axisNumbers(axis: Axis, length: f64, isAcross: bool) -> AxisNumbers :=
+    none := AxisNumbers(RoundStep(1, 0, 1), 1, 0, 0)
+    range := axis.high - axis.low
+    if not (1 / endlessValue < range < endlessValue) then return none
+    for fewer in 0 ..< mostAxisSteps do
+        # A little shorter, or one of six steps could come out as a little more.
+        numbers := numbersEvery(roundStep(range * (1 - sameValue), mostAxisSteps - fewer), axis)
+        needed := if isAcross then numbers.widest() + numberGap else (2.0 * digitHeight)
+        if length * numbers.step.size / range >= needed then return numbers
+    return none
+
+numbersEvery(step: RoundStep, axis: Axis) -> AxisNumbers :=
+    lowest := -floor(nearStep - axis.low / step.size)
+    highest := floor(axis.high / step.size + nearStep)
+    largest := (if -lowest > highest then -lowest else highest) * step.digit
+    return AxisNumbers(step, lowest, highest, sharedPower(largest, step.power))
+
+# The power of ten an axis's numbers are written without, by the largest of them, `largest` times ten to `power`; 0
+# where they are short enough as they are, or no shorter without it.
+sharedPower(largest: i64, power: i64) -> i64 :=
+    plain := characterCount(largest, power)
+    if plain <= mostCharacters then return 0
+    apart := if largest <= mostBesidePower then power else (power + digitCount(largest) - 1)
+    return if characterCount(largest, power - apart) < plain then apart else 0
+
+# Draws one character, in pixels from the window's top left corner; its shape is in parts of its height, from the bottom
+# left corner upwards.
+Pen := struct
+    window: i64
+    left: f64
+    bottom: f64
+    height: f64
+    color: (red: i64, green: i64, blue: i64)
+
+    line(self, start: (x: f64, y: f64), end: (x: f64, y: f64)) :=
+        startX := self.left + start.x * self.height
+        startY := self.bottom - start.y * self.height
+        endX := self.left + end.x * self.height
+        endY := self.bottom - end.y * self.height
+        caracalWindowStroke(self.window, startX, startY, endX, endY, digitRadius * self.height, self.color.red, self.color.green, self.color.blue)
+
+    # A part of an ellipse, from one angle to another, in degrees, counted from its right side and up.
+    arc(self, middle: (x: f64, y: f64), wide: f64, tall: f64, first: f64, second: f64) :=
+        before := (middle.x + wide * cos(first * pi / 180), middle.y + tall * sin(first * pi / 180))
+        for i in 1 .. arcPieces do
+            angle := (first + (second - first) * i / arcPieces) * pi / 180
+            next := (middle.x + wide * cos(angle), middle.y + tall * sin(angle))
+            self.line(before, next)
+            before = next
+
+    draw(self, character: i64) :=
+        if character == 0 then
+            self.arc((0.3, 0.5), 0.27, 0.5, 0, 360)
+        elif character == 1 then
+            self.line((0.1, 0.8), (0.35, 1))
+            self.line((0.35, 1), (0.35, 0))
+        elif character == 2 then
+            self.arc((0.3, 0.72), 0.26, 0.28, 165, -35)
+            self.line((0.513, 0.559), (0.03, 0))
+            self.line((0.03, 0), (0.58, 0))
+        elif character == 3 then
+            self.arc((0.28, 0.76), 0.24, 0.24, 150, -90)
+            self.arc((0.28, 0.26), 0.29, 0.26, 90, -150)
+        elif character == 4 then
+            self.line((0.44, 0), (0.44, 1))
+            self.line((0.44, 1), (0, 0.3))
+            self.line((0, 0.3), (0.6, 0.3))
+        elif character == 5 then
+            self.line((0.53, 1), (0.12, 1))
+            self.line((0.12, 1), (0.087, 0.565))
+            self.arc((0.28, 0.32), 0.3, 0.32, 130, -145)
+        elif character == 6 then
+            self.arc((0.3, 0.31), 0.28, 0.31, 0, 360)
+            self.arc((0.55, 0.31), 0.53, 0.69, 180, 97)
+        elif character == 7 then
+            self.line((0.03, 1), (0.58, 1))
+            self.line((0.58, 1), (0.2, 0))
+        elif character == 8 then
+            self.arc((0.3, 0.76), 0.23, 0.24, 0, 360)
+            self.arc((0.3, 0.26), 0.28, 0.26, 0, 360)
+        elif character == 9 then
+            self.arc((0.3, 0.69), 0.28, 0.31, 0, 360)
+            self.arc((0.05, 0.69), 0.53, 0.69, 0, -83)
+        elif character == minusSign then
+            self.line((0.06, 0.47), (0.54, 0.47))
+        elif character == decimalPoint then
+            self.line((0.1, 0.02), (0.1, 0.02))
+        else
+            self.line((0.12, 0.45), (0.12, 0.45))
+
+writeText(window: Window, characters: List[i64], left: f64, bottom: f64, height: f64, color: (red: i64, green: i64, blue: i64)) :=
+    at := left
+    for character in characters do
+        Pen(window.number, at, bottom, height, color).draw(character)
+        at += advance(character) * height
+
+# The power of ten an axis's numbers are written without: a raised dot, a 10 and the exponent.
+powerWidth(power: i64) := digitHeight * (textWidth([raisedDot, 1, 0]) + characterGap + exponentSize * textWidth(written(power, 0)))
+
+writePower(window: Window, power: i64, left: f64, bottom: f64, size: f64, color: (red: i64, green: i64, blue: i64)) :=
+    height := digitHeight * size
+    ten := [raisedDot, 1, 0]
+    writeText(window, ten, left, bottom, height, color)
+    writeText(window, written(power, 0), left + (textWidth(ten) + characterGap) * height, bottom - exponentLift * height, exponentSize * height, color)
+
+# Below the frame, each centred under its tick; one that would reach past the plot's margin is left out.
+numberAcross(window: Window, axis: Axis, numbers: AxisNumbers, frame: Frame, color: (red: i64, green: i64, blue: i64)) :=
+    size := frame.size
+    bottom := frame.bottom + (tickLength + tickGap + digitHeight) * size
+    for i in numbers.lowest .. numbers.highest do
+        x := clamp(frame.left + (numbers.value(i) - axis.low) * (frame.right - frame.left) / (axis.high - axis.low), frame.left .. frame.right)
+        plotLine(window, x, frame.bottom, x, frame.bottom + tickLength * size, color)
+        text := numbers.text(i)
+        half := textWidth(text) * digitHeight * size / 2
+        if x + half <= frame.right + plotMargin * size then writeText(window, text, x - half, bottom, digitHeight * size, color)
+    if numbers.power != 0 and numbers.lowest <= numbers.highest then
+        lower := bottom + (powerGap + digitHeight) * size
+        writePower(window, numbers.power, frame.right - powerWidth(numbers.power) * size, lower, size, color)
+
+# At the frame's left, each ending at its tick.
+numberUp(window: Window, axis: Axis, numbers: AxisNumbers, frame: Frame, color: (red: i64, green: i64, blue: i64)) :=
+    size := frame.size
+    for i in numbers.lowest .. numbers.highest do
+        y := clamp(frame.bottom - (numbers.value(i) - axis.low) * (frame.bottom - frame.top) / (axis.high - axis.low), frame.top .. frame.bottom)
+        plotLine(window, frame.left, y, frame.left - tickLength * size, y, color)
+        text := numbers.text(i)
+        left := frame.left - (tickLength + tickGap + textWidth(text) * digitHeight) * size
+        writeText(window, text, left, y + digitHeight * size / 2, digitHeight * size, color)
+    if numbers.power != 0 and numbers.lowest <= numbers.highest then
+        writePower(window, numbers.power, frame.left, frame.top - powerGap * size, size, color)
+
 # In picture number `pictures`, the animation's last or not.
 drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictures: i64, isLast: bool) :=
+    isSeen := live.isSeen(settings, pictures, isLast)
+    # Before the frame, as wide numbers move its left side.
+    jumped := isSeen and live.fitAxes(settings)
     frame := plotFrame(settings)
+    up := axisNumbers(live.up, (frame.bottom - frame.top) / frame.size, false)
+    frame = plotFrame(settings, up.widest())
     caracalWindowClip(window.number, settings.width * (1 - settings.plot.portion), 0, settings.width, settings.height)
     edge := faded(settings, frameStrength)
     plotLine(window, frame.left, frame.top, frame.right, frame.top, edge)
     plotLine(window, frame.right, frame.top, frame.right, frame.bottom, edge)
     plotLine(window, frame.right, frame.bottom, frame.left, frame.bottom, edge)
     plotLine(window, frame.left, frame.bottom, frame.left, frame.top, edge)
-    # Nothing yet to be seen.
-    if not live.across.isKnown() or not live.up.isKnown() then return
-    if live.knownFrom < 0 then live.knownFrom = pictures
-    if not isLast and not live.isSettled() and pictures - live.knownFrom < emptyFor * settings.framesPerSecond then return
-    isFollowing := live.isFollowing()
-    if isFollowing then live.leaveOld()
-    slides := isFollowing and live.isTimeAcross and not live.across.isSet
-    if slides then live.slide()
-    grewAcross := not slides and live.across.grow(if live.isTimeAcross then timeShownFirst * settings.speed else 0.0)
-    grewUp := live.up.grow(0)
+    if not isSeen then return
+    numberAcross(window, live.across, axisNumbers(live.across, (frame.right - frame.left) / frame.size, true), frame, edge)
+    numberUp(window, live.up, up, frame, edge)
     zero := faded(settings, zeroStrength)
     if live.across.low < 0 < live.across.high then
         x := frame.left - live.across.low * (frame.right - frame.left) / (live.across.high - live.across.low)
@@ -476,7 +748,7 @@ drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictur
     caracalWindowClip(window.number, frame.left, frame.top, frame.right, frame.bottom)
     # Only what is new is added, so a picture costs the same however long the curve is; one that fades is drawn anew,
     # but only the part shown.
-    if isFollowing or live.drawn == 0 or grewAcross or grewUp or not caracalWindowHasCurve(window.number) then
+    if live.isFollowing() or live.drawn == 0 or jumped or not caracalWindowHasCurve(window.number) then
         caracalWindowClearCurve(window.number)
         addToCurve(window, live, frame, live.first)
     elif live.drawn < live.points.len() then

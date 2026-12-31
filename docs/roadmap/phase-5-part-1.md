@@ -92,3 +92,6 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
         - [x] Decided: `x = 0 .. 20, y = -1.5 .. 1.5`, either or both, and they hold (live-plot.md)
 - [x] The live plot follows the newest part, the oldest fading, `follow = 10` in the simulation's time (live-plot.md)
+- [x] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+    - [x] The digits as lines, and which numbers an axis gets, its power of ten once (live-plot.md)
+    - [x] Their room and place beside the live plot, wide numbers moving its left side

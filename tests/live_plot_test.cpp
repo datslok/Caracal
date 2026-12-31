@@ -21,8 +21,28 @@ using Row = std::vector<double>;
 constexpr std::size_t curveNumbers = 5;
 constexpr std::size_t fadingNumbers = 6;
 constexpr std::size_t strokeNumbers = 8;
+// How thick a digit's lines are, and an exponent's; the frame's and the ticks' are thinner.
+constexpr double digitRadius = 0.65;
+constexpr double exponentRadius = 0.468;
+// The plot's edges in a window of 960 by 540, where nothing else is said.
+constexpr double plotLeft = 540;
+constexpr double plotRight = 936;
+constexpr double plotTop = 24;
+constexpr double plotBottom = 492;
+constexpr double plotWidth = plotRight - plotLeft;
+constexpr double plotMiddle = (plotTop + plotBottom) / 2;
 const Row cleared = {-2};
 const Row shown = {1};
+
+bool isOfADigit(const Row& row) {
+    return row.size() == strokeNumbers &&
+           (std::abs(row[4] - digitRadius) < 0.001 || std::abs(row[4] - exponentRadius) < 0.001);
+}
+
+bool isATick(const Row& row) {
+    return row.size() == strokeNumbers && std::abs(row[4] - 0.5) < 0.001 &&
+           std::abs(std::hypot(row[2] - row[0], row[3] - row[1]) - 5) < 0.001;
+}
 
 std::vector<Row> rowsOf(const std::string& output) {
     std::vector<Row> rows;
@@ -90,28 +110,39 @@ double distanceTo(const Row& piece, double x, double y) {
 
 } // namespace
 
-// The numbers worked out by a script. The first picture's plot is empty.
+// The numbers worked out by a script. The first picture's plot is empty; the digits are another test's.
 TEST(aLivePlotStandsRightOfThePicture) {
-    const std::string drawn = plottedBy("plotBeside", counts + R"(
+    std::vector<Row> drawn = rowsOf(plottedBy("plotBeside", counts + R"(
 animate(moved, add, m => circle((0.5, 0.5), 0.1, ink), settings, until = m => m >= 2, time = m => m, plot = m => (m, 3 - m))
-)");
+)"));
+    std::erase_if(drawn, isOfADigit);
     const std::vector<Row> before = {{0, 0, 960, 540, 0, 0, 0},
                                      {0, 30, 480, 510},
                                      {240, 270, 240, 270, 48, 255, 0, 0},
                                      {480, 0, 960, 540},
-                                     {504, 24, 936, 24, 0.5, 204, 204, 204},
-                                     {936, 24, 936, 516, 0.5, 204, 204, 204},
-                                     {936, 516, 504, 516, 0.5, 204, 204, 204},
-                                     {504, 516, 504, 24, 0.5, 204, 204, 204}};
+                                     {540, 24, 936, 24, 0.5, 204, 204, 204},
+                                     {936, 24, 936, 492, 0.5, 204, 204, 204},
+                                     {936, 492, 540, 492, 0.5, 204, 204, 204},
+                                     {540, 492, 540, 24, 0.5, 204, 204, 204}};
     std::vector<Row> expected = before;
     expected.push_back(shown);
+    const auto addTicks = [&expected](const std::vector<double>& up) {
+        for (const double x : {540.0, 619.2, 698.4, 777.6, 856.8, 936.0}) {
+            expected.push_back({x, 492, x, 497, 0.5, 204, 204, 204});
+        }
+        for (const double y : up) {
+            expected.push_back({540, y, 535, y, 0.5, 204, 204, 204});
+        }
+    };
     expected.insert(expected.end(), before.begin(), before.end());
+    addTicks({425.143, 258, 90.857});
     expected.insert(expected.end(),
-                    {{504, 24, 936, 516}, cleared, {504, 94.286, 590.4, 445.714, 1}, {90, 170, 240}, shown});
+                    {{540, 24, 936, 492}, cleared, {540, 90.857, 619.2, 425.143, 1}, {90, 170, 240}, shown});
     expected.insert(expected.end(), before.begin(), before.end());
+    addTicks({492, 358.286, 224.571, 90.857});
     expected.insert(expected.end(),
-                    {{504, 24, 936, 516}, cleared, {504, 94.286, 676.8, 375.429, 1}, {90, 170, 240}, shown, {-1}});
-    checkRows(rowsOf(drawn), expected);
+                    {{540, 24, 936, 492}, cleared, {540, 90.857, 698.4, 358.286, 1}, {90, 170, 240}, shown, {-1}});
+    checkRows(drawn, expected);
 }
 
 // Worked out by a script: the plot's left, top, right and bottom edge.
@@ -128,13 +159,13 @@ told(960, 540, PlotSettings(aspect = 0.5))
 told(960, 540, PlotSettings(portion = 0.75))
 told(100, 50, PlotSettings())
 )");
-    checkRows(rowsOf(drawn), {{504, 24, 936, 516},
-                              {504, 126, 936, 414},
-                              {408, 94, 936, 446},
-                              {504, 54, 936, 486},
-                              {597, 24, 843, 516},
-                              {264, 24, 936, 516},
-                              {55, 5, 95, 45}});
+    checkRows(rowsOf(drawn), {{540, 24, 936, 492},
+                              {540, 126, 936, 390},
+                              {444, 94, 936, 422},
+                              {540, 60, 936, 456},
+                              {621, 24, 855, 492},
+                              {300, 24, 936, 492},
+                              {62.5, 5, 95, 40}});
 }
 
 TEST(aPictureGetsWhatThePlotsPortionLeaves) {
@@ -300,8 +331,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 10, time = m =
                                                                                  plot + ")\n"));
         return pictures.back().pieces.back()[2];
     };
-    CHECK(std::abs(firstEnd("plotTimeAcross", "m => (m, m % 2)") - (504 + 432 * 10.0 / 50)) < 0.01);
-    CHECK(std::abs(firstEnd("plotTwiceTheTime", "m => (2 * m, m % 2)") - (504 + 432 * 20.0 / 25)) < 0.01);
+    CHECK(std::abs(firstEnd("plotTimeAcross", "m => (m, m % 2)") - (plotLeft + plotWidth * 10.0 / 50)) < 0.01);
+    CHECK(std::abs(firstEnd("plotTwiceTheTime", "m => (2 * m, m % 2)") - (plotLeft + plotWidth * 20.0 / 25)) < 0.01);
 }
 
 // Two steps wide and one high, from the first picture on, which nothing has to be guessed for; then they never move.
@@ -319,8 +350,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 30, time = m =
         const Row& piece = pictures[steps].pieces.front();
         const double from = static_cast<double>(steps == 0 ? 0 : steps - 1);
         const double to = static_cast<double>(steps);
-        CHECK(isClose(piece, {504 + (from - 2) * 216, std::fmod(from, 2) == 0 ? 516.0 : 24.0, 504 + (to - 2) * 216,
-                              steps % 2 == 0 ? 516.0 : 24.0, 1}));
+        CHECK(isClose(piece, {plotLeft + (from - 2) * plotWidth / 2, std::fmod(from, 2) == 0 ? plotBottom : plotTop,
+                              plotLeft + (to - 2) * plotWidth / 2, steps % 2 == 0 ? plotBottom : plotTop, 1}));
     }
 }
 
@@ -336,8 +367,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m =>
     std::vector<Row> pieces;
     std::ranges::copy_if(rows, std::back_inserter(pieces), [](const Row& row) { return row.size() == curveNumbers; });
     REQUIRE_EQUAL(pieces.size(), 6u);
-    CHECK(isClose(pieces[0], {504, 516, 525.6, 270, 1}));
-    CHECK(isClose(pieces[5], {612, 270, 633.6, 516, 1}));
+    CHECK(isClose(pieces[0], {plotLeft, plotBottom, 559.8, plotMiddle, 1}));
+    CHECK(isClose(pieces[5], {639, plotMiddle, 658.8, plotBottom, 1}));
 }
 
 // A feature a hundredth high among values of 1,000: upwards the axis fits what lies between 10 and 12 alone, and the
@@ -360,12 +391,13 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 14, time = m =
     CHECK(pictures[12].isCleared && !pictures[13].isCleared && !pictures[14].isCleared);
     std::vector<double> heights;
     for (const Row& piece : pictures[12].pieces) {
-        if (piece[2] > 503 && piece[2] < 937) {
+        if (piece[2] > plotLeft - 1 && piece[2] < plotRight + 1) {
             heights.push_back(piece[3]);
         }
     }
     REQUIRE_EQUAL(heights.size(), 3u);
-    CHECK(heights[0] < 516 && heights[0] - heights[1] > 100 && heights[1] - heights[2] > 30 && heights[2] > 24);
+    CHECK(heights[0] < plotBottom && heights[0] - heights[1] > 100 && heights[1] - heights[2] > 30 &&
+          heights[2] > plotTop);
 }
 
 // From the third step on the curve is above the set height: an axis showing the time goes on, 5, 10 and 20 long, and
@@ -393,7 +425,7 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 12, time = m =
         newest = picture.isCleared ? picture.pieces : newest;
     }
     REQUIRE(!newest.empty());
-    CHECK(newest.front()[2] > 700 && newest.front()[2] < 936 && std::abs(newest.front()[3] - 270) < 0.01);
+    CHECK(newest.front()[2] > 700 && newest.front()[2] < plotRight && std::abs(newest.front()[3] - plotMiddle) < 0.01);
 }
 
 // Both start at 0, but the second point tells them apart: the axis fits a thousandth, not five seconds.
@@ -407,7 +439,7 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 1, time = m =>
     REQUIRE_EQUAL(pictures.size(), 2u);
     CHECK(pictures[0].pieces.empty());
     REQUIRE_EQUAL(pictures[1].pieces.size(), 1u);
-    CHECK(isClose(pictures[1].pieces.front(), {504, 270, 864, 270, 1}));
+    CHECK(isClose(pictures[1].pieces.front(), {plotLeft, plotMiddle, 870, plotMiddle, 1}));
 }
 
 // So far outside the bounds that its place has more digits than there are; the line there still goes straight up.
@@ -421,9 +453,9 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 3, time = m =>
     REQUIRE_EQUAL(pictures.size(), 2u);
     const std::vector<Row>& pieces = pictures.back().pieces;
     REQUIRE_EQUAL(pieces.size(), 3u);
-    CHECK(isClose({pieces[0][0], pieces[0][1], pieces[0][2]}, {504, 516, 612}) && pieces[0][3] < -1e14 &&
+    CHECK(isClose({pieces[0][0], pieces[0][1], pieces[0][2]}, {plotLeft, plotBottom, 639}) && pieces[0][3] < -1e14 &&
           pieces[0][3] > -1e16);
-    CHECK(isClose({pieces[1][2], pieces[1][3], pieces[2][2], pieces[2][3]}, {720, 516, 828, 516}));
+    CHECK(isClose({pieces[1][2], pieces[1][3], pieces[2][2], pieces[2][3]}, {738, plotBottom, 837, plotBottom}));
 }
 
 // The newest 8 of the time, with a tenth of room ahead: it stands still until 8 have passed, then slides. The oldest
@@ -438,8 +470,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 30, time = m =
     REQUIRE_EQUAL(pictures.size(), 31u);
     for (int now = 1; now <= 30; ++now) {
         const int first = std::max(0, now - 8);
-        const auto across = [first](int time) { return 504 + (time - first) * 432 / 8.8; };
-        const auto down = [](int time) { return time % 2 == 0 ? 516.0 : 24.0; };
+        const auto across = [first](int time) { return plotLeft + (time - first) * plotWidth / 8.8; };
+        const auto down = [](int time) { return time % 2 == 0 ? plotBottom : plotTop; };
         std::vector<Row> expected;
         for (int from = first; from < now; ++from) {
             expected.push_back({across(from), down(from), across(from + 1), down(from + 1), 1});
@@ -464,11 +496,11 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 150, time = m 
     REQUIRE_EQUAL(pictures.size(), 6u);
     // From where the clock stood at the start, 100, to 110; then from 130 to 150.
     CHECK_EQUAL(pictures[1].pieces.size(), 10u);
-    CHECK(std::abs(pictures[1].pieces.front()[0] - 504) < 0.01);
-    CHECK(std::abs(pictures[1].pieces.back()[2] - (504 + 432 * 10.0 / 22)) < 0.01);
+    CHECK(std::abs(pictures[1].pieces.front()[0] - plotLeft) < 0.01);
+    CHECK(std::abs(pictures[1].pieces.back()[2] - (plotLeft + plotWidth * 10.0 / 22)) < 0.01);
     CHECK_EQUAL(pictures[5].pieces.size(), 20u);
-    CHECK(std::abs(pictures[5].pieces.front()[0] - 504) < 0.01);
-    CHECK(std::abs(pictures[5].pieces.back()[2] - (504 + 432 * 20.0 / 22)) < 0.01);
+    CHECK(std::abs(pictures[5].pieces.front()[0] - plotLeft) < 0.01);
+    CHECK(std::abs(pictures[5].pieces.back()[2] - (plotLeft + plotWidth * 20.0 / 22)) < 0.01);
 }
 
 TEST(withoutAClockAPlotFollowsSixtyStepsASecond) {
@@ -504,9 +536,9 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 11000, time = 
             const double angle = 2 * 3.14159265358979323846 * time / 1000;
             std::pair<double, double> best = {1000, 0};
             for (const Row& piece : pieces) {
-                // Both axes from -1.5 to 1.5, the plot 432 by 492 pixels.
-                const double away =
-                    distanceTo(piece, 504 + (std::cos(angle) + 1.5) * 144, 516 - (std::sin(angle) + 1.5) * 164);
+                // Both axes from -1.5 to 1.5, the plot 396 by 468 pixels.
+                const double away = distanceTo(piece, plotLeft + (std::cos(angle) + 1.5) * 132,
+                                               plotBottom - (std::sin(angle) + 1.5) * 156);
                 best = std::min(best, {away, piece.size() == curveNumbers ? 1 : piece.back()});
             }
             return best;
@@ -531,10 +563,10 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 40, time = m =
 )"));
     REQUIRE_EQUAL(pictures.size(), 41u);
     CHECK_EQUAL(pictures[15].pieces.size(), 10u);
-    CHECK(std::abs(pictures[15].pieces.front()[0] - (504 + 432 * 5.0 / 20)) < 0.01);
-    CHECK(std::abs(pictures[15].pieces.back()[2] - (504 + 432 * 15.0 / 20)) < 0.01);
+    CHECK(std::abs(pictures[15].pieces.front()[0] - (plotLeft + plotWidth * 5.0 / 20)) < 0.01);
+    CHECK(std::abs(pictures[15].pieces.back()[2] - (plotLeft + plotWidth * 15.0 / 20)) < 0.01);
     for (const Row& piece : pictures[31].pieces) {
-        CHECK(piece[0] > 936 && piece[2] > 936);
+        CHECK(piece[0] > plotRight && piece[2] > plotRight);
     }
 }
 
@@ -549,8 +581,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 11, time = m =
     REQUIRE_EQUAL(pictures.size(), 12u);
     const std::vector<Row>& pieces = pictures.back().pieces;
     REQUIRE_EQUAL(pieces.size(), 6u);
-    CHECK(isClose(pieces[0], {504 + 432 / 8.8, 516, 504 + 432 / 8.8, 516, 1, 0.5}));
-    CHECK(isClose(pieces[1], {504 + 3 * 432 / 8.8, 516, 504 + 4 * 432 / 8.8, 24, 1}));
+    CHECK(isClose(pieces[0], {plotLeft + plotWidth / 8.8, plotBottom, plotLeft + plotWidth / 8.8, plotBottom, 1, 0.5}));
+    CHECK(isClose(pieces[1], {plotLeft + 3 * plotWidth / 8.8, plotBottom, plotLeft + 4 * plotWidth / 8.8, 24, 1}));
 }
 
 // The newest piece is seen whole, however short the time shown.
@@ -624,9 +656,9 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 10000, time = 
     double furthest = 0;
     for (int index = 0; index <= count; ++index) {
         const double angle = 4 * 3.14159265358979323846 * index / count;
-        // Both axes from -1.5 to 1.5, the plot 432 by 492 pixels.
-        const double x = 504 + (std::cos(angle) + 1.5) * 144;
-        const double y = 516 - (std::sin(2 * angle) + 1.5) * 164;
+        // Both axes from -1.5 to 1.5, the plot 396 by 468 pixels.
+        const double x = plotLeft + (std::cos(angle) + 1.5) * 132;
+        const double y = plotBottom - (std::sin(2 * angle) + 1.5) * 156;
         double nearest = 1000;
         for (const Row& piece : pieces) {
             nearest = std::min(nearest, distanceTo(piece, x, y));
@@ -670,9 +702,10 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m =>
 )");
     const std::vector<PlotPicture> pictures = picturesOf(drawn);
     REQUIRE_EQUAL(pictures.size(), 2u);
-    // Across from 0 to 7, up from 0 to 1.2: 61.714 pixels a step and 410 up.
-    checkRows(pictures.back().pieces,
-              {{504, 516, 565.714, 106, 1}, {689.143, 106, 689.143, 106, 1}, {812.571, 106, 874.286, 516, 1}});
+    // Across from 0 to 7, up from 0 to 1.2: 56.571 pixels a step and 390 up.
+    checkRows(pictures.back().pieces, {{plotLeft, plotBottom, 596.571, 102, 1},
+                                       {709.714, 102, 709.714, 102, 1},
+                                       {822.857, 102, 879.429, plotBottom, 1}});
     const std::string none = plottedBy("plotNoNumbers", start + R"(
 animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m => m, plot = m => (m, nan))
 )");
@@ -692,13 +725,14 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 60, time = m =
         jumps += pictures[index].isCleared ? 1 : 0;
         REQUIRE_EQUAL(pictures[index].pieces.size(), 1u);
         const Row& piece = pictures[index].pieces.front();
-        CHECK(std::abs(piece[1] - 270) < 0.01 && std::abs(piece[3] - 270) < 0.01);
+        CHECK(std::abs(piece[1] - plotMiddle) < 0.01 && std::abs(piece[3] - plotMiddle) < 0.01);
     }
     CHECK_EQUAL(jumps, 5u);
 }
 
-// Its frame and its line at zero are the background's own colour drawn towards black; `color` is for shapes alone.
-TEST(onALightBackgroundThePlotsFrameIsDark) {
+// Its frame, its numbers and its line at zero are the background's own colour drawn towards black; `color` is for
+// shapes alone.
+TEST(onALightBackgroundThePlotsFrameAndNumbersAreDark) {
     const std::vector<Row> rows = rowsOf(plottedBy("plotLight", R"(
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, background = (255, 255, 255), color = (255, 0, 0))
 moved := 0
@@ -707,12 +741,12 @@ animate(moved, add, m => overlay([]), settings, until = m => true, time = m => m
 )"));
     std::vector<Row> strokes;
     std::ranges::copy_if(rows, std::back_inserter(strokes), [](const Row& row) { return row.size() == strokeNumbers; });
-    // Four for the first picture's frame, four for the second's, and its line at zero.
-    REQUIRE_EQUAL(strokes.size(), 9u);
-    for (std::size_t index = 0; index < 8; ++index) {
+    // Both pictures' frames, the second's numbers and, last, its line at zero.
+    REQUIRE(strokes.size() > 9);
+    for (std::size_t index = 0; index + 1 < strokes.size(); ++index) {
         CHECK((Row(strokes[index].begin() + 5, strokes[index].end()) == Row{51, 51, 51}));
     }
-    CHECK((Row(strokes[8].begin() + 5, strokes[8].end()) == Row{191, 191, 191}));
+    CHECK((Row(strokes.back().begin() + 5, strokes.back().end()) == Row{191, 191, 191}));
 }
 
 // Through the runtime's own window, moving the state as with no plot.
@@ -747,4 +781,231 @@ print(PlotSettings(3).lines, Axis)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "0\n1\n3 4\n");
+}
+
+// What is written along an axis, by expected_numbers.py: at round steps, as many decimals along all of it, with a power
+// of ten, after ^, only where that is shorter; and fewer numbers where they would touch.
+TEST(anAxisIsNumberedAtItsRoundSteps) {
+    const std::string drawn = plottedBy("plotNumbers", R"(
+told(low: f64, high: f64, length: f64, isAcross: bool) :=
+    numbers := axisNumbers(Axis(low, high), length, isAcross)
+    for i in numbers.lowest .. numbers.highest do print(numbers.text(i))
+    print(numbers.power)
+told(0, 5, 396, true)
+told(-1.5, 1.5, 468, false)
+told(-2e11, 2e11, 468, false)
+told(0, 1e6, 396, true)
+told(0, 1.5e11, 396, true)
+told(0, 100000, 396, true)
+told(0, 50000, 396, true)
+told(0, 0.005, 396, true)
+told(0, 0.0025, 396, true)
+told(99990.5, 100001.5, 396, true)
+told(1000.001, 1000.002, 396, true)
+told(0.6, 1.8, 468, false)
+told(-6, 6, 60, true)
+told(-6, 6, 60, false)
+told(-6, 6, 5, true)
+told(-3e-7, 3e-7, 468, false)
+told(1, 1.4, 396, true)
+told(-1e308, 1e308, 396, true)
+told(0, 1e-310, 396, true)
+)");
+    // A list is a number's characters, 10 its minus and 11 its point; a number alone is the axis's power.
+    std::vector<std::string> axes(1);
+    std::istringstream lines(drawn);
+    for (std::string line; std::getline(lines, line);) {
+        if (!line.starts_with("[")) {
+            axes.back() += "^" + line;
+            axes.emplace_back();
+            continue;
+        }
+        std::istringstream characters(line.substr(1));
+        for (int character = 0; characters >> character; characters.ignore(1)) {
+            axes.back() += character == 10 ? "-" : character == 11 ? "." : std::to_string(character);
+        }
+        axes.back() += " ";
+    }
+    axes.pop_back();
+    const std::vector<std::string> expected = {"0 1 2 3 4 5 ^0",
+                                               "-1.5 -1.0 -0.5 0 0.5 1.0 1.5 ^0",
+                                               "-2 -1 0 1 2 ^11",
+                                               "0 2 4 6 8 10 ^5",
+                                               "0 0.5 1.0 1.5 ^11",
+                                               "0 2 4 6 8 10 ^4",
+                                               "0 10000 20000 30000 40000 50000 ^0",
+                                               "0 0.001 0.002 0.003 0.004 0.005 ^0",
+                                               "0 0.5 1.0 1.5 2.0 2.5 ^-3",
+                                               "99992 99994 99996 99998 100000 ^0",
+                                               "1000.0010 1000.0012 1000.0014 1000.0016 1000.0018 1000.0020 ^0",
+                                               "0.6 0.8 1.0 1.2 1.4 1.6 1.8 ^0",
+                                               "-5 0 5 ^0",
+                                               "-5 0 5 ^0",
+                                               "^0",
+                                               "-3 -2 -1 0 1 2 3 ^-7",
+                                               "1.0 1.1 1.2 1.3 1.4 ^0",
+                                               "^0",
+                                               "^0"};
+    REQUIRE_EQUAL(axes.size(), expected.size());
+    for (std::size_t index = 0; index < expected.size(); ++index) {
+        CHECK_EQUAL(axes[index], expected[index]);
+    }
+}
+
+// Seven places on each digit, as on a pocket calculator's: which of them a line passes, 100 pixels high.
+TEST(aDigitIsDrawnWhereItsLinesBelong) {
+    const std::string drawn = plottedBy("plotDigits", R"(
+window := Window(200, 200)
+for character in 0 .. 12 do
+    writeText(window, [character], 0, 100, 100, ink)
+    window.show(1)
+)");
+    std::vector<std::vector<Row>> digits(1);
+    for (const Row& row : rowsOf(drawn)) {
+        if (row == shown) {
+            digits.emplace_back();
+        } else if (row.size() == strokeNumbers) {
+            digits.back().push_back(row);
+        }
+    }
+    REQUIRE_EQUAL(digits.size(), 14u);
+    const auto passes = [&digits](std::size_t digit, double x, double y) {
+        return std::ranges::any_of(digits[digit], [&](const Row& row) { return distanceTo(row, x, y) < 6.35; });
+    };
+    // The top, the two upper sides, the middle, the two lower sides and the bottom, in reading order.
+    const std::pair<double, double> places[] = {{30, 0}, {9, 25}, {51, 25}, {30, 48}, {9, 75}, {51, 75}, {30, 100}};
+    const std::string expected[] = {"1110111", "1101001", "1110001", "1011011", "0000110",
+                                    "1100011", "0100111", "1010000", "1111001", "1110010"};
+    for (std::size_t digit = 0; digit < 10; ++digit) {
+        std::string passed;
+        for (const auto& [x, y] : places) {
+            passed += passes(digit, x, y) ? "1" : "0";
+        }
+        CHECK_EQUAL(std::to_string(digit) + " " + passed, std::to_string(digit) + " " + expected[digit]);
+    }
+    // A 1 is its upright, a minus a line in the middle, and the two dots stand at the bottom and in the middle.
+    CHECK(passes(1, 35, 5) && passes(1, 35, 50) && passes(1, 35, 95));
+    REQUIRE_EQUAL(digits[10].size(), 1u);
+    CHECK(isClose(digits[10].front(), {6, 53, 54, 53, 6.5, 255, 0, 0}));
+    REQUIRE_EQUAL(digits[11].size(), 1u);
+    CHECK(isClose(digits[11].front(), {10, 98, 10, 98, 6.5, 255, 0, 0}));
+    REQUIRE_EQUAL(digits[12].size(), 1u);
+    CHECK(isClose(digits[12].front(), {12, 55, 12, 55, 6.5, 255, 0, 0}));
+}
+
+namespace {
+
+// A plot of these bounds, its strokes.
+std::vector<Row> strokesWithin(const std::string& name, const std::string& bounds) {
+    std::vector<Row> rows = rowsOf(plottedBy(name, R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings()" +
+                                                       bounds + R"())
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => true, time = m => m, plot = m => (m, m))
+)"));
+    // The first of two pictures alike.
+    rows.erase(std::ranges::find(rows, shown), rows.end());
+    std::erase_if(rows, [](const Row& row) { return row.size() != strokeNumbers; });
+    return rows;
+}
+
+struct Extent {
+    double left = 10000;
+    double top = 10000;
+    double right = -10000;
+    double bottom = -10000;
+};
+
+template <typename Belongs>
+Extent extentOf(const std::vector<Row>& strokes, const Belongs& belongs) {
+    Extent extent;
+    for (const Row& row : strokes) {
+        if (isOfADigit(row) && belongs(row)) {
+            extent.left = std::min({extent.left, row[0], row[2]});
+            extent.top = std::min({extent.top, row[1], row[3]});
+            extent.right = std::max({extent.right, row[0], row[2]});
+            extent.bottom = std::max({extent.bottom, row[1], row[3]});
+        }
+    }
+    return extent;
+}
+
+} // namespace
+
+// 0 to 5 across and up, a digit 10 pixels high: under its tick, or left of it, 4 pixels away.
+TEST(aNumberStandsAtItsTick) {
+    const std::vector<Row> strokes = strokesWithin("plotNumbersPlaces", "x = 0 .. 5, y = 0 .. 5");
+    std::size_t ticks = 0;
+    for (const Row& row : strokes) {
+        ticks += isATick(row) ? 1 : 0;
+        if (isOfADigit(row)) {
+            CHECK((row[1] > plotBottom + 8.9) != (row[0] < plotLeft - 8.9));
+        }
+    }
+    CHECK_EQUAL(ticks, 12u);
+    for (int number = 0; number <= 5; ++number) {
+        const double x = plotLeft + number * plotWidth / 5;
+        const Extent under =
+            extentOf(strokes, [x](const Row& row) { return row[1] > plotBottom + 8.9 && std::abs(row[0] - x) < 20; });
+        CHECK(std::abs((under.left + under.right) / 2 - x) < 1);
+        CHECK(std::abs(under.top - (plotBottom + 9)) < 0.3 && std::abs(under.bottom - (plotBottom + 19)) < 0.3);
+        const double y = plotBottom - number * (plotBottom - plotTop) / 5;
+        const Extent beside =
+            extentOf(strokes, [y](const Row& row) { return row[0] < plotLeft - 8.9 && std::abs(row[1] - y) < 6; });
+        CHECK(beside.right <= plotLeft - 9 + 0.01 && beside.right > plotLeft - 13);
+        CHECK(std::abs(beside.top - (y - 5)) < 0.3 && std::abs(beside.bottom - (y + 5)) < 0.3);
+    }
+}
+
+// Above the frame's left corner and below its right one, seven tenths as high for the exponent, all inside the window.
+TEST(aPowerOfTenStandsAtItsAxissEnd) {
+    const std::vector<Row> strokes = strokesWithin("plotPowers", "x = 0 .. 2e11, y = -4e-7 .. 0");
+    const Extent above = extentOf(strokes, [](const Row& row) { return row[1] < plotTop - 7.9 && row[0] > plotLeft; });
+    CHECK(std::abs(above.left - (plotLeft + 1.2)) < 0.01 && above.right < plotLeft + 35);
+    CHECK(above.top > 2 && above.top < 5 && std::abs(above.bottom - (plotTop - 8)) < 0.3);
+    const Extent below = extentOf(strokes, [](const Row& row) { return row[1] > plotBottom + 20; });
+    CHECK(std::abs(below.right - plotRight) < 3 && below.left > plotRight - 35);
+    CHECK(below.top > plotBottom + 20 && below.bottom < 535);
+    // An axis with no power has nothing there.
+    const std::vector<Row> none = strokesWithin("plotNoPowers", "x = 0 .. 5, y = 0 .. 5");
+    CHECK(std::ranges::none_of(none, [](const Row& row) { return isOfADigit(row) && row[1] > plotBottom + 20; }));
+}
+
+// Numbers 9 characters wide need more room than there is: 66.6 pixels, their tick's 9 and 4 to spare, of 60.
+TEST(wideNumbersMoveThePlotsLeftSide) {
+    const std::vector<Row> strokes = strokesWithin("plotWide", "x = 0 .. 5, y = 1000.001 .. 1000.002");
+    REQUIRE(!strokes.empty());
+    CHECK(isClose(strokes.front(), {559.6, 24, 936, 24, 0.5, 204, 204, 204}));
+    const Extent beside = extentOf(strokes, [](const Row& row) { return row[1] < plotBottom + 6; });
+    CHECK(beside.left >= 484 && beside.left < 490);
+}
+
+// Of the newest 8, a tick at every second one, each at its own point of the curve.
+TEST(aFollowingPlotsNumbersSlideWithTheCurve) {
+    const std::vector<Row> rows = rowsOf(plottedBy("plotFollowNumbers", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1, follow = 8))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m => m, plot = m => (m, m % 2))
+)"));
+    int now = 0;
+    std::vector<double> ticks;
+    for (const Row& row : rows) {
+        if (isATick(row) && row[1] == plotBottom && row[3] > plotBottom) {
+            ticks.push_back(row[0]);
+        } else if (row == shown) {
+            const double first = std::max(0, now - 8);
+            std::vector<double> expected;
+            for (int time = 0; now > 0 && time <= first + 8.8; time += 2) {
+                if (time >= first) {
+                    expected.push_back(plotLeft + (time - first) * plotWidth / 8.8);
+                }
+            }
+            CHECK(isClose(ticks, expected));
+            ticks.clear();
+            ++now;
+        }
+    }
+    CHECK_EQUAL(now, 21);
 }
