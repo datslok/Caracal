@@ -145,10 +145,11 @@ def drum_work(largest):
     return sum((size - 1) ** 2 * 2 * size for size in [16, *drum_sizes(largest)])
 
 
-# The size is the years flown. Where every body ends, and Mercury's laps.
+# The size is the years flown, by a loop in place of the example's animation. Where every body ends, and Mercury's laps.
 def planets_source(root, years):
-    text = replaced("planets", example_text(root, "planets"), {"system.time < 12 ": f"system.time < {years} "})
-    return cut_before("planets", text, "# Each planet's distance") + """places := 0.0
+    start = cut_before("planets", example_text(root, "planets"), "stepSystem(mut s: System)")
+    return f"""{start}while system.time < {years} do system.step(0.0005)
+places := 0.0
 for body in system.bodies do places += body.position.x + body.position.y
 print(places, system.bodies[1].laps.len())
 """

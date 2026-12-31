@@ -248,6 +248,7 @@
 | [buildlog/phase-4-part-17.md](buildlog/phase-4-part-17.md) | The build log's seventeenth part for phase 4: `tuple-order` to `trace-unbuilt-examples`, Dec 24 to 27 |
 | [buildlog/phase-4-part-18.md](buildlog/phase-4-part-18.md) | Build log: phase 4, `quick-remove` to `numpy-everywhere`, Dec 28 to 29 |
 | [buildlog/phase-4-part-19.md](buildlog/phase-4-part-19.md) | Build log: phase 4 and 5's first, `docs-review-phase4` to `ideal-gas-window`, Dec 29 to 30 |
+| [buildlog/phase-5-part-1.md](buildlog/phase-5-part-1.md) | Build log: phase 5, `decide-command-window` to `interval-ends`, Dec 30 |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |
