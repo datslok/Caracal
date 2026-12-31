@@ -58,6 +58,22 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **A square plot doesn't make the units equal:** each axis fits itself, so a circle may look like an ellipse. One scale for both axes is still open (ChatGPT's point).
 
+## Its bounds
+
+**The user's ask, Dec 31 2026: a plot's bounds may be set, for both axes or for either one,** "since very often you know them", or to see one feature along an axis. Written as the picture's own view. Not built yet:
+
+```
+plot = PlotSettings(x = 0 .. 20, y = -1.5 .. 1.5)    # both set
+plot = PlotSettings(y = -1.5 .. 1.5)                 # only up; the time grows by itself
+plot = PlotSettings(x = 10 .. 12)                    # only across; upwards it fits what is seen there
+```
+
+**The user's choice, the same day: the bounds hold.** What reaches past them isn't seen. **Why:** what is written is what is seen, one part can be looked at closely, and two runs get the same axes. Weighed: bounds the axes only start from, growing as others do, so nothing of the curve is lost, but then no part can be looked at closely, and one wild value stretches an axis that was set.
+
+- **An axis left free fits only what the bounds of the other let through** (told to the user, not reviewed), or a peak outside would squash the feature looked for. One showing the time shows the whole run.
+- **No empty first second where no axis has to guess** (told to the user before the choice): both set, or up set and the time across. Else the second starts when the curve first comes within the bounds.
+- **A curve that leaves them is no error and gives no message** (told to the user before the choice).
+
 ## How its axes grow
 
 **The user's choice, Dec 31 2026: the plot shows the whole run, and an axis grows in jumps, to a round number with a little room beyond the curve:**
