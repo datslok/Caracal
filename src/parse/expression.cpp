@@ -36,7 +36,12 @@ bool Parser::parseExpression() {
         bool continues = false;
         while (!continues) {
             goOnAtSameIndent();
-            if (kind() == lex::TokenKind::leftParen) {
+            if (readingType && kind() == lex::TokenKind::star) {
+                take(NodeKind::severalType);
+            } else if (readingType && kind() == lex::TokenKind::plus) {
+                fail(diagnostics::Kind::notBuiltYet, "`+` after a type, at least one, isn't built yet; write `*`");
+                return false;
+            } else if (kind() == lex::TokenKind::leftParen) {
                 take(NodeKind::callStart);
                 pending.push_back({.kind = Pending::Kind::call, .token = lex::TokenIndex{.value = current - 1}});
                 callJustOpened = true;

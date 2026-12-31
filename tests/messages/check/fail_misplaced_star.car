@@ -1,0 +1,44 @@
+# Only what a function takes or gives back may be `*` (docs/design/one-or-many.md).
+# message at 7: misplaced-star: a type here can't be one or a list, as `*` says (1)
+# help: write `List[f64]`
+# fix maybe: 4 (0) "List[", 7 (1) "]"
+x: f64* = 1.0
+Held := struct
+    # message at 16: misplaced-star: a type here can't be one or a list, as `*` says (1)
+    # help: write `List[f64]`
+    # fix maybe: 13 (0) "List[", 16 (1) "]"
+    values: f64*
+# message at 20: misplaced-star: a type here can't be one or a list, as `*` says (1)
+# help: write `List[f64]`
+# fix maybe: 17 (0) "List[", 20 (1) "]"
+inside(xs: List[f64*]) := xs.len()
+# message at 13: misplaced-star: a type here can't be one or a list, as `*` says (1)
+# help: write `List[f64]`
+# fix maybe: 10 (0) "List[", 13 (1) "]"
+input(f: f64* -> f64) := f([1.0])
+# message at 20: misplaced-star: a type here can't be one or a list, as `*` says (1)
+# help: write `List[f64]`
+# fix maybe: 17 (0) "List[", 20 (1) "]"
+changed(mut xs: f64*) := xs.append(1.0)
+# message at 34: misplaced-star: a type here can't be one or a list, as `*` says (1)
+# help: write `List[f64]`
+# fix maybe: 31 (0) "List[", 34 (1) "]"
+looked(xs: List[f64]) -> look f64* := xs
+# message at 35: misplaced-star: a type here can't be one or a list, as `*` says (1)
+# help: write `List[f64]`
+# fix maybe: 32 (0) "List[", 35 (1) "]"
+part(mut xs: List[f64]) -> mut f64* := xs
+Drawable := interface
+    # message at 24: misplaced-star: a type here can't be one or a list, as `*` says (1)
+    # help: write `List[f64]`
+    # fix maybe: 21 (0) "List[", 24 (1) "]"
+    shapes(self) -> f64*
+# message at 15: not-built-yet: a list of intervals isn't built yet (13)
+intervals(xs: Interval[f64]*) := xs.len()
+# message at 14: wrong-operator: a power is written `^`, not `**` (2)
+# help: write `^`
+# fix sure: 14 (2) "^"
+# message at 16: expected-expression: expected an expression, such as a name or a number (1)
+twice(xs: f64**) := xs.len()
+# message at 14: not-built-yet: `+` after a type, at least one, isn't built yet; write `*` (1)
+least(xs: f64+) := xs[0]

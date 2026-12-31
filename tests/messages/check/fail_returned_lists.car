@@ -43,11 +43,15 @@ differs(n: i64) :=
     return [true]
 notAList(n: i64) :=
     # message at 27: return-types-differ: `notAList` returns an i64 on line 29 but an empty list on line 28 (2)
+    # help: if one and a list are both meant, write `-> i64*`
+    # fix maybe: 27:18 (0) "-> i64* "
     if n == 0 then return []
     return 5
 numberFirst(n: i64) :=
     if n == 0 then return 5
     # message at 12: return-types-differ: `numberFirst` returns an i64 on line 31 but an empty list on line 32 (2)
+    # help: if one and a list are both meant, write `-> i64*`
+    # fix maybe: 30:21 (0) "-> i64* "
     return []
 numbersAndBools(n: i64) :=
     # message at 27: return-types-differ: `numbersAndBools` returns a List[bool] on line 35 but a list of whole numbers on line 34 (3)

@@ -136,6 +136,9 @@ struct FunctionInfo {
     // The `slice` of `mut xs: slice List[f64]`: given a list or a slice, whose size stays
     // (docs/design/slices-as-inputs.md).
     std::vector<std::optional<lex::TokenIndex>> parameterSlices = {};
+    // Those written `f64*`, their type the list: one thing given counts as a list of it
+    // (docs/design/one-or-many.md).
+    std::vector<bool> parameterSeveral = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
     // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/interfaces.md).
@@ -176,6 +179,8 @@ struct FunctionInfo {
     // `-> mut slice List[f64]`, but not its size (docs/design/given-back-to-change.md).
     bool returnsMut = false;
     bool returnsSlice = false;
+    // Written `-> f64*`, its type the list: a `return` of one thing gives a list of it.
+    bool returnsSeveral = false;
     // Where the written type begins.
     base::Span returnTypeSpan = {};
     // A broken type when written wrong, holding the cause of the message told.
@@ -190,6 +195,11 @@ struct FunctionInfo {
     // The `slice` the parameter says, if it does.
     std::optional<lex::TokenIndex> sliceOf(std::size_t parameter) const {
         return parameter < parameterSlices.size() ? parameterSlices[parameter] : std::nullopt;
+    }
+
+    // Whether it takes one thing or a list of them.
+    bool takesSeveral(std::size_t parameter) const {
+        return parameter < parameterSeveral.size() && parameterSeveral[parameter];
     }
 
     // Whether a type is written for it, so its first line says what it takes, never its body.
@@ -757,6 +767,8 @@ struct Operand {
     std::vector<bool> given = {};
     // A writtenList whose elements share no type alone, `[v, t]`: a value only where each fits the type expected.
     bool clashes = false;
+    // A writtenList no one wrote: one thing given where `f64*` takes a list too, told as that thing.
+    bool isAlone = false;
     // A part read from a variable's tuple, `pair[1][0]`: the variable's LocalId and the parts' numbers, outermost
     // first, so an assignment can write it back (docs/design/functions.md).
     std::optional<std::uint32_t> placeLocal = std::nullopt;
@@ -1345,6 +1357,8 @@ struct Context {
     std::vector<program::Type> typesUsed(const FunctionInfo& unnamed) const;
     // `f64 -> f64` where only a value's type goes so far.
     diagnostics::Reported reportFunctionType(base::Span span);
+    // `f64*` where a list is written out: told, with the type to write.
+    diagnostics::Reported reportMisplacedStar(base::Span type, base::Span star);
     static void addParameter(FunctionInfo& info, base::NameId name, base::Span span, std::optional<program::Type> type);
 
     // own_operators.cpp: a definition's name in a message, an operator's its symbol; and the operators defined.
@@ -1962,6 +1976,21 @@ private:
     Operand index(base::Span closeSpan, ElementUse use);
     // lists.cpp (docs/design/lists.md): made from the elements on the stack; read by position, `last` and `len`.
     Operand list(base::Span closeSpan);
+
+    Operand listOf(std::vector<Operand> elements, base::Span span);
+
+    // One thing where `f64*` takes a list too (one_or_many.cpp).
+    bool isOneThing(const Operand& value) const;
+
+    Operand asSeveral(const Operand& value) const;
+
+    void takeOneAsSeveral(const FunctionInfo& called, OrderedArguments& arguments) const;
+
+    std::optional<ErrorCause> refuseLentAlone(const Operand& value, std::string_view name);
+
+    std::string describeSeveral(program::Type list) const;
+
+    std::vector<diagnostics::Help> sayGivesSeveral(program::Type one, const Operand& other) const;
     program::InstructionId makeList(const std::vector<Operand>& elements, program::Type type, base::Span span);
     program::InstructionId makeListOf(const std::vector<program::InstructionId>& values, program::Type type,
                                       base::Span span);

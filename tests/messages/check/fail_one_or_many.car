@@ -1,0 +1,103 @@
+# `f64*`, none, one or a list (docs/design/one-or-many.md): what it doesn't take, and where it can't stand.
+Shape := struct
+    points: List[f64]
+total(xs: f64*) := xs.len()
+rows(grid: List[f64]*) := grid.len()
+count(shapes: Shape*) := shapes.len()
+counted(f: f64 -> f64*) := f(1.0).len()
+
+# Several are always a list, and a tuple is one thing.
+# message at 1: wrong-argument-count: `total` takes 1 argument, but was given 2 (5)
+total(1.0, 2.0)
+# message at 7: wrong-argument-type: `total` takes an f64 or a list of them here, but this is a tuple (decimal, decimal) (10)
+total((1.0, 2.0))
+# message at 7: wrong-argument-type: `total` takes an f64 or a list of them here, but this is a bool (4)
+total(true)
+# message at 7: wrong-argument-type: `total` takes an f64 or a list of them here, but this is a List[bool] (6)
+total([true])
+# message at 7: wrong-argument-type: `total` takes an f64 or a list of them here, but this is a List[List[f64]] (7)
+total([[1.0]])
+# message at 6: wrong-argument-type: `rows` takes a List[f64] or a list of them here, but this is a list of decimals (10)
+rows([1.0, 2.0])
+
+# One lent thing holding a list isn't taken alone yet, from a variable or a list; a new one is.
+s := Shape([1.0])
+shapes := [Shape([2.0])]
+# message at 7: not-built-yet: `s` holds a list, and lending it alone to `count` isn't built yet (1)
+# help: give a copy, `s.copy()`
+# fix maybe: 8 (0) ".copy()"
+count(s)
+# message at 7: not-built-yet: `shapes[0]` holds a list, and lending it alone to `count` isn't built yet (9)
+# help: give a copy, `shapes[0].copy()`
+# fix maybe: 16 (0) ".copy()"
+count(shapes[0])
+count(Shape([1.0]))
+
+# What a function gives as one or a list.
+# message at 26: mismatched-types: `wrong` returns an f64 or a list of them, but this is a bool (4)
+wrong(x: f64) -> f64* := true
+empty(x: f64) -> f64* :=
+    # message at 19: mismatched-types: `empty` returns an f64 or a list of them, so this `return` needs a value (6)
+    # help: for none, write `return []`
+    if x > 0 then return
+    return x
+# message at 9: wrong-argument-type: `f` is a function f64 -> f64*, but `x => x > 0` gives a bool, not an f64 or a list of them (10)
+counted(x => x > 0)
+# message at 9: wrong-argument-type: `f` is a function f64 -> f64*, but `x => [true]` gives a List[bool], not an f64 or a list of them (11)
+counted(x => [true])
+
+# One and a list mixed, without saying so.
+mixed(x: f64) :=
+    # message at 26: return-types-differ: `mixed` returns an f64 on line 35 but an empty list on line 34 (2)
+    # help: if one and a list are both meant, write `-> f64*`
+    # fix maybe: 33:15 (0) "-> f64* "
+    if x < 0 then return []
+    return x
+mixedToo(x: f64) :=
+    if x < 0 then return x
+    # message at 12: return-types-differ: `mixedToo` returns an f64 on line 37 but a List[f64] on line 38 (6)
+    # help: if one and a list are both meant, write `-> f64*`
+    # fix maybe: 36:18 (0) "-> f64* "
+    return [x, x]
+mixedWritten(x: f64) :=
+    # message at 26: return-types-differ: `mixedWritten` returns a List[f64] on line 41 but a decimal on line 40 (3)
+    # help: if one and a list are both meant, write `-> f64*`
+    # fix maybe: 39:22 (0) "-> f64* "
+    if x < 0 then return 0.0
+    return [x, x]
+print(mixed(1.0), mixedToo(1.0), mixedWritten(1.0))
+
+# A given function's own type says `f64*`, where a list is asked for.
+listed(f: f64 -> List[f64]) := f(1.0).len()
+# message at 36: wrong-argument-type: `f` is a function f64 -> List[f64], but this is a function f64 -> f64* (1)
+handedOn(g: f64 -> f64*) := listed(g)
+
+# What is only to look at isn't given back as `f64*`.
+# message at 31: moved-out-of-list: `xs` is already the caller's, but `-> f64*` says `straight` gives a list of the caller's own to change (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 33 (0) ".copy()"
+# help: or say that it is only to look at: `-> look List[f64]`
+# fix maybe: 23 (4) "look List[f64]"
+straight(xs: f64*) -> f64* := xs
+Box := struct
+    inside: Shape
+insides(b: Box, f: Box -> Shape*) := f(b).len()
+# message at 28: wrong-argument-type: `f` is a function Box -> Shape*, but `b => b.inside` gives a Shape only to look at, not the caller's own (13)
+insides(Box(Shape([1.0])), b => b.inside)
+all(xs: List[Shape], f: List[Shape] -> Shape*) := f(xs).len()
+# message at 21: wrong-argument-type: `f` is a function List[Shape] -> Shape*, but `xs => xs` gives a List[Shape] only to look at, not the caller's own (8)
+# help: if looking is enough, write `f: List[Shape] -> look List[Shape]`
+all([Shape([1.0])], xs => xs)
+
+# A method that forgot `self` is told once, its call not again.
+Scale := struct
+    factor: f64
+    # message at 5: method-needs-self: a method's first parameter is `self`, what it is called on, as in `scaled(self, ...)` (6)
+    # help: add `self`
+    # fix maybe: 12 (0) "self, "
+    scaled(xs: f64*) := xs.len()
+print(Scale(2.0).scaled(1.0))
+# message at 28: mismatched-types: `giveRow` returns a List[f64] or a list of them, but this is a list of decimals (10)
+giveRow() -> List[f64]* := [1.0, 2.0]
+# message at 30: mismatched-types: `giveTuple` returns an f64 or a list of them, but this is a tuple (f64, f64) (7)
+giveTuple(a: f64) -> f64* := (a, -a)

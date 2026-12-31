@@ -15,9 +15,9 @@ animate(ball, fall, picture, AnimationSettings())
 animate(Ball(1.0), fall, picture, settings)
 
 # `draw` gives a picture, and only looks; `until` gives a bool.
-# message at 21: wrong-argument-type: `draw` is a function Ball -> Picture, but `b => b.height` gives an f64, not a Picture (13)
+# message at 21: wrong-argument-type: `draw` is a function Ball -> Picture*, but `b => b.height` gives an f64, not a Picture or a list of them (13)
 animate(ball, fall, b => b.height, settings)
-# message at 21: wrong-argument-type: `draw` is a function Ball -> Picture, but `fall` changes `b`, which is only lent to it (4)
+# message at 21: wrong-argument-type: `draw` is a function Ball -> Picture*, but `fall` changes `b`, which is only lent to it (4)
 animate(ball, fall, fall, settings)
 # message at 48: wrong-argument-type: `until` is a function Ball -> bool, but `b => b.height` gives an f64, not a bool (13)
 animate(ball, fall, picture, settings, until = b => b.height)

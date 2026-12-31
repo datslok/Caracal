@@ -23,19 +23,19 @@ plot(curve(t, sin(t)))
 
 ## A plot alone in its window
 
-**The user's choice, Dec 30 2026: `plot` is given its curves, as many as one likes, or a list of them.** Not built yet; `curve` is its working name:
+**The user's choice, Dec 31 2026: `plot` is given one curve or a list of them,** `curves: Picture+` ([one or several](one-or-many.md)). Not built yet; `curve` is its working name:
 
 ```
 plot(curve(times, angles))                          # one
-plot(curve(times, angles), curve(times, speeds))    # several, on the same axes
+plot([curve(times, angles), curve(times, speeds)])  # several, on the same axes
 plot(curves)                                        # a list, collected in a loop
 ```
 
 - **One call is the whole plot:** its axes fit themselves, it opens a window, and the program waits until that is closed. A second `plot` after it starts afresh, so there is no `show()` to forget.
 - **`curve(xs, ys)` gives a [`Picture`](animations.md),** the same as in an animation. It only looks at the lists, so they can be used again.
-- **It asks for something new in the language,** in every function and not for `plot` alone: [any number of arguments](arguments.md). Until then `plot` isn't built; the animations come first (the user's choice, the same day).
+- **The animations come first** (the user's choice, Dec 30 2026).
 
-**Why:** nobody should have to know about `overlay`, or about lists, to see a curve or two (the user's reason); a list is met only by someone who made one, as in a loop over starting values. Weighed ([research](../research/PLOTS.md)):
+**Why:** nobody should have to know about `overlay`, or about lists, to see a curve (the user's reason), and several plots are a list of them, which is intuitive (the user's, Dec 31 2026). Until then two curves were to be written without a list, `plot(a, b)` (Dec 30). Weighed ([research](../research/PLOTS.md)):
 
 - **`plot(times, angles)`, once a line, then `show()`,** the sketch of Dec 1 2026, whose feel the user liked. But a forgotten `show()` shows nothing, with no message, and the lines have to gather in a hidden plot, while [functions never see a script's variables](consts.md).
 - **`graph := Plot()`, `graph.add(times, angles)`, `graph.show()`:** nothing hidden, but three lines for one curve, and a `show()` to forget.
@@ -45,11 +45,11 @@ plot(curves)                                        # a list, collected in a loo
 
 ```
 settings := PlotSettings(width = 1920, height = 1080, y = -2 .. 2)
-plot(curve(times, angles), curve(times, speeds), settings = settings)
+plot([curve(times, angles), curve(times, speeds)], settings)
 ```
 
 - **It may always be left out,** as every setting has a default: the axes fit themselves, and `x` and `y` are given only to choose them. In `animate` the view must be said.
-- **It is given by name,** as `print`'s `decimals` is, since every place of `plot` is a curve.
+- **It is given last, by its place or its name,** as `animate`'s is.
 - **A struct of its own,** as `AnimationSettings` demands a view and holds a speed, which a plot has no use for.
 - **It holds what is true for the whole plot:** the window's size, the axes' ranges, the background, and titles once there is text. What belongs to one curve is said in `curve(…)`.
 

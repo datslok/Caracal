@@ -181,6 +181,7 @@ add_executable(tests
     machine_code.cpp
     debug_locations_test.cpp
     animate_test.cpp
+    one_or_many_test.cpp
     desktop_window_test.cpp
     stack_table_test.cpp
     stack_print_test.cpp

@@ -174,6 +174,9 @@ struct BuiltType {
     // A function's written type saying `-> nothing`, its element nothing: a call gives no value, where one giving a
     // `T` that is nothing gives nothing held (docs/design/function-values.md).
     bool givesNoValue = false;
+    // A function's written type saying `-> Picture*`, its element the list: one thing given counts as a list of it
+    // (docs/design/one-or-many.md).
+    bool givesSeveral = false;
     // Which of a written function type's inputs say `keep`, `keep List[f64] -> i64`: what is given is handed over
     // (docs/design/parameters.md). Empty when none does.
     std::vector<bool> keeps = {};
@@ -322,6 +325,9 @@ public:
                         name(built.parts[part], partNames, tupleDepth);
             }
             text += bare ? " -> " : ") -> ";
+            if (built.givesSeveral) {
+                return text + name(shape(built.element).element, partNames, tupleDepth) + "*";
+            }
             return text + std::string(wordsOf(built.givenBack)) + name(built.element, partNames, tupleDepth);
         }
         if (built.kind != BuiltKind::tuple) {
@@ -397,6 +403,7 @@ private:
         }
         key.push_back(static_cast<std::uint32_t>(shape.givenBack));
         key.push_back(shape.givesNoValue ? 1 : 0);
+        key.push_back(shape.givesSeveral ? 1 : 0);
         // Its length first, so the `mut`s after it are never read as `keep`s.
         key.push_back(static_cast<std::uint32_t>(shape.keeps.size()));
         for (const bool keeps : shape.keeps) {

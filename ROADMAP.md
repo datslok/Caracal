@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Decide first: how a function says it takes one thing or a list of them (ONE_OR_A_LIST.md)
-- **Then:** A function given may give back one thing or a list of them
+- **Next:** Its background colour and a default style, in `AnimationSettings` (animations.md)
+- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
 
 ---
 
@@ -53,9 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] Decide first: how a function says it takes one thing or a list of them (ONE_OR_A_LIST.md)
-    - [ ] A function given may give back one thing or a list of them
-    - [ ] `draw` gives one shape or a list, laid over each other by `animate` (animations.md)
     - [ ] Its background colour and a default style, in `AnimationSettings` (animations.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
@@ -66,8 +63,10 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (animations.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
-- [ ] Functions taking any number of arguments, or a list of them, for `plot` (arguments.md); researched first
-    - [ ] Decide first: how such a function is written, and what a list given to it means
+- [ ] `T+`, at least one, for `plot` (one-or-many.md)
+    - [ ] One thing holding a list, kept in a variable, lent to a `T*` without `[ ]`: `count(shape)`
+    - [ ] `shapes: HasArea*` and `p: Pair*`, an interface and a struct with a blank left open
+    - [ ] Decide: `if a > 0 then a else []` under `-> f64*`, one side one thing, the other a list
 - [ ] A plot alone in its window, `plot(curve(x, y))`, of one or more curves, written in Caracal (plotting.md)
     - [ ] Its settings, `PlotSettings`; how one says that an axis fits itself, with no "nothing" value yet
     - [ ] Decide: a `width` in the live plot's `PlotSettings` an error, as a default can't be told from a given one
@@ -127,6 +126,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
     - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
 - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
+- [ ] `count(n => [])`, `f: i64 -> List[f64]`, is told `[]`'s type is unknown, though `f`'s type says it
 - [ ] `alike(xs, [])`, `alike[T: Equals]`, is told `[]`'s type is unknown, though `xs` says it
     - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
 - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`

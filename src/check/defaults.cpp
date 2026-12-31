@@ -63,6 +63,9 @@ void BodyChecker::checkDefaults(const std::vector<bool>& wanted) {
             defaultOf = index;
             checkNodes(*info->defaults[index]);
             Operand value = asValue(pop());
+            if (info->takesSeveral(index) && isOneThing(value)) {
+                value = asSeveral(value);
+            }
             const bool isEmpty = mayBecome(value, asked);
             // Asked once, as asking tells what isn't a value, or can't be kept.
             const bool usable = isEmpty || (value.kind != OperandKind::error && !typeFromBroken(value, asked) &&
@@ -254,6 +257,9 @@ TypeRead BodyChecker::blankDefaultType(std::size_t parameter, const Operand& val
 // an i64 or an f64). One that is no value, or doesn't fit, leaves its parameter without a local, so no call is made.
 void BodyChecker::takeDefault(std::size_t parameter) {
     Operand value = asValue(pop());
+    if (info->takesSeveral(parameter) && isOneThing(value)) {
+        value = asSeveral(value);
+    }
     const base::NameId name = info->parameterNames[parameter];
     const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
     std::optional<Type> declared = info->parameterTypes[parameter];

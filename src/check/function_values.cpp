@@ -224,7 +224,7 @@ bool Context::isSameFunction(const program::BuiltType& from, const program::Buil
     }
     const program::BuiltType& had = program.types.shape(from.element);
     const program::BuiltType& wanted = program.types.shape(to.element);
-    return had.parts == wanted.parts && (had.element == wanted.element || wanted.givesNoValue);
+    return had.parts == wanted.parts && (had.element == wanted.element || wanted.givesNoValue || wanted.givesSeveral);
 }
 
 // The one made from `origin` with these types and kept inputs, made once, taken as `signature`.
@@ -613,7 +613,8 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
                 .span = value.span,
                 .id = called.definition - firstMathsDefinition,
                 .gives = gives,
-                .givesNoValue = givesNoValue};
+                .givesNoValue = givesNoValue,
+                .signature = asked};
     }
     const FunctionInfo& function = context.functions[called.definition];
     Operand callee = {.kind = OperandKind::function,
@@ -677,6 +678,10 @@ OrderedArguments BodyChecker::argumentsOf(const Operand& value, const std::vecto
     }
     for (const Type input : inputs) {
         arguments.values.push_back({.kind = OperandKind::value, .span = value.span, .type = input});
+    }
+    // More or fewer inputs than it takes is told by the caller.
+    if (arguments.values.size() == arguments.given.size()) {
+        takeOneAsSeveral(called, arguments);
     }
     return arguments;
 }
@@ -756,10 +761,15 @@ Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wante
             }
             return lent;
         }
+        const bool isLentAlone =
+            arguments.values[index].isAlone && holdsList(arguments.values[index].writtenParts.front());
         if (called.parameterTypes[index] &&
-            !takes(called, index, arguments.values[index], *called.parameterTypes[index])) {
-            return misfit(std::format("`{}` takes {} for `{}`, not {}", name, describe(*called.parameterTypes[index]),
-                                      parameter, describe(arguments.values[index].type)));
+            (isLentAlone || !takes(called, index, arguments.values[index], *called.parameterTypes[index]))) {
+            const Type taken = *called.parameterTypes[index];
+            return misfit(
+                std::format("`{}` takes {} for `{}`, not {}", name,
+                            called.takesSeveral(index) && !isLentAlone ? describeSeveral(taken) : describe(taken),
+                            parameter, describe(inputs[index - unwritten])));
         }
     }
     if (std::optional<Misfit> whole = wholeListMisfit(called, unwritten, wanted)) {
@@ -818,6 +828,13 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         had.muts = wanted.muts;
         had.slices = wanted.slices;
         had.givesNoValue = wanted.givesNoValue;
+        // One giving a thing, or a list, fits where either is asked, not the other way round.
+        if (wanted.givesSeveral || wanted.givesNoValue) {
+            had.givesSeveral = wanted.givesSeveral;
+        }
+        if (wanted.givesSeveral && had.element == context.program.types.shape(wanted.element).element) {
+            had.element = wanted.element;
+        }
         // Where nothing is asked, any answer is dropped, a look too.
         had.element = wanted.givesNoValue ? wanted.element : had.element;
         if (context.program.types.intern(std::move(had)) == signature) {
@@ -884,10 +901,11 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
                    : Fit{};
     }
     // One changed where it lies is never turned into another type.
-    const Operand result = {.kind = OperandKind::value, .type = gives};
+    const Operand answer = {.kind = OperandKind::value, .type = gives};
+    const Operand result = wanted.givesSeveral && isOneThing(answer) ? asSeveral(answer) : answer;
     if (program::isToChange(wanted.givenBack) ? !fits(result, wanted.element) : !meets(result, wanted.element)) {
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
-                                  describe(wanted.element)));
+                                  wanted.givesSeveral ? describeSeveral(wanted.element) : describe(wanted.element)));
     }
     return givenBackFit(value, given, wanted);
 }
@@ -898,6 +916,7 @@ namespace {
 std::string withGivenBackWritten(Context& context, Type signature, program::GivenBack given) {
     program::BuiltType other = context.program.types.shape(signature);
     other.givenBack = given;
+    other.givesSeveral = false;
     return context.program.types.name(context.program.types.intern(std::move(other)), context.names,
                                       static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
 }
@@ -925,10 +944,12 @@ Fit BodyChecker::givenBackFit(const Operand& value, const Given& given, const pr
     if (!wrong) {
         return {};
     }
+    // One thing only to look at makes no list to look at, so no other type fits it.
+    const bool isAlone = wanted.givesSeveral && isOneThing({.kind = OperandKind::value, .type = *given.type});
     return {.misfits = {{.asked = nullptr,
                          .why = std::move(wrong->why),
                          .hint = std::move(wrong->whenEnough),
-                         .givenBack = wrong->instead}}};
+                         .givenBack = isAlone ? std::nullopt : std::optional(wrong->instead)}}};
 }
 
 // What to write for a function keeping what its type only lends, `f: keep List[f64] -> Curve`.

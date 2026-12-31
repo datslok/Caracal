@@ -589,6 +589,13 @@ void BodyChecker::visit(std::uint32_t node) {
         statementReturns(false);
         return;
     }
+    case parse::NodeKind::severalType: {
+        const Operand one = pop();
+        operands.push_back(one.kind == OperandKind::error
+                               ? one
+                               : Operand::broken(context.reportMisplacedStar(one.span, span), joined(one.span, span)));
+        return;
+    }
     case parse::NodeKind::typeAnnotation:
         operands.push_back(annotationAt(node));
         return;

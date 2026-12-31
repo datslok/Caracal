@@ -182,7 +182,7 @@ plot(curve(t, θ))
 
 - **Numbers:** whole numbers and decimals of every size, from `i8` to `f64`, and the everyday maths functions.
 - **The basics:** variables and constants, of numbers, tuples or structs, `if`, loops and intervals (`1 .. n`).
-- **Functions:** default and named arguments, and functions as values, `x => x^2`.
+- **Functions:** default and named arguments, and functions as values, `x => x^2`. One that says `xs: f64*` takes one number or a list of them.
 - **Your own types:** tuples, compared whole, `low < p < high`, and structs with methods and operators. A `Vec2` goes straight into a function asking for `(x: f64, y: f64)`. A struct can lend another's fields and methods, `use motion: Body`.
 - **One function for many types:** interfaces, and blanks, `Pair[T]`.
 - **Lists that grow and shrink:** of numbers, structs or other lists, on their own or inside a struct; `xs.remove(last)` takes one out, and `xs.remove(0, keepOrder = false)` does it fast anywhere in a long list; `ships.removeWhere(s => s.fuel <= 0)` takes out every one it is true for. Lists compare whole, `xs == ys`, and by `xs < ys`, true where every pair is, in lists of lists too.

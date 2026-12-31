@@ -43,7 +43,7 @@ AnimationSettings := struct
     check speed > 0
 
 # The whole view, as large as the window allows, in its middle; what is left of the window stays empty.
-drawInView(window: Window, picture: Picture, settings: AnimationSettings) :=
+drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings) :=
     across := settings.x.end - settings.x.start
     up := settings.y.end - settings.y.start
     fitsAcross := settings.width / across
@@ -51,17 +51,18 @@ drawInView(window: Window, picture: Picture, settings: AnimationSettings) :=
     scale := if fitsAcross < fitsUp then fitsAcross else fitsUp
     side := (settings.width - across * scale) / 2
     strip := (settings.height - up * scale) / 2
-    for stroke in picture.strokes do
-        start := (side + (stroke.start.x - settings.x.start) * scale, strip + (stroke.start.y - settings.y.start) * scale)
-        end := (side + (stroke.end.x - settings.x.start) * scale, strip + (stroke.end.y - settings.y.start) * scale)
-        window.line(start, end, 2 * stroke.radius * scale, stroke.color)
+    for picture in pictures do
+        for stroke in picture.strokes do
+            start := (side + (stroke.start.x - settings.x.start) * scale, strip + (stroke.start.y - settings.y.start) * scale)
+            end := (side + (stroke.end.x - settings.x.start) * scale, strip + (stroke.end.y - settings.y.start) * scale)
+            window.line(start, end, 2 * stroke.radius * scale, stroke.color)
     # Over the shapes reaching out of the view: left, right, top and bottom.
     caracalWindowFill(window.number, 0, 0, side, settings.height, 0, 0, 0)
     caracalWindowFill(window.number, settings.width - side, 0, settings.width, settings.height, 0, 0, 0)
     caracalWindowFill(window.number, 0, 0, settings.width, strip, 0, 0, 0)
     caracalWindowFill(window.number, 0, settings.height - strip, settings.width, settings.height, 0, 0, 0)
 
-animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0) -> nothing :=
+animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture*, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0) -> nothing :=
     hasClock := not caracalIsLeftOut(time)
     startedAt := time(state)
     window := Window(settings.width, settings.height)

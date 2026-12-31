@@ -9,16 +9,16 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | File | Holds |
 |---|---|
 | `check.cpp` | The passes over the file, in order |
-| `checker.h` | The parts the files share: the context, the operands, the body checker |
+| `checker.h` | What the files share: the context, operands and body checker |
 | `body.cpp` | A body's nodes walked: blocks, definitions, changes |
-| `returns.cpp` | Returns, and a return type worked out from them |
+| `returns.cpp` | Returns, and the return type they give |
 | `returned_lists.cpp`, `returned_looks.cpp`, `written_returns.cpp`, `numbers_given_back.cpp` | Lists and numbers given back ([returned-lists.md](returned-lists.md)) |
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
-| `arguments.cpp` | A call's arguments matched to its parameters |
-| `defaults.cpp` | Defaults checked at the definition, and the fillers of left-out ones |
+| `arguments.cpp` | Arguments matched to parameters |
+| `defaults.cpp` | Defaults checked at the definition, and left-out ones' fillers |
 | `structs.cpp` | Structs built and compared, and their checks run ([structs.md](structs.md)) |
 | `powers.cpp` | `^` and `fastPower` |
-| `empty_intervals.cpp` | Warnings for written intervals and ranges holding nothing |
+| `empty_intervals.cpp` | Warnings for empty written intervals and ranges |
 | `interval_ends.cpp` | `x.start` and `x.end` of an interval, and why neither changes alone |
 | `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out; a struct or a `T` given to one goes to its method of that name (`ownMaths`) |
 | `print.cpp` | `print`'s values and its options |
@@ -33,13 +33,13 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `recursion.cpp` | A call of itself before any `return`: its message and its fixes |
 | `tuples.cpp`, `tuple_values.cpp` | Tuples made, a part read or changed, and `t.values()` ([tuples.md](tuples.md)) |
 | `methods.cpp`, `embedding.cpp` | Methods called ([methods.md](methods.md)), and a part's lent by `use` ([embedding.md](embedding.md)) |
-| `lists.cpp` | Lists made from their elements, read by position, `last` and `len`; what waits says so |
+| `lists.cpp` | Lists made of elements, read by position, `last` and `len`; what waits says so |
 | `list_equality.cpp`, `list_lengths.cpp`, `list_order.cpp` | Whole lists by `==` and `<` ([list-equality.md](list-equality.md)) |
 | `remove_where.cpp` | `xs.removeWhere(f)` ([taking-out.md](taking-out.md)) |
 | `windows.cpp`, `window_apart.cpp`, `window_calls.cpp`, `windows_given_back.cpp`, `checks_given_back.cpp` | Slices ([windows.md](windows.md)) |
 | `desktop_window.cpp` | `Window`, `animate` ([desktop-window.md](desktop-window.md)) |
 | `broken_types.cpp`, `options.cpp` | A mistake's type; the settings |
-| `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, its type settled by its first typed use, what was emitted meanwhile retyped |
+| `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, typed by its first typed use, what was emitted meanwhile retyped |
 | `given_broken.cpp` | One of either given a mistake, `xs.append(typo)`: the mistake is told alone ([lists.md](lists.md)) |
 | `missing_colon.cpp` | `a = 5` with no `a`: told once, `a` then a broken name |
 | `unread_lines.cpp` | What a line that couldn't be read may have done ([parser.md](parser.md)) |
@@ -54,8 +54,9 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `known_values.cpp`, `folding.h` | The program's instructions worked out while compiling, for a const's formula and its struct's checks ([consts.md](consts.md)) |
 | `looks.cpp`, `branch_looks.cpp`, `typed_looks.cpp`, `plain_names.cpp`, `follow.h` | Looks that change, plain names, changed copies never read, and the walk over a finished body's branches and loops ([looks.md](looks.md)) |
 | `function_values.cpp`, `changed_since.cpp` | Functions as values, and the warning for a variable changed since ([function-values.md](function-values.md)) |
-| `scopes.cpp` | Which name means what |
-| `suggest.cpp` | "Did you mean": the distance between names |
+| `one_or_many.cpp` | `f64*`, one or a list ([one-or-many.md](one-or-many.md)) |
+| `scopes.cpp` | What each name means |
+| `suggest.cpp` | "Did you mean": how far names differ |
 | `tree_shape.cpp` | Where each node's subtree begins |
 | `unseen_names.cpp` | Help for a name that exists, but not here: `r.low` for a lone `low`, `const g := 9.81` for a script's variable in a function, only where that const would work |
 | `context.cpp` | Positions, messages, the built-in names |

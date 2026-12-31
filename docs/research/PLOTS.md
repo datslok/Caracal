@@ -128,4 +128,4 @@ go(x, twice)
 
 ## Still to look at
 
-Each is a decision of its own: several live plots, line or dots, and how a function taking any number of arguments is written.
+Each is a decision of its own: several live plots, line or dots, and how a function taking any number of arguments is written (none does: [one or several](../design/one-or-many.md)).

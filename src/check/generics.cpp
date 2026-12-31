@@ -604,7 +604,9 @@ std::optional<Type> BodyChecker::givenWith(const FunctionInfo& called, std::size
         fit = given.needs ? Fit{.needs = given.needs} : Fit{.unknown = given.unknown.value()};
         return std::nullopt;
     }
-    return *given.type == Type::nothing ? context.program.types.nothingValue() : *given.type;
+    const Type gives = *given.type == Type::nothing ? context.program.types.nothingValue() : *given.type;
+    const bool isOne = table.shape(signature).givesSeveral && isOneThing({.kind = OperandKind::value, .type = gives});
+    return isOne ? context.program.types.intern({.kind = program::BuiltKind::list, .element = gives}) : gives;
 }
 
 /*
