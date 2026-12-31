@@ -189,7 +189,19 @@ drawPendulums(angles: List[f64]) := dots(angles, a => (sin(a), -cos(a)))
 
 **Why:** what is animated may not be a position (the user's reason), and it reads as `time = p => p.time` does. A list of points needs `p => p`. Weighed: `dots(g.particles)`, looking for a field called `position`, the shortest, but an error for points or angles; and no `dots`, a loop making a list of circles, which works today and gives each its own size and colour, but takes four lines in every simulation ([research](../research/PLOTS.md)).
 
-**Still open:** how large a dot is, and who draws the walls of a gas's box.
+**Still open:** how large a dot is.
+
+### A box
+
+**The user's choice, Dec 31 2026: `box` draws the outline of a rectangle, given two opposite corners,** so the program says where a gas's walls are. Not built yet:
+
+```
+drawGas(g: Gas) := [box((0, 0), g.size), dots(g.particles, p => p.position)]
+```
+
+Its thickness and colour are a line's, 2 pixels and the shapes' colour when left out (told to the user before the choice).
+
+**Why:** nearly every simulation can use a box, so making its lines by hand each time is silly (the user's reason). Weighed: four `line`s, nothing new and a wall can be left out, which they still do, but eight corners to write. Left out: a frame round the whole view, as a gas half as wide as its view would miss a wall.
 
 ### One shape or a list of them
 
