@@ -202,3 +202,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The benchmark's three copies start the same way,** and aren't timed again; the README's results link to the version timed ([benchmark.md](design/benchmark.md)).
 - **A small compiler bug found:** a script's variable named as a field, its own line broken, is called ambiguous in the struct's `check` as well, two messages for one mistake (phase 7). The example's sum is called `total`.
 - **Planted:** four bugs, all caught: the drift left in, the barycenter off the middle, a planet's mass left out of its speed, the drift in the Python copy alone.
+
+### `plan-planets-table` (Dec 31 2026)
+
+- Docs only: when the planets are animated, `planets.car` is tidied too, the user's wish. The long `table.append(…)` line becomes ChatGPT's named steps, pasted by the user and run: `body := system.bodies[i + 1]`, `d := distances[i]`, `measured := body.laps[0]`, `predicted := √(d³ / (1 + body.mass))`, then `table.append([d, measured, predicted])`. Its `planet` is refused, as a function has that name.
+- **Its drawing to aim for,** once `dots` is built: `draw(s: System) := dots(s.bodies, b => b.position)`.
