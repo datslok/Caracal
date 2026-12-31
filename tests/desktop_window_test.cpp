@@ -720,7 +720,7 @@ TEST(aCurveDrawnOverAndOverKeepsItsSmoothEdge) {
     const runtime::Cover cover = {.parts = parts.data(), .width = 6, .height = 4};
     const auto drawnTimes = [&cover](int times) {
         for (int time = 0; time < times; ++time) {
-            runtime::coverStroke(cover, {.startX = 1.5, .startY = 2, .endX = 3.5, .endY = 2, .radius = 0.5}, 1.0);
+            runtime::coverStroke(cover, {.startX = 1.5, .startY = 2, .endX = 3.5, .endY = 2, .radius = 0.5}, 1.0, 1);
         }
         std::vector<std::uint32_t> dots(6 * 4, black);
         const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
@@ -733,7 +733,8 @@ TEST(aCurveDrawnOverAndOverKeepsItsSmoothEdge) {
     CHECK_EQUAL(drawnTimes(100), once);
 }
 
-// Drawn once, a curve looks as a stroke does, on what is under it too; two pieces crossing cover the most of either.
+// Drawn once, a curve looks as a stroke does, on what is under it too; two pieces crossing cover the most of either, a
+// fainter one that much less.
 TEST(aCurveLooksAsItsStrokesDo) {
     std::mt19937 random(20261231);
     const auto between = [&random](double low, double high) { return low + (high - low) * (random() / 4294967296.0); };
@@ -754,14 +755,15 @@ TEST(aCurveLooksAsItsStrokesDo) {
         const runtime::Stroke second = stroke();
         std::vector<unsigned char> parts(width * height, 0);
         const runtime::Cover cover = {.parts = parts.data(), .width = width, .height = height};
-        runtime::coverStroke(cover, first, scale);
-        runtime::coverStroke(cover, second, scale);
+        const double strength = round % 2 == 0 ? 1 : between(0, 1);
+        runtime::coverStroke(cover, first, scale, 1);
+        runtime::coverStroke(cover, second, scale, strength);
         std::vector<std::uint32_t> dots(width * height, under);
         runtime::drawCover({.dots = dots.data(), .width = width, .height = height}, cover, scale, red);
         for (int dot = 0; dot < width * height; ++dot) {
             const double x = dot % width + 0.5;
             const double y = dot / width + 0.5;
-            const double covered = std::max(coveredBy(first, scale, x, y), coveredBy(second, scale, x, y));
+            const double covered = std::max(coveredBy(first, scale, x, y), strength * coveredBy(second, scale, x, y));
             const double wantedRed = 0x20 + (255 - 0x20) * covered;
             const double wantedBlue = 0x60 * (1 - covered);
             const bool isRight =
@@ -784,17 +786,17 @@ TEST(aCurveStaysFromFrameToFrame) {
     };
     CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
     CHECK_EQUAL(shownAt(30, 20), black);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 40, 20, 5);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 40, 20, 5, 1);
     CHECK(runtime::caracalWindowHasCurve(window.number) != 0);
     CHECK_EQUAL(shownAt(30, 20), red);
-    runtime::caracalWindowAddToCurve(window.number, 40, 20, 60, 20, 5);
+    runtime::caracalWindowAddToCurve(window.number, 40, 20, 60, 20, 5, 1);
     CHECK_EQUAL(shownAt(30, 20), red);
     CHECK_EQUAL(shownAt(50, 20), red);
     runtime::caracalWindowClearCurve(window.number);
     CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
     CHECK_EQUAL(shownAt(30, 20), black);
     // Begun again after that, with nothing of the old one.
-    runtime::caracalWindowAddToCurve(window.number, 40, 60, 60, 60, 5);
+    runtime::caracalWindowAddToCurve(window.number, 40, 60, 60, 60, 5, 1);
     CHECK_EQUAL(shownAt(50, 60), red);
     CHECK_EQUAL(shownAt(50, 20), black);
 }
@@ -807,7 +809,7 @@ TEST(aCurveStaysWithinTheClip) {
                                  static_cast<int>(x * inside.scale)] == red;
     };
     runtime::caracalWindowClip(window.number, 20, 0, 60, 80);
-    runtime::caracalWindowAddToCurve(window.number, 0, 20, 100, 20, 5);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 100, 20, 5, 1);
     window.show();
     runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
     window.show();
@@ -825,11 +827,11 @@ TEST(aCurveStaysWithinTheClip) {
 // On another screen the dots are others, so the curve has to be drawn again, and the program can ask.
 TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
     const HiddenWindow window(100, 80);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5, 1);
     RECT suggested = {.left = 10, .top = 10, .right = 300, .bottom = 300};
     SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(72, 72), reinterpret_cast<LPARAM>(&suggested));
     CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
-    runtime::caracalWindowAddToCurve(window.number, 90, 70, 100, 80, 5);
+    runtime::caracalWindowAddToCurve(window.number, 90, 70, 100, 80, 5, 1);
     runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
     window.show();
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
@@ -838,16 +840,16 @@ TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
 
 TEST(aClosedWindowHasNoCurve) {
     const HiddenWindow window(100, 80);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5, 1);
     runtime::caracalWindowClose(window.number);
     CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5, 1);
     runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
     CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
     // The next window in its place starts with none; and a window that isn't there has none.
     const HiddenWindow next(60, 40);
     CHECK(runtime::caracalWindowHasCurve(next.number) == 0);
-    runtime::caracalWindowAddToCurve(1000, 20, 20, 60, 20, 5);
+    runtime::caracalWindowAddToCurve(1000, 20, 20, 60, 20, 5, 1);
     runtime::caracalWindowClearCurve(1000);
     CHECK(runtime::caracalWindowHasCurve(1000) == 0);
 }
