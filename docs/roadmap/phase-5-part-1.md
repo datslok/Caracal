@@ -95,3 +95,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [x] The digits as lines, and which numbers an axis gets, its power of ten once (live-plot.md)
     - [x] Their room and place beside the live plot, wide numbers moving its left side
+
+**Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept**
+
+- [x] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
