@@ -19,6 +19,10 @@ void BodyChecker::returnValue(const Operand& returned) {
     if (info->returnWritten && typeFromBroken(value, info->writtenReturnType)) {
         return;
     }
+    if (info->returnsSeveral && isOneThing(value)) {
+        value = listOf({value}, value.span);
+        value.isAlone = value.kind == OperandKind::writtenList;
+    }
     // `Stack()` waits for a return that says what it holds, as one given to a name waits for a later line.
     if (!info->returnWritten && value.kind == OperandKind::writtenTuple && hasNoType(value)) {
         value = returnedWaitingStruct(value);
@@ -44,14 +48,15 @@ void BodyChecker::returnValue(const Operand& returned) {
         if (!written) {
             return;
         }
-        if (!meets(value, *written) && value.clashes) {
+        if (!meets(value, *written) && value.clashes && !value.isAlone) {
             reportElementMisfit(value, *written);
             return;
         }
         if (!meets(value, *written)) {
-            context.report(
-                diagnostics::Kind::mismatchedTypes, value.span,
-                std::format("`{}` returns {}, but this is {}", name, describe(*written), describeOperand(value)));
+            context.report(diagnostics::Kind::mismatchedTypes, value.span,
+                           std::format("`{}` returns {}, but this is {}", name,
+                                       info->returnsSeveral ? describeSeveral(*written) : describe(*written),
+                                       describeOperand(value)));
             return;
         }
         if (info->returnsMut && refuseUnsaid(value)) {
@@ -90,7 +95,8 @@ void BodyChecker::returnValue(const Operand& returned) {
         const diagnostics::Reported told =
             context.reportError(diagnostics::Kind::returnTypesDiffer, value.span,
                                 std::format("`{}` returns {} on line {} but {} on line {}", name, describe(*returnType),
-                                            returnTypeLine, describeOperand(value), line));
+                                            returnTypeLine, describeOperand(value), line),
+                                sayGivesSeveral(*returnType, value));
         silenceWaitingStruct(*returnType, told);
         silenceWaitingStruct(defaultType(value), told);
         return;
@@ -136,8 +142,14 @@ void BodyChecker::returnNothing(base::Span span) {
         if (written == Type::nothing) {
             emit({.op = Op::returnValue, .at = span.start});
         } else if (written) {
+            std::vector<diagnostics::Help> help;
+            if (info->returnsSeveral) {
+                help.push_back({.text = "for none, write `return []`"});
+            }
             context.report(diagnostics::Kind::mismatchedTypes, span,
-                           std::format("`{}` returns {}, so this `return` needs a value", name, describe(*written)));
+                           std::format("`{}` returns {}, so this `return` needs a value", name,
+                                       info->returnsSeveral ? describeSeveral(*written) : describe(*written)),
+                           std::move(help));
         }
         return;
     }
@@ -223,7 +235,8 @@ diagnostics::Reported BodyChecker::reportPendingDiffers(const PendingReturn& pen
     return context.reportError(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
                                std::format("`{}` returns {} on line {} but {} on line {}", context.nameOf(*info),
                                            describe(type), returnTypeLine, describePending(pending),
-                                           context.lineOf(pending.constant.span.start)));
+                                           context.lineOf(pending.constant.span.start)),
+                               sayGivesSeveral(type, pending.constant));
 }
 
 // What a list returned before its type was known is by now; a written number as written.

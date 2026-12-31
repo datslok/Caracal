@@ -583,6 +583,9 @@ std::string BodyChecker::describe(Type type) const {
 }
 
 std::string BodyChecker::describeOperand(const Operand& operand) const {
+    if (operand.isAlone) {
+        return describeOperand(operand.writtenParts.front());
+    }
     switch (operand.kind) {
     case OperandKind::wholeNumber:
         return "a whole number";
@@ -1844,6 +1847,9 @@ Operand BodyChecker::call(std::uint32_t node) {
     } else if (callee.gives && result.kind != OperandKind::error && !givenLook(result)) {
         // The function was checked against its written type where it was given.
         const Type gives = *callee.gives;
+        if (callee.signature && context.program.types.shape(*callee.signature).givesSeveral && isOneThing(result)) {
+            result = listOf({result}, span);
+        }
         if (!meets(result, gives)) {
             throw std::logic_error("a function given with a written type gave another");
         }
@@ -1990,7 +1996,7 @@ diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& calle
                                    context.clashMessage(*clash, called.parameterSpans[parameter], argument.span));
     }
     const std::string_view name = context.nameOf(called);
-    std::string wanted = describe(type);
+    std::string wanted = called.takesSeveral(parameter) ? describeSeveral(type) : describe(type);
     if (context.isBareStruct(called, type)) {
         wanted = wanted.substr(0, wanted.find('['));
     }
@@ -2080,9 +2086,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             !value) {
             note(value.error());
         } else if (const std::optional<ErrorCause> told =
-                       keeps   ? mayOwn(argument, "", parameterType)
-                       : !kept ? mayLook(argument, parameterType, called.parameterMuts[index])
-                               : std::nullopt) {
+                       argument.isAlone ? (keeps ? mayOwn(argument.writtenParts.front(), "", std::nullopt)
+                                                 : refuseLentAlone(argument.writtenParts.front(), name))
+                       : keeps          ? mayOwn(argument, "", parameterType)
+                       : !kept          ? mayLook(argument, parameterType, called.parameterMuts[index])
+                                        : std::nullopt) {
             note(*told);
         } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
             note(reportWrongArgument(called, index, argument, *parameterType));

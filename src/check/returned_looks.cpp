@@ -506,8 +506,17 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
                                                 .edits = {{.span = {.start = info->returnTypeSpan.start},
                                                            .text = std::move(word) + " "}}}});
     };
-    say("or say that it is only to look at: `-> look`", "look");
-    if (found.own.empty() && changesItsPlace(value)) {
+    const std::string gives = context.program.types.name(value.type, context.names,
+                                                         static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    if (info->returnsSeveral) {
+        // A part looked at is a list for certain, so its type is written out.
+        help.push_back({.text = std::format("or say that it is only to look at: `-> look {}`", gives),
+                        .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
+                                                .edits = {{.span = info->returnTypeSpan, .text = "look " + gives}}}});
+    } else {
+        say("or say that it is only to look at: `-> look`", "look");
+    }
+    if (!info->returnsSeveral && found.own.empty() && changesItsPlace(value)) {
         const std::string word = windowAmong(value) == nullptr ? "mut" : "mut slice";
         say(std::format("or that it can be changed: `-> {}`", word), word);
     }
@@ -515,8 +524,7 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
         diagnostics::Kind::movedOutOfList, value.span,
         std::format("`{}` {} the caller's, but `-> {}` says `{}` gives {} of the caller's own to change", name,
                     isInput ? "is already" : "may already be",
-                    context.program.types.name(value.type, context.names,
-                                               static_cast<std::size_t>(context.checkOptions.maxTypeDepth)),
+                    info->returnsSeveral ? context.textOf(info->returnTypeSpan) : std::string_view(gives),
                     context.nameOf(*info), context.program.types.isList(value.type) ? "a list" : "one"),
         std::move(help));
 }

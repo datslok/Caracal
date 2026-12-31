@@ -14,7 +14,7 @@ total(a)         # one
 total([a, b])    # several
 ```
 
-**Rule (the user's, Dec 31 2026): one thing is written plainly, several are always a list.** `total(a, b)` is an error, one argument too many, and so is a tuple, which is one thing with parts, as a point is. This changes the choice of Dec 30, that a function takes any number of arguments. **Why:** if you want several, you need a list of them, which is intuitive (the user's reason); it is one rule going in and coming out, and nothing has to be named because it stands after the several. Allowing `total(a, b)` later breaks no program. `min(a, b)` is no exception: it is a function of two numbers.
+**Rule (the user's, Dec 31 2026): one thing is written plainly, several are always a list.** `total(a, b)` is an error, one argument too many, and so is a tuple, which is one thing with parts, as a point is. This changes the choice of Dec 30, that a function takes any number of arguments. **Why:** "if you want to move several things around, put them in a structure containing them" (the user's words): commas separate arguments, brackets group what belongs together; it is one rule going in and coming out, and nothing has to be named because it stands after the several. Allowing `total(a, b)` later breaks no program. `min(a, b)` is no exception: it is a function of two numbers.
 
 - **It is always a list once handed over:** inside the function `xs` is one, and what a function gives as `f64*` is one for its caller, `[0.0]` and never `0.0`.
 - **The same going in and coming out.** Under a written `-> f64*` each `return` may give one or a list, as under `-> f64` a `return 0` gives `0.0`:
@@ -31,6 +31,15 @@ total([a, b])    # several
 - **Only in a function's first line,** and for what a function given gives back. A variable or a field says `List[f64]`.
 - **An empty list for `T+`** is an error while compiling where it is written `[]`, else it stops the program at that call or `return`.
 - **`T?` is not decided:** how a value may be missing is a decision of its own ([names](names.md)).
+
+**As built,** told to the user, not reviewed:
+
+- **A `mut` input takes no `*`,** as a list of one would hold a copy and the change be lost; `-> look` and `-> mut` neither.
+- **An interface's line, a function type's own inputs and an operator's sides** take no `*` yet.
+- **`p: Pair*`,** a struct with a blank left open, and **`shapes: HasArea*`,** an interface, aren't built; `Pair[T]*` and `[T: HasArea](shapes: T*)` are.
+- **A function given as `g: f64 -> f64*`** isn't taken where `f64 -> List[f64]` is asked; one given as either is taken for `f64 -> f64*`.
+- **A choice has one type,** so `if a > 0 then a else []` is an error under `-> f64*` too: two `return`s, or `[a]`.
+- **One thing holding a list, kept in a variable,** isn't lent alone yet: `count(shape)`, for `count(shapes: Shape*)`, is told, with `shape.copy()` as the fix, or brackets taking it over.
 
 **Why:** `min` beside `sum` shows a difference that is real in maths, and the first line then tells it. Weighed:
 

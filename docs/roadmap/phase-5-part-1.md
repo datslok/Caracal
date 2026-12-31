@@ -61,3 +61,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] `x.start` and `x.end` of an interval: `interval-ends` (intervals.md)
 - [x] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own: `animate` (PLOTS.md)
     - [x] A pendulum in `examples/`
+- [x] `T*`, none, one or a list: what a function takes, gives back, and a function given gives: `one-or-many` (one-or-many.md)
+- [x] `draw` gives one shape or a list, laid over each other by `animate`: `one-or-many` (animations.md)

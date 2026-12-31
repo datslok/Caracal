@@ -150,3 +150,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A help told the program to rewrite `animate`** where `draw` changes its state; such helps are left out for built-in files.
 - **Planted:** twenty bugs, among them the larger fit, a strip left uncovered and the program's `until` taken for the default. One was missed at first: the test asked whether the program held the window's code, which the optimiser drops anyway; it asks whether the file was joined now.
 - **A blind reader** (58 cases, some 195,000 tokens with its look at the tests) found no difference in the rule, and seven gaps in the tests, the default speed among them. Where it doesn't say, a step giving a new state back instead of changing it is taken in silence, and the picture stands still.
+
+### `one-or-many` (Dec 31 2026)
+
+- **`T*`, none, one or a list** ([one-or-many.md](design/one-or-many.md)), for what a function takes, gives back, and what a function given gives; `draw` gives one shape or a list of them, and the pendulum gives its rod and bob in brackets.
+- **It came from the user's wish that `draw` give a list,** `animate` laying it out. The star is the Kleene star, ChatGPT's idea pasted by the user; one thing is plain, several always a list, their rule.
+- **The type is the list, with a mark beside it,** so nothing below the checker knows of it: one thing becomes a written list of one where it meets the type.
+- **`f64*` in a variable's type crashed the compiler** at first, found by the message tests; two helps offered a line that doesn't compile, found by 34 programs putting it beside the older rules.
+- **The table of calls** has two kinds more, `f64*` and `T -> f64*` ([every-call.md](architecture/every-call.md)); all agreed.
+- **Planted:** ten bugs, nine caught. The tenth, a missing mark on a method that forgot `self`, changes nothing a program can show, as its call is silent then.
+- **A blind reader** (58 cases, some 64,000 tokens before its look at the tests) found three differences, all not built rather than wrong: one thing holding a list lent from a variable, `HasArea*`, and `n => []`, which a `List[f64]` meets too. Ten of its forms are tests now.

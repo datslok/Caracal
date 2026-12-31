@@ -46,6 +46,10 @@ Operand BodyChecker::list(base::Span closeSpan) {
         elements.insert(elements.begin(), asValue(pop()));
     }
     const base::Span span = joined(pop().span, closeSpan);
+    return listOf(std::move(elements), span);
+}
+
+Operand BodyChecker::listOf(std::vector<Operand> elements, base::Span span) {
     if (elements.empty()) {
         return {.kind = OperandKind::writtenList, .span = span, .type = Type::nothing};
     }

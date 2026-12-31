@@ -26,7 +26,7 @@ animate(gas, moveGas, drawGas, settings)
 
 - **The starting state is drawn before the first step,** or the initial conditions are never seen.
 - **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
-- **`draw` only looks at the state** and gives a `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares. Soon [or a list of them](#one-shape-or-a-list-of-them).
+- **`draw` only looks at the state** and gives a `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares; [or a list of them](#one-shape-or-a-list-of-them).
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
 - **The time step stays in the program's own `step`.** How many steps a picture takes is counted, not timed, so a slow computer plays slower but gives the same numbers.
 
@@ -161,7 +161,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 ```
 drawPendulum(p: Pendulum) :=
     bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
-    return overlay([line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)])
+    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
 ```
 
 - **In metres, the rod is 2 cm thick;** shown from twice as far, it looks half as thick, as everything else does.
@@ -172,7 +172,7 @@ drawPendulum(p: Pendulum) :=
 
 ### One shape or a list of them
 
-**The user's choice, Dec 31 2026: `draw` gives one shape or a list of them,** and `animate` lays a list over each other itself, the last on top. Not built yet; until then `draw` gives one `Picture`, several put together by `overlay`:
+**The user's choice, Dec 31 2026: `draw` gives one shape or a list of them,** and `animate` lays a list over each other itself, the last on top:
 
 ```
 drawBall(b: Ball) := circle((0, b.height), 0.1, red)

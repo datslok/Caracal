@@ -24,7 +24,7 @@ stepPendulum(mut p: Pendulum) := p.step(0.001)
 
 drawPendulum(p: Pendulum) :=
     bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
-    return overlay([line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)])
+    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
 
 settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2)
 pendulum := Pendulum(angle = 1.2)     # let go from about 69 degrees

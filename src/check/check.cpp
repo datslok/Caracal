@@ -367,6 +367,16 @@ TypeRead tupleTypeAt(Context& context, const TreeShape& shape, std::uint32_t tup
     return context.program.types.intern(std::move(built));
 }
 
+// A type that may be `f64*`: then the list of them, and `isSeveral`.
+TypeRead severalAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot, bool& isSeveral) {
+    isSeveral = context.node(typeRoot).kind == parse::NodeKind::severalType;
+    if (!isSeveral) {
+        return typeAt(context, shape, typeRoot);
+    }
+    const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(typeRoot)), context.nodeSpan(typeRoot - 1));
+    return context.boxType(program::BuiltKind::list, span, {typedPart(typeAt(context, shape, typeRoot - 1), span)});
+}
+
 // A type written in a function's first line: a name, i64 or f64, a box's label, `Interval[f64]`, or a tuple's type.
 TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     if (context.node(typeRoot).kind == parse::NodeKind::index) {
@@ -377,6 +387,10 @@ TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot
     }
     if (context.node(typeRoot).kind == parse::NodeKind::thisType) {
         return context.thisType();
+    }
+    if (context.node(typeRoot).kind == parse::NodeKind::severalType) {
+        const base::Span type = joined(context.nodeSpan(shape.subtreeBegin(typeRoot)), context.nodeSpan(typeRoot - 1));
+        return std::unexpected(context.reportMisplacedStar(type, context.nodeSpan(typeRoot)));
     }
     if (context.node(typeRoot).kind == parse::NodeKind::nothingType) {
         return context.program.types.nothingValue();
@@ -482,7 +496,10 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
             broken = broken.value_or(told);
             continue;
         }
-        const TypeRead type = typeAt(context, shape, root);
+        const bool isAnswer = root == typeRoot - 1;
+        const bool mayBeSeveral = isAnswer && built.givenBack == program::GivenBack::own;
+        const TypeRead type =
+            mayBeSeveral ? severalAt(context, shape, root, built.givesSeveral) : typeAt(context, shape, root);
         if (!type) {
             broken = broken.value_or(type.error());
         } else {
@@ -756,6 +773,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     std::optional<Type> type;
     std::optional<Type> pattern;
     std::optional<Type> signature;
+    bool isSeveral = false;
     if (typed && !info.builds && !info.symbol && !info.isAsked &&
         context.node(annotation - 1).kind == parse::NodeKind::conversion) {
         const base::NameId name = context.nameAt(nameNode);
@@ -771,7 +789,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);
         if (!type) {
-            const TypeRead read = typeAt(context, shape, annotation - 1);
+            const bool mayBeSeveral = !info.builds && !info.symbol && !info.isAsked && !isMut;
+            const TypeRead read = mayBeSeveral ? severalAt(context, shape, annotation - 1, isSeveral)
+                                               : typeAt(context, shape, annotation - 1);
             if (!read) {
                 info.breakSignature(read.error());
             }
@@ -795,6 +815,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterTokens.push_back(token);
     info.parameterMuts.push_back(isMut);
     info.parameterKeeps.push_back(isKept);
+    info.parameterSeveral.push_back(isSeveral);
     info.parameterSlices.push_back(
         isMut && typed ? sliceSaid(context, token, type ? type : pattern, shape.subtreeBegin(annotation - 1))
                        : std::nullopt);
@@ -840,6 +861,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     const bool hasBlanks = context.holdsBlank(info, *info.methodOf);
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
     info.parameterKeeps.insert(info.parameterKeeps.begin(), false);
+    info.parameterSeveral.insert(info.parameterSeveral.begin(), false);
     info.parameterSlices.insert(info.parameterSlices.begin(), std::nullopt);
     info.parameterTypes.insert(info.parameterTypes.begin(), hasBlanks ? std::nullopt : info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
@@ -921,8 +943,13 @@ void readSignature(Context& context, FunctionInfo& info) {
     if (info.returnsPart() || returned == parse::NodeKind::returnType) {
         info.returnWritten = true;
         info.returnTypeSpan = context.nodeSpan(shape.subtreeBegin(last - 1));
-        const TypeRead read = typeAt(context, shape, last - 1);
+        const bool mayBeSeveral = !info.returnsPart() && !info.isAsked;
+        const TypeRead read =
+            mayBeSeveral ? severalAt(context, shape, last - 1, info.returnsSeveral) : typeAt(context, shape, last - 1);
         info.writtenReturnType = read ? *read : context.brokenTypes.make(read.error());
+        if (info.returnsSeveral) {
+            info.returnTypeSpan = joined(info.returnTypeSpan, context.nodeSpan(last - 1));
+        }
         if (context.node(last - 1).kind == parse::NodeKind::nothingType) {
             // No value, not nothing held as one.
             info.writtenReturnType = Type::nothing;

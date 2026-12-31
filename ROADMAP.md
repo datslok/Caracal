@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** `T*`, none, one or a list: what a function takes, gives back, and a function given gives (one-or-many.md)
-- **Then:** `draw` gives one shape or a list, laid over each other by `animate` (animations.md)
+- **Next:** Its background colour and a default style, in `AnimationSettings` (animations.md)
+- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
 
 ---
 
@@ -53,8 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] `T*`, none, one or a list: what a function takes, gives back, and a function given gives (one-or-many.md)
-    - [ ] `draw` gives one shape or a list, laid over each other by `animate` (animations.md)
     - [ ] Its background colour and a default style, in `AnimationSettings` (animations.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
@@ -66,7 +64,9 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
 - [ ] `T+`, at least one, for `plot` (one-or-many.md)
-    - [ ] One thing holding a list, kept in a variable, lent to a `T*` without `[ ]`: `overlay(shape)`
+    - [ ] One thing holding a list, kept in a variable, lent to a `T*` without `[ ]`: `count(shape)`
+    - [ ] `shapes: HasArea*` and `p: Pair*`, an interface and a struct with a blank left open
+    - [ ] Decide: `if a > 0 then a else []` under `-> f64*`, one side one thing, the other a list
 - [ ] A plot alone in its window, `plot(curve(x, y))`, of one or more curves, written in Caracal (plotting.md)
     - [ ] Its settings, `PlotSettings`; how one says that an axis fits itself, with no "nothing" value yet
     - [ ] Decide: a `width` in the live plot's `PlotSettings` an error, as a default can't be told from a given one

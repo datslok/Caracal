@@ -15,7 +15,7 @@ tryStateAndMeasureOr7(d, q = a => a + 1, p = 3) # by name, an unnamed function
 tryStateAndMeasureOr7(d, 3)                     # left out
 ```
 
-- **21 kinds of parameter** (`kinds`), 337 pairs, as none without a default follows one with it: numbers, lists and functions, with no type, a written one, a `T` or an interface; `mut`, `keep`; a function that changes its input, one with no inputs; eight of them with a default.
+- **23 kinds of parameter** (`kinds`), 409 pairs, as none without a default follows one with it: numbers, lists and functions, with no type, a written one, one or a list (`f64*`, `T -> f64*`), a `T` or an interface; `mut`, `keep`; a function that changes its input, one with no inputs; eight of them with a default.
 - **Ways to give one** (`waysFor`): a written value, a variable, a call; a function by name, unnamed, unnamed and keeping a variable, in a variable, given back by a call, built in; or nothing. By position and by name, the names in the other order.
 - **Three states as the `T`:** an `i64`, an `f64`, and a struct holding a list.
 - **Three forms:** a plain function; one whose `x` is `mut`, as `animate`'s state is, printed after the call too; a method.

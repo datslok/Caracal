@@ -10,6 +10,7 @@ add_library(check STATIC
     desktop_window.cpp
     empty_intervals.cpp
     context.cpp
+    one_or_many.cpp
     options.cpp
     own_operators.cpp
     own_order.cpp

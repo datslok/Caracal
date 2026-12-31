@@ -212,6 +212,7 @@
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
+| [architecture/one-or-many.md](architecture/one-or-many.md) | How `T*` works: one thing made a list of one, where, and what isn't built |
 | [architecture/function-values.md](architecture/function-values.md) | How functions as values work: reading `=>`, the value's type, kept variables, written types, the warning |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hook-counts.md](architecture/hook-counts.md) | How often each hook rule blocked, asked or reminded: the page on this computer, its log, the answers of before, what counts as what |

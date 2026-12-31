@@ -33,6 +33,8 @@ CARACAL_NODE(noEnd, 0, noEnd)
 CARACAL_NODE(thisType, 0, thisType)
 // `nothing` after the `->` of a function's type, `f64 -> nothing` (docs/design/function-values.md).
 CARACAL_NODE(nothingType, 0, nothingType)
+// At the `*` after a type, `f64*`: none, one or a list of them (docs/design/one-or-many.md).
+CARACAL_NODE(severalType, 1, severalType)
 // A line that couldn't be read, its nodes dropped; at its first token.
 CARACAL_NODE(errorStatement, 0, errorStatement)
 // A definition's line that couldn't be read, at the name it defines, so later uses of the name stay silent.

@@ -293,6 +293,7 @@ void BodyChecker::settleMeeting(Type wanted, Operand& value, base::Span at) {
 
 // A call's arguments say what the others' stand-ins are: `1.5` in `s.push(1.5)`, or a parameter's own type.
 void BodyChecker::settleArguments(const FunctionInfo& called, OrderedArguments& arguments) {
+    takeOneAsSeveral(called, arguments);
     if (standIns.empty() || called.brokenSignature) {
         return;
     }
