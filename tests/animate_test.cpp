@@ -322,13 +322,12 @@ spot(x: f64) := circle((x, 0), 0.5, ink)
 shapes(m: i64) := overlay([spot(0.1), overlay([spot(0.2), spot(0.3)]), spot(0.4)])
 animate(moved, add, shapes, settings, until = m => true, time = m => m)
 )");
-    CHECK(drawn.starts_with(
-        "0.0 0.0 100.0 100.0 0 0 0\n10.0 100.0 10.0 100.0 50.0 255 0 0\n" +
-        std::string(
-            "20.0 100.0 20.0 100.0 50.0 255 0 0\n30.0 100.0 30.0 100.0 50.0 255 0 0\n40.0 " "100.0 40.0 100.0 " "50.0 "
-                                                                                                                "255 0 "
-                                                                                                                "0"
-                                                                                                                "\n")));
+    CHECK(drawn.starts_with(R"(0.0 0.0 100.0 100.0 0 0 0
+10.0 100.0 10.0 100.0 50.0 255 0 0
+20.0 100.0 20.0 100.0 50.0 255 0 0
+30.0 100.0 30.0 100.0 50.0 255 0 0
+40.0 100.0 40.0 100.0 50.0 255 0 0
+)"));
 }
 
 // `draw` gives none, one or a list (docs/design/one-or-many.md), laid over each other in its order.
