@@ -91,7 +91,7 @@ void BodyChecker::breakNamesMade(lex::TokenIndex first, const ErrorCause& told) 
         } else if (kind == lex::TokenKind::colonEqual) {
             for (const lex::TokenIndex made : names) {
                 const base::NameId name{.value = context.tokens.tokens[made].payload()};
-                const BindingKind existing = context.scopes.find(name).kind;
+                const BindingKind existing = context.scopes.findTaken(name).kind;
                 if (existing == BindingKind::none || existing == BindingKind::partial) {
                     context.scopes.define(name, Binding::broken(told, context.spanOf(made).start));
                 }

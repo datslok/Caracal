@@ -83,7 +83,7 @@ BodyChecker::ChoiceForm BodyChecker::formOfChoice(const Operand& first) {
     if (!open.nodes.isNamed || !mayName) {
         return isList ? ChoiceForm::looked : ChoiceForm::value;
     }
-    const BindingKind taken = context.scopes.find({.value = choiceBinding().id}).kind;
+    const BindingKind taken = context.scopes.findTaken({.value = choiceBinding().id}).kind;
     const bool isFree = taken == BindingKind::none || taken == BindingKind::partial;
     const Operand* declared = choiceType();
     if (!isFree || (declared && declared->kind == OperandKind::error)) {

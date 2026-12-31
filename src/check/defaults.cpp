@@ -88,7 +88,7 @@ void BodyChecker::checkDefaults(const std::vector<bool>& wanted) {
         // share a name with the script's; a line an interface asks for has no body, and a built-in one's parameters
         // have no names.
         if (info->builds || info->isAsked) {
-            const BindingKind existing = context.scopes.find(name).kind;
+            const BindingKind existing = context.scopes.findTaken(name).kind;
             if (existing != BindingKind::none && existing != BindingKind::partial) {
                 // A scope can't hide the script's name, so it stays out of the defaults' reach.
                 fieldsOutOfReach.push_back(name);
@@ -149,7 +149,7 @@ void BodyChecker::bindGivenBefore(std::size_t parameter) {
         if (!local) {
             continue;
         }
-        if (context.scopes.find(name).kind != BindingKind::none) {
+        if (context.scopes.findTaken(name).kind != BindingKind::none) {
             const std::optional<ErrorCause> clash =
                 info->parameterClashes.empty() ? std::nullopt : info->parameterClashes[boundParameters];
             if (clash) {
@@ -190,7 +190,7 @@ void BodyChecker::bindBlanksBefore(std::size_t parameter) {
     const std::vector<UsedName> named = namesUsed(info->defaults[parameter]->begin, info->defaults[parameter]->end);
     for (std::size_t index = 0; index < info->blanks.size(); ++index) {
         const Blank& blank = info->blanks[index];
-        if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
+        if (blank.unnamedOf || context.scopes.findTaken(blank.name).kind != BindingKind::none) {
             continue;
         }
         if (!found[index].empty()) {

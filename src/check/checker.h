@@ -1196,9 +1196,10 @@ struct Context {
     void enterFileOf(parse::NodeRange nodes) {
         scopes.enterFile(fileOf(nodes));
     }
-    // Whether the name, defined here, is window.car's own `Window`.
-    bool isWindow(base::NameId name, base::Position definedAt) const;
-    // Whether the name is one the compiler brings, `Window` too: a line of window.car is never shown as the user's.
+    // Whether the name, defined here, is one a joined file gives the program: window.car's `Window`, animate.car's
+    // `circle` (src/program/joined_files.h).
+    bool isGivenToProgram(base::NameId name, base::Position definedAt) const;
+    // Whether the name is one the compiler brings, `Window` too: a joined file's line is never shown as the user's.
     bool isBuiltIn(const Binding& binding) const;
     // "`print` is built in", or "`total` is already defined on line 1".
     std::string takenBy(base::NameId name, const Binding& existing) const;
@@ -2529,7 +2530,7 @@ private:
     bool onlyWorksOut(const Operand& value) const;
     Fit givenBackFit(const Operand& value, const Given& given, const program::BuiltType& wanted) const;
     std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,
-                                                     base::NameId parameter,
+                                                     const FunctionInfo& called, std::size_t index,
                                                      std::optional<program::Type> written = std::nullopt);
     // changed_since.cpp
     void warnOfChangesSinceMade();
@@ -2737,6 +2738,8 @@ private:
     Operand wholeFromWritten(double rounded, const Operand& argument, base::Span callSpan);
     // desktop_window.cpp: the runtime's functions for a window on the screen.
     Operand callWindowFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
+    // function_values.cpp: whether the value is a function written in a joined file, as a default of animate's is.
+    bool isJoinedFilesFunction(const Operand& value) const;
     // clamp.cpp: `clamp(x, interval)` (docs/design/maths.md).
     Operand callClamp(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<diagnostics::Reported> reportThreeNumbers(const Operand& callee,

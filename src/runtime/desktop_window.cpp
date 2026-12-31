@@ -313,14 +313,20 @@ extern "C" {
 
 long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFrames, long long width, long long height) {
     const bool fits = width >= 1 && width <= longestWindowSide && height >= 1 && height <= longestWindowSide;
-    if (!fits || windowCount == mostWindows) {
+    int place = 0;
+    while (place < windowCount && !windows[place].isFree) {
+        ++place;
+    }
+    if (!fits || place == mostWindows) {
         return 0;
     }
     if (windowCount == 0) {
         prepare(*calls);
     }
-    DesktopWindow& window = windows[windowCount];
+    DesktopWindow& window = windows[place];
     window = {};
+    // Until it is made, the place stays free.
+    window.isFree = true;
     window.width = width;
     window.height = height;
     window.framesLeft = mostFrames;
@@ -337,7 +343,8 @@ long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFram
         freePicture(window.shown);
         return 0;
     }
-    ++windowCount;
+    window.isFree = false;
+    windowCount = place == windowCount ? windowCount + 1 : windowCount;
     // Windows may have put it on another screen than the main one, with a scale of its own.
     const unsigned int dotsAnInchThere = windowsCalls.dotsAnInchOf(window.handle);
     if (dotsAnInchThere != dotsAnInch && takeScale(window, dotsAnInchThere)) {
@@ -349,7 +356,7 @@ long long caracalWindowOpen(const DesktopCalls* calls, int visible, int mostFram
         windowsCalls.showWindow(window.handle, showNormally);
         windowsCalls.bringToFront(window.handle);
     }
-    return windowCount;
+    return place + 1;
 }
 
 int caracalWindowIsOpen(long long number) {
@@ -405,6 +412,17 @@ void caracalWindowShow(long long number, double framesPerSecond) {
     if (window->framesLeft > 0 && --window->framesLeft == 0 && window->handle != nullptr) {
         close(*window);
     }
+}
+
+void caracalWindowClose(long long number) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window == nullptr) {
+        return;
+    }
+    if (window->handle != nullptr) {
+        close(*window);
+    }
+    window->isFree = true;
 }
 }
 

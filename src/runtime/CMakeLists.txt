@@ -171,11 +171,13 @@ add_custom_command(
 )
 add_library(runtime_machine_code STATIC ${RUNTIME_GENERATED}/machine_code.cpp)
 
-# The struct Window, as Caracal code (docs/architecture/desktop-window.md).
-add_custom_command(
-    OUTPUT ${RUNTIME_GENERATED}/window_car.cpp
-    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py ${CMAKE_CURRENT_SOURCE_DIR}/window.car
-        ${RUNTIME_GENERATED}/window_car.cpp runtime/window_car.h windowCar
-    DEPENDS window.car ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
-)
-add_library(runtime_window_car STATIC ${RUNTIME_GENERATED}/window_car.cpp)
+# The files written in Caracal: Window (docs/architecture/desktop-window.md), animate (docs/architecture/animate.md).
+foreach(name window animate)
+    add_custom_command(
+        OUTPUT ${RUNTIME_GENERATED}/${name}_car.cpp
+        COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py ${CMAKE_CURRENT_SOURCE_DIR}/${name}.car
+            ${RUNTIME_GENERATED}/${name}_car.cpp runtime/car_files.h ${name}Car
+        DEPENDS ${name}.car ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
+    )
+endforeach()
+add_library(runtime_car_files STATIC ${RUNTIME_GENERATED}/window_car.cpp ${RUNTIME_GENERATED}/animate_car.cpp)

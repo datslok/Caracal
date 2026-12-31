@@ -1,4 +1,4 @@
-// The runtime's functions for a window on the screen, which window.car calls (docs/architecture/desktop-window.md).
+// The functions window.car and animate.car call (docs/architecture/desktop-window.md).
 
 #include "check/checker.h"
 
@@ -12,6 +12,9 @@ using program::Type;
 
 Operand BodyChecker::callWindowFunction(const Operand& callee, const std::vector<Operand>& arguments,
                                         base::Span callSpan) {
+    if (static_cast<program::WindowFunction>(callee.id) == program::WindowFunction::isLeftOut) {
+        return boolOperand(isJoinedFilesFunction(arguments.front()), callSpan);
+    }
     const program::WindowFunctionRow& row = program::windowFunctions[callee.id];
     if (const std::expected<void, ErrorCause> fine =
             unnamedArguments(row.name, callee, arguments, row.parameters.size());
@@ -24,8 +27,11 @@ Operand BodyChecker::callWindowFunction(const Operand& callee, const std::vector
     }
     const auto first = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
-    const program::InstructionId called =
-        emit({.op = program::Op::windowFunction, .type = row.gives, .first = first, .second = callee.id});
+    const program::InstructionId called = emit({.op = program::Op::windowFunction,
+                                                .type = row.gives,
+                                                .first = first,
+                                                .second = callee.id,
+                                                .at = callSpan.start});
     if (row.gives == Type::nothing) {
         return {.kind = OperandKind::nothing, .span = callSpan};
     }

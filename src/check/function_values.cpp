@@ -466,7 +466,7 @@ void BodyChecker::defineKept() {
     }
     for (const auto& [name, binding] : info->keptMeanings) {
         // The script's consts and the built-in types are in reach already.
-        if (context.scopes.find(name).kind == BindingKind::none) {
+        if (context.scopes.findTaken(name).kind == BindingKind::none) {
             context.scopes.define(name, binding);
         }
     }
@@ -580,6 +580,12 @@ void BodyChecker::handOver(std::size_t argument, Type type, const std::string& t
 }
 
 // The function a value is, as a call's callee; an error operand after telling a mistake in the arguments.
+bool BodyChecker::isJoinedFilesFunction(const Operand& value) const {
+    const std::uint32_t definition = context.program.types.shape(value.type).definition;
+    return definition < firstMathsDefinition &&
+           context.files.fileAt(context.functions[definition].nameSpan.start) != context.tokens.file;
+}
+
 Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgument) {
     const program::BuiltType called = context.program.types.shape(value.type);
     for (std::size_t index = firstArgument; index < operands.size(); ++index) {
@@ -1035,29 +1041,33 @@ void BodyChecker::noteTakesSlices(const Operand& value, Type signature, base::Na
 
 // The same, told if it doesn't fit; `parameter` is the one taking it, its type `written` where it holds a blank.
 std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
-                                                              base::NameId parameter, std::optional<Type> written) {
+                                                              const FunctionInfo& called, std::size_t index,
+                                                              std::optional<Type> written) {
+    const base::NameId parameter = called.parameterNames[index];
     const Fit fit = signatureFit(value, signature);
     if (!fit.misfits.empty()) {
         const Misfit& misfit = fit.misfits.front();
         const std::string_view name = context.names.text(parameter);
+        // Nobody can rewrite a line of animate.car's.
+        const bool isPrograms = context.files.fileAt(called.nameSpan.start) == context.tokens.file;
         std::vector<diagnostics::Help> help;
-        if (misfit.givenBack) {
+        if (isPrograms && misfit.givenBack) {
             help.push_back(
                 {.text = std::format("{}, write `{}: {}`", misfit.hint, name,
                                      withGivenBackWritten(context, written.value_or(signature), *misfit.givenBack))});
         }
-        if (!misfit.keeps.empty()) {
+        if (isPrograms && !misfit.keeps.empty()) {
             help.push_back({.text = std::format("to hand it over, write `{}: {}`", name,
                                                 withKeepsWritten(context, written.value_or(signature), misfit.keeps))});
         }
-        if (!misfit.muts.empty()) {
+        if (isPrograms && !misfit.muts.empty()) {
             help.push_back({.text = std::format("to let it change it, write `{}: {}`", name,
                                                 withMutsWritten(context, written.value_or(signature), misfit.muts))});
         }
         if (misfit.saySlice) {
             help.push_back(*misfit.saySlice);
         }
-        if (misfit.slices) {
+        if (isPrograms && misfit.slices) {
             help.push_back(
                 {.text = std::format("to give it only whole lists, write `{}: {}`", name,
                                      withSlicesWritten(context, written.value_or(signature), *misfit.slices))});

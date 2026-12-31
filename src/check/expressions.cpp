@@ -2093,7 +2093,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                 interface ? takenByInterface(argument, *interface) : std::expected<void, ErrorCause>{};
             // One with a blank is checked once the blanks are settled (functionsFine).
             if (taken && signature && !context.holdsBlank(called, *signature)) {
-                taken = takenBySignature(argument, *signature, called.parameterNames[index]);
+                taken = takenBySignature(argument, *signature, called, index);
             }
             if (!taken) {
                 note(taken.error());

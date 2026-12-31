@@ -1,9 +1,9 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "runtime/car_files.h"
 #include "runtime/desktop_window.h"
 #include "runtime/picture.h"
-#include "runtime/window_car.h"
 #include "told_window.h"
 
 #include <windows.h>
@@ -373,6 +373,25 @@ TEST(aClosedWindowIsNoLongerOpen) {
     runtime::caracalWindowFill(window.number, 0, 0, 100, 80, 255, 0, 0);
     window.show();
     CHECK(!window.pressed(VK_LEFT));
+}
+
+// As animate does at its end, where the program goes on.
+TEST(aProgramClosesItsOwnWindow) {
+    const HiddenWindow window(100, 80);
+    const HiddenWindow other(100, 80);
+    const HWND handle = window.handle();
+    runtime::caracalWindowClose(window.number);
+    CHECK(runtime::caracalWindowIsOpen(window.number) == 0);
+    CHECK(IsWindow(handle) == 0);
+    CHECK(runtime::caracalWindowIsOpen(other.number) != 0);
+    // One closed already, and a number that is no window's.
+    runtime::caracalWindowClose(window.number);
+    runtime::caracalWindowClose(1000);
+    // Its number goes to the next one opened, never the other's.
+    const HiddenWindow next(60, 40);
+    CHECK_EQUAL(next.number, window.number);
+    CHECK_EQUAL(runtime::desktopWindow(next.number)->shown.width, 60);
+    CHECK_EQUAL(runtime::desktopWindow(other.number)->shown.width, 100);
 }
 
 TEST(aStrokeIsDrawnInItsWindow) {

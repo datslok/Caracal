@@ -95,7 +95,8 @@ inline constexpr DesktopCallName desktopCallNames[] = {
 };
 static_assert(sizeof(desktopCallNames) / sizeof(DesktopCallName) == sizeof(DesktopCalls) / sizeof(void*));
 
-// The most windows a program may open, and the longest side of one, in its own units (window.car says it too).
+// The most windows a program may have, one the user closed counted, and the longest side of one, in its own units
+// (window.car says it too).
 inline constexpr int mostWindows = 16;
 inline constexpr long long longestWindowSide = 16384;
 
@@ -118,6 +119,8 @@ struct DesktopWindow {
     long long nextFrame = 0;
     // The frames left before it closes by itself; 0 for one only the user closes.
     int framesLeft = 0;
+    // Given back by the program, so the next one opened may take its place and number.
+    bool isFree = false;
 };
 
 // The window with that number, from 1 in the order opened; null for no window.
@@ -147,6 +150,9 @@ int caracalWindowPressed(long long number, long long key);
 // Shows what was drawn, answers Windows, and waits for the next frame's time on a steady beat; 0 or less a second
 // waits for nothing. What is drawn next starts from black.
 void caracalWindowShow(long long number, double framesPerSecond);
+
+// Closes it, if the user hasn't, and gives its number back: whoever calls this uses it no more.
+void caracalWindowClose(long long number);
 }
 
 } // namespace runtime

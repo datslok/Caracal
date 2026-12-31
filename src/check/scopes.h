@@ -24,7 +24,7 @@ enum class BindingKind : std::uint8_t {
     wrap,
     // `id` is the program::MathsFunction.
     maths,
-    // One of the runtime's functions window.car calls: `id` is its place in program::windowFunctions.
+    // One of the functions window.car and animate.car call: `id` is its place in program::windowFunctions.
     windowFunction,
     // `inf` (also the infinity sign), `nan`, and `pi` (also the Greek letter): decimals, taking the type they meet as a
     // written decimal does.
@@ -68,6 +68,8 @@ struct Binding {
     // Where it is defined, for "defined on line 1"; built-in names have none.
     bool builtIn = false;
     base::Position definedAt;
+    // One of animate.car's: whatever the program itself calls so hides it (docs/design/modules.md).
+    bool yields = false;
     // A broken one's cause: the receipt of the message that left it unread, or unknown.
     std::optional<ErrorCause> cause = std::nullopt;
 
@@ -105,6 +107,9 @@ public:
     }
 
     const Binding& findGlobal(base::NameId name, source::FileId from) const;
+
+    // What keeps the name from being defined here: as `find`, but none for one that yields.
+    const Binding& findTaken(base::NameId name) const;
 
     // The names looked up from here on are this file's.
     void enterFile(source::FileId entered) {

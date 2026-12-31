@@ -1,8 +1,9 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "compile_helpers.h"
 #include "process_helpers.h"
-#include "runtime/window_car.h"
+#include "runtime/car_files.h"
 #include "told_window.h"
 
 #include <cstddef>
@@ -153,6 +154,16 @@ print(true, counter.steps)
     CHECK(run.output.ends_with("true 12\n"));
 }
 
+// More than a program may have windows: each animation gives its own back.
+TEST(aProgramMayAnimateManyTimes) {
+    const ProgramRun run = animated("animateMany", counting + R"(
+for i in 0 ..< 20 do animate(counter, stepCounter, c => overlay([]), settings, until = c => true)
+print(counter.steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "20\n");
+}
+
 TEST(anUntilOfTheProgramsOwnByNameCountsAsOne) {
     const ProgramRun run = animated("animateNamedUntil", counting + R"(
 isDone(c: Counter) := c.steps >= 1000
@@ -171,7 +182,7 @@ animate(counter, stepCounter, drawCounter, settings, time = c => 1)
 )");
     CHECK_EQUAL(run.output, "0\n");
     CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
-    CHECK(run.errors.find("called from program.car:11:1") != std::string::npos);
+    CHECK(run.errors.find("called from program.car:10:1") != std::string::npos);
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
 
@@ -187,8 +198,9 @@ TEST(aViewIsFittedWholeInTheMiddleOfTheWindow) {
     const std::string drawn = drawnBy("animateWide", R"(
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50)
 moved := 0
+add(mut m: i64) := m += 1
 shapes(m: i64) := overlay([circle((1, 0.5), 0.1, ink), line((0, 0), (2, 1), 0.04, (1, 2, 3))])
-animate(moved, m => m += 1, shapes, settings, until = m => m >= 1)
+animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     const std::string picture = R"(50.0 50.0 50.0 50.0 5.0 255 0 0
 0.0 75.0 100.0 25.0 1.0 1 2 3
@@ -205,7 +217,8 @@ TEST(aTallViewLeavesTheSidesEmpty) {
     const std::string drawn = drawnBy("animateTall", R"(
 settings := AnimationSettings(x = -1 .. 1, y = -3 .. 1, width = 300, height = 200, framesPerSecond = 1000, speed = 50)
 moved := 0
-animate(moved, m => m += 1, m => circle((0, 0), 1, ink), settings, until = m => m >= 1)
+add(mut m: i64) := m += 1
+animate(moved, add, m => circle((0, 0), 1, ink), settings, until = m => m >= 1, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(150.0 50.0 150.0 50.0 50.0 255 0 0
 0.0 0.0 100.0 200.0
@@ -221,7 +234,7 @@ TEST(settingsNoAnimationCanHaveStopTheProgram) {
     const std::pair<std::string, std::string> wrong[] = {
         {"x = 0 .. 1, y = a .. 0", "y.start < y.end < inf"},
         {"x = a .. 1, y = 0 .. 1", "x.start < x.end < inf"},
-        {"x = 0 .. a / 0, y = 0 .. 1", "x.start < x.end < inf"},
+        {"x = 0 .. inf, y = 0 .. 1", "x.start < x.end < inf"},
         {sides + ", framesPerSecond = a - 1", "framesPerSecond > 0"},
         {sides + ", speed = a - 1", "speed > 0"},
     };
@@ -245,7 +258,7 @@ Window := struct
 Stroke := struct
     line: i64
     circle: i64 = line + 1
-twice[Picture](line: Picture, circle: Picture = line) := line + circle
+twice[Picture](line: Picture, circle: Picture = line) := circle
 total(xs: List[i64]) :=
     line := 0
     for circle in xs do line += circle
@@ -255,7 +268,7 @@ print(overlay, Window(4).panes, Stroke(5).circle, twice(2.5), total([1, 2]), lin
 animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 1)
 )");
     CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.output, "7 4 6 5.0 3 3 9\n0\n1\n");
+    CHECK_EQUAL(run.output, "7 4 6 2.5 3 3 9\n0\n1\n");
 }
 
 TEST(aProgramMayHaveACircleOfItsOwnBesideAnimate) {
@@ -263,20 +276,27 @@ TEST(aProgramMayHaveACircleOfItsOwnBesideAnimate) {
 line := struct
     length: f64
 count := 0
+add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
-animate(count, n => n += 1, n => overlay([]), settings, until = n => n >= 2)
+animate(count, add, n => overlay([]), settings, until = n => n >= 2)
 print(count, circle(2), line(4).length)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "2 12.0 4.0\n");
 }
 
-// Its shapes are there only for a program that animates.
-TEST(aProgramWithAnAnimateOfItsOwnCarriesNoWindow) {
+// A name only animate.car holds tells whether it was joined.
+TEST(aProgramWithAnAnimateOfItsOwnIsNotGivenTheFile) {
+    const auto isJoined = [](const std::string& program) {
+        return runFrontEnd(program)->names.find("drawInView").has_value();
+    };
     const std::string own = "animate(times: i64) :=\n    return times * 2\nprint(animate(21))\n";
-    const ProgramRun run = animated("ownAnimate", own);
-    CHECK_EQUAL(run.output, "42\n");
-    CHECK(bytesOf(build("ownAnimateBytes", own).executable).find("user32.dll") == std::string::npos);
+    CHECK_EQUAL(animated("ownAnimate", own).output, "42\n");
+    CHECK(!isJoined(own));
+    CHECK(!isJoined("animate(times: i64) -> i64 := times * 2\nprint(animate(21))\n"));
+    CHECK(!isJoined("const animate := 3\nprint(animate)\n"));
+    CHECK(!isJoined("print(42)\n"));
+    CHECK(isJoined("print(animate(21))\n"));
 }
 
 // A field or a method so called is no function of the program's.

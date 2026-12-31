@@ -37,7 +37,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `list_equality.cpp`, `list_lengths.cpp`, `list_order.cpp` | Whole lists by `==` and `<` ([list-equality.md](list-equality.md)) |
 | `remove_where.cpp` | `xs.removeWhere(f)` ([taking-out.md](taking-out.md)) |
 | `windows.cpp`, `window_apart.cpp`, `window_calls.cpp`, `windows_given_back.cpp`, `checks_given_back.cpp` | Slices ([windows.md](windows.md)) |
-| `desktop_window.cpp` | `Window(480, 480)` ([desktop-window.md](desktop-window.md)) |
+| `desktop_window.cpp` | `Window`, `animate` ([desktop-window.md](desktop-window.md)) |
 | `broken_types.cpp`, `options.cpp` | A mistake's type; the settings |
 | `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, its type settled by its first typed use, what was emitted meanwhile retyped |
 | `given_broken.cpp` | One of either given a mistake, `xs.append(typo)`: the mistake is told alone ([lists.md](lists.md)) |

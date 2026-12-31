@@ -30,6 +30,12 @@ const Binding& Scopes::findGlobal(base::NameId name, source::FileId from) const 
     return *everywhere;
 }
 
+const Binding& Scopes::findTaken(base::NameId name) const {
+    static const Binding none;
+    const Binding& found = find(name);
+    return found.yields ? none : found;
+}
+
 void Scopes::open() {
     blockStarts.push_back(defined.size());
 }

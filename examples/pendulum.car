@@ -1,0 +1,33 @@
+# A pendulum swinging in real time until its window is closed. Then it prints how many seconds it swung, and how much
+# its energy changed, as a part of what it started with.
+
+const grey := (110, 110, 120)
+const red := (230, 80, 70)
+const g := 9.81                   # m/s²
+
+Pendulum := struct
+    angle: f64                    # from straight down
+    speed: f64 = 0.0              # of the angle, each second
+    length: f64 = 1.0             # m
+    time: f64 = 0.0               # s
+
+    # The speed first, then the angle by the new speed, so the energy doesn't drift.
+    step(mut self, dt: f64) :=
+        self.speed -= (g / self.length) * sin(self.angle) * dt
+        self.angle += self.speed * dt
+        self.time += dt
+
+    # For each kg, 0 when it hangs still.
+    energy(self) := (self.length * self.speed)² / 2 + g * self.length * (1 - cos(self.angle))
+
+stepPendulum(mut p: Pendulum) := p.step(0.001)
+
+drawPendulum(p: Pendulum) :=
+    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
+    return overlay([line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)])
+
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2)
+pendulum := Pendulum(1.2)
+start := pendulum.energy()
+animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
+print(pendulum.time, (pendulum.energy() - start) / start, decimals = 4)

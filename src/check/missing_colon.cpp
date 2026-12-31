@@ -96,7 +96,8 @@ bool BodyChecker::addUnmadeNames(std::uint32_t target, std::vector<base::NameId>
     if (kind == parse::NodeKind::targetName) {
         const base::NameId name = context.nameAt(target);
         const bool isScripts = info != nullptr && context.scriptVariables[name.value];
-        if (context.scopes.find(name).kind != BindingKind::none || isScripts || std::ranges::contains(names, name)) {
+        if (context.scopes.findTaken(name).kind != BindingKind::none || isScripts ||
+            std::ranges::contains(names, name)) {
             return false;
         }
         names.push_back(name);
