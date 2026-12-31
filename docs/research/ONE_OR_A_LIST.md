@@ -1,6 +1,6 @@
 # One thing or a list of them
 
-For `animate`'s `draw`, which gives one shape or a list ([animations](../design/animations.md)), the live plot's `plot`, one point or a list, and `plot` itself, [any number of curves](../design/arguments.md). Read and tried Dec 31 2026.
+For `animate`'s `draw`, which gives one shape or a list ([animations](../design/animations.md)), [the live plot](../design/live-plot.md)'s `plot`, one point or a list, and `plot` itself, [any number of curves](../design/arguments.md). Read and tried Dec 31 2026.
 
 ## How others do it
 

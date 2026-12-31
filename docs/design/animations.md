@@ -1,6 +1,6 @@
 # Animations
 
-Part of [Caracal's design](../DESIGN.md): a simulation shown moving, and the live plot beside it. Every decision here is the user's, made on Dec 30 2026. A plot alone: [plotting](plotting.md).
+Part of [Caracal's design](../DESIGN.md): a simulation shown moving. Every decision here is the user's, made on Dec 30 2026 unless it says otherwise. The plot beside it: [the live plot](live-plot.md). A plot alone: [plotting](plotting.md).
 
 ## One function animates a simulation
 
@@ -13,10 +13,10 @@ Part of [Caracal's design](../DESIGN.md): a simulation shown moving, and the liv
 **The user's choice, Dec 30 2026: it is `animate(state, step, draw, settings)`,** what it is, how it changes, and how it looks; the settings, chosen after, are further down. `step` and `draw` are functions, unnamed or with names of the program's own:
 
 ```
-animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, g.size), settings = settings)
+animate(gas, step = g => g.step(0.01), draw = g => dots(g.particles, p => p.position), settings = settings)
 
 moveGas(mut g: Gas) := g.step(0.01)
-drawGas(g: Gas) := dots(g.particles, g.size)
+drawGas(g: Gas) := dots(g.particles, p => p.position)
 animate(gas, moveGas, drawGas, settings)
 ```
 
@@ -26,7 +26,7 @@ animate(gas, moveGas, drawGas, settings)
 
 - **The starting state is drawn before the first step,** or the initial conditions are never seen.
 - **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
-- **`draw` only looks at the state** and gives a `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares; [or a list of them](#one-shape-or-a-list-of-them).
+- **`draw` only looks at the state** and gives a `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares; [or a list of them](shapes.md#one-shape-or-a-list-of-them).
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
 - **The time step stays in the program's own `step`.** How many steps a picture takes is counted, not timed, so a slow computer plays slower but gives the same numbers.
 
@@ -37,7 +37,7 @@ settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 108
 animate(gas, stepGas, drawGas, settings)
 ```
 
-It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, and [the colour of shapes given none](#a-shape-without-a-colour). A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, and [the colour of shapes given none](shapes.md#a-shape-without-a-colour). A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
 
 **The user's choice, Dec 31 2026: the background is black when the settings don't say one,** and `background` changes it:
 
@@ -97,7 +97,7 @@ print(ball.time)            # printed only if the ball landed
 **The user's choice, Dec 30 2026, "a good place to start": several simulations are animated by describing one,** and Caracal moves, draws and places them all. Not built yet; `animateAll` is its working name:
 
 ```
-show(gas: Gas) := dots(gas.particles, gas.size)
+show(gas: Gas) := dots(gas.particles, p => p.position)
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1)
 animateAll(gases, g => g.step(0.01), show, settings)
 ```
@@ -132,86 +132,9 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
 
 **Why:** the time step decides how accurate the physics is, so it stays in the program's own `step`, and changing it never changes how fast the animation looks. Weighed: the time step in the settings, handed to `step` as `dt`, so Caracal knows the time by itself, but an animation's setting would then change the physics, and a magnet's spins have none; and `stepsPerSecond`, fit for every simulation, but worked out by hand, and beside `speed` one of the two would be ignored in silence ([research](../research/PLOTS.md)).
 
-**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Not built yet:
+**A live plot beside the picture,** asked for with `plot`, not built yet: [the live plot](live-plot.md).
 
-```
-animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot = p => (p.time, p.angle))
-```
-
-- **It gives a point,** across and up, so anything is plotted against anything: `plot = p => (p.angle, p.speed)` gives a pendulum's phase portrait.
-- **Caracal asks for it at every step** (the user's choice, the same day; brought by ChatGPT, whose answer the user pasted), not only at each picture: 1,000 points a second with steps of 0.001, so no peak between two pictures is missed, and the curve is the same at any `speed`. A long run has more points than the plot has room for, so what is drawn is thinned out, never what is kept.
-- **Caracal keeps the points,** places the plot beside the picture, and fits its axes.
-- **A line is drawn from each point to the next, in the order they came,** so it may turn back on itself. Only dots, for values that jump, are a choice to come.
-
-**Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
-
-**The user's choice, Dec 30 2026: several lines in the live plot are a list of points,** one for each line. Not built yet:
-
-```
-plot = p => (p.time, p.angle)                                      # one line
-plot = p => [(p.time, p.kinetic()), (p.time, p.potential())]       # several lines
-```
-
-**Why:** `( )` is one point and `[ ]` several of the same thing, as `plot` takes a list of curves; a loop can make one point for each pendulum, however many there are; and each line has its own value across, so two pendulums' phase portraits fit in one plot. One line stays as it was. Weighed: a tuple of points, `((…), (…))`, written down first, until the user asked why it wasn't a list, but its length has to stand in the program; more numbers in one row, `(p.time, p.kinetic(), p.potential())`, shorter, but it reads as a point in 3D and all lines share what goes across; and `[point(p.time, p.kinetic(), red), …]`, each colour beside its line, but one line then needs the list too ([research](../research/PLOTS.md)).
-
-**The user's choice, Dec 30 2026: the live plot's settings are a `PlotSettings` inside the animation's,** and may be left out (ChatGPT's idea, pasted by the user):
-
-```
-settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(colors = [red, blue]))
-```
-
-**Why:** `animate` still has one settings struct, and what is added to plots later works in both. Weighed: `plotColors = […]` in `AnimationSettings`, which would repeat every plot setting there. A setting with no meaning beside an animation, as the window's width, is to be an error, not ignored (told to the user before the choice).
-
-**One line in one colour is built first** (the user's choice, the same day).
-
-**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call (the colour [may be left out](#a-shape-without-a-colour) since Dec 31), in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
-
-```
-drawPendulum(p: Pendulum) :=
-    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
-    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
-```
-
-- **In metres, the rod is 2 cm thick;** shown from twice as far, it looks half as thick, as everything else does.
-- **What is too small to see is drawn larger by the program,** as planets are: with a view 3 AU high in a window 1080 dots high, the Earth's radius is 0.015 dots.
-- **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
-
-**Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
-
-### A shape without a colour
-
-**The user's choice, Dec 31 2026: a shape's colour may be left out, and all such shapes then have one colour,** white on the black background:
-
-```
-line((0, 0), bob, 0.02)       # white
-circle(bob, 0.08, red)        # its own colour, as before
-```
-
-- **On a light background it is black,** or a white one would hide everything (told to the user before the choice, as the next).
-- **`color` in the settings changes it for the whole animation:** `AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, color = (90, 170, 240))`. A shape's own colour still wins.
-
-**Why:** adding or taking away a shape never changes another's colour, and a gas has one. Weighed, both drawn: the next colour of a list for each shape in turn, so the parts are told apart with nothing written, but a dot added at the pivot changed the rod's and the bob's colours, and a gas is a mix of them ([research](../research/PLOTS.md)). It is set once for the whole animation, so no function can change it halfway, which is why [a window](window.md#each-shape-says-its-colour-and-thickness) has none.
-
-**Still open:** whether a line's thickness may be left out too.
-
-### One shape or a list of them
-
-**The user's choice, Dec 31 2026: `draw` gives one shape or a list of them,** and `animate` lays a list over each other itself, the last on top:
-
-```
-drawBall(b: Ball) := circle((0, b.height), 0.1, red)
-drawPendulum(p: Pendulum) :=
-    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
-    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
-```
-
-**Why:** the one coding knows which parts they want, makes them and hands them over, and `animate` does the rest (the user's reason); it is also the live plot's rule, one point or a list. This changes the choice of Dec 30, one `Picture` always. Weighed: always a list, `[circle(…)]`, nothing new in the language, but brackets round a single shape.
-
-**Rule (the user's go, Dec 31 2026, on ChatGPT's idea): what takes something to draw takes one or a list of them,** wherever both make sense.
-
-**It is written `draw: T -> Picture*`** (the user's choice, the same day): [one or several](one-or-many.md).
-
-**Still open:** whether `overlay` stays, for several shapes used as one, as a list inside a list is an error.
+**What `draw` gives,** `line`, `circle`, `dots` and `box`, one or a list of them: [an animation's shapes](shapes.md).
 
 **As built,** told to the user, not reviewed:
 
@@ -224,5 +147,3 @@ drawPendulum(p: Pendulum) :=
 - **The state may be a part of a variable,** a field or an element, but no slice.
 - **A step that gives a new state back and changes nothing,** `next(k: i64) := k + 1`, is taken: its answer is dropped and the picture stands still, with no message.
 - **Closed early, the program ends with exit code 0,** as closing a window is no error, and says "the window was closed before the animation's `until` was true, so the program stops".
-
-**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

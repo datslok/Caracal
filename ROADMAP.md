@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Decide: may a line's thickness be left out too, and what is it then (animations.md)
-- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
+- **Next:** A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (shapes.md)
+- **Then:** `dots`, `box` (shapes.md) and `animateAll` (animations.md); the ideal gas rewritten
 
 ---
 
@@ -53,14 +53,13 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] Decide: may a line's thickness be left out too, and what is it then (animations.md)
-    - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
-    - [ ] `animateAll` and `dots`; the ideal gas rewritten
+    - [ ] A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (shapes.md)
+    - [ ] `dots`, `box` (shapes.md) and `animateAll` (animations.md); the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
-- [ ] Several lines in the live plot, `[(x, y), (x, z)]` (animations.md)
+- [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
 - [ ] `T+`, at least one, for `plot` (one-or-many.md)

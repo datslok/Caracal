@@ -1,6 +1,6 @@
 # How a plot is written
 
-Research for phase 5's basic plot, Dec 30 2026. What is decided: [plotting.md](../design/plotting.md), [animations.md](../design/animations.md) and [window.md](../design/window.md). Round numbers on an axis and smooth lines: [GAME_WINDOW.md](GAME_WINDOW.md). A fact marked *(summary)* was seen only through a search's summary or a tool's, not read.
+Research for phase 5's basic plot, Dec 30 2026. What is decided: [plotting.md](../design/plotting.md), [animations.md](../design/animations.md), [live-plot.md](../design/live-plot.md) and [window.md](../design/window.md). Round numbers on an axis and smooth lines: [GAME_WINDOW.md](GAME_WINDOW.md). A fact marked *(summary)* was seen only through a search's summary or a tool's, not read.
 
 ## Who keeps a live plot's points
 
@@ -101,6 +101,10 @@ run(p, stepP, q => q.angle)
 - **The background when none is said** (Dec 31 2026): black in VPython ([docs](https://glowscript.org/docs/VPythonDocs/canvas.html)), white in Makie ([a summary, not its own docs](https://deepwiki.com/MakieOrg/Makie.jl/2.4-theming-system)), black in Manim *(from memory)*. The pendulum was drawn on black, dark grey (24, 24, 28) and white with `animate.car`'s own drawing.
 
 - **A shape's colour when none is given** (Dec 31 2026): in Makie each new `scatter!` takes the palette's next colour, and `set_theme!` changes the defaults for all ([scatter](https://docs.makie.org/stable/reference/plots/scatter), [themes](https://docs.makie.org/stable/explanations/theming/themes)). matplotlib's settings give every patch the cycle's first colour, `patch.facecolor: C0` ([customizing](https://matplotlib.org/stable/users/explain/customizing.html)). Manim's circle has a red of its own, and `set_default` changes a class's defaults ([circle](https://docs.manim.community/en/stable/reference/manim.mobject.geometry.arc.Circle.html), [Mobject](https://docs.manim.community/en/stable/reference/manim.mobject.mobject.Mobject.html) *(summaries)*). VPython's sphere is white by its list, cyan by its first line ([docs](https://glowscript.org/docs/VPythonDocs/sphere.html)). One colour and colours in turn were drawn, for a pendulum, one with a dot at its pivot, and 40 dots (stand-ins in Caracal, drawn with PIL).
+
+- **A line's thickness when none is given** (Dec 31 2026): 1.5 points in matplotlib, "line width in points" ([customizing](https://matplotlib.org/stable/users/explain/customizing.html)); in Makie from the theme, "in screen units" ([lines](https://docs.makie.org/stable/reference/plots/lines)); VPython's curve has radius 0, "a very thin curve" ([docs](https://glowscript.org/docs/VPythonDocs/curve.html)). Stand-ins in a window 960 by 540: 0.02 of the simulation's units was 7.7 pixels for a pendulum, 5e-11 for the Earth's orbit in metres, and 8e10 for a molecule in metres.
+
+- **Many things as dots** (Dec 31 2026, stand-ins shown by `animate`): by a function saying where, by a field called `position`, and by a loop making circles, all ran for a gas. By name, a list of points is refused, having no named parts.
 
 ## How `animate` can be built
 
