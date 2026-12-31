@@ -142,7 +142,8 @@ drawPendulum(p: Pendulum) :=
     return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
 ```
 
-- **In metres, the rod is 2 cm thick;** shown from twice as far, it looks half as thick, as everything else does.
+- **In metres, the bob's radius is 8 cm;** shown from twice as far, it looks half as large.
+- **A line's thickness is the exception since Dec 31,** [in pixels](#a-lines-thickness-is-in-pixels); the `0.02` here is how it was first chosen, and still built.
 - **What is too small to see is drawn larger by the program,** as planets are: with a view 3 AU high in a window 1080 dots high, the Earth's radius is 0.015 dots.
 - **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
 
@@ -162,20 +163,20 @@ circle(bob, 0.08, red)        # its own colour, as before
 
 **Why:** adding or taking away a shape never changes another's colour, and a gas has one. Weighed, both drawn: the next colour of a list for each shape in turn, so the parts are told apart with nothing written, but a dot added at the pivot changed the rod's and the bob's colours, and a gas is a mix of them ([research](../research/PLOTS.md)). It is set once for the whole animation, so no function can change it halfway, which is why [a window](window.md#each-shape-says-its-colour-and-thickness) has none.
 
-### A line without a thickness
+### A line's thickness is in pixels
 
-**The user's choice, Dec 31 2026: a line's thickness may be left out, and it is then 2 pixels,** whatever the scale of the simulation. Not built yet:
+**The user's choice, Dec 31 2026: a line's thickness is in pixels, and 2 when left out,** whatever the scale of the simulation. Not built yet, until then it is in the simulation's units and has to be written:
 
 ```
 line((0, 0), bob)                     # 2 pixels
 line((0, 0), bob, color = red)        # 2 pixels, red
-line((0, 0), bob, 0.02, red)          # 2 cm, as before
+line((0, 0), bob, 3, red)             # 3 pixels
 ```
 
-- **2 pixels in a window 540 high, growing with it,** so 4 in one 1080 high (told to the user before the choice, as the next).
-- **A circle's radius is still written,** as its size usually means something.
+- **Pixels of a window 540 high, growing with it,** so 2 become 4 in one 1080 high (told to the user before the choice, as the next).
+- **A circle's radius stays in the simulation's units,** and is always written, as its size usually means something.
 
-**Why:** one can draw a line without thinking of its thickness, and it looks the same for a molecule, a pendulum or an orbit, as a curve's in a plot does. The user saw 2 and 4 pixels side by side in a window, and found 4 overly thick. Weighed: always written, so everything is to scale, but a line from the Sun to the Earth in metres then needs some 500 million. Left out: a fixed number in the simulation's units; 0.02 fits a pendulum, but that line isn't seen and a molecule's fills the window ([research](../research/PLOTS.md)).
+**Why:** a simulation is there to be seen, whatever its scale, and a game draws in its own way anyway (the user's reason). A line looks the same for a molecule, a pendulum or an orbit, as a curve's in a plot does. The user saw 2 and 4 pixels side by side in a window, and found 4 overly thick. This changes the choice of Dec 30, the simulation's units for a thickness too. Weighed: keeping those, so a rod 2 cm thick is to scale with its bob, but beside a default in pixels `line((0, 0), bob, 3)` is then 3 metres, wider than the picture; and always written, but a line from the Sun to the Earth in metres then needs some 500 million. Left out: a default of 0.02 in the simulation's units, which fits a pendulum, but that line isn't seen and a molecule's fills the window ([research](../research/PLOTS.md)).
 
 ### One shape or a list of them
 
