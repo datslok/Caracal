@@ -105,7 +105,7 @@ TEST(anAnimatedPendulumMovesAsItsBareLoopDoes) {
         self.time += dt
 swing(p: Pendulum) :=
     bob := (sin(p.angle), -cos(p.angle))
-    return overlay([line((0, 0), bob, 0.02, (110, 110, 120)), circle(bob, 0.08, (230, 80, 70))])
+    return overlay([line((0, 0), bob, color = (110, 110, 120)), circle(bob, 0.08, (230, 80, 70))])
 settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, framesPerSecond = 1000, speed = 100)
 shown := Pendulum(1.2)
 bare := Pendulum(1.2)
@@ -200,7 +200,7 @@ TEST(aViewIsFittedWholeInTheMiddleOfTheWindow) {
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50)
 moved := 0
 add(mut m: i64) := m += 1
-shapes(m: i64) := overlay([circle((1, 0.5), 0.1, ink), line((0, 0), (2, 1), 0.04, (1, 2, 3))])
+shapes(m: i64) := overlay([circle((1, 0.5), 0.1, ink), line((0, 0), (2, 1), 2, (1, 2, 3))])
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     const std::string picture = R"(0.0 0.0 100.0 100.0 0 0 0
@@ -213,6 +213,34 @@ animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 1000.0
 )";
     CHECK_EQUAL(drawn, picture + picture + "-1\n");
+}
+
+// The same picture of something small, larger and huge, then in a window ten times as large: only the circle, whose
+// radius is in the simulation's units, grows with the window.
+TEST(aLinesThicknessIsInPixelsWhateverTheViewAndTheWindow) {
+    const std::string drawn = drawnBy("animatePixels", R"(
+told(reach: f64, size: i64) :=
+    settings := AnimationSettings(x = 0 .. reach, y = 0 .. reach, width = size, height = size)
+    start := (0.0, 0.0)
+    end := (reach, reach)
+    shapes := [line(start, end), line(start, end, 3), line(start, end, color = ink), line(start, end, 0.5, ink), circle(start, reach / 8, ink)]
+    drawInView(Window(size, size), shapes, settings)
+told(0.0009765625, 100)
+told(2, 100)
+told(1099511627776, 100)
+told(2, 1000)
+)");
+    const auto picture = [](const std::string& size, const std::string& radius) {
+        const std::string line = "0.0 " + size + " " + size + " 0.0 ";
+        const std::string corner = "0.0 " + size + " ";
+        const std::string shapes = line + "1.0 255 255 255\n" + line + "1.5 255 255 255\n" + line + "1.0 255 0 0\n" +
+                                   line + "0.25 255 0 0\n" + corner + corner + radius + " 255 0 0\n";
+        const std::string sides = "0.0 0.0 0.0 " + size + " 0 0 0\n" + size + " 0.0 " + size + " " + size + " 0 0 0\n";
+        const std::string strips = "0.0 0.0 " + size + " 0.0 0 0 0\n" + corner + size + " " + size + " 0 0 0\n";
+        return "0.0 0.0 " + size + " " + size + " 0 0 0\n" + shapes + sides + strips;
+    };
+    const std::string small = picture("100.0", "12.5");
+    CHECK_EQUAL(drawn, small + small + small + picture("1000.0", "125.0"));
 }
 
 TEST(aTallViewLeavesTheSidesEmpty) {
@@ -258,7 +286,7 @@ TEST(aShapeWithoutAColorIsWhite) {
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50, framesPerSecond = 1000, speed = 50)
 moved := 0
 add(mut m: i64) := m += 1
-shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1), 0.04), circle((1, 0.5), 0.02, ink), circle((0, 0), 0.02, (-1, -1, -1))]
+shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1)), circle((1, 0.5), 0.02, ink), circle((0, 0), 0.02, (-1, -1, -1))]
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
@@ -275,7 +303,7 @@ TEST(theSettingsColorIsForShapesWithoutOne) {
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50, framesPerSecond = 1000, speed = 50, background = (250, 240, 230), color = (10, 20, 30))
 moved := 0
 add(mut m: i64) := m += 1
-shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1), 0.04), circle((1, 0.5), 0.02, ink)]
+shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1)), circle((1, 0.5), 0.02, ink)]
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
     CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 250 240 230
@@ -481,18 +509,19 @@ print(count, circle(2), line(4).length)
     CHECK_EQUAL(run.output, "2 12.0 4.0\n");
 }
 
-// The default is worked out in animate.car, whatever the program calls by the same name.
-TEST(aShapeWithoutAColorNeedsNothingOfTheProgram) {
+// The defaults are worked out in animate.car, whatever the program calls by the same names.
+TEST(aShapesDefaultsNeedNothingOfTheProgram) {
     const ProgramRun run = animated("animateOwnNoColor", R"(const noColor := 3
+const defaultThickness := true
 count := 0
 add(mut m: i64) := m += 1
-shapes(n: i64) := [line((0, 0), (1, 1), 0.1), circle((0.5, 0.5), 0.1), circle((0, 0), 0.1, color = (1, 2, 3))]
+shapes(n: i64) := [line((0, 0), (1, 1)), circle((0.5, 0.5), 0.1), circle((0, 0), 0.1, color = (1, 2, 3))]
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
 animate(count, add, shapes, settings, until = n => n >= 2)
-print(count, noColor)
+print(count, noColor, defaultThickness)
 )");
     CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.output, "2 3\n");
+    CHECK_EQUAL(run.output, "2 3 true\n");
 }
 
 // A name only animate.car holds tells whether it was joined.
