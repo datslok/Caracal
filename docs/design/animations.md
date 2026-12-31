@@ -26,7 +26,7 @@ animate(gas, moveGas, drawGas, settings)
 
 - **The starting state is drawn before the first step,** or the initial conditions are never seen.
 - **The state is really moved on,** so it can be used afterwards, as the ideal gas's table does. A second `animate` goes on from there, and the state has to be a variable: `animate(Pendulum(1.2), …)` is an error.
-- **`draw` only looks at the state** and gives one `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares.
+- **`draw` only looks at the state** and gives a `Picture`, the one type for all that can be shown: dots, curves, surfaces, lines, circles and squares. Soon [or a list of them](#one-shape-or-a-list-of-them).
 - **`overlay([rod, bob])` lays pictures over each other,** the last on top, and gives one picture. Not `+`: order matters here, and an operator only looks at its sides, so adding many one by one would copy each time.
 - **The time step stays in the program's own `step`.** How many steps a picture takes is counted, not timed, so a slow computer plays slower but gives the same numbers.
 
@@ -169,6 +169,23 @@ drawPendulum(p: Pendulum) :=
 - **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
 
 **Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
+
+### One shape or a list of them
+
+**The user's choice, Dec 31 2026: `draw` gives one shape or a list of them,** and `animate` lays a list over each other itself, the last on top. Not built yet; until then `draw` gives one `Picture`, several put together by `overlay`:
+
+```
+drawBall(b: Ball) := circle((0, b.height), 0.1, red)
+drawPendulum(p: Pendulum) :=
+    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
+    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
+```
+
+**Why:** the one coding knows which parts they want, makes them and hands them over, and `animate` does the rest (the user's reason); it is also the live plot's rule, one point or a list. This changes the choice of Dec 30, one `Picture` always. Weighed: always a list, `[circle(…)]`, nothing new in the language, but brackets round a single shape.
+
+**Rule (the user's go, Dec 31 2026, on ChatGPT's idea): what takes something to draw takes one or a list of them,** wherever both make sense.
+
+**Still open:** [how a function says that it takes both](../research/ONE_OR_A_LIST.md); whether `overlay` stays, for several shapes used as one, as a list inside a list is an error.
 
 **As built,** told to the user, not reviewed:
 
