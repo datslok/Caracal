@@ -188,3 +188,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Docs only, the user's choices for [an animation's shapes](design/shapes.md): a line's thickness in pixels, 2 when left out; `dots(things, at)`, 3 pixels across; `box`, two opposite corners.
 - **Seen, not described:** 2 and 4 pixels for a line, and 3, 5 and 8 for a dot, side by side in a real window, settled both at once.
 - **`animations.md` was split,** at its budget: the live plot moved, word for word, to [live-plot.md](design/live-plot.md), then the shapes to [shapes.md](design/shapes.md).
+
+### `default-thickness-rule` (Dec 31 2026)
+
+- Docs only, the user's rule: 2 pixels is the default thickness of every geometric shape that isn't a dot ([shapes.md](design/shapes.md)).
