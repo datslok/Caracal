@@ -1,4 +1,4 @@
-# A small solar system: every body pulls on every other, and Kepler's law comes out by itself.
+# A small solar system, seen from above: every body pulls on every other, and Kepler's law comes out by itself.
 # Astronomers' units: distances in AU (Earth to Sun), time in years, masses in Suns. Then G = 4π².
 
 const G := 4 * π²
@@ -14,6 +14,8 @@ Vec2 := struct
 
 Body := struct
     mass: f64
+    radius: f64
+    color: (i64, i64, i64)                # red, green, blue
     position: Vec2
     velocity: Vec2
     laps: List[f64] = []                  # the time of each finished lap
@@ -44,15 +46,17 @@ System := struct
         for body in mut self.bodies do body.move(dt, self.time)
 
 # A planet starting on the x-axis, at the speed that keeps it on a circle around the Sun, whose mass is 1.
-planet(mass: f64, distance: f64) := Body(mass, Vec2(distance, 0), Vec2(0, √(G * (1 + mass) / distance)))
+planet(mass: f64, distance: f64, radius: f64, color: (i64, i64, i64)) :=
+    speed := √(G * (1 + mass) / distance)
+    return Body(mass, radius, color, Vec2(distance, 0), Vec2(0, speed))
 
 system := System([
-    Body(1, Vec2(0, 0), Vec2(0, 0)),      # the Sun
-    planet(1.7e-7, 0.387),                # Mercury
-    planet(2.4e-6, 0.723),                # Venus
-    planet(3.0e-6, 1.0),                  # Earth
-    planet(3.2e-7, 1.524),                # Mars
-    planet(9.5e-4, 5.203)                 # Jupiter
+    Body(1, 4.65e-3, (255, 210, 60), Vec2(0, 0), Vec2(0, 0)),     # the Sun
+    planet(1.7e-7, 0.387, 1.63e-5, (170, 160, 150)),              # Mercury
+    planet(2.4e-6, 0.723, 4.05e-5, (235, 200, 130)),              # Venus
+    planet(3.0e-6, 1.0, 4.26e-5, (80, 150, 255)),                 # Earth
+    planet(3.2e-7, 1.524, 2.27e-5, (230, 90, 50)),                # Mars
+    planet(9.5e-4, 5.203, 4.67e-4, (220, 170, 120))               # Jupiter
 ])
 distances := []
 for body in system.bodies[1 .. last] do distances.append(body.position.x)
@@ -69,7 +73,21 @@ for body in mut system.bodies do
     body.position -= center * (1 / total)
     body.velocity -= momentum * (1 / total)
 
-while system.time < 12 do system.step(0.0005)
+stepSystem(mut s: System) := s.step(0.0005)
+
+# At its true size even the Sun would be a single pixel. The square root makes the small ones grow the most, and keeps
+# their order.
+shownRadius(b: Body) := 2.2 * √(b.radius)
+
+# Behind each body, where it was in the last quarter of a year.
+drawSystem(s: System) :=
+    shapes := []
+    for b in s.bodies do shapes.append(circle(b.position, shownRadius(b), b.color, trail = 0.25))
+    return shapes
+
+# Half a year each second, for twelve years: Jupiter goes round once.
+settings := AnimationSettings(x = -5.6 .. 5.6, y = -5.6 .. 5.6, width = 1300, height = 1300, speed = 0.5)
+animate(system, stepSystem, drawSystem, settings, time = s => s.time, until = s => s.time >= 12)
 
 # Each planet's distance, the length of its year as it flew it, and as Kepler says: T² = a³ / (M + m).
 # M is the Sun's mass and m the planet's. Only Jupiter's shows: it takes two days off its twelve years.

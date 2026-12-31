@@ -103,3 +103,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)**
 
 - [x] Trails: Caracal remembers where something has been (moved from phase 13, the user's choice, Dec 31 2026)
+- [x] The planets moving on screen with trails, their table and checks kept; the benchmark's source follows
+    - [x] Their test runs the animation to its end, unseen

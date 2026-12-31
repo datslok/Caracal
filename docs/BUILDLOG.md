@@ -29,117 +29,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-4-part-17.md](buildlog/phase-4-part-17.md) | 4, ownership and structs: `tuple-order` to `trace-unbuilt-examples`, Dec 24 to 27 |
 | [buildlog/phase-4-part-18.md](buildlog/phase-4-part-18.md) | 4, ownership and structs: `quick-remove` to `numpy-everywhere`, Dec 28 to 29 |
 | [buildlog/phase-4-part-19.md](buildlog/phase-4-part-19.md) | 4, ownership and structs, and 5's first: `docs-review-phase4` to `ideal-gas-window`, Dec 29 to 30 |
+| [buildlog/phase-5-part-1.md](buildlog/phase-5-part-1.md) | 5, basic plots and animations: `decide-command-window` to `interval-ends`, Dec 30 |
 
 ---
 
-## Phase 4: Ownership and structs
-
-### `decide-command-window` (Dec 30 2026)
-
-- Docs only: a command window opens at a program's first print and stays until closed ([window.md](design/window.md)), to be built in phase 5, not 13.
-- **It came from the ideal gas:** the user started it by a double click, and its table, printed last, was gone with the command window.
-- **The user's rule beat Claude's "press any key to close":** a player pressing the arrow keys would have closed the score at once.
-
-### `drop-guard-reminder` (Dec 30 2026)
-
-- A session's start no longer tells of a missing delete guard ([hooks.md](architecture/hooks.md)), the user's choice. They asked whether others who clone Caracal are blocked by it: they aren't, but were told to clone the private `claude-setup`.
-
-### `plot-research` (Dec 30 2026)
-
-- Docs only: how a plot and an animation are written ([plotting.md](design/plotting.md), [research](research/PLOTS.md)), nothing built.
-- **It began as a plot and became `animate`:** the user noticed that the ideal gas was cluttered with animation code, 32 of its 100 lines, and wanted one function to do it.
-- **Claude recommended keeping the loop in the program;** the user chose otherwise, as a physicist shouldn't need to know how to animate.
-- **"Would that work for any physics?" changed the design:** `animate` had called `step(dt)` and read `time`, which a drum or a formula doesn't have. The step is now given, as the drawing is.
-- **ChatGPT's questions, pasted by the user, found two faults:** a list can't mix a line and a circle, and `+` between pictures copies them each time, 1,198 ms against 12 for 40,000 circles. `step` with `draw` was its pick too, over Claude's `step` with `picture`.
-- **Trials** are in `build/kept/plot/`, which git doesn't have.
-
-### `run-shown-examples` (Dec 30 2026)
-
-- Docs only: the mistake at 10, a claim reasoned and not measured. Explaining `animate`, Claude showed examples that couldn't compile, and `plan-change` asks for a run only of an option's example. The user chose that every example shown to them is run, with a stand-in for what isn't built.
-- **It stands in `CLAUDE.md`,** read in every session, as an explanation loads no skill. To make room, its dates say "the user's" for "the user's rule", and two sentences are shorter.
-
-### `decide-view` (Dec 30 2026)
-
-- Docs only: the rest of how a simulation is animated ([plotting.md](design/plotting.md), [research](research/PLOTS.md)): the view, the end, several at once, the speed, a live plot beside it. Nothing built.
-- **The user's measure for each:** Caracal handles as much of the complexity as possible. It dropped `column([row([…]), row([…])])` for four gases, which Claude recommended, for `animateAll`, which takes one gas's step and drawing.
-- **Claude recommended the time step in the animation's settings, and took it back:** ChatGPT, whose answers the user pasted, saw that a setting for watching would then change the physics. It also found that a step forgetting its clock would hang the animation.
-- **A compiler crash found by the trials,** a mistake in a method reached beside an unnamed function; to be fixed before `animate` is built.
-- **Trials** are in `build/kept/plot/`, which git doesn't have.
-
-### `given-beside-a-mistake` (Dec 30 2026)
-
-- **The crash found while planning `animate`** was wider than its program: any mistake in one argument, a misspelt name too, `both(missing, x => x * 2)`, ended the compiler if a later argument was a function whose body wasn't checked yet. So did a struct given for an interface, a condition on a `T`, a struct's own blanks and a default.
-- **The cause:** the silent question before a call, which bodies must be checked first, stopped at the first argument that didn't fit; the call then told every argument's mistake and met the unchecked one. The question now goes through what the call tells, in its order.
-- **Left out:** passing over an unchecked argument once a mistake is told. It is a smaller change, but a second mistake would come only at the next compile.
-
-### `decide-plot-alone` (Dec 30 2026)
-
-- Docs only: how a plot alone in its window is written, `plot(curve(x, y))` ([plotting.md](design/plotting.md), [research](research/PLOTS.md)). Nothing built.
-- **The user turned down `overlay`, then a list, for the simplest plot,** both recommended by Claude: one shouldn't have to know of either. A question of theirs, curves made in a loop, showed that a list must still be taken.
-- **Claude first offered `plot(…)` then `show()`** without seeing that it breaks the rule that functions never see a script's variables; found when the user liked it.
-- **The order changed:** the animations come first, then functions taking any number of arguments, then the plot.
-
-### `decide-shape-sizes` (Dec 30 2026)
-
-- Docs only: in an animation, a shape's size is in the units of its position ([plotting.md](design/plotting.md)). The user first said SI units, then asked whether binding to them was wise; `planets.car`, in AU, shows why not.
-
-### `decide-plot-settings` (Dec 30 2026)
-
-- Docs only: `plot` takes a settings struct, `PlotSettings`, by name and always optional ([plotting.md](design/plotting.md)); the user's idea.
-
-### `decide-live-lines` (Dec 30 2026)
-
-- Docs only: several lines in the live plot are a list of points, and its settings a `PlotSettings` inside `AnimationSettings` ([plotting.md](design/plotting.md)).
-- **The user found the list:** Claude had proposed more numbers in one row, then agreed with ChatGPT's tuple of points; "why not a list?" showed that neither fits a number of pendulums known only while running.
-- **The nested settings are ChatGPT's, pasted by the user,** over Claude's `plotColors` in `AnimationSettings`, which would have written each plot setting twice.
-- **One line in one colour comes first** (the user's idea): several need a function that may give back one point or a list.
-
-### `decide-closed-early` (Dec 30 2026)
-
-- Docs only: `animate` closed before its `until` is true stops the program ([animations.md](design/animations.md)); the user's idea, over the same day's "the rest is calculated at once".
-- **`plotting.md` was split:** what is decided on `animate` moved, word for word, to `animations.md`, as the file was at its budget.
-
-### `decide-until-check` (Dec 30 2026)
-
-- Docs only: `until` is checked after each step, never before the first ([animations.md](design/animations.md)). The question came from another chat with Claude, pasted by the user: a ball thrown from the ground would have ended at once.
-
-### `animate-research` (Dec 30 2026)
-
-- Docs only: `animate` tried in Caracal over today's window ([research](research/PLOTS.md)), and three open questions on plots put on the roadmap. The trial found a compiler crash and that an interval's ends can't be read, both in its way.
-
-### `default-function-crash` (Dec 30 2026)
-
-- **A left-out default that is an unnamed function no longer crashes the compiler,** where a `T` is worked out: `go(x, twice)` with `until: T -> bool = q => false`. Found by the trial of `animate`, which has that shape.
-- **Why it did:** the names in a default are asked for before its part of the tree is measured (`bindBlanksBefore`, then `startRange`), and `namesUsed` read those measures to know where a function inside ends. It counts the functions it is inside of instead, and needs none.
-- With it, decided: an interval's ends are read as `start` and `end` ([intervals.md](design/intervals.md)), and `animate`'s steps put on the roadmap.
-
-### `plan-call-table` (Dec 30 2026)
-
-- Docs only: a table test of calls goes on the roadmap before `animate`, the user's choice after the sixteenth meeting of rules nobody had tried together ([MISTAKES.md](MISTAKES.md)). `animate` mixes nearly all of them in one call.
-
-### `default-takes-list` (Dec 30 2026)
-
-- **A left-out default naming a list no longer empties it:** `show(x, p = x)` gave `p` the list and left `x` empty inside `show`, with no message, where `x` has no type or a `T`. Found by planning the table of calls, with a struct holding a list as the state.
-- **Why it did:** whether a default may keep its value was asked at the definition alone, where an untyped parameter's type isn't known; filling it in moved the list unasked.
-- **The help was wrong too, with every type written:** "write `keep x`" never helped, as the function still gets `x`. A default has a message of its own, offering only `x.copy()`.
-
-### `every-call-table` (Dec 30 2026)
-
-- **A table test of calls** ([every-call.md](architecture/every-call.md)): every two of 21 kinds of parameter beside a `T`, each given in every way, right and wrong. The plan was tried in Python first, on some 250,000 calls.
-- **It paid before it was built:** a struct holding a list as the state found `show(x, p = x)` emptying `x` (`default-takes-list`), and 125,000 calls in one file found that the compiler numbers its types in 16 bits, unchecked (phase 7).
-- **Unoptimised for the whole, both levels for a part:** 22,664 calls took 10 to 13 s at `-O0` and about 160 s at `-O2`.
-- **Planted:** the old crash brings `tests.exe` down; a default taking a list unasked and an argument's name not looked at each fail it.
-
-### `plan-default-looks` (Dec 30 2026)
-
-- Docs only: a left-out default naming a list is to look at it, the user's choice, in phase 7 ([arguments.md](design/arguments.md)).
-
-### `interval-ends` (Dec 30 2026)
-
-- **`x.start` and `x.end` of an interval,** as written, only read ([intervals.md](design/intervals.md)). An instruction of its own, not a tuple's part: those are places, which `=` and `mut` may reach.
-- **Ranges left out** (the user's go): one keeps its first and last points, so `(0 .. 10 by 3).end` would need the 10 stored too, 16 bytes more in a `Range[i64]`, and nothing uses it.
-- **Planted:** the other end read by the program, the other end in a const, a changed end told as any value, a help for an interval with no name; all caught.
-- **A blind reader** (59 cases, some 110,000 tokens) found no difference in the rule. Eight cases met older gaps: lists of intervals, `Interval[T]`, and the brackets `else` asks for beside `..`. Its wording of the help, `r = r.start .. 9`, was better than ours and taken.
+## Phase 5: Basic plots and animations
 
 ### `animate` (Dec 31 2026)
 
@@ -288,3 +182,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Its cost** is 0.1 to 0.4 ms a picture for the planets, 13 ms for a gas of 1,000 dots with `trail = 1` ([measured](research/TRAILS.md#what-it-costs)).
 - **Planted:** 17 bugs, all caught.
 - **No blind reader:** a shape of `animate`'s, no rule of the language.
+
+### `planets-animated` (Dec 31 2026)
+
+- **`examples/planets.car` moves on screen,** as chosen under `trails`, at half a year a second for its twelve years. Its table is the same, byte for byte, and comes when the animation ends; closed early it prints none.
+- **Each body holds its true radius in AU and its colour,** so the physics' numbers stay true and only `shownRadius` enlarges them.
+- **The test runs the animation to its end unseen,** in under a second instead of 24. The benchmark puts a loop where the animation is, and its answers still agree with C++, Python and numpy; nothing was timed again.
+- **Planted:** three bugs, all caught: ended before Jupiter's lap, steps ten times too large, a radius given for a mass.
+- **No blind reader:** an example, no rule of the language.

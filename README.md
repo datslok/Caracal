@@ -117,7 +117,7 @@ Where numpy wins:
 
 - **Bouncing balls:** numpy bounces 30,000 balls at once and keeps their heights together, one array for each bounce, where the others make a list for each ball.
 
-Both planets rows were timed with an older version of the example, the one the table links to (commit `fe78158`). [Today's](examples/planets.car) starts the planets a little differently, with the barycenter at rest, and hasn't been timed. Each step does the same work.
+Both planets rows were timed with an older version of the example, the one the table links to (commit `fe78158`). [Today's](examples/planets.car) shows the planets moving and starts them a little differently, with the barycenter at rest. It hasn't been timed. Each step does the same work.
 
 numpy is made for long arrays. The planets are only six bodies, so there it spends its time getting started.
 
@@ -191,7 +191,7 @@ plot(curve(t, θ))
 - **Tables:** `print(grid, aligned = true)` lines up the columns.
 - **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
 - **A window to draw in:** coloured squares, smooth lines and circles, and the arrow keys, enough for [a game of snake](examples/snake.car).
-- **A simulation shown moving:** `animate(pendulum, step, draw, settings)`, told how it moves and how it looks; the window, the timing and the scaling are Caracal's ([a pendulum](examples/pendulum.car)). `trail = 1` on a circle or a dot shows where it has been. `animateAll` shows several side by side, and `plot = p => (p.time, p.angle)` draws a live plot beside one, its axes fitting themselves, held to bounds, or following the newest part of the run.
+- **A simulation shown moving:** `animate(pendulum, step, draw, settings)`, told how it moves and how it looks; the window, the timing and the scaling are Caracal's ([a pendulum](examples/pendulum.car), [the planets](examples/planets.car)). `trail = 1` on a circle or a dot shows where it has been. `animateAll` shows several side by side, and `plot = p => (p.time, p.angle)` draws a live plot beside one, its axes fitting themselves, held to bounds, or following the newest part of the run.
 - **Slices:** a part of a list, used where it lies, with nothing copied:
 
 ```
