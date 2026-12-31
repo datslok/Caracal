@@ -126,6 +126,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
     - [ ] Decide first: may the body tell that a `mut` call can't grow its list, as for slices (parameters.md)
 - [ ] `ps[0] = (10, [])` is told the empty list's type is unknown, though `ps[0]` says it
+- [ ] `count(n => [])`, `f: i64 -> List[f64]`, is told `[]`'s type is unknown, though `f`'s type says it
 - [ ] `alike(xs, [])`, `alike[T: Equals]`, is told `[]`'s type is unknown, though `xs` says it
     - [ ] The same for an empty struct beside `==`, `k == Stack()`, `stacks == [Stack()]`
 - [ ] `z: (f32, i64) = if c then (0.1, 1) else (0.2, 1)` refused, and beside `==` its `0.1` is an `f64`

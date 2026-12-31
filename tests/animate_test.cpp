@@ -304,6 +304,33 @@ animate(moved, add, shapes, settings, until = m => true, time = m => m)
                             std::string("30.0 100.0 30.0 100.0 50.0 255 0 0\n40.0 100.0 40.0 100.0 50.0 255 0 0\n")));
 }
 
+// `draw` gives none, one or a list (docs/design/one-or-many.md), laid over each other in its order.
+TEST(whatIsDrawnMayBeAListLaidOverEachOther) {
+    const std::string settings = R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50)
+moved := 0
+add(mut m: i64) := m += 1
+spot(x: f64) := circle((x, 0), 0.5, ink)
+)";
+    const std::string end = "\nanimate(moved, add, shapes, settings, until = m => true, time = m => m)\n";
+    const std::string first = "10.0 100.0 10.0 100.0 50.0 255 0 0\n";
+    const std::string second = "20.0 100.0 20.0 100.0 50.0 255 0 0\n";
+    const std::string blackLeft = "0.0 0.0 0.0 100.0\n";
+    const std::string both = drawnBy("animateList", settings + "shapes(m) := [spot(0.1), spot(0.2)]" + end);
+    CHECK(both.starts_with(first + second + blackLeft));
+    const std::string looped = drawnBy("animateLoopedList", settings + R"(shapes(m) :=
+    all := []
+    for i in 1 .. 2 do all.append(spot(i / 10))
+    return all)" + end);
+    CHECK_EQUAL(looped, both);
+    const std::string mixed = drawnBy("animateMixed", settings + R"(shapes(m) -> Picture* :=
+    if m == 1 then return []
+    return spot(0.1))" + end);
+    CHECK(mixed.starts_with(first + blackLeft));
+    // The second picture, after one step, is empty.
+    CHECK_EQUAL(mixed.find(first, 1), std::string::npos);
+}
+
 // The program's own is moved, whatever it is and wherever it lies.
 TEST(anythingThatChangesCanBeAnimated) {
     const ProgramRun run = animated("animateStates", counting + R"(

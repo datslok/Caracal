@@ -47,10 +47,10 @@ std::string textOf(const Value& value) {
 }
 
 // What an argument has to be, whatever type is asked of it.
-enum class Takes { number, state, variable, list, numberFunction, stateFunction, changer, maker };
+enum class Takes { number, state, variable, list, several, numberFunction, stateFunction, changer, maker };
 
 // The type asked of a value, or of what a function gives.
-enum class Asks { anything, decimal, stateType };
+enum class Asks { anything, decimal, decimals, stateType };
 
 // How an argument is written, and the value it is, or gives for what it is called with.
 struct Way {
@@ -86,11 +86,13 @@ const std::vector<Kind> kinds = {
     {.name = "Adds", .line = "@: Adds", .takes = Takes::number},
     {.name = "Changed", .line = "mut @: f64", .takes = Takes::variable},
     {.name = "List", .line = "@: List[f64]", .takes = Takes::list},
+    {.name = "Several", .line = "@: f64*", .takes = Takes::several, .asks = Asks::decimals},
     {.name = "Kept", .line = "keep @: List[f64]", .takes = Takes::list},
     {.name = "Function", .line = "@", .takes = Takes::stateFunction},
     {.name = "NumberFunction", .line = "@: f64 -> f64", .takes = Takes::numberFunction, .asks = Asks::decimal},
     {.name = "StateFunction", .line = "@: T -> T", .takes = Takes::stateFunction, .asks = Asks::stateType},
     {.name = "Measure", .line = "@: T -> f64", .takes = Takes::stateFunction, .asks = Asks::decimal},
+    {.name = "Measures", .line = "@: T -> f64*", .takes = Takes::stateFunction, .asks = Asks::decimals},
     {.name = "Changer", .line = "@: mut T -> nothing", .takes = Takes::changer},
     {.name = "Maker", .line = "@: () -> f64", .takes = Takes::maker, .asks = Asks::decimal},
     {.name = "AnyOr4",
@@ -174,6 +176,7 @@ const std::vector<Way> lists = {
     valueWay("[3]", {.sort = Sort::list, .number = 3}),
     valueWay("[n].copy()", {.sort = Sort::list, .number = 4.5}),
 };
+const std::vector<Way> oneOrMany = {numbers[0], numbers[1], numbers[2], lists[0], lists[1]};
 const std::vector<Way> numberFunctions = {
     {.code = "double", .gives = [](Value a) { return Value{.sort = a.sort, .number = 2 * a.number}; }},
     {.code = "half", .gives = [](Value a) { return Value{.sort = Sort::decimal, .number = a.number / 2}; }},
@@ -212,6 +215,8 @@ const std::vector<Way>& waysFor(Takes takes, Sort state) {
         return variable;
     case Takes::list:
         return lists;
+    case Takes::several:
+        return oneOrMany;
     case Takes::numberFunction:
         return numberFunctions;
     case Takes::stateFunction:
@@ -252,9 +257,17 @@ struct Given {
     }
 };
 
-// A value as what is asked: a whole number becomes a decimal where one is asked, nothing else changes its type.
+// A value as what is asked: a whole number becomes a decimal where one is asked, and one a list of it where several
+// may be; nothing else changes its type.
 std::optional<Value> asAsked(Value value, Asks asks, Sort stateType) {
     if (asks == Asks::anything) {
+        return value;
+    }
+    if (asks == Asks::decimals) {
+        if (value.sort == Sort::ship) {
+            return std::nullopt;
+        }
+        value.sort = Sort::list;
         return value;
     }
     const Sort wanted = asks == Asks::decimal ? Sort::decimal : stateType;
@@ -295,6 +308,7 @@ std::optional<Value> printedFor(const Given& given, const Value& atStart, Value&
         return asAsked(way.gives(atStart), kind.asks, stateType);
     case Takes::number:
     case Takes::list:
+    case Takes::several:
     case Takes::maker:
         return asAsked(way.gives({}), kind.asks, stateType);
     case Takes::variable:
@@ -365,6 +379,7 @@ std::string bodyFor(const Kind& kind, const std::string& name, Form form) {
     case Takes::number:
     case Takes::state:
     case Takes::list:
+    case Takes::several:
         body = "print(@)";
         break;
     case Takes::variable:
