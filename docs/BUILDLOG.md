@@ -182,3 +182,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **"None given" is a colour far below 0,** not the trial's `(-1, -1, -1)`: the window takes a colour below 0, so one faded past black would have turned white with no message.
 - **Planted:** five bugs, all caught: the settings' colour ignored, the middle grey counted as dark, red and green weighed the wrong way round, every shape in the settings' colour, and any red below 0 taken for none.
 - **No blind reader:** a setting of `animate`, no rule of the language.
+
+### `thickness-and-dots` (Dec 31 2026)
+
+- Docs only, the user's choices for [an animation's shapes](design/shapes.md): a line's thickness in pixels, 2 when left out; `dots(things, at)`, 3 pixels across; `box`, two opposite corners.
+- **Seen, not described:** 2 and 4 pixels for a line, and 3, 5 and 8 for a dot, side by side in a real window, settled both at once.
+- **`animations.md` was split,** at its budget: the live plot moved, word for word, to [live-plot.md](design/live-plot.md), then the shapes to [shapes.md](design/shapes.md).

@@ -2,7 +2,7 @@
 
 Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/told_window.h`
 
-How `animate(state, step, draw, settings)` works ([what was decided](../design/animations.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
+How `animate(state, step, draw, settings)` works ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
 
 ## Joining `animate.car`
 

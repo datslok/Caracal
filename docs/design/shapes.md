@@ -1,0 +1,93 @@
+# An animation's shapes
+
+Part of [Caracal's design](../DESIGN.md): what `draw` gives when [a simulation is shown moving](animations.md). Every decision here is the user's. How each was built: [animate.md](../architecture/animate.md).
+
+## A shape's size is in the simulation's units
+
+**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call (the colour [may be left out](#a-shape-without-a-colour) since Dec 31), in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
+
+```
+drawPendulum(p: Pendulum) :=
+    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
+    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
+```
+
+- **In metres, the bob's radius is 8 cm;** shown from twice as far, it looks half as large.
+- **A line's thickness is the exception since Dec 31,** [in pixels](#a-lines-thickness-is-in-pixels); the `0.02` here is how it was first chosen, and still built.
+- **What is too small to see is drawn larger by the program,** as planets are: with a view 3 AU high in a window 1080 dots high, the Earth's radius is 0.015 dots.
+- **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
+
+**Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
+
+## A shape without a colour
+
+**The user's choice, Dec 31 2026: a shape's colour may be left out, and all such shapes then have one colour,** white on the black background:
+
+```
+line((0, 0), bob, 0.02)       # white
+circle(bob, 0.08, red)        # its own colour, as before
+```
+
+- **On a light background it is black,** or a white one would hide everything (told to the user before the choice, as the next).
+- **`color` in the settings changes it for the whole animation:** `AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, color = (90, 170, 240))`. A shape's own colour still wins.
+
+**Why:** adding or taking away a shape never changes another's colour, and a gas has one. Weighed, both drawn: the next colour of a list for each shape in turn, so the parts are told apart with nothing written, but a dot added at the pivot changed the rod's and the bob's colours, and a gas is a mix of them ([research](../research/PLOTS.md)). It is set once for the whole animation, so no function can change it halfway, which is why [a window](window.md#each-shape-says-its-colour-and-thickness) has none.
+
+## A line's thickness is in pixels
+
+**The user's choice, Dec 31 2026: a line's thickness is in pixels, and 2 when left out,** whatever the scale of the simulation. Not built yet, until then it is in the simulation's units and has to be written:
+
+```
+line((0, 0), bob)                     # 2 pixels
+line((0, 0), bob, color = red)        # 2 pixels, red
+line((0, 0), bob, 3, red)             # 3 pixels
+```
+
+- **2 pixels for lines and 3 for dots, whatever the window's size** (the user's choice, the same day): size is relative to what a display can show, and making things look larger can come later, with a zoom. Weighed: growing with the window, the same picture only larger, but 3 is then 6. Where Windows enlarges everything, the whole window is, as before (told to the user).
+- **A circle's radius stays in the simulation's units,** and is always written, as its size usually means something (told to the user before the choice).
+
+**Why:** a simulation is there to be seen, whatever its scale, and a game draws in its own way anyway (the user's reason). A line looks the same for a molecule, a pendulum or an orbit, as a curve's in a plot does. The user saw 2 and 4 pixels side by side in a window, and found 4 overly thick. This changes the choice of Dec 30, the simulation's units for a thickness too. Weighed: keeping those, so a rod 2 cm thick is to scale with its bob, but beside a default in pixels `line((0, 0), bob, 3)` is then 3 metres, wider than the picture; and always written, but a line from the Sun to the Earth in metres then needs some 500 million. Left out: a default of 0.02 in the simulation's units, which fits a pendulum, but that line isn't seen and a molecule's fills the window ([research](../research/PLOTS.md)).
+
+## Many things as dots
+
+**The user's choice, Dec 31 2026: `dots` is given a list and a function saying where each one's dot is.** Not built yet:
+
+```
+drawGas(g: Gas) := dots(g.particles, p => p.position)
+drawPendulums(angles: List[f64]) := dots(angles, a => (sin(a), -cos(a)))
+```
+
+**Why:** what is animated may not be a position (the user's reason), and it reads as `time = p => p.time` does. A list of points needs `p => p`. Weighed: `dots(g.particles)`, looking for a field called `position`, the shortest, but an error for points or angles; and no `dots`, a loop making a list of circles, which works today and gives each its own size and colour, but takes four lines in every simulation ([research](../research/PLOTS.md)).
+
+**The user's choice, Dec 31 2026: a dot is 3 pixels across when its size isn't said,** seen beside 5 and 8 in a window. `size = 8` changes it. True sizes, as of balls that hit each other, are `circle`'s.
+
+## A box
+
+**The user's choice, Dec 31 2026: `box` draws the outline of a rectangle, given two opposite corners,** so the program says where a gas's walls are. Not built yet:
+
+```
+drawGas(g: Gas) := [box((0, 0), g.size), dots(g.particles, p => p.position)]
+```
+
+Its thickness and colour are a line's, 2 pixels and the shapes' colour when left out (told to the user before the choice).
+
+**Why:** nearly every simulation can use a box, so making its lines by hand each time is silly (the user's reason). Weighed: four `line`s, nothing new and a wall can be left out, which they still do, but eight corners to write. Left out: a frame round the whole view, as a gas half as wide as its view would miss a wall.
+
+## One shape or a list of them
+
+**The user's choice, Dec 31 2026: `draw` gives one shape or a list of them,** and `animate` lays a list over each other itself, the last on top:
+
+```
+drawBall(b: Ball) := circle((0, b.height), 0.1, red)
+drawPendulum(p: Pendulum) :=
+    bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
+    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
+```
+
+**Why:** the one coding knows which parts they want, makes them and hands them over, and `animate` does the rest (the user's reason); it is also the live plot's rule, one point or a list. This changes the choice of Dec 30, one `Picture` always. Weighed: always a list, `[circle(…)]`, nothing new in the language, but brackets round a single shape.
+
+**Rule (the user's go, Dec 31 2026, on ChatGPT's idea): what takes something to draw takes one or a list of them,** wherever both make sense.
+
+**It is written `draw: T -> Picture*`** (the user's choice, the same day): [one or several](one-or-many.md).
+
+**Still open:** whether `overlay` stays, for several shapes used as one, as a list inside a list is an error.

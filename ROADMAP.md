@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (animations.md)
-- **Then:** Decide first: do 2 pixels stay 2 in a larger window, or grow with it (animations.md)
+- **Next:** A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (shapes.md)
+- **Then:** `dots`, `box` (shapes.md) and `animateAll` (animations.md); the ideal gas rewritten
 
 ---
 
@@ -53,9 +53,8 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (animations.md)
-    - [ ] Decide first: do 2 pixels stay 2 in a larger window, or grow with it (animations.md)
-    - [ ] `dots`, `box` and `animateAll`; the ideal gas rewritten
+    - [ ] A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (shapes.md)
+    - [ ] `dots`, `box` (shapes.md) and `animateAll` (animations.md); the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
