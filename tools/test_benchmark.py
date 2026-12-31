@@ -61,6 +61,7 @@ class CaracalsProgramsTest(unittest.TestCase):
     def test_the_planets_fly_the_years_asked_for_with_the_exact_cube_and_the_fast_one(self):
         exact, fast = [example.source(ROOT, 30) for example in benchmark.EXAMPLES if example.file == "planets"]
         self.assertIn("while system.time < 30 do", exact)
+        self.assertNotIn("animate(", exact)
         self.assertIn("gap.length()³", exact)
         self.assertIn("fastPower(gap.length(), 3)", fast)
         self.assertEqual(fast.replace("fastPower(gap.length(), 3)", "gap.length()³"), exact)

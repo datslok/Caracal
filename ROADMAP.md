@@ -54,6 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] The planets moving on screen with trails, their table and checks kept; the benchmark's source follows
+        - [x] Their test runs the animation to its end, unseen
     - [ ] The drum and the two slits moving on screen, their calculations and checks kept
         - [ ] Decide first, researched: how a coloured surface is drawn in `animate`
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)

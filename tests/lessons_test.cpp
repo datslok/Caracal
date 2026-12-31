@@ -179,6 +179,7 @@ TEST(everyExampleRunsCleanly) {
 
 // After 12 years the barycenter, the masses' middle, still rests in (0, 0), and every planet's year is Kepler's, both
 // masses counted, within two steps: a lap is noted at the end of its step, and at y = 0, not where the Sun is.
+// Animated to its end unseen, at 1,000 frames and 2 million steps a second.
 TEST(thePlanetsKeepTheirBarycenterStillAndFollowKepler) {
     const std::string checks = R"(
 middle := Vec2(0, 0)
@@ -190,10 +191,14 @@ for i in 0 ..< distances.len() do
 print(distances)
 print(middle.length() < 1e-12, offTheLaw)
 )";
+    std::string example = bytesOf(repoFolder() / "examples" / "planets.car");
+    const std::string asWatched = "speed = 0.5)";
+    REQUIRE(example.find(asWatched) != std::string::npos);
+    example.replace(example.find(asWatched), asWatched.size(), "framesPerSecond = 1000, speed = 1000)");
     const std::filesystem::path folder = freshFolder("planets_checked");
-    std::ofstream(folder / "planets.car", std::ios::binary)
-        << bytesOf(repoFolder() / "examples" / "planets.car") << checks;
-    const ProgramRun run = runCaracal(folder, L"run planets.car --set color=never --set timeout=10");
+    std::ofstream(folder / "planets.car", std::ios::binary) << example << checks;
+    const ProgramRun run =
+        runCaracal(folder, L"run planets.car --set color=never --set timeout=10 --set showWindows=false");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
     // The distances are the Sun's, not the barycenter's.
