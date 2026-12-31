@@ -243,3 +243,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The start was janky,** as the user saw at once: 19 and 21 jumps of the two axes in the first second. Every test had passed, and photos after 3 and 20 seconds had shown nothing. Now an empty frame for a second, axes that at least double, and 5 seconds for the time.
 - **The user asked if 5 meant units or seconds:** it is seconds of watching, so `5 * speed` units; five units would be wrong for planets in years.
 - **Planted:** 22 more bugs. Three were missed at first and got a test each: an axis shrinking at the end that still had room, both ends running out at once, and a curve bending the other way, as the test only had a circle; it is a figure eight now.
+
+### `plot-bounds` (Dec 31 2026)
+
+- **A plot's bounds, `x = 10 .. 12`, `y = -1.5 .. 1.5`, either or both** ([live-plot.md](design/live-plot.md)): the user's ask, to see one feature along an axis. So the free axis fits only what is seen, or a tall peak elsewhere would squash the feature.
+- **Found by a test:** with both axes set none grows, so the first drawing rested on the window saying it holds no curve yet, and asked for point -1 where it said otherwise. It is drawn whole the first time now, whatever the window says.
+- **Planted:** eight bugs. Two were missed at first, the tests too loose: one took minus infinity for a place far away, one looked at how far across a line ends, not how high.

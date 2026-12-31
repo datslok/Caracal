@@ -158,10 +158,14 @@ animate(moved, add, m => overlay([]), settings, until = m => true, time = m => m
 }
 
 TEST(plotSettingsNoPlotCanHaveStopTheProgram) {
-    const std::pair<std::string, std::string> wrong[] = {{"portion = a", "0 < portion < 1"},
-                                                         {"portion = a - 1", "0 < portion < 1"},
-                                                         {"aspect = -a", "0 <= aspect < inf"},
-                                                         {"aspect = a * inf", "0 <= aspect < inf"}};
+    const std::pair<std::string, std::string> wrong[] = {
+        {"portion = a", "0 < portion < 1"},
+        {"portion = a - 1", "0 < portion < 1"},
+        {"aspect = -a", "0 <= aspect < inf"},
+        {"aspect = a * inf", "0 <= aspect < inf"},
+        {"x = a .. 0", "x.start == inf or -inf < x.start < x.end < inf"},
+        {"y = a .. 1", "y.start == inf or -inf < y.start < y.end < inf"},
+        {"y = -inf .. a", "y.start == inf or -inf < y.start < y.end < inf"}};
     std::size_t number = 0;
     for (const auto& [settings, check] : wrong) {
         const ProgramRun run =
@@ -295,6 +299,128 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 10, time = m =
     };
     CHECK(std::abs(firstEnd("plotTimeAcross", "m => (m, m % 2)") - (504 + 432 * 10.0 / 50)) < 0.01);
     CHECK(std::abs(firstEnd("plotTwiceTheTime", "m => (2 * m, m % 2)") - (504 + 432 * 20.0 / 25)) < 0.01);
+}
+
+// Two steps wide and one high, from the first picture on, which nothing has to be guessed for; then they never move.
+TEST(aPlotsBoundsHoldFromTheFirstPicture) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotBounds", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(x = 2 .. 4, y = 0 .. 1))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 30, time = m => m, plot = m => (m, m % 2))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 31u);
+    for (std::size_t steps = 0; steps < pictures.size(); ++steps) {
+        CHECK_EQUAL(pictures[steps].isCleared, steps == 0);
+        REQUIRE_EQUAL(pictures[steps].pieces.size(), 1u);
+        const Row& piece = pictures[steps].pieces.front();
+        const double from = static_cast<double>(steps == 0 ? 0 : steps - 1);
+        const double to = static_cast<double>(steps);
+        CHECK(isClose(piece, {504 + (from - 2) * 216, std::fmod(from, 2) == 0 ? 516.0 : 24.0, 504 + (to - 2) * 216,
+                              steps % 2 == 0 ? 516.0 : 24.0, 1}));
+    }
+}
+
+// Four pictures a second; the time's axis starts five seconds long, 20 of the clock's, so only the first picture, which
+// can't tell the time yet, is empty.
+TEST(withOnlyItsHeightSetAPlotAgainstTheTimeStartsAtOnce) {
+    const std::vector<Row> rows = rowsOf(plottedBy("plotOnlyUp", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 4, speed = 4, plot = PlotSettings(y = 0 .. 2))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m => m, plot = m => (m, m % 2))
+)"));
+    std::vector<Row> pieces;
+    std::ranges::copy_if(rows, std::back_inserter(pieces), [](const Row& row) { return row.size() == curveNumbers; });
+    REQUIRE_EQUAL(pieces.size(), 6u);
+    CHECK(isClose(pieces[0], {504, 516, 525.6, 270, 1}));
+    CHECK(isClose(pieces[5], {612, 270, 633.6, 516, 1}));
+}
+
+// A feature a hundredth high among values of 1,000: upwards the axis fits what lies between 10 and 12 alone, and the
+// empty second starts when the curve comes there.
+TEST(withOnlyItsWidthSetAPlotFitsWhatIsSeenThere) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotOnlyAcross", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(x = 10 .. 12))
+moved := 0
+feature(m: i64) :=
+    heights := [0.1, 0.115, 0.12]
+    return (m, if 10 <= m <= 12 then heights[m - 10] else 1000.0)
+animate(moved, add, m => overlay([]), settings, until = m => m >= 14, time = m => m, plot = feature)
+)"));
+    REQUIRE_EQUAL(pictures.size(), 15u);
+    for (std::size_t steps = 0; steps < 11; ++steps) {
+        CHECK(pictures[steps].pieces.empty());
+    }
+    // The last jump is at 12, when all the feature is there; from 10 to 11 to 12 it climbs through the plot.
+    CHECK(pictures[12].isCleared && !pictures[13].isCleared && !pictures[14].isCleared);
+    std::vector<double> heights;
+    for (const Row& piece : pictures[12].pieces) {
+        if (piece[2] > 503 && piece[2] < 937) {
+            heights.push_back(piece[3]);
+        }
+    }
+    REQUIRE_EQUAL(heights.size(), 3u);
+    CHECK(heights[0] < 516 && heights[0] - heights[1] > 100 && heights[1] - heights[2] > 30 && heights[2] > 24);
+}
+
+// From the third step on the curve is above the set height: an axis showing the time goes on, 5, 10 and 20 long, and
+// any other fits the thousandths seen before, not the 50 after.
+TEST(whatLeavesTheHeightSetMovesOnlyAnAxisShowingTheTime) {
+    const auto plotted = [](const std::string& name, const std::string& across) {
+        return picturesOf(plottedBy(name, R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1))
+moved := 0
+leaving(m: i64) := ()" + across + R"(, if m < 3 then 0.5 else 9.0)
+animate(moved, add, m => overlay([]), settings, until = m => m >= 12, time = m => m, plot = leaving)
+)"));
+    };
+    std::vector<std::size_t> jumps;
+    const std::vector<PlotPicture> time = plotted("plotLeavingTime", "m");
+    for (std::size_t steps = 0; steps < time.size(); ++steps) {
+        if (time[steps].isCleared) {
+            jumps.push_back(steps);
+        }
+    }
+    CHECK((jumps == std::vector<std::size_t>{1, 5, 10}));
+    std::vector<Row> newest;
+    for (const PlotPicture& picture : plotted("plotLeavingOther", "if m < 3 then m / 1000 else 50.0")) {
+        newest = picture.isCleared ? picture.pieces : newest;
+    }
+    REQUIRE(!newest.empty());
+    CHECK(newest.front()[2] > 700 && newest.front()[2] < 936 && std::abs(newest.front()[3] - 270) < 0.01);
+}
+
+// Both start at 0, but the second point tells them apart: the axis fits a thousandth, not five seconds.
+TEST(anAxisThatStartsAsTheTimeDoesIsNotTakenForIt) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotChance", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 1, time = m => m, plot = m => (m / 1000, 0.5))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 2u);
+    CHECK(pictures[0].pieces.empty());
+    REQUIRE_EQUAL(pictures[1].pieces.size(), 1u);
+    CHECK(isClose(pictures[1].pieces.front(), {504, 270, 864, 270, 1}));
+}
+
+// So far outside the bounds that its place has more digits than there are; the line there still goes straight up.
+TEST(aValueFarOutsideTheBoundsIsStillDrawnTowards) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFarOutside", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 3, plot = PlotSettings(x = 0 .. 4, y = 0 .. 0.000000001))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 3, time = m => m, plot = m => (m, if m == 1 then 1e299 else 0.0))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 2u);
+    const std::vector<Row>& pieces = pictures.back().pieces;
+    REQUIRE_EQUAL(pieces.size(), 3u);
+    CHECK(isClose({pieces[0][0], pieces[0][1], pieces[0][2]}, {504, 516, 612}) && pieces[0][3] < -1e14 &&
+          pieces[0][3] > -1e16);
+    CHECK(isClose({pieces[1][2], pieces[1][3], pieces[2][2], pieces[2][3]}, {720, 516, 828, 516}));
 }
 
 // Up and down at every step, so no two pieces are one line.
