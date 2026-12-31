@@ -173,6 +173,31 @@ TEST(everyExampleRunsCleanly) {
     }
 }
 
+// After 12 years the barycenter, the masses' middle, still rests in (0, 0), and every planet's year is Kepler's, both
+// masses counted, within two steps: a lap is noted at the end of its step, and at y = 0, not where the Sun is.
+TEST(thePlanetsKeepTheirBarycenterStillAndFollowKepler) {
+    const std::string checks = R"(
+middle := Vec2(0, 0)
+for body in system.bodies do middle += body.position * body.mass
+offTheLaw := 0
+for i in 0 ..< distances.len() do
+    year := sqrt(distances[i]^3 / (1 + system.bodies[i + 1].mass))
+    if not (year - 0.001 < system.bodies[i + 1].laps[0] < year + 0.001) then offTheLaw += 1
+print(distances)
+print(middle.length() < 1e-12, offTheLaw)
+)";
+    const std::filesystem::path folder = freshFolder("planets_checked");
+    std::ofstream(folder / "planets.car", std::ios::binary)
+        << bytesOf(repoFolder() / "examples" / "planets.car") << checks;
+    const ProgramRun run = runCaracal(folder, L"run planets.car --set color=never --set timeout=10");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+    // The distances are the Sun's, not the barycenter's.
+    if (!run.output.ends_with(textLines({"[0.387, 0.723, 1.0, 1.524, 5.203]", "true 0"}))) {
+        test::recordFailure("examples/planets.car", 1, "it printed:" + run.output);
+    }
+}
+
 // The particle box tests itself on 1,000 particles: none outside, each as fast as it started, exactly, as a wall only
 // turns a speed round. Then every gas's pressure is within 1% of the gas law's. A leak would end with exit code 102.
 // A window of the test's own counts the circles in each quarter of it, one gas to each, and those reaching outside it.

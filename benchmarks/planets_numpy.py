@@ -44,7 +44,10 @@ def main():
     distances = np.array([0.387, 0.723, 1.0, 1.524, 5.203])
     positions, velocities = np.zeros(6, dtype=complex), np.zeros(6, dtype=complex)
     positions[1:] = distances
-    velocities[1:] = 1j * np.sqrt(G / distances)
+    velocities[1:] = 1j * np.sqrt(G * (1 + masses[1:]) / distances)
+    # The barycenter at rest in (0, 0), as in the example.
+    positions -= (masses @ positions) / masses.sum()
+    velocities -= (masses @ velocities) / masses.sum()
     system = System(masses, positions, velocities)
     years = int(sys.argv[1])
     while system.time < years:
