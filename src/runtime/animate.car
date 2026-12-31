@@ -45,6 +45,15 @@ const farthestOutside := 1e15
 # In pixels, how far a point left out of a long curve may lie from the line drawn.
 const thinnedOff := 0.25
 
+# The same where the plot follows the newest part: the pieces are others in every picture there, so a curve standing
+# still would shimmer by as much.
+const thinnedOffFollowing := 0.05
+
+# Of the time a plot follows: the room ahead of the newest point, and the oldest part, which fades, in so many steps.
+const roomAhead := 0.1
+const fadingPart := 0.25
+const fadingSteps := 32
+
 # In pixels, of the curve and of the plot's frame.
 const curveThickness := 2
 const frameThickness := 1
@@ -110,10 +119,13 @@ PlotSettings := struct
     # From where to where it is seen; `inf .. inf` for an axis that fits itself.
     x: Interval[f64] = inf .. inf
     y: Interval[f64] = inf .. inf
+    # How much of the run is shown, the newest, in the simulation's own time; `inf` is all of it.
+    follow: f64 = inf
     check 0 < portion < 1
     check 0 <= aspect < inf
     check x.start == inf or -inf < x.start < x.end < inf
     check y.start == inf or -inf < y.start < y.end < inf
+    check follow > 0
 
 AnimationSettings := struct
     # How much of the world is shown, from where to where; it has to be said.
@@ -291,14 +303,43 @@ LivePlot := struct
     knownFrom: i64 = -1
     # How many of the points the window's curve holds.
     drawn: i64 = 0
+    # The length of the newest part, if only that is shown.
+    follow: f64 = inf
+    # When each point was, if a part is shown.
+    times: List[f64] = []
+    # The number of the first point shown.
+    first: i64 = 0
 
     add(mut self, point: (x: f64, y: f64), time: f64) :=
         self.points.append(point)
+        if self.isFollowing() then self.times.append(time)
         if point.x != time then self.isTimeAcross = false
         if not isDrawable(point) then return
         # An axis fits what the other's bounds let through, but the time is that of the whole run.
         if self.isTimeAcross or self.up.shows(point.y) then self.across.reach(point.x)
         if self.across.shows(point.x) then self.up.reach(point.y)
+
+    isFollowing(self) := self.follow < inf
+
+    # Where the part shown begins; before the run does, until that is as long.
+    oldest(self) := self.times[self.times.len() - 1] - self.follow
+
+    # Leaves out the points too old to be seen, all but the newest, which the curve comes from.
+    leaveOld(mut self) :=
+        oldest := self.oldest()
+        while self.first + 1 < self.times.len() and self.times[self.first + 1] <= oldest do self.first += 1
+
+    # An axis showing the time, moved to the part shown.
+    slide(mut self) :=
+        oldest := self.oldest()
+        self.across.low = if oldest > self.times[0] then oldest else self.times[0]
+        self.across.high = self.across.low + self.follow * (1 + roomAhead)
+
+    # How strong the curve is where it comes to the point with that number, from 0 to 1.
+    strength(self, number: i64) -> f64 :=
+        if not self.isFollowing() then return 1
+        part := (self.times[number] - self.oldest()) / (self.follow * fadingPart)
+        return -floor(-fadingSteps * clamp(part, 0 .. 1)) / fadingSteps
 
     # Whether no axis may jump in the next seconds. One point alone may have the time across by chance.
     isSettled(self) := self.up.isSet and (self.across.isSet or (self.isTimeAcross and self.points.len() > 1))
@@ -333,6 +374,10 @@ plotFrame(settings: AnimationSettings) -> Frame :=
 Stretch := struct
     start: (x: f64, y: f64)
     end: (x: f64, y: f64)
+    # How far a point may lie from the line.
+    off: f64
+    # From 0 to 1, how much of the curve's colour it has.
+    strength: f64 = 1
     # How far the end is from the start.
     length: f64 = 0
     # The directions from the start that pass near every point so far: between these two, once one point is far enough
@@ -351,24 +396,25 @@ Stretch := struct
         if not isBetween or length < self.length then return false
         self.end = point
         self.length = length
-        if length <= thinnedOff then return true
+        if length <= self.off then return true
         # The directions that pass just within reach of this point, on either side of it.
-        along := sqrt(length² - thinnedOff²)
-        left := (x * along - y * thinnedOff, y * along + x * thinnedOff)
-        right := (x * along + y * thinnedOff, y * along - x * thinnedOff)
+        along := sqrt(length² - self.off²)
+        left := (x * along - y * self.off, y * along + x * self.off)
+        right := (x * along + y * self.off, y * along - x * self.off)
         if not self.isNarrowed or self.left.x * left[1] < self.left.y * left[0] then self.left = left
         if not self.isNarrowed or self.right.x * right[1] > self.right.y * right[0] then self.right = right
         self.isNarrowed = true
         return true
 
     addTo(self, window: Window) :=
-        caracalWindowAddToCurve(window.number, self.start.x, self.start.y, self.end.x, self.end.y, curveThickness / 2)
+        caracalWindowAddToCurve(window.number, self.start.x, self.start.y, self.end.x, self.end.y, curveThickness / 2, self.strength)
 
 # The points from this one on, thinned, on the curve the window keeps.
 addToCurve(window: Window, live: LivePlot, frame: Frame, first: i64) :=
     scaleAcross := (frame.right - frame.left) / (live.across.high - live.across.low)
     scaleUp := (frame.bottom - frame.top) / (live.up.high - live.up.low)
-    stretch := Stretch((0, 0), (0, 0))
+    off := if live.isFollowing() then thinnedOffFollowing else thinnedOff
+    stretch := Stretch((0, 0), (0, 0), off)
     isStarted := false
     for i in first ..< live.points.len() do
         point := live.points[i]
@@ -379,12 +425,14 @@ addToCurve(window: Window, live: LivePlot, frame: Frame, first: i64) :=
         x := clamp((point.x - live.across.low) * scaleAcross, -farthestOutside .. farthestOutside)
         y := clamp((point.y - live.up.low) * scaleUp, -farthestOutside .. farthestOutside)
         place := (frame.left + x, frame.bottom - y)
+        strength := live.strength(i)
         if not isStarted then
-            stretch = Stretch(place, place)
+            stretch = Stretch(place, place, off, strength)
             isStarted = true
-        elif not stretch.takes(place) then
-            stretch.addTo(window)
-            stretch = Stretch(stretch.end, stretch.end)
+        elif strength != stretch.strength or not stretch.takes(place) then
+            # The first point alone is no piece of its own: it is as strong as the one it leads to.
+            if stretch.length > 0 then stretch.addTo(window)
+            stretch = Stretch(stretch.end, stretch.end, off, strength)
             stretch.takes(place)
     if isStarted then stretch.addTo(window)
 
@@ -412,7 +460,11 @@ drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictur
     if not live.across.isKnown() or not live.up.isKnown() then return
     if live.knownFrom < 0 then live.knownFrom = pictures
     if not isLast and not live.isSettled() and pictures - live.knownFrom < emptyFor * settings.framesPerSecond then return
-    grewAcross := live.across.grow(if live.isTimeAcross then timeShownFirst * settings.speed else 0.0)
+    isFollowing := live.isFollowing()
+    if isFollowing then live.leaveOld()
+    slides := isFollowing and live.isTimeAcross and not live.across.isSet
+    if slides then live.slide()
+    grewAcross := not slides and live.across.grow(if live.isTimeAcross then timeShownFirst * settings.speed else 0.0)
     grewUp := live.up.grow(0)
     zero := faded(settings, zeroStrength)
     if live.across.low < 0 < live.across.high then
@@ -422,10 +474,11 @@ drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictur
         y := frame.bottom + live.up.low * (frame.bottom - frame.top) / (live.up.high - live.up.low)
         plotLine(window, frame.left, y, frame.right, y, zero)
     caracalWindowClip(window.number, frame.left, frame.top, frame.right, frame.bottom)
-    # Only what is new is added, so a picture costs the same however long the curve is.
-    if live.drawn == 0 or grewAcross or grewUp or not caracalWindowHasCurve(window.number) then
+    # Only what is new is added, so a picture costs the same however long the curve is; one that fades is drawn anew,
+    # but only the part shown.
+    if isFollowing or live.drawn == 0 or grewAcross or grewUp or not caracalWindowHasCurve(window.number) then
         caracalWindowClearCurve(window.number)
-        addToCurve(window, live, frame, 0)
+        addToCurve(window, live, frame, live.first)
     elif live.drawn < live.points.len() then
         addToCurve(window, live, frame, live.drawn - 1)
     live.drawn = live.points.len()
@@ -447,7 +500,7 @@ catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothin
         before := time(state)
         step(state)
         run.steps += 1
-        if live.isShown then live.add(plot(state), time(state))
+        if live.isShown then live.add(plot(state), if hasClock then time(state) else (run.steps / stepsPerSecond))
         # One standing still would be stepped for ever.
         caracalClockMoved(not hasClock or time(state) > before)
         run.ended = until(state)
@@ -455,7 +508,7 @@ catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothin
 animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture*, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0, plot: T -> (x: f64, y: f64) = s => (0, 0)) -> nothing :=
     hasClock := not caracalIsLeftOut(time)
     run := Run(time(state))
-    live := LivePlot(not caracalIsLeftOut(plot), [], hasClock, axisWithin(settings.plot.x), axisWithin(settings.plot.y))
+    live := LivePlot(not caracalIsLeftOut(plot), [], hasClock, axisWithin(settings.plot.x), axisWithin(settings.plot.y), follow = settings.plot.follow)
     if live.isShown then live.add(plot(state), time(state))
     layout := layOut(1, settings, if live.isShown then settings.width * settings.plot.portion else 0.0)
     window := Window(settings.width, settings.height)

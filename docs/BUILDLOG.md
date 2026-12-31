@@ -249,3 +249,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A plot's bounds, `x = 10 .. 12`, `y = -1.5 .. 1.5`, either or both** ([live-plot.md](design/live-plot.md)): the user's ask, to see one feature along an axis. So the free axis fits only what is seen, or a tall peak elsewhere would squash the feature.
 - **Found by a test:** with both axes set none grows, so the first drawing rested on the window saying it holds no curve yet, and asked for point -1 where it said otherwise. It is drawn whole the first time now, whatever the window says.
 - **Planted:** eight bugs. Two were missed at first, the tests too loose: one took minus infinity for a place far away, one looked at how far across a line ends, not how high.
+
+### `plot-follow` (Dec 31 2026)
+
+- **`follow = 10` shows the newest part of the run,** sliding or as a trail, the oldest quarter fading ([live-plot.md](design/live-plot.md)). In the simulation's own time, the user's choice.
+- **The user struck out a con:** "a poor fit for something lasting a microsecond" was none, as `speed` has to be in that unit already.
+- **Fading is a strength in the kept curve,** not a colour for each piece: with colours, an old faint piece drawn over a crossing would hide what is under it, and each joint of two pieces would show.
+- **Its cost is lost in the noise,** at most 0.4 ms a picture ([measured](research/LONG_LIVE_PLOT.md#following)).
+- **Planted:** eleven bugs, all caught.
+- **No blind reader:** a setting of `animate`'s, no rule of the language.

@@ -19,6 +19,7 @@ using Row = std::vector<double>;
 
 // What the told window prints, a row a call; the calls it is asked are told apart by how many numbers they have.
 constexpr std::size_t curveNumbers = 5;
+constexpr std::size_t fadingNumbers = 6;
 constexpr std::size_t strokeNumbers = 8;
 const Row cleared = {-2};
 const Row shown = {1};
@@ -59,7 +60,7 @@ std::vector<PlotPicture> picturesOf(const std::string& output) {
     for (const Row& row : rowsOf(output)) {
         if (row == cleared) {
             pictures.back().isCleared = true;
-        } else if (row.size() == curveNumbers) {
+        } else if (row.size() == curveNumbers || row.size() == fadingNumbers) {
             pictures.back().pieces.push_back(row);
         } else if (row == shown) {
             pictures.emplace_back();
@@ -163,6 +164,8 @@ TEST(plotSettingsNoPlotCanHaveStopTheProgram) {
         {"portion = a - 1", "0 < portion < 1"},
         {"aspect = -a", "0 <= aspect < inf"},
         {"aspect = a * inf", "0 <= aspect < inf"},
+        {"follow = a - 1", "follow > 0"},
+        {"follow = a * nan", "follow > 0"},
         {"x = a .. 0", "x.start == inf or -inf < x.start < x.end < inf"},
         {"y = a .. 1", "y.start == inf or -inf < y.start < y.end < inf"},
         {"y = -inf .. a", "y.start == inf or -inf < y.start < y.end < inf"}};
@@ -421,6 +424,148 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 3, time = m =>
     CHECK(isClose({pieces[0][0], pieces[0][1], pieces[0][2]}, {504, 516, 612}) && pieces[0][3] < -1e14 &&
           pieces[0][3] > -1e16);
     CHECK(isClose({pieces[1][2], pieces[1][3], pieces[2][2], pieces[2][3]}, {720, 516, 828, 516}));
+}
+
+// The newest 8 of the time, with a tenth of room ahead: it stands still until 8 have passed, then slides. The oldest
+// quarter fades, by how old each piece's newer end is.
+TEST(aFollowingPlotSlidesWithTheTime) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFollow", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1, follow = 8))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 30, time = m => m, plot = m => (m, m % 2))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 31u);
+    for (int now = 1; now <= 30; ++now) {
+        const int first = std::max(0, now - 8);
+        const auto across = [first](int time) { return 504 + (time - first) * 432 / 8.8; };
+        const auto down = [](int time) { return time % 2 == 0 ? 516.0 : 24.0; };
+        std::vector<Row> expected;
+        for (int from = first; from < now; ++from) {
+            expected.push_back({across(from), down(from), across(from + 1), down(from + 1), 1});
+            const double strength = (from + 1 - (now - 8)) / 2.0;
+            if (strength < 1) {
+                expected.back().push_back(strength);
+            }
+        }
+        CHECK(pictures[now].isCleared);
+        checkRows(pictures[now].pieces, expected);
+    }
+}
+
+// Not of watching: ten of the clock's pass each second.
+TEST(aPlotFollowsTheSimulationsOwnTime) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFollowSpeed", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 10, plot = PlotSettings(follow = 20))
+moved := 100
+animate(moved, add, m => overlay([]), settings, until = m => m >= 150, time = m => m, plot = m => (m, m % 2))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 6u);
+    // From where the clock stood at the start, 100, to 110; then from 130 to 150.
+    CHECK_EQUAL(pictures[1].pieces.size(), 10u);
+    CHECK(std::abs(pictures[1].pieces.front()[0] - 504) < 0.01);
+    CHECK(std::abs(pictures[1].pieces.back()[2] - (504 + 432 * 10.0 / 22)) < 0.01);
+    CHECK_EQUAL(pictures[5].pieces.size(), 20u);
+    CHECK(std::abs(pictures[5].pieces.front()[0] - 504) < 0.01);
+    CHECK(std::abs(pictures[5].pieces.back()[2] - (504 + 432 * 20.0 / 22)) < 0.01);
+}
+
+TEST(withoutAClockAPlotFollowsSixtyStepsASecond) {
+    const std::string drawn = plottedBy("plotFollowNoClock", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1)
+moved := 0
+run := Run(0)
+live := LivePlot(true, [], false, Axis(), Axis(), follow = 1)
+catchUp(moved, run, live, add, m => false, m => 0, m => (m, m), false, 3, settings)
+print(live.times.len(), live.times[59], live.times[179])
+)");
+    checkRows(rowsOf(drawn), {{180, 1, 3}});
+}
+
+// Half of each round of a circle, on axes that stand still. Every point of it lies on a piece as strong as its age
+// says, and nothing is left where it was before.
+TEST(aFollowingPhasePortraitIsATrail) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotTrail", R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1100, plot = PlotSettings(follow = 500))
+moved := 0
+add(mut m: i64) := m += 1
+turn(m: i64) := (cos(2 * pi * m / 1000), sin(2 * pi * m / 1000))
+animate(moved, add, m => overlay([]), settings, until = m => m >= 11000, time = m => m, plot = turn)
+)"));
+    REQUIRE_EQUAL(pictures.size(), 11u);
+    for (int number = 2; number <= 10; ++number) {
+        const std::vector<Row>& pieces = pictures[number].pieces;
+        const int now = 1100 * number;
+        CHECK(pieces.size() > 50 && pieces.size() < 300);
+        // The nearest piece to a point of the run, how far from it, and how strong it is.
+        const auto nearest = [&pieces](int time) {
+            const double angle = 2 * 3.14159265358979323846 * time / 1000;
+            std::pair<double, double> best = {1000, 0};
+            for (const Row& piece : pieces) {
+                // Both axes from -1.5 to 1.5, the plot 432 by 492 pixels.
+                const double away =
+                    distanceTo(piece, 504 + (std::cos(angle) + 1.5) * 144, 516 - (std::sin(angle) + 1.5) * 164);
+                best = std::min(best, {away, piece.size() == curveNumbers ? 1 : piece.back()});
+            }
+            return best;
+        };
+        for (int age = 0; age < 500; age += 3) {
+            const auto [away, strength] = nearest(now - age);
+            CHECK(away < 0.06);
+            CHECK(std::abs(strength - std::min(1.0, (500 - age) / 125.0)) < 0.07);
+        }
+        CHECK(nearest(now - 750).first > 100);
+        CHECK_EQUAL(pieces.back().size(), curveNumbers);
+    }
+}
+
+// What stands in the bounds of the newest 10 is seen, and nothing once those have left them.
+TEST(aFollowingPlotsBoundsHold) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFollowBounds", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(x = 0 .. 20, y = 0 .. 1, follow = 10))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 40, time = m => m, plot = m => (m, m % 2))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 41u);
+    CHECK_EQUAL(pictures[15].pieces.size(), 10u);
+    CHECK(std::abs(pictures[15].pieces.front()[0] - (504 + 432 * 5.0 / 20)) < 0.01);
+    CHECK(std::abs(pictures[15].pieces.back()[2] - (504 + 432 * 15.0 / 20)) < 0.01);
+    for (const Row& piece : pictures[31].pieces) {
+        CHECK(piece[0] > 936 && piece[2] > 936);
+    }
+}
+
+// The point at 4 stands alone between two gaps: a dot, 1 of the 2 from gone that the fading takes.
+TEST(aFollowingPlotKeepsItsGaps) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFollowGaps", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1, follow = 8))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 11, time = m => m, plot = m => (m, if m == 3 or m == 5 then nan else (m % 2)))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 12u);
+    const std::vector<Row>& pieces = pictures.back().pieces;
+    REQUIRE_EQUAL(pieces.size(), 6u);
+    CHECK(isClose(pieces[0], {504 + 432 / 8.8, 516, 504 + 432 / 8.8, 516, 1, 0.5}));
+    CHECK(isClose(pieces[1], {504 + 3 * 432 / 8.8, 516, 504 + 4 * 432 / 8.8, 24, 1}));
+}
+
+// The newest piece is seen whole, however short the time shown.
+TEST(aPlotFollowingLessThanAStepShowsTheNewestPiece) {
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFollowLittle", R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(x = 0 .. 2, y = 0 .. 2, follow = 0.25))
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 9, time = m => m, plot = m => (m % 2, m % 3))
+)"));
+    REQUIRE_EQUAL(pictures.size(), 10u);
+    for (std::size_t steps = 1; steps < pictures.size(); ++steps) {
+        REQUIRE_EQUAL(pictures[steps].pieces.size(), 1u);
+        CHECK_EQUAL(pictures[steps].pieces.front().size(), curveNumbers);
+    }
 }
 
 // Up and down at every step, so no two pieces are one line.

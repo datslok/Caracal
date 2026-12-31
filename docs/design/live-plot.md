@@ -93,17 +93,32 @@ plot = PlotSettings(x = 10 .. 12)                    # only across; upwards it f
 
 **Why:** a pendulum's two axes jumped 19 and 21 times in the first second. Weighed: a hidden copy run 5 seconds ahead, with a curve from the start and no jump in it, but a heavy simulation opens its window later, and a `print` in `step` is seen twice. Left out: one smallest size for every axis, as 1 suits radians, but a vibration of a nanometre would be a flat line.
 
-**The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away. A setting; `follow` is its working name. Not built yet:
+## Following the newest part
+
+**The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away. Built the same day:
 
 ```
 settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(follow = 10))    # the newest 10 seconds
 ```
+
+**The user's choice, the same day: `follow` counts the simulation's own time,** as the axis and `x` do. Planets in years with `speed = 0.5` and `follow = 10` show 10 years, 20 seconds of watching. **Why:** the number written is the length the axis shows, at any speed. Weighed: seconds of watching, sliding equally fast on the screen for every simulation, but the axis then shows 5 years where 10 was written, and `speed` changes how much is seen.
 
 - **The room ahead** is a tenth of the time shown, chosen by Caracal; a plot that isn't against the time needs none, as nothing slides.
 - **Only the oldest quarter fades,** the rest keeps its full colour.
 - **The axis upwards grows in jumps** and never shrinks, as above.
 
 **Why:** in a long simulation, watched for 30 minutes, one may only care about the last 10 seconds (the user's reason). It draws only the part shown, and a swing keeps its width. A phase portrait becomes a trail that shows which way it goes.
+
+Told to the user before the go:
+
+- **The axis has its full length from the start,** 11 for `follow = 10`: the curve grows into it, and slides from 10 on.
+- **It fades by age:** at `follow = 10` from 7.5 on, gone at 10. Where the curve crosses itself the stronger part is seen, so an old trail never covers a new one.
+- **Bounds hold beside it:** against the time, `x = 0 .. 20` leaves the plot empty after 30, with no message.
+- **Without a `time`** 60 steps are a second, as in `animate`. A plot against the time can't be told from others then, so its axis grows and doesn't slide.
+- **Left out it is `inf`,** the whole run; 0 or less stops the program where the settings are made.
+- **Every point is still kept,** with its time.
+
+As built, told to the user, not reviewed: with [no bounds upwards](#its-bounds) the first second is empty here too, and a piece of the curve is as strong as its newer end, so the newest is always seen whole.
 
 ## As built
 

@@ -91,3 +91,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [x] Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
         - [x] Decided: `x = 0 .. 20, y = -1.5 .. 1.5`, either or both, and they hold (live-plot.md)
+- [x] The live plot follows the newest part, the oldest fading, `follow = 10` in the simulation's time (live-plot.md)

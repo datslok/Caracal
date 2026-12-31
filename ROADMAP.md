@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
-- **Then:** Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+- **Next:** Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+- **Then:** The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
         - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)

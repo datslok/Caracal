@@ -12,8 +12,9 @@ toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, gr
 toldStroke(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, red: i64, green: i64, blue: i64) :=
     print(startX, startY, endX, endY, radius, red, green, blue)
 toldClip(number: i64, left: f64, top: f64, right: f64, bottom: f64) := print(left, top, right, bottom)
-toldAddToCurve(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64) :=
-    print(startX, startY, endX, endY, radius)
+toldAddToCurve(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, strength: f64) :=
+    if strength == 1 then print(startX, startY, endX, endY, radius)
+    else print(startX, startY, endX, endY, radius, strength)
 toldDrawCurve(number: i64, red: i64, green: i64, blue: i64) := print(red, green, blue)
 toldHasCurve(number: i64) := true
 toldClearCurve(number: i64) := print(-2)

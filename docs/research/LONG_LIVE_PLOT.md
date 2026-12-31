@@ -42,3 +42,14 @@ Against the time the axis grows for as long as it runs, so how it grows decides 
 
 - **In jumps, to the next round number:** a second to 126 seconds took 22 jumps, about ten for each tenfold. They get rarer as it goes, so all the drawing again together grows with the points, not with the points times the pictures.
 - **Always ending at the newest point:** everything is drawn again at every picture, and the marks slide to the left.
+
+## Following
+
+The newest 10 seconds alone, `follow = 10`, 10,000 points at steps of 0.001, drawn again at every picture (Dec 31 2026, the laptop, window hidden, the pendulum of `examples/pendulum.car`). Whole runs, the start counted, each run twice:
+
+| Run | Pictures | No plot | Against the time | Angle and speed |
+|---|---|---|---|---|
+| 60 seconds | 3,600 | 5.5 and 5.0 s | 5.3 and 5.1 s | 5.0 and 5.2 s |
+| 600 seconds | 36,000 | 35.6 and 46.6 s | not run | 48.0 and 46.8 s |
+
+The plot's cost is within the noise: at most 0.4 ms a picture, and no more in a run ten times as long.
