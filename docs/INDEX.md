@@ -111,6 +111,7 @@
 | [research/GAME_WINDOW.md](research/GAME_WINDOW.md) | A window, keys and squares for snake: who has the loop in raylib, LÖVE and Pygame Zero, what is asked of Windows, scaled screens, tests with no window seen, a busy program |
 | [research/WINDOW_SHAPES.md](research/WINDOW_SHAPES.md) | Smooth lines and filled circles: how seven drawing tools write them, colour and thickness, smooth edges by distance, a place as numbers or a point tried in Caracal |
 | [research/ONE_OR_A_LIST.md](research/ONE_OR_A_LIST.md) | A function taking one thing or a list of them, for `draw`: four languages and matplotlib, overloads, two spellings |
+| [research/LONG_LIVE_PLOT.md](research/LONG_LIVE_PLOT.md) | Drawing a live plot of very many points: ways of thinning tried on a phase portrait, with times; how an axis grows |
 | [research/PLOTS.md](research/PLOTS.md) | How a plot is written: who keeps a live plot's points in five tools, the pendulum beside its plot tried both ways, what many points cost |
 | [research/WRITTEN_LISTS.md](research/WRITTEN_LISTS.md) | Does a written list convert its elements to the type it is given: C#, Java, Go, Rust, C++, Swift; what Caracal did before |
 | [research/STRUCT_AS_TUPLE.md](research/STRUCT_AS_TUPLE.md) | May a `Vec2` pass where `(x: f64, y: f64)` is expected: Go, TypeScript, D, Scala, C#, Swift, Nim, Zig; what Caracal does today; what follows from decided rules |

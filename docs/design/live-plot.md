@@ -34,4 +34,27 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **One line in one colour is built first** (the user's choice, the same day).
 
+## How its axes grow
+
+**The user's choice, Dec 31 2026: the plot shows the whole run, and an axis grows in jumps, to a round number with a little room beyond the curve.** Not built yet:
+
+- **The curve stands still between two jumps** and grows into the empty part.
+- **A little room is always left** (the user's wish), so the curve never touches the plot's edge.
+- **An axis never shrinks.**
+- **What is drawn stays drawn:** a picture costs what is new in it, however long the run. Only when an axis jumps is the whole curve drawn again, thinned: points on a nearly straight stretch become one line, a quarter of a pixel off at most, which suits a curve that turns back too. Every point is still kept.
+
+**Why:** a million points then cost a picture under 1 ms instead of 33 to 66 ([measured](../research/LONG_LIVE_PLOT.md)). Weighed: an axis that always ends at the newest point, so the plot is always full, but the whole curve squeezes together all the time and is drawn again at each picture.
+
+**The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away. A setting; `follow` is its working name. Not built yet:
+
+```
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(follow = 10))    # the newest 10 seconds
+```
+
+- **The room ahead** is a tenth of the time shown, chosen by Caracal; a plot that isn't against the time needs none, as nothing slides.
+- **Only the oldest quarter fades,** the rest keeps its full colour.
+- **The axis upwards grows in jumps** and never shrinks, as above.
+
+**Why:** in a long simulation, watched for 30 minutes, one may only care about the last 10 seconds (the user's reason). It draws only the part shown, and a swing keeps its width. A phase portrait becomes a trail that shows which way it goes.
+
 **Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

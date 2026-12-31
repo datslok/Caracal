@@ -53,8 +53,11 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
+    - [x] Decided: the live plot's axes grow in jumps, only what is new drawn; following a setting (live-plot.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
+        - [ ] A curve kept on the window from picture to picture, its edges staying smooth (LONG_LIVE_PLOT.md)
+        - [ ] `plot` in `animate`, beside the picture, its axes growing in jumps, a long curve thinned
+    - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
         - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
