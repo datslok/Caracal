@@ -35,6 +35,8 @@ animate(ball, fall, b => circle(b.height, 0.1, (230, 80, 70)), settings)
 # note at 21: b is a Ball in this copy, made by the call (26)
 animate(ball, fall, b => circle((0, b.height)), settings)
 animate(ball, fall, b => line((0, 0), (0, b.height)), settings)
+# message at 54: wrong-argument-type: `line` takes an f64 here, but this is a tuple (whole number, whole number, whole number) (13)
+# note at 21: b is a Ball in this copy, made by the call (47)
 animate(ball, fall, b => line((0, 0), (0, b.height), (230, 80, 70)), settings)
 
 # Its names are built in, but `Stroke`, which only animate.car knows.

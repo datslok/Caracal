@@ -7,22 +7,27 @@ const stepsPerSecond := 60
 # The colour of what was given none. Not -1, which a colour faded past black may reach.
 const noColor := (-9223372036854775807, 0, 0)
 
+# In pixels: of every shape that isn't a dot, unless it says its own.
+const defaultThickness := 2
+
 # A line with round ends, everything within the radius of it; a circle where its two ends are one.
 Stroke := struct
     start: (x: f64, y: f64)
     end: (x: f64, y: f64)
     radius: f64
+    # Else the radius is in the simulation's units, as the ends always are.
+    radiusInPixels: bool
     color: (red: i64, green: i64, blue: i64)
 
-# The one type for all that can be shown, in the simulation's own units.
+# The one type for all that can be shown.
 Picture := struct
     strokes: List[Stroke]
 
-line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
-    return Picture([Stroke(start, end, thickness / 2, color)])
+line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64 = defaultThickness, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
+    return Picture([Stroke(start, end, thickness / 2, true, color)])
 
 circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
-    return Picture([Stroke(center, center, radius, color)])
+    return Picture([Stroke(center, center, radius, false, color)])
 
 # Pictures laid over each other, the last on top.
 overlay(pictures: List[Picture]) -> Picture :=
@@ -73,7 +78,8 @@ drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings)
         for stroke in picture.strokes do
             start := (side + (stroke.start.x - settings.x.start) * scale, strip + (stroke.start.y - settings.y.start) * scale)
             end := (side + (stroke.end.x - settings.x.start) * scale, strip + (stroke.end.y - settings.y.start) * scale)
-            window.line(start, end, 2 * stroke.radius * scale, if stroke.color == noColor then unsaid else stroke.color)
+            radius := if stroke.radiusInPixels then stroke.radius else (stroke.radius * scale)
+            window.line(start, end, 2 * radius, if stroke.color == noColor then unsaid else stroke.color)
     # Over the shapes reaching out of the view: left, right, top and bottom.
     caracalWindowFill(window.number, 0, 0, side, settings.height, fill.red, fill.green, fill.blue)
     caracalWindowFill(window.number, settings.width - side, 0, settings.width, settings.height, fill.red, fill.green, fill.blue)
