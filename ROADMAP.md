@@ -14,8 +14,8 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
-- **Next:** The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
+- **Next:** The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
 - **Then:** Decide first: the number of points changing while it runs, an error or not
 
 ---
@@ -54,7 +54,6 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
-        - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line

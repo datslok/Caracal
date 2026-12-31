@@ -75,7 +75,11 @@ while system.time < 12 do system.step(0.0005)
 # M is the Sun's mass and m the planet's. Only Jupiter's shows: it takes two days off its twelve years.
 table := []
 for i in 0 ..< distances.len() do
-    table.append([distances[i], system.bodies[i + 1].laps[0], √(distances[i]³ / (1 + system.bodies[i + 1].mass))])
+    body := system.bodies[i + 1]
+    d := distances[i]
+    measured := body.laps[0]
+    predicted := √(d³ / (1 + body.mass))
+    table.append([d, measured, predicted])
 print(table, decimals = 2, aligned = true)
 
 # The thing in a list that scores highest: a look at it where it lies, not a copy.
