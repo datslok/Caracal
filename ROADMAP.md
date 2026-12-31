@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Its background colour and a default style, in `AnimationSettings` (animations.md)
-- **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
+- **Next:** Decide first: how a function says it takes one thing or a list of them (ONE_OR_A_LIST.md)
+- **Then:** A function given may give back one thing or a list of them
 
 ---
 
