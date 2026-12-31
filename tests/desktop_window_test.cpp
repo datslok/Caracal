@@ -48,20 +48,25 @@ std::vector<std::string> rowsAfterFilling(const runtime::Box& box, double scale 
     return rowsOf(picture, red);
 }
 
-// How red each dot of a 6 by 4 picture is after a stroke, 00 to FF.
-std::vector<std::string> redsAfterStroke(const runtime::Stroke& stroke) {
-    std::vector<std::uint32_t> dots(6 * 4, black);
-    const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
-    runtime::drawStroke(picture, stroke, 1.0, red);
+// How red each dot is, 00 to FF, row by row.
+std::vector<std::string> redsOf(const runtime::Picture& picture) {
     std::vector<std::string> rows;
     for (int row = 0; row < picture.height; ++row) {
         std::string text;
         for (int column = 0; column < picture.width; ++column) {
-            text += std::format("{:02X} ", dots[row * picture.width + column] >> 16);
+            text += std::format("{:02X} ", picture.dots[row * picture.width + column] >> 16);
         }
         rows.push_back(text);
     }
     return rows;
+}
+
+// Of a 6 by 4 picture.
+std::vector<std::string> redsAfterStroke(const runtime::Stroke& stroke) {
+    std::vector<std::uint32_t> dots(6 * 4, black);
+    const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
+    runtime::drawStroke(picture, stroke, 1.0, red);
+    return redsOf(picture);
 }
 
 // How much of a dot a stroke covers, straight from its distance: the rule in docs/architecture/desktop-window.md, with
@@ -707,4 +712,142 @@ TEST(aProgramWithoutAWindowCarriesNoneOfIt) {
     CHECK(bytesOf(build("noWindow", "print(42)\n").executable).find("user32.dll") == std::string::npos);
     const Built built = buildWith("withWindow", "window := Window(100, 80)\n", hidden());
     CHECK(bytesOf(built.executable).find("user32.dll") != std::string::npos);
+}
+
+// Drawn over a hundred times, as a pendulum's phase portrait is, a smooth edge stays as it was the first time.
+TEST(aCurveDrawnOverAndOverKeepsItsSmoothEdge) {
+    std::vector<unsigned char> parts(6 * 4, 0);
+    const runtime::Cover cover = {.parts = parts.data(), .width = 6, .height = 4};
+    const auto drawnTimes = [&cover](int times) {
+        for (int time = 0; time < times; ++time) {
+            runtime::coverStroke(cover, {.startX = 1.5, .startY = 2, .endX = 3.5, .endY = 2, .radius = 0.5}, 1.0);
+        }
+        std::vector<std::uint32_t> dots(6 * 4, black);
+        const runtime::Picture picture = {.dots = dots.data(), .width = 6, .height = 4};
+        runtime::drawCover(picture, cover, 1.0, red);
+        return redsOf(picture);
+    };
+    const std::vector<std::string> once = {"00 00 00 00 00 00 ", "00 80 80 80 00 00 ", "00 80 80 80 00 00 ",
+                                           "00 00 00 00 00 00 "};
+    CHECK_EQUAL(drawnTimes(1), once);
+    CHECK_EQUAL(drawnTimes(100), once);
+}
+
+// Drawn once, a curve looks as a stroke does, on what is under it too; two pieces crossing cover the most of either.
+TEST(aCurveLooksAsItsStrokesDo) {
+    std::mt19937 random(20261231);
+    const auto between = [&random](double low, double high) { return low + (high - low) * (random() / 4294967296.0); };
+    constexpr int width = 40;
+    constexpr int height = 30;
+    constexpr std::uint32_t under = 0x204060;
+    int wrong = 0;
+    for (int round = 0; round < 300; ++round) {
+        const double scale = round % 3 == 0 ? 1.5 : 1.0;
+        const auto stroke = [&between] {
+            return runtime::Stroke{.startX = between(-10, 50),
+                                   .startY = between(-10, 40),
+                                   .endX = between(-10, 50),
+                                   .endY = between(-10, 40),
+                                   .radius = between(0, 4)};
+        };
+        const runtime::Stroke first = stroke();
+        const runtime::Stroke second = stroke();
+        std::vector<unsigned char> parts(width * height, 0);
+        const runtime::Cover cover = {.parts = parts.data(), .width = width, .height = height};
+        runtime::coverStroke(cover, first, scale);
+        runtime::coverStroke(cover, second, scale);
+        std::vector<std::uint32_t> dots(width * height, under);
+        runtime::drawCover({.dots = dots.data(), .width = width, .height = height}, cover, scale, red);
+        for (int dot = 0; dot < width * height; ++dot) {
+            const double x = dot % width + 0.5;
+            const double y = dot / width + 0.5;
+            const double covered = std::max(coveredBy(first, scale, x, y), coveredBy(second, scale, x, y));
+            const double wantedRed = 0x20 + (255 - 0x20) * covered;
+            const double wantedBlue = 0x60 * (1 - covered);
+            const bool isRight = std::abs((dots[dot] >> 16) - wantedRed) <= 1.5 &&
+                                 std::abs((dots[dot] & 0xFF) - wantedBlue) <= 1.5;
+            wrong += isRight ? 0 : 1;
+        }
+    }
+    CHECK_EQUAL(wrong, 0);
+}
+
+// Drawn on the window once and shown in every frame after, until it is taken away.
+TEST(aCurveStaysFromFrameToFrame) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    const auto shownAt = [&](double x, double y) {
+        runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+        window.show();
+        return inside.shown
+            .dots[static_cast<int>(y * inside.scale) * inside.shown.width + static_cast<int>(x * inside.scale)];
+    };
+    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    CHECK_EQUAL(shownAt(30, 20), black);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 40, 20, 5);
+    CHECK(runtime::caracalWindowHasCurve(window.number) != 0);
+    CHECK_EQUAL(shownAt(30, 20), red);
+    runtime::caracalWindowAddToCurve(window.number, 40, 20, 60, 20, 5);
+    CHECK_EQUAL(shownAt(30, 20), red);
+    CHECK_EQUAL(shownAt(50, 20), red);
+    runtime::caracalWindowClearCurve(window.number);
+    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    CHECK_EQUAL(shownAt(30, 20), black);
+    // Begun again after that, with nothing of the old one.
+    runtime::caracalWindowAddToCurve(window.number, 40, 60, 60, 60, 5);
+    CHECK_EQUAL(shownAt(50, 60), red);
+    CHECK_EQUAL(shownAt(50, 20), black);
+}
+
+TEST(aCurveStaysWithinTheClip) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    const auto redAt = [&inside](double x, double y) {
+        return inside.shown.dots[static_cast<int>(y * inside.scale) * inside.shown.width +
+                                 static_cast<int>(x * inside.scale)] == red;
+    };
+    runtime::caracalWindowClip(window.number, 20, 0, 60, 80);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 100, 20, 5);
+    window.show();
+    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    window.show();
+    CHECK(!redAt(10, 20));
+    CHECK(redAt(30, 20));
+    CHECK(!redAt(70, 20));
+    // Shown through a narrower one, the curve itself unchanged.
+    runtime::caracalWindowClip(window.number, 40, 0, 100, 80);
+    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    window.show();
+    CHECK(!redAt(30, 20));
+    CHECK(redAt(50, 20));
+}
+
+// On another screen the dots are others, so the curve has to be drawn again, and the program can ask.
+TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
+    const HiddenWindow window(100, 80);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
+    RECT suggested = {.left = 10, .top = 10, .right = 300, .bottom = 300};
+    SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(144, 144), reinterpret_cast<LPARAM>(&suggested));
+    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    runtime::caracalWindowAddToCurve(window.number, 90, 70, 100, 80, 5);
+    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    window.show();
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    CHECK_EQUAL(inside.shown.dots[150 * 120 - 1], red);
+}
+
+TEST(aClosedWindowHasNoCurve) {
+    const HiddenWindow window(100, 80);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
+    runtime::caracalWindowClose(window.number);
+    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
+    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    // The next window in its place starts with none; and a window that isn't there has none.
+    const HiddenWindow next(60, 40);
+    CHECK(runtime::caracalWindowHasCurve(next.number) == 0);
+    runtime::caracalWindowAddToCurve(1000, 20, 20, 60, 20, 5);
+    runtime::caracalWindowClearCurve(1000);
+    CHECK(runtime::caracalWindowHasCurve(1000) == 0);
 }
