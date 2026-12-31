@@ -249,6 +249,95 @@ TEST(settingsNoAnimationCanHaveStopTheProgram) {
     }
 }
 
+// 60 steps a second and 60 pictures, unless the settings say otherwise: two pictures after the first of each.
+TEST(whatTheSettingsLeaveOutIsSixtyStepsASecond) {
+    const ProgramRun run = animated("animateDefaults", R"(add(mut n: i64) := n += 1
+n := 0
+animate(n, add, n => overlay([]), AnimationSettings(x = 0 .. 1, y = 0 .. 1))
+print(n)
+animate(n, add, n => overlay([]), AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 30))
+print(n)
+animate(n, add, n => overlay([]), AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 30, speed = 2))
+print(n)
+)",
+                                    3);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "2\n6\n14\n");
+}
+
+TEST(theClockMayStartBelowZeroButNeverRunBackwards) {
+    const std::string clock = counting + R"(
+shift(mut t: f64) := t += 0.0625
+back(mut t: f64) := t -= 0.0625
+t := -50.0
+)";
+    const ProgramRun run = animated("animateBelowZero", clock + R"(
+animate(t, shift, t => overlay([]), settings, until = t => t >= -49.5, time = t => t)
+print(t)
+)",
+                                    7);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "-49.5\n");
+    const ProgramRun backwards =
+        animated("animateBackwards", clock + "animate(t, back, t => overlay([]), settings, time = t => t)\n");
+    CHECK(backwards.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
+}
+
+// Its answer would rest on a clock gone wrong.
+TEST(theClockIsCheckedBeforeUntilIsAsked) {
+    const ProgramRun run = animated("animateStuckLast", counting + R"(
+animate(counter, stepCounter, drawCounter, settings, until = c => c.steps == 4, time = c => clamp(c.steps, 0 .. 3))
+)");
+    CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
+}
+
+TEST(anAnimationsOverlaysInsideOverlaysKeepTheirOrder) {
+    const std::string drawn = drawnBy("animateOverlays", R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50)
+moved := 0
+add(mut m: i64) := m += 1
+spot(x: f64) := circle((x, 0), 0.5, ink)
+shapes(m: i64) := overlay([spot(0.1), overlay([spot(0.2), spot(0.3)]), spot(0.4)])
+animate(moved, add, shapes, settings, until = m => true, time = m => m)
+)");
+    CHECK(drawn.starts_with("10.0 100.0 10.0 100.0 50.0 255 0 0\n20.0 100.0 20.0 100.0 50.0 255 0 0\n" +
+                            std::string("30.0 100.0 30.0 100.0 50.0 255 0 0\n40.0 100.0 40.0 100.0 50.0 255 0 0\n")));
+}
+
+// The program's own is moved, whatever it is and wherever it lies.
+TEST(anythingThatChangesCanBeAnimated) {
+    const ProgramRun run = animated("animateStates", counting + R"(
+add(mut n: i64) := n += 1
+grow(mut xs: List[i64]) := xs.append(xs.len())
+next(mut p: (i64, i64)) := p = (p[1], p[0] + p[1])
+xs := [0]
+animate(xs, grow, xs => overlay([]), settings, until = xs => xs.len() >= 4)
+pair := (0, 1)
+animate(pair, next, p => overlay([]), settings, until = p => p[0] >= 5)
+animate(counter.steps, add, n => overlay([]), settings, until = n => n >= 3)
+animate(xs[1], add, n => overlay([]), settings, until = n => n >= 9)
+animate(settings = settings, draw = n => overlay([]), step = add, state = xs[0], until = n => n >= 2)
+print(xs, pair, counter.steps)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[2, 9, 2, 3] (5, 8) 3\n");
+}
+
+TEST(aProgramsOwnPictureIsNotTheAnimations) {
+    const ProgramRun run = animated("animateOwnPicture", R"(Picture := struct
+    price: i64
+overlay(a: i64, b: i64) := a + b
+raise(mut p: Picture) := p.price = overlay(p.price, 1)
+show(p: Picture) := circle((0, 0), 0.5, (255, 0, 0))
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+mona := Picture(7)
+animate(mona, raise, show, settings, until = p => p.price >= 9)
+print(mona)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "Picture(price = 9)\n");
+}
+
 // The program's own come first, whatever they are; the ones animate.car uses stay its own.
 TEST(aProgramsOwnNamesWinOverTheAnimations) {
     const ProgramRun run = animated("animateOwnNames", counting + R"(

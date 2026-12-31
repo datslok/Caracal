@@ -156,7 +156,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **One line in one colour is built first** (the user's choice, the same day); several wait until a function given may give back one thing or a list of them.
 
-**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`. Not built yet:
+**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
 
 ```
 drawPendulum(p: Pendulum) :=
@@ -172,10 +172,13 @@ drawPendulum(p: Pendulum) :=
 
 **As built,** told to the user, not reviewed:
 
-- **The window is 960 by 540** when the settings don't say, and the background black.
+- **The window is 960 by 540, `framesPerSecond` 60,** when the settings don't say, and the background black.
 - **An empty or endless view, a `speed` or a `framesPerSecond` of 0 or less** stops the program where the settings are made.
 - **What reaches out of the view isn't seen,** also where the window is larger than the view.
 - **The state `until` was true for is drawn** before the window closes.
+- **The clock is checked before `until` is asked,** so a last step that leaves it standing is an error too.
+- **The state may be a part of a variable,** a field or an element, but no slice.
+- **A step that gives a new state back and changes nothing,** `next(k: i64) := k + 1`, is taken: its answer is dropped and the picture stands still, with no message.
 - **Closed early, the program ends with exit code 0,** as closing a window is no error, and says "the window was closed before the animation's `until` was true, so the program stops".
 
 **Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

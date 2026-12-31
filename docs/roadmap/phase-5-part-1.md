@@ -59,3 +59,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Fix first: a left-out default naming a list empties it, `show(x, p = x)`: `default-takes-list`
 - [x] A table test of calls: each way to give an argument with each kind of parameter: `every-call-table`
 - [x] `x.start` and `x.end` of an interval: `interval-ends` (intervals.md)
+- [x] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own: `animate` (PLOTS.md)
+    - [x] A pendulum in `examples/`

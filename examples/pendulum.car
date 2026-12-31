@@ -6,7 +6,7 @@ const red := (230, 80, 70)
 const g := 9.81                   # m/s²
 
 Pendulum := struct
-    angle: f64                    # from straight down
+    angle: f64                    # radians, from straight down
     speed: f64 = 0.0              # of the angle, each second
     length: f64 = 1.0             # m
     time: f64 = 0.0               # s
@@ -27,7 +27,7 @@ drawPendulum(p: Pendulum) :=
     return overlay([line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)])
 
 settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2)
-pendulum := Pendulum(1.2)
+pendulum := Pendulum(angle = 1.2)     # let go from about 69 degrees
 start := pendulum.energy()
 animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
 print(pendulum.time, (pendulum.energy() - start) / start, decimals = 4)
