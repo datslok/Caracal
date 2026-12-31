@@ -27,16 +27,17 @@ animate(ball, fall, picture, AnimationSettings(x = 0 .. 1))
 # message at 47: wrong-argument-type: `time` is a function Ball -> f64, but `b => b.height > 0` gives a bool, not an f64 (17)
 animate(ball, fall, picture, settings, time = b => b.height > 0)
 
-# A shape's place is a point, and its size is always said; its colour may be left out.
+# A shape's place is a point, and a circle's size is always said; a line's thickness may be left out, any colour too.
 # message at 33: wrong-argument-type: `circle` takes a tuple (x: f64, y: f64) here, but this is an f64 (8)
 # note at 21: b is a Ball in this copy, made by the call (41)
 animate(ball, fall, b => circle(b.height, 0.1, (230, 80, 70)), settings)
 # message at 26: missing-argument: `circle` needs an argument for `radius` (6)
 # note at 21: b is a Ball in this copy, made by the call (26)
 animate(ball, fall, b => circle((0, b.height)), settings)
-# message at 26: missing-argument: `line` needs an argument for `thickness` (4)
-# note at 21: b is a Ball in this copy, made by the call (32)
 animate(ball, fall, b => line((0, 0), (0, b.height)), settings)
+# message at 54: wrong-argument-type: `line` takes an f64 here, but this is a tuple (whole number, whole number, whole number) (13)
+# note at 21: b is a Ball in this copy, made by the call (47)
+animate(ball, fall, b => line((0, 0), (0, b.height), (230, 80, 70)), settings)
 
 # Its names are built in, but `Stroke`, which only animate.car knows.
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (7)

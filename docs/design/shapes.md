@@ -13,7 +13,7 @@ drawPendulum(p: Pendulum) :=
 ```
 
 - **In metres, the bob's radius is 8 cm;** shown from twice as far, it looks half as large.
-- **A line's thickness is the exception since Dec 31,** [in pixels](#a-lines-thickness-is-in-pixels); the `0.02` here is how it was first chosen, and still built.
+- **A line's thickness is the exception since Dec 31,** [in pixels](#a-lines-thickness-is-in-pixels); the `0.02` here is how it was first chosen, now `line((0, 0), bob, color = grey)`.
 - **What is too small to see is drawn larger by the program,** as planets are: with a view 3 AU high in a window 1080 dots high, the Earth's radius is 0.015 dots.
 - **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
 
@@ -24,7 +24,7 @@ drawPendulum(p: Pendulum) :=
 **The user's choice, Dec 31 2026: a shape's colour may be left out, and all such shapes then have one colour,** white on the black background:
 
 ```
-line((0, 0), bob, 0.02)       # white
+line((0, 0), bob)             # white
 circle(bob, 0.08, red)        # its own colour, as before
 ```
 
@@ -35,7 +35,7 @@ circle(bob, 0.08, red)        # its own colour, as before
 
 ## A line's thickness is in pixels
 
-**The user's choice, Dec 31 2026: a line's thickness is in pixels, and 2 when left out,** whatever the scale of the simulation. Not built yet, until then it is in the simulation's units and has to be written:
+**The user's choice, Dec 31 2026: a line's thickness is in pixels, and 2 when left out,** whatever the scale of the simulation:
 
 ```
 line((0, 0), bob)                     # 2 pixels
@@ -82,7 +82,7 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 drawBall(b: Ball) := circle((0, b.height), 0.1, red)
 drawPendulum(p: Pendulum) :=
     bob := (p.length * sin(p.angle), -p.length * cos(p.angle))
-    return [line((0, 0), bob, 0.02, grey), circle(bob, 0.08, red)]
+    return [line((0, 0), bob, color = grey), circle(bob, 0.08, red)]
 ```
 
 **Why:** the one coding knows which parts they want, makes them and hands them over, and `animate` does the rest (the user's reason); it is also the live plot's rule, one point or a list. This changes the choice of Dec 30, one `Picture` always. Weighed: always a list, `[circle(…)]`, nothing new in the language, but brackets round a single shape.

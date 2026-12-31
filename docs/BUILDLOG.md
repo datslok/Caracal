@@ -207,3 +207,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Docs only: when the planets are animated, `planets.car` is tidied too, the user's wish. The long `table.append(…)` line becomes ChatGPT's named steps, pasted by the user and run: `body := system.bodies[i + 1]`, `d := distances[i]`, `measured := body.laps[0]`, `predicted := √(d³ / (1 + body.mass))`, then `table.append([d, measured, predicted])`. Its `planet` is refused, as a function has that name.
 - **Its drawing to aim for,** once `dots` is built: `draw(s: System) := dots(s.bodies, b => b.position)`.
+
+### `line-pixels` (Dec 31 2026)
+
+- **A line's thickness is in pixels, 2 when left out** ([shapes.md](design/shapes.md)), the same for every view and window size. A stroke says whether its radius is in pixels, which `dots` and `box` need too.
+- **The pendulum's rod** is `line((0, 0), bob, color = grey)`, 2 pixels where it was 7.7.
+- **`line(a, b, red)`,** the colour where the thickness stands, is an error at the colour, "`line` takes an f64 here", which doesn't name `color`.
+- **Planted:** four bugs, all caught: the thickness scaled with the view, a circle's radius taken for pixels, 3 as the default, and the thickness taken for the radius.
+- **No blind reader:** a shape of `animate`, no rule of the language.

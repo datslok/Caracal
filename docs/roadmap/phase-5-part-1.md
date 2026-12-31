@@ -69,3 +69,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 5**
 
 - [x] The planets' barycenter at rest, and their masses counted in Kepler's law: `planets-barycenter`
+
+**Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)**
+
+- [x] A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (shapes.md)
