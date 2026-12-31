@@ -8,13 +8,28 @@ unsigned int colorPart(long long part) {
     return static_cast<unsigned int>(part < 0 ? 0 : part > 255 ? 255 : part);
 }
 
-// The dot an edge falls on, kept in the picture before it is made whole, as a number too large for an int can't be.
-int edgeAt(double place, int end) {
+// The dot an edge falls on, kept between two before it is made whole, as a number too large for an int can't be.
+int edgeAt(double place, int first, int end) {
     const double rounded = __builtin_floor(place + 0.5);
     if (rounded >= end) {
         return end;
     }
-    return rounded > 0 ? static_cast<int>(rounded) : 0;
+    return rounded > first ? static_cast<int>(rounded) : first;
+}
+
+// The dots of a picture that may be drawn on: none where left isn't below right, or top below bottom.
+struct Part {
+    int left;
+    int top;
+    int right;
+    int bottom;
+};
+
+Part partWithin(const Picture& picture, const Box& clip, double scale) {
+    return {.left = edgeAt(clip.left * scale, 0, picture.width),
+            .top = edgeAt(clip.top * scale, 0, picture.height),
+            .right = edgeAt(clip.right * scale, 0, picture.width),
+            .bottom = edgeAt(clip.bottom * scale, 0, picture.height)};
 }
 
 void fillRow(unsigned int* dots, int from, int to, unsigned int color) {
@@ -142,16 +157,17 @@ unsigned int colorOf(long long red, long long green, long long blue) {
     return colorPart(red) << 16 | colorPart(green) << 8 | colorPart(blue);
 }
 
-void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color) {
+void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color, const Box& clip) {
     // False for nan too.
     const bool hasSize = box.left < box.right && box.top < box.bottom;
     if (!hasSize) {
         return;
     }
-    const int left = edgeAt(box.left * scale, picture.width);
-    const int right = edgeAt(box.right * scale, picture.width);
-    const int top = edgeAt(box.top * scale, picture.height);
-    const int bottom = edgeAt(box.bottom * scale, picture.height);
+    const Part part = partWithin(picture, clip, scale);
+    const int left = edgeAt(box.left * scale, part.left, part.right);
+    const int right = edgeAt(box.right * scale, part.left, part.right);
+    const int top = edgeAt(box.top * scale, part.top, part.bottom);
+    const int bottom = edgeAt(box.bottom * scale, part.top, part.bottom);
     for (int row = top; row < bottom; ++row) {
         unsigned int* dots = picture.dots + static_cast<long long>(row) * picture.width;
         fillRow(dots, left, right, color);
@@ -162,7 +178,7 @@ void fillBox(const Picture& picture, const Box& box, double scale, unsigned int 
  * A dot's cover falls from full to none over one dot at the edge, by its middle's distance from the path. The dots
  * well inside are filled without asking for it, so a large circle costs about what a square does.
  */
-void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color) {
+void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color, const Box& clip) {
     const Path path = pathOf(stroke, scale);
     const double radius = stroke.radius * scale;
     // False for nan too. The length is finite only where both ends are.
@@ -173,8 +189,9 @@ void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsi
     const double reach = radius + 0.5;
     // One thinner than a dot is never more than its thickness, so it fades.
     const double mostCovered = smaller(2 * radius, 1);
-    const int top = edgeAt(smaller(path.startY, path.endY) - reach, picture.height);
-    const int bottom = edgeAt(larger(path.startY, path.endY) + reach, picture.height);
+    const Part part = partWithin(picture, clip, scale);
+    const int top = edgeAt(smaller(path.startY, path.endY) - reach, part.top, part.bottom);
+    const int bottom = edgeAt(larger(path.startY, path.endY) + reach, part.top, part.bottom);
     for (int row = top; row < bottom; ++row) {
         unsigned int* dots = picture.dots + static_cast<long long>(row) * picture.width;
         const double y = row + 0.5;
@@ -187,12 +204,12 @@ void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsi
             }
         };
         const Span touched = spanAt(path, reach, y);
-        const int left = edgeAt(touched.left, picture.width);
-        const int right = edgeAt(touched.right, picture.width);
+        const int left = edgeAt(touched.left, part.left, part.right);
+        const int right = edgeAt(touched.right, part.left, part.right);
         // Empty for a thin stroke, whose every dot is shaded.
         const Span full = radius > 0.5 ? spanAt(path, radius - 0.5, y) : Span();
-        const int fullLeft = edgeAt(full.left, picture.width);
-        const int fullRight = edgeAt(full.right, picture.width);
+        const int fullLeft = edgeAt(full.left, part.left, part.right);
+        const int fullRight = edgeAt(full.right, part.left, part.right);
         if (fullLeft >= fullRight) {
             shade(left, right);
             continue;

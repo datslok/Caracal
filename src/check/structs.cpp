@@ -19,6 +19,28 @@ const FunctionInfo& BodyChecker::structInfo(Type type) const {
                                        : context.functions[context.structDefinition(type)];
 }
 
+// Why a struct given where a tuple is asked may only seem not to fit: a line of it couldn't be read, maybe the field
+// missing. In a tuple's parts too.
+std::optional<ErrorCause> BodyChecker::brokenForTuple(Type from, Type to) const {
+    const auto& types = context.program.types;
+    if (!types.isTuple(to)) {
+        return std::nullopt;
+    }
+    if (types.isStruct(from)) {
+        return structInfo(from).brokenSignature;
+    }
+    if (!types.isTuple(from) || types.shape(from).parts.size() != types.shape(to).parts.size()) {
+        return std::nullopt;
+    }
+    for (std::size_t part = 0; part < types.shape(from).parts.size(); ++part) {
+        if (const std::optional<ErrorCause> broken =
+                brokenForTuple(types.shape(from).parts[part], types.shape(to).parts[part])) {
+            return broken;
+        }
+    }
+    return std::nullopt;
+}
+
 // `==` and `!=` work on every struct by themselves, field by field (the user's rule), between two of one type.
 Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);

@@ -2,22 +2,23 @@
 
 Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/told_window.h`
 
-How `animate(state, step, draw, settings)` works ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
+How `animate(state, step, draw, settings)` and `animateAll`, for a list of states, work ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
 
 ## Joining `animate.car`
 
-- **When:** the program names `animate` anywhere, and no line of it outside every block defines one, a function too (`definesForAll`, `src/pipeline/joined_files.cpp`). A field, a method or a variable inside a function called `animate` keeps nothing out.
+- **When:** the program names `animate` or `animateAll` anywhere, and no line of it outside every block defines that one, a function too (`definesForAll`, `src/pipeline/joined_files.cpp`). A field, a method or a variable inside a function called so keeps nothing out, and one of the program's own leaves the other built in.
 - **`window.car` comes with it,** also when the program has a `Window` of its own, which `animate.car` doesn't see.
-- **The names a program gets** are listed in `joined_files.h`: `animate`, `overlay`, `line`, `circle`, `dots`, `box`, `Picture`, `AnimationSettings`. Anything else, as `Stroke`, is the file's own.
+- **The names a program gets** are listed in `joined_files.h`: `animate`, `animateAll`, `overlay`, `line`, `circle`, `dots`, `box`, `Picture`, `AnimationSettings`. Anything else, as `Stroke`, is the file's own.
 - **They yield** (`Binding::yields`): whatever the program calls so, a const, a function, a parameter or a loop's variable, hides them, as `Scopes::findTaken` gives none for such a name where one asks whether a name is taken.
-- **Cost:** a program without the name pays one lookup.
+- **Cost:** a program without the names pays two lookups.
 
 ## The loop
 
 - **A `Picture` is a list of strokes,** lines with round ends, a circle and a dot being one of no length, a box four. Each says whether its radius is in pixels, as a line's and a dot's are, or in the simulation's units, as a circle's (`radiusInPixels`); only the second is scaled with the view. `overlay` puts the lists after each other. What `draw` gives, one picture or a list of them ([`Picture*`](one-or-many.md)), is drawn in its order (`drawInView`).
-- **Counted, not timed:** picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
+- **Counted, not timed** (`catchUp`, the same for one and for each of several, which a `Run` holds the start, steps and end of): picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
 - **The first picture comes before any step,** and the last one shows the state `until` was true for.
-- **The view** (`drawInView`) is scaled by the smaller of the two fits. The whole window is filled with the `background` before the shapes, and the four strips beside the view again after them, over what reaches out of it.
+- **The views' places** (`layOut`), once an animation: every number of columns up to the number of simulations is tried, and the one with the largest scale kept, a single one being one column. The gap is a part of the view (`gapPart`), not of the window, so there is room however many there are. The cost grows with the number of simulations.
+- **A view** (`drawInView`): the whole window is filled with the `background` once a picture, then each view's shapes are drawn with the window clipped to its place (`caracalWindowClip`), so none reaches into the next view or beside it.
 - **A shape given no colour** holds `noColor`, a red no calculation lands on, since a colour faded past black may be below 0. It is made before the settings are known, so `drawInView` puts in the settings' colour, or black or white by the background (`shapeColor`), asked once a picture.
 - **Its window is closed at the end** (`caracalWindowClose`), and its place and number go to the next one opened, so a program may animate any number of times.
 

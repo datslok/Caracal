@@ -9,10 +9,10 @@ namespace program {
 // The one name of window.car's that a program sees (docs/design/window.md).
 inline constexpr std::string_view windowName = "Window";
 
-// Those of animate.car's (docs/design/animations.md); a program naming the first gets the file.
-inline constexpr std::string_view animateName = "animate";
-inline constexpr std::array<std::string_view, 8> animationNames = {
-    animateName, "overlay", "line", "circle", "dots", "box", "Picture", "AnimationSettings"};
+// Those of animate.car's (docs/design/animations.md); a program naming one of the first two gets the file.
+inline constexpr std::array<std::string_view, 2> animateNames = {"animate", "animateAll"};
+inline constexpr std::array<std::string_view, 9> animationNames = {
+    animateNames[0], animateNames[1], "overlay", "line", "circle", "dots", "box", "Picture", "AnimationSettings"};
 
 inline bool isAnimationName(std::string_view name) {
     return std::ranges::contains(animationNames, name);

@@ -20,6 +20,10 @@ struct Box {
     double bottom;
 };
 
+// Holds every picture whole, at any scale.
+inline constexpr Box everywhere = {
+    .left = -__builtin_inf(), .top = -__builtin_inf(), .right = __builtin_inf(), .bottom = __builtin_inf()};
+
 // Every place within the radius of the line between two points: a line with round ends, or a circle where the two are
 // one. In the same units.
 struct Stroke {
@@ -33,12 +37,13 @@ struct Stroke {
 // Each part from 0 to 255; one outside is taken to the nearest.
 unsigned int colorOf(long long red, long long green, long long blue);
 
-// Fills the dots of the box that lie in the picture. Each edge is rounded to a dot, so boxes sharing an edge meet. An
-// edge that is nan fills nothing.
-void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color);
+// Fills the dots of the box that lie in the picture and within the clip, whose edges fall on dots as the box's do. Each
+// edge is rounded to a dot, so boxes sharing an edge meet. An edge that is nan fills nothing.
+void fillBox(const Picture& picture, const Box& box, double scale, unsigned int color, const Box& clip = everywhere);
 
-// Draws the stroke with smooth edges, a dot partly covered mixing its colour with the one there. A radius of 0 or less,
-// or any number that is nan or infinite, draws nothing.
-void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color);
+// Draws the stroke with smooth edges, a dot partly covered mixing its colour with the one there, and none outside the
+// clip. A radius of 0 or less, or any number that is nan or infinite, draws nothing.
+void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color,
+                const Box& clip = everywhere);
 
 } // namespace runtime

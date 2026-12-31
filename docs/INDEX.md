@@ -45,7 +45,7 @@
 | [design/modules.md](design/modules.md) | Modules and imports |
 | [design/tests.md](design/tests.md) | Tests |
 | [design/plotting.md](design/plotting.md) | Plotting |
-| [design/animations.md](design/animations.md) | Animations: `animate`, its settings, how it ends |
+| [design/animations.md](design/animations.md) | Animations: `animate`, `animateAll`, their settings, how they end |
 | [design/shapes.md](design/shapes.md) | An animation's shapes: units and pixels, colours left out, `dots`, `box`, one or a list |
 | [design/live-plot.md](design/live-plot.md) | The live plot beside an animation: `plot`, several lines, `PlotSettings` |
 | [design/window.md](design/window.md) | A window to draw in: the program has the loop; what is still open |
@@ -204,7 +204,7 @@
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
 | [architecture/taking-out.md](architecture/taking-out.md) | How `xs.remove(i)` is built, `last` in its brackets, and `xs.removeWhere(f)` |
 | [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
-| [architecture/animate.md](architecture/animate.md) | `animate` and its shapes: `animate.car` joined to a program, whose own names win, its loop, how it ends |
+| [architecture/animate.md](architecture/animate.md) | `animate`, `animateAll` and their shapes: `animate.car` joined to a program, whose own names win, the loop, the views' places, how it ends |
 | [architecture/desktop-window.md](architecture/desktop-window.md) | The window on the screen, `Window(480, 480)`: `window.car` joined to a program, a frame, its keys and beat, tested unseen |
 | [architecture/windows.md](architecture/windows.md) | Slices, `u[1 .. 3]`, "windows" in the code: parsed, a look at its list, its ends checked while running, given to functions and back |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |

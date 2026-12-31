@@ -2264,6 +2264,7 @@ private:
     std::uint32_t addPath(const std::vector<std::uint32_t>& path);
     // structs.cpp (docs/design/structs.md).
     const FunctionInfo& structInfo(program::Type type) const;
+    std::optional<ErrorCause> brokenForTuple(program::Type from, program::Type to) const;
     Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Span at);

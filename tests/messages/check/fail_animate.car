@@ -56,10 +56,17 @@ animate(ball, fall, b => box((0, b.height)), settings)
 # Several are a list in a variable, and the functions are for one of them.
 balls := [Ball(1.0), Ball(2.0)]
 animateAll(balls, fall, picture, settings)
+# message at 12: wrong-argument-type: `animateAll` takes a List[T] here, but this is a Ball (4)
 animateAll(ball, fall, picture, settings)
+# message at 12: mut-needs-variable: `animateAll` changes this, so it needs a variable, or a part of one (11)
 animateAll([Ball(1.0)], fall, picture, settings)
+# message at 1: missing-argument: `animateAll` needs an argument for `settings` (10)
 animateAll(balls, fall, picture)
+# message at 36: wrong-argument-type: `dots` takes a List[T] here, but this is a Ball (2)
+# note at 25: bs is a Ball in this copy, made by the call (34)
 animateAll(balls, fall, bs => dots(bs, b => (0, b.height)), settings)
+# message at 58: no-such-field: a struct's field is read by its name, as in `bs.height` (5)
+# note at 52: bs is a Ball in this copy, made by the call (23)
 animateAll(balls, fall, picture, settings, until = bs => bs[0].height <= 0)
 
 # Its names are built in, but `Stroke`, which only animate.car knows.

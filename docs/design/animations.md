@@ -4,7 +4,7 @@ Part of [Caracal's design](../DESIGN.md): a simulation shown moving. Every decis
 
 ## One function animates a simulation
 
-**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Built Dec 31 2026 for one simulation, without a live plot; what isn't built says so below.
+**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Built Dec 31 2026, for one simulation and for several, without a live plot; what isn't built says so below.
 
 **Why:** "a physicist shouldnt need to know how to make an animation to be able to do it in caracal" (the user's words). They had noticed that the ideal gas was cluttered with animation code: 32 of its 100 lines that aren't blank only draw. Weighed: the program keeps its loop and Caracal only scales and places what is drawn, 6 lines instead of 32; what happens each frame is then seen in the program, but the loop is still written in every simulation.
 
@@ -94,7 +94,7 @@ print(ball.time)            # printed only if the ball landed
 
 **Why:** closing early then always ends the program (the user's idea), and who only wants the numbers leaves out the animation. It changes the same day's choice, made for the ideal gas, that the rest is calculated at once. Weighed: keeping that, so one can stop watching and still get the answer, but an `until` that never comes true then runs on unseen, for ever ([research](../research/PLOTS.md)). Left out: going on with a run half done, whose numbers would be wrong with no message; and stopping without an `until` too, as nothing after `animate` could ever run.
 
-**The user's choice, Dec 30 2026, "a good place to start": several simulations are animated by describing one,** and Caracal moves, draws and places them all. Not built yet; `animateAll` is its working name:
+**The user's choice, Dec 30 2026, "a good place to start": several simulations are animated by describing one,** and Caracal moves, draws and places them all; `animateAll` is its working name:
 
 ```
 show(gas: Gas) := dots(gas.particles, p => p.position)
@@ -146,4 +146,8 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
 - **The clock is checked before `until` is asked,** so a last step that leaves it standing is an error too.
 - **The state may be a part of a variable,** a field or an element, but no slice.
 - **A step that gives a new state back and changes nothing,** `next(k: i64) := k + 1`, is taken: its answer is dropped and the picture stands still, with no message.
+- **Several stand a twentieth of the view's shorter side apart,** with nothing outside them, so one alone looks as it does with `animate`. Of two numbers of columns giving views as large, the fewer is taken.
+- **Each of several keeps its own clock,** counted from where it started, and all are shown the same time after their start. One that has ended stays in the picture as it was.
+- **Closed before the last of several has ended,** the program stops, as for one.
+- **An empty list of simulations opens no window,** and the program goes on, with an `until` or without.
 - **Closed early, the program ends with exit code 0,** as closing a window is no error, and says "the window was closed before the animation's `until` was true, so the program stops".

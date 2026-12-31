@@ -223,3 +223,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A gas of 1,000 particles** needs one line to be drawn, `[box((0, 0), g.size), dots(g.particles, p => p.position)]`. The ideal gas itself is rewritten with `animateAll`, now a step of its own.
 - **Planted:** seven bugs, all caught: a dot twice its size, in the simulation's units, and 2 pixels by default; a box's corners swapped, a side a diagonal, a side's thickness in the simulation's units; and `box` left out of the names a program sees.
 - **No blind reader:** shapes of `animate`, no rule of the language.
+
+### `animate-all` (Dec 31 2026)
+
+- **`animateAll(states, step, draw, settings)`** ([animations.md](design/animations.md)): several simulations side by side, each to its own end. `animate` and it share the stepping (`catchUp`), the places and the drawing.
+- **The runtime can clip a window now.** What reached out of the view was painted over after the shapes, four strips beside it; with several views that would have painted over the neighbours.
+- **The gap is a part of the view,** not 20 pixels as the ideal gas had: with 1,000 simulations in 960 pixels, gaps of 20 leave next to no room for the views.
+- **`examples/ideal_gas.car`** lost 39 lines, of drawing, looping and catching up, and gained 7; its table is the same to the last digit printed. Closed early it prints none, as decided.
+- **Found by the example:** a struct with a broken line, given where an `(x, y)` is asked, was told a second time as no tuple. Mended for an argument and for what a given function gives, as `box` and `dots` need; set, returned or put in a list it still is (phase 7).
+- **No blind reader:** a function of `animate.car`'s, no rule of the language.

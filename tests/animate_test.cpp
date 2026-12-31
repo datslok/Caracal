@@ -631,7 +631,7 @@ drawCounter(c: Counter) :=
     return circle((0, 0), 0.5, (255, 0, 0))
 isDone(c: Counter) := c.steps >= c.most
 settings := AnimationSettings(x = -1 .. 1, y = -1 .. 1, width = 100, height = 80, framesPerSecond = 1000, speed = 100)
-counters := [Counter(8), Counter(3), Counter(12)]
+counters := [Counter(8), Counter(3), Counter(15)]
 )";
 
 // 6 steps a picture. All are drawn in the list's order before any step and in every picture, a finished one too, and
@@ -639,19 +639,22 @@ counters := [Counter(8), Counter(3), Counter(12)]
 TEST(severalAreAnimatedEachToItsOwnEnd) {
     const ProgramRun run = animated("animateAllEnds", severalCounting + R"(
 animateAll(counters, stepCounter, drawCounter, settings, until = isDone)
-print(true, counters)
+print(true, counters[0].steps, counters[1].steps, counters[2].steps)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, R"(8 0
 3 0
-12 0
+15 0
 8 6
 3 3
-12 6
+15 6
 8 8
 3 3
-12 12
-true [Counter(most = 8, steps = 8), Counter(most = 3, steps = 3), Counter(most = 12, steps = 12)]
+15 12
+8 8
+3 3
+15 15
+true 8 3 15
 )");
 }
 
@@ -663,7 +666,7 @@ animateAll(counters, stepCounter, c => overlay([]), settings, until = isDone)
 print(counters[0].steps, counters[1].steps, counters[2].steps)
 )");
     CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.output, "9 4 13\n");
+    CHECK_EQUAL(run.output, "9 4 16\n");
 }
 
 // 0.1 seconds a picture on every clock, wherever it starts: 26 steps of 1/256, 13 of 1/128 and 7 of 1/64.
@@ -805,5 +808,5 @@ animateAll(counters, stepCounter, c => overlay([]), settings, until = isDone)
 print(animate(21), counters[2].steps)
 )");
     CHECK_EQUAL(both.errors, "");
-    CHECK_EQUAL(both.output, "42 12\n");
+    CHECK_EQUAL(both.output, "42 15\n");
 }

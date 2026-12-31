@@ -113,6 +113,8 @@ struct DesktopWindow {
     // What the program draws, and the last finished frame, which the screen shows.
     Picture drawn;
     Picture shown;
+    // Where it may draw until the frame is shown, in its own units, as the scale may change meanwhile.
+    Box clip = everywhere;
     // Keys pressed since the frame before.
     bool pressed[keyCount] = {};
     // When the next frame is due, in ticks; 0 before the first.
@@ -143,6 +145,9 @@ void caracalWindowFill(long long number, double left, double top, double right, 
 // Counted as above.
 void caracalWindowStroke(long long number, double startX, double startY, double endX, double endY, double radius,
                          long long red, long long green, long long blue);
+
+// Keeps what is drawn from now on within the box between these edges, until the frame is shown. Counted as above.
+void caracalWindowClip(long long number, double left, double top, double right, double bottom);
 
 // Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
 int caracalWindowPressed(long long number, long long key);
