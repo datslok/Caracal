@@ -10,6 +10,9 @@ const noColor := (-9223372036854775807, 0, 0)
 # In pixels: of every shape that isn't a dot, unless it says its own.
 const defaultThickness := 2
 
+# In pixels, how far across a dot is.
+const defaultDotSize := 3
+
 # A line with round ends, everything within the radius of it; a circle where its two ends are one.
 Stroke := struct
     start: (x: f64, y: f64)
@@ -28,6 +31,26 @@ line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64 = defaultThi
 
 circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
     return Picture([Stroke(center, center, radius, false, color)])
+
+# A dot for each thing, where `at` says that it is.
+dots[T](things: List[T], at: T -> (x: f64, y: f64), size: f64 = defaultDotSize, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
+    strokes := []
+    for thing in things do
+        place := at(thing)
+        strokes.append(Stroke(place, place, size / 2, true, color))
+    return Picture(strokes)
+
+# The outline of a rectangle, between any two opposite corners.
+box(corner: (x: f64, y: f64), opposite: (x: f64, y: f64), thickness: f64 = defaultThickness, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
+    beside := (opposite.x, corner.y)
+    above := (corner.x, opposite.y)
+    radius := thickness / 2
+    return Picture([
+        Stroke(corner, beside, radius, true, color),
+        Stroke(beside, opposite, radius, true, color),
+        Stroke(opposite, above, radius, true, color),
+        Stroke(above, corner, radius, true, color)
+    ])
 
 # Pictures laid over each other, the last on top.
 overlay(pictures: List[Picture]) -> Picture :=

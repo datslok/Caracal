@@ -51,7 +51,7 @@ line((0, 0), bob, 3, red)             # 3 pixels
 
 ## Many things as dots
 
-**The user's choice, Dec 31 2026: `dots` is given a list and a function saying where each one's dot is.** Not built yet:
+**The user's choice, Dec 31 2026: `dots` is given a list and a function saying where each one's dot is:**
 
 ```
 drawGas(g: Gas) := dots(g.particles, p => p.position)
@@ -62,9 +62,11 @@ drawPendulums(angles: List[f64]) := dots(angles, a => (sin(a), -cos(a)))
 
 **The user's choice, Dec 31 2026: a dot is 3 pixels across when its size isn't said,** seen beside 5 and 8 in a window. `size = 8` changes it. True sizes, as of balls that hit each other, are `circle`'s.
 
+**As built,** told to the user, not reviewed: `dots(things, at, size, color)`, one size and one colour for all of them.
+
 ## A box
 
-**The user's choice, Dec 31 2026: `box` draws the outline of a rectangle, given two opposite corners,** so the program says where a gas's walls are. Not built yet:
+**The user's choice, Dec 31 2026: `box` draws the outline of a rectangle, given two opposite corners,** so the program says where a gas's walls are:
 
 ```
 drawGas(g: Gas) := [box((0, 0), g.size), dots(g.particles, p => p.position)]
@@ -73,6 +75,11 @@ drawGas(g: Gas) := [box((0, 0), g.size), dots(g.particles, p => p.position)]
 Its thickness and colour are a line's, 2 pixels and the shapes' colour when left out (told to the user before the choice).
 
 **Why:** nearly every simulation can use a box, so making its lines by hand each time is silly (the user's reason). Weighed: four `line`s, nothing new and a wall can be left out, which they still do, but eight corners to write. Left out: a frame round the whole view, as a gas half as wide as its view would miss a wall.
+
+**As built,** told to the user, not reviewed:
+
+- **`box(corner, opposite, thickness, color)`,** any two opposite corners, in either order.
+- **Its lines have their middle on the box's sides,** as every line on its ends, so a box as large as the view shows only the inner half of them: a view a little larger shows them whole.
 
 ## One shape or a list of them
 

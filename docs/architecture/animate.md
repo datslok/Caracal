@@ -8,13 +8,13 @@ How `animate(state, step, draw, settings)` works ([what was decided](../design/a
 
 - **When:** the program names `animate` anywhere, and no line of it outside every block defines one, a function too (`definesForAll`, `src/pipeline/joined_files.cpp`). A field, a method or a variable inside a function called `animate` keeps nothing out.
 - **`window.car` comes with it,** also when the program has a `Window` of its own, which `animate.car` doesn't see.
-- **The names a program gets** are listed in `joined_files.h`: `animate`, `overlay`, `line`, `circle`, `Picture`, `AnimationSettings`. Anything else, as `Stroke`, is the file's own.
+- **The names a program gets** are listed in `joined_files.h`: `animate`, `overlay`, `line`, `circle`, `dots`, `box`, `Picture`, `AnimationSettings`. Anything else, as `Stroke`, is the file's own.
 - **They yield** (`Binding::yields`): whatever the program calls so, a const, a function, a parameter or a loop's variable, hides them, as `Scopes::findTaken` gives none for such a name where one asks whether a name is taken.
 - **Cost:** a program without the name pays one lookup.
 
 ## The loop
 
-- **A `Picture` is a list of strokes,** lines with round ends, a circle being one of no length. Each says whether its radius is in pixels, as a line's is, or in the simulation's units, as a circle's (`radiusInPixels`); only the second is scaled with the view. `overlay` puts the lists after each other. What `draw` gives, one picture or a list of them ([`Picture*`](one-or-many.md)), is drawn in its order (`drawInView`).
+- **A `Picture` is a list of strokes,** lines with round ends, a circle and a dot being one of no length, a box four. Each says whether its radius is in pixels, as a line's and a dot's are, or in the simulation's units, as a circle's (`radiusInPixels`); only the second is scaled with the view. `overlay` puts the lists after each other. What `draw` gives, one picture or a list of them ([`Picture*`](one-or-many.md)), is drawn in its order (`drawInView`).
 - **Counted, not timed:** picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
 - **The first picture comes before any step,** and the last one shows the state `until` was true for.
 - **The view** (`drawInView`) is scaled by the smaller of the two fits. The whole window is filled with the `background` before the shapes, and the four strips beside the view again after them, over what reaches out of it.

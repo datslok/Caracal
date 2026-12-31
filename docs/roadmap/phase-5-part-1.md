@@ -73,3 +73,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)**
 
 - [x] A line's thickness in pixels, 2 when left out; the pendulum rewritten: `line-pixels` (shapes.md)
+- [x] `dots` and `box`: `dots-and-box` (shapes.md)
