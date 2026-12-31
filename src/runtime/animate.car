@@ -13,6 +13,14 @@ const defaultThickness := 2
 # In pixels, how far across a dot is.
 const defaultDotSize := 3
 
+# In pixels, how thick a trail is, and how strong its shape's colour is in it, over the background.
+const trailThickness := 1
+const trailStrength := 0.43
+
+# How many straight pieces a trail has, at least, once it is as long as was asked. Its oldest end lies within one, placed
+# as if the piece had been flown at an even speed.
+const trailPieces := 32
+
 # Between the views of several simulations, as a part of a view's shorter side: however many there are, there is room.
 const gapPart := 0.05
 
@@ -90,7 +98,7 @@ const farthestOutside := 1e15
 const thinnedOff := 0.25
 
 # The same where the plot follows the newest part: the pieces are others in every picture there, so a curve standing
-# still would shimmer by as much.
+# still would shimmer by as much. A trail too, as many of them would be seen side by side with their shapes.
 const thinnedOffFollowing := 0.05
 
 # Of the time a plot follows: the room ahead of the newest point, and the oldest part, which fades, in so many steps.
@@ -116,6 +124,9 @@ Stroke := struct
     # Else the radius is in the simulation's units, as the ends always are.
     radiusInPixels: bool
     color: (red: i64, green: i64, blue: i64)
+    # How long a trail its start leaves, in the simulation's own time.
+    trail: f64 = 0
+    check trail >= 0
 
 # The one type for all that can be shown.
 Picture := struct
@@ -124,15 +135,15 @@ Picture := struct
 line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64 = defaultThickness, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
     return Picture([Stroke(start, end, thickness / 2, true, color)])
 
-circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
-    return Picture([Stroke(center, center, radius, false, color)])
+circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64) = noColor, trail: f64 = 0) -> Picture :=
+    return Picture([Stroke(center, center, radius, false, color, trail)])
 
 # A dot for each thing, where `at` says that it is.
-dots[T](things: List[T], at: T -> (x: f64, y: f64), size: f64 = defaultDotSize, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
+dots[T](things: List[T], at: T -> (x: f64, y: f64), size: f64 = defaultDotSize, color: (red: i64, green: i64, blue: i64) = noColor, trail: f64 = 0) -> Picture :=
     strokes := []
     for thing in things do
         place := at(thing)
-        strokes.append(Stroke(place, place, size / 2, true, color))
+        strokes.append(Stroke(place, place, size / 2, true, color, trail))
     return Picture(strokes)
 
 # The outline of a rectangle, between any two opposite corners.
@@ -237,23 +248,145 @@ fillBackground(window: Window, settings: AnimationSettings) :=
     fill := settings.background
     caracalWindowFill(window.number, 0, 0, settings.width, settings.height, fill.red, fill.green, fill.blue)
 
-# In the place of the simulation with that number, from 0, left to right, then down; nothing reaches out of it.
-drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings, layout: Layout, number: i64) :=
-    scale := layout.scale
+# One simulation's place in the window, in pixels from its top left corner.
+View := struct
+    left: f64
+    top: f64
+    right: f64
+    bottom: f64
+    # Pixels for each of the simulation's units, and the ones at the left and the bottom edge.
+    scale: f64
+    leftmost: f64
+    lowest: f64
+
+    # Nothing drawn after this reaches out of it.
+    clip(self, window: Window) := caracalWindowClip(window.number, self.left, self.top, self.right, self.bottom)
+
+    x(self, x: f64) := self.left + (x - self.leftmost) * self.scale
+    y(self, y: f64) := self.bottom - (y - self.lowest) * self.scale
+
+# Of the simulation with that number, from 0, left to right, then down.
+viewOf(settings: AnimationSettings, layout: Layout, number: i64) -> View :=
     left := layout.side + (number % layout.columns) * layout.across
     top := layout.strip + (number // layout.columns) * layout.down
-    right := left + (settings.x.end - settings.x.start) * scale
-    under := top + (settings.y.end - settings.y.start) * scale
-    caracalWindowClip(window.number, left, top, right, under)
-    # The window counts from its bottom.
-    bottom := settings.height - under
+    right := left + (settings.x.end - settings.x.start) * layout.scale
+    bottom := top + (settings.y.end - settings.y.start) * layout.scale
+    return View(left, top, right, bottom, layout.scale, settings.x.start, settings.y.start)
+
+drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings, layout: Layout, number: i64) :=
+    view := viewOf(settings, layout, number)
+    view.clip(window)
     unsaid := shapeColor(settings)
     for picture in pictures do
         for stroke in picture.strokes do
-            start := (left + (stroke.start.x - settings.x.start) * scale, bottom + (stroke.start.y - settings.y.start) * scale)
-            end := (left + (stroke.end.x - settings.x.start) * scale, bottom + (stroke.end.y - settings.y.start) * scale)
-            radius := if stroke.radiusInPixels then stroke.radius else (stroke.radius * scale)
+            # The window counts from its bottom.
+            start := (view.x(stroke.start.x), settings.height - view.y(stroke.start.y))
+            end := (view.x(stroke.end.x), settings.height - view.y(stroke.end.y))
+            radius := if stroke.radiusInPixels then stroke.radius else (stroke.radius * view.scale)
             window.line(start, end, 2 * radius, if stroke.color == noColor then unsaid else stroke.color)
+
+# A straight piece of a trail, in the simulation's units and its own time.
+TrailPiece := struct
+    start: (x: f64, y: f64)
+    end: (x: f64, y: f64)
+    startedAt: f64
+    endedAt: f64
+
+    # What of it is newer than the time given.
+    addTo(self, window: Window, view: View, oldest: f64) :=
+        x := self.start.x
+        y := self.start.y
+        if self.startedAt < oldest then
+            gone := (oldest - self.startedAt) / (self.endedAt - self.startedAt)
+            x += (self.end.x - x) * gone
+            y += (self.end.y - y) * gone
+        caracalWindowAddToTrail(window.number, view.x(x), view.y(y), view.x(self.end.x), view.y(self.end.y), trailThickness / 2)
+
+# Where one shape has been. The view never changes, so a point thinned out once is never needed again: a picture costs
+# what is seen of the trail, not the steps it took.
+Trail := struct
+    pieces: List[TrailPiece] = []
+    # The piece being drawn out, if there is one, and its time.
+    isDrawnOut: bool = false
+    newest: Stretch = Stretch((0, 0), (0, 0), 0)
+    startedAt: f64 = 0
+    endedAt: f64 = 0
+
+    # On to where the shape is now, for a trail this long; a point may lie `off` from its line.
+    add(mut self, place: (x: f64, y: f64), time: f64, length: f64, off: f64) :=
+        # The same moment again, as each picture shows the state after its last step.
+        if self.isDrawnOut and time == self.endedAt then return
+        if not isDrawable(place) then
+            self.finish()
+            return
+        if not self.isDrawnOut then
+            self.begin(place, time, off)
+        elif time - self.startedAt > length / trailPieces or not self.newest.takes(place) then
+            corner := self.newest.end
+            cornerAt := self.endedAt
+            self.finish()
+            self.begin(corner, cornerAt, off)
+            self.newest.takes(place)
+        self.endedAt = time
+
+    begin(mut self, place: (x: f64, y: f64), time: f64, off: f64) :=
+        self.newest = Stretch(place, place, off)
+        self.startedAt = time
+        self.endedAt = time
+        self.isDrawnOut = true
+
+    finish(mut self) :=
+        if self.hasNewest() then self.pieces.append(self.newestPiece())
+        self.isDrawnOut = false
+
+    # A shape standing still leaves none.
+    hasNewest(self) := self.isDrawnOut and self.newest.length > 0
+
+    newestPiece(self) := TrailPiece(self.newest.start, self.newest.end, self.startedAt, self.endedAt)
+
+    # Its part newer than the time given; the rest is forgotten.
+    addTo(mut self, window: Window, view: View, oldest: f64) :=
+        self.pieces.removeWhere(p => p.endedAt <= oldest)
+        for piece in self.pieces do piece.addTo(window, view, oldest)
+        if self.hasNewest() then self.newestPiece().addTo(window, view, oldest)
+
+# Goes on with each shape's trail, known by the shapes' order: with one more or fewer they all start anew.
+addToTrails(mut trails: List[Trail], pictures: List[Picture], time: f64, scale: f64) :=
+    count := 0
+    for picture in pictures do
+        for stroke in picture.strokes do
+            if stroke.trail > 0 then count += 1
+    if count != trails.len() then
+        trails = []
+        for i in 0 ..< count do trails.append(Trail())
+    number := 0
+    for picture in pictures do
+        for stroke in picture.strokes do
+            if stroke.trail > 0 then
+                trails[number].add(stroke.start, time, stroke.trail, thinnedOffFollowing / scale)
+                number += 1
+
+# Of the pictures `addToTrails` was given last; before the shapes, so they lie on top.
+drawTrails(window: Window, mut trails: List[Trail], pictures: List[Picture], settings: AnimationSettings, view: View, time: f64) :=
+    if trails.len() == 0 then return
+    view.clip(window)
+    unsaid := shapeColor(settings)
+    number := 0
+    # Of the trails added and not yet drawn: those of one colour are drawn as one, so where they cross is no brighter.
+    waiting := noColor
+    for picture in pictures do
+        for stroke in picture.strokes do
+            if stroke.trail > 0 then
+                color := if stroke.color == noColor then unsaid else stroke.color
+                if number > 0 and color != waiting then drawTrail(window, waiting, settings)
+                waiting = color
+                trails[number].addTo(window, view, time - stroke.trail)
+                number += 1
+    drawTrail(window, waiting, settings)
+
+drawTrail(window: Window, color: (red: i64, green: i64, blue: i64), settings: AnimationSettings) :=
+    dimmed := mixed(settings.background, color, trailStrength)
+    caracalWindowDrawTrail(window.number, dimmed.red, dimmed.green, dimmed.blue)
 
 # One of a live plot's two axes, and the values it has to show.
 Axis := struct
@@ -497,8 +630,10 @@ addToCurve(window: Window, live: LivePlot, frame: Frame, first: i64) :=
 
 # From the background towards black or white, by so much.
 faded(settings: AnimationSettings, strength: f64) -> (red: i64, green: i64, blue: i64) :=
-    behind := settings.background
-    full := blackOrWhite(behind)
+    return mixed(settings.background, blackOrWhite(settings.background), strength)
+
+# From one colour towards the other, by so much.
+mixed(behind: (red: i64, green: i64, blue: i64), full: (red: i64, green: i64, blue: i64), strength: f64) -> (red: i64, green: i64, blue: i64) :=
     red := round(behind.red + (full.red - behind.red) * strength)
     green := round(behind.green + (full.green - behind.green) * strength)
     return (red, green, round(behind.blue + (full.blue - behind.blue) * strength))
@@ -760,11 +895,16 @@ drawPlot(window: Window, mut live: LivePlot, settings: AnimationSettings, pictur
 Run := struct
     # By its own clock, if it has one.
     startedAt: f64
+    # By its clock too, or 60 steps for each 1.
+    now: f64
     steps: i64 = 0
     ended: bool = false
+    # Of its shapes that leave one.
+    trails: List[Trail] = []
 
-# Steps until the simulation is where picture number `pictures` shows it, or at its end; a point for its plot after each.
-catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothing, until: T -> bool, time: T -> f64, plot: T -> (x: f64, y: f64), hasClock: bool, pictures: i64, settings: AnimationSettings) -> nothing :=
+# Steps until the simulation is where picture number `pictures` shows it, or at its end; a point for its plot and its
+# trails after each.
+catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothing, draw: T -> Picture*, until: T -> bool, time: T -> f64, plot: T -> (x: f64, y: f64), hasClock: bool, pictures: i64, settings: AnimationSettings, scale: f64) -> nothing :=
     # Counted, not timed, so a slow computer plays slower but gives the same numbers.
     seconds := pictures * settings.speed / settings.framesPerSecond
     stepsDue := stepsPerSecond * pictures * settings.speed / settings.framesPerSecond
@@ -772,28 +912,37 @@ catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothin
         before := time(state)
         step(state)
         run.steps += 1
-        if live.isShown then live.add(plot(state), if hasClock then time(state) else (run.steps / stepsPerSecond))
+        run.now = if hasClock then time(state) else (run.steps / stepsPerSecond)
+        if live.isShown then live.add(plot(state), run.now)
         # One standing still would be stepped for ever.
         caracalClockMoved(not hasClock or time(state) > before)
+        # Without a trail so far, what is drawn is only asked for once a picture.
+        if run.trails.len() > 0 then addToTrails(run.trails, draw(state), run.now, scale)
         run.ended = until(state)
+
+# What the simulation with that number looks like now, its trails below it.
+drawRun(window: Window, pictures: List[Picture], mut run: Run, settings: AnimationSettings, layout: Layout, number: i64) :=
+    addToTrails(run.trails, pictures, run.now, layout.scale)
+    drawTrails(window, run.trails, pictures, settings, viewOf(settings, layout, number), run.now)
+    drawInView(window, pictures, settings, layout, number)
 
 animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture*, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0, plot: T -> (x: f64, y: f64) = s => (0, 0)) -> nothing :=
     hasClock := not caracalIsLeftOut(time)
-    run := Run(time(state))
+    run := Run(time(state), time(state))
     live := LivePlot(not caracalIsLeftOut(plot), [], hasClock, axisWithin(settings.plot.x), axisWithin(settings.plot.y), follow = settings.plot.follow)
     if live.isShown then live.add(plot(state), time(state))
     layout := layOut(1, settings, if live.isShown then settings.width * settings.plot.portion else 0.0)
     window := Window(settings.width, settings.height)
     fillBackground(window, settings)
-    drawInView(window, draw(state), settings, layout, 0)
+    drawRun(window, draw(state), run, settings, layout, 0)
     if live.isShown then drawPlot(window, live, settings, 0, false)
     window.show(settings.framesPerSecond)
     pictures := 0
     while not run.ended and window.isOpen() do
         pictures += 1
-        catchUp(state, run, live, step, until, time, plot, hasClock, pictures, settings)
+        catchUp(state, run, live, step, draw, until, time, plot, hasClock, pictures, settings, layout.scale)
         fillBackground(window, settings)
-        drawInView(window, draw(state), settings, layout, 0)
+        drawRun(window, draw(state), run, settings, layout, 0)
         if live.isShown then drawPlot(window, live, settings, pictures, run.ended)
         window.show(settings.framesPerSecond)
     caracalStopIfClosed(not run.ended and not caracalIsLeftOut(until))
@@ -804,11 +953,11 @@ animateAll[T](mut states: List[T], step: mut T -> nothing, draw: T -> Picture*, 
     if states.len() == 0 then return
     hasClock := not caracalIsLeftOut(time)
     runs := []
-    for state in states do runs.append(Run(time(state)))
+    for state in states do runs.append(Run(time(state), time(state)))
     layout := layOut(states.len(), settings)
     window := Window(settings.width, settings.height)
     fillBackground(window, settings)
-    for i in 0 ..< states.len() do drawInView(window, draw(states[i]), settings, layout, i)
+    for i in 0 ..< states.len() do drawRun(window, draw(states[i]), runs[i], settings, layout, i)
     window.show(settings.framesPerSecond)
     pictures := 0
     # No plot of several yet.
@@ -819,8 +968,8 @@ animateAll[T](mut states: List[T], step: mut T -> nothing, draw: T -> Picture*, 
         moving = 0
         fillBackground(window, settings)
         for i in 0 ..< states.len() do
-            catchUp(states[i], runs[i], live, step, until, time, s => (0, 0), hasClock, pictures, settings)
-            drawInView(window, draw(states[i]), settings, layout, i)
+            catchUp(states[i], runs[i], live, step, draw, until, time, s => (0, 0), hasClock, pictures, settings, layout.scale)
+            drawRun(window, draw(states[i]), runs[i], settings, layout, i)
             if not runs[i].ended then moving += 1
         window.show(settings.framesPerSecond)
     caracalStopIfClosed(moving > 0 and not caracalIsLeftOut(until))

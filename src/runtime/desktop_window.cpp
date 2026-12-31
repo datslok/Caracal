@@ -144,11 +144,29 @@ void freePicture(Picture& picture) {
     picture = {};
 }
 
-void freeCurve(DesktopWindow& window) {
-    if (window.curve.parts != nullptr) {
-        windowsCalls.free(window.curve.parts, 0, memoryRelease);
+void freeCover(Cover& cover) {
+    if (cover.parts != nullptr) {
+        windowsCalls.free(cover.parts, 0, memoryRelease);
     }
-    window.curve = {};
+    cover = {};
+}
+
+// Makes the cover at its first stroke, as large as the pictures; false when there is no memory for it.
+bool hasCover(const DesktopWindow& window, Cover& cover) {
+    if (cover.parts == nullptr) {
+        // Zeroed, so nothing is covered.
+        void* parts = windowsCalls.allocate(nullptr, static_cast<unsigned long long>(dotCount(window.drawn)),
+                                            memoryReserveAndCommit, pageReadWrite);
+        cover = {
+            .parts = static_cast<unsigned char*>(parts), .width = window.drawn.width, .height = window.drawn.height};
+    }
+    return cover.parts != nullptr;
+}
+
+void freeCovers(DesktopWindow& window) {
+    freeCover(window.curve);
+    freeCover(window.trails);
+    window.trailsBox = nowhere;
 }
 
 // Both pictures at a screen's scale, or false with the old ones kept when there is no memory for them.
@@ -165,8 +183,8 @@ bool takeScale(DesktopWindow& window, unsigned int dotsAnInch) {
     }
     freePicture(window.drawn);
     freePicture(window.shown);
-    // Its dots are the old scale's.
-    freeCurve(window);
+    // Their dots are the old scale's.
+    freeCovers(window);
     window.drawn = drawn;
     window.shown = shown;
     window.scale = scale;
@@ -198,7 +216,7 @@ void close(DesktopWindow& window) {
     windowsCalls.destroyWindow(handle);
     freePicture(window.drawn);
     freePicture(window.shown);
-    freeCurve(window);
+    freeCovers(window);
 }
 
 long long handleMessage(WindowHandle handle, unsigned int message, unsigned long long word, long long data) {
@@ -401,18 +419,8 @@ void caracalWindowClip(long long number, double left, double top, double right, 
 void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius,
                              double strength) {
     DesktopWindow* window = desktopWindow(number);
-    if (window == nullptr || window->handle == nullptr) {
+    if (window == nullptr || window->handle == nullptr || !hasCover(*window, window->curve)) {
         return;
-    }
-    if (window->curve.parts == nullptr) {
-        // Zeroed, so nothing is covered.
-        void* parts = windowsCalls.allocate(nullptr, static_cast<unsigned long long>(dotCount(window->drawn)),
-                                            memoryReserveAndCommit, pageReadWrite);
-        if (parts == nullptr) {
-            return;
-        }
-        window->curve = {
-            .parts = static_cast<unsigned char*>(parts), .width = window->drawn.width, .height = window->drawn.height};
     }
     coverStroke(window->curve, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
                 window->scale, strength, window->clip);
@@ -432,7 +440,32 @@ int caracalWindowHasCurve(long long number) {
 
 void caracalWindowClearCurve(long long number) {
     if (DesktopWindow* window = desktopWindow(number)) {
-        freeCurve(*window);
+        freeCover(window->curve);
+    }
+}
+
+void caracalWindowAddToTrail(long long number, double startX, double startY, double endX, double endY, double radius) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window == nullptr || window->handle == nullptr || !hasCover(*window, window->trails)) {
+        return;
+    }
+    coverStroke(window->trails, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
+                window->scale, 1, window->clip);
+    // Its smooth edge reaches half a dot further, and the box is rounded to dots; none is larger than a unit.
+    const double reach = radius + 2;
+    Box& box = window->trailsBox;
+    box = {.left = smaller(box.left, smaller(startX, endX) - reach),
+           .top = smaller(box.top, smaller(startY, endY) - reach),
+           .right = larger(box.right, larger(startX, endX) + reach),
+           .bottom = larger(box.bottom, larger(startY, endY) + reach)};
+}
+
+void caracalWindowDrawTrail(long long number, long long red, long long green, long long blue) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window != nullptr && window->trails.parts != nullptr) {
+        drawCover(window->drawn, window->trails, window->scale, colorOf(red, green, blue), window->trailsBox);
+        clearCover(window->trails, window->scale, window->trailsBox);
+        window->trailsBox = nowhere;
     }
 }
 

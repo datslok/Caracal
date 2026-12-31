@@ -277,3 +277,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Docs only: trails are Caracal's own, moved from phase 13 to before the planets ([shapes.md](design/shapes.md#trails)). The user chose the look from the trial's pictures, the newest year in a thin grey line.
 - **The step "the drum, the planets and the two slits" is three now:** trails, the planets, and the drum with the slits, which need a coloured surface that `animate` can't draw.
 - **Tried first:** the program keeping its own trail, whole, fell behind; thinned and cut it kept pace ([research](research/TRAILS.md)).
+
+### `trails` (Dec 31 2026)
+
+- **How the planets will look on screen, the user's choices from pictures of the real thing:** a window of 1300 by 1300, a circle in a colour of its own for each body, `trail = 0.25`, a quarter of a year, and as radius 2.2 times the square root of the real one, both in AU. The trial: `build/kept/plot/planets/real_quarter.car`.
+- **Weighed:** all sizes 50 times too large, where the inner planets can't be seen; planets 600 times and the Sun 30, where Jupiter is larger than the Sun; and `trail = 1`, where three planets are full rings that look alike.
+- **`trail = 1` on `circle` and `dots`** ([shapes.md](design/shapes.md#trails)), 1 pixel thick, in the shape's colour dimmed. Kept as straight pieces, thinned once, as a view never changes its scale.
+- **A falling ball showed that pieces need a longest time:** all of its trail is one straight line, and cut at an even speed it would end in the wrong place.
+- **A cover of its own in the window,** as the plot's curve is kept from picture to picture and the trails aren't.
+- **Its cost** is 0.1 to 0.4 ms a picture for the planets, 13 ms for a gas of 1,000 dots with `trail = 1` ([measured](research/TRAILS.md#what-it-costs)).
+- **Planted:** 17 bugs, all caught.
+- **No blind reader:** a shape of `animate`'s, no rule of the language.

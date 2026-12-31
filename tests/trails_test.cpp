@@ -228,10 +228,10 @@ animate(moved, add, show, settings, until = m => true, time = m => m)
 )");
 }
 
-// Each in its own view, 100 pixels wide with 5 between them.
+// Each in its own view, 200 pixels wide with 10 between them.
 TEST(severalSimulationsKeepTheirTrailsApart) {
     const std::string trails = trailsDrawnBy("trailSeveral", R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = 205, height = 100, framesPerSecond = 1000, speed = 250)
+settings := AnimationSettings(x = 0 .. 20, y = -10 .. 10, width = 410, height = 200, framesPerSecond = 1000, speed = 250)
 add(mut m: f64) := m += 0.25
 several := [0.0, 0.5]
 show(m: f64) := circle((m, 0), 0.1, ink, trail = 1)
@@ -239,9 +239,9 @@ animateAll(several, add, show, settings, until = m => true, time = m => m)
 )");
     CHECK_EQUAL(trails, R"(110 0 0
 110 0 0
-0.0 100.0 25.0 100.0 0.5
+0.0 100.0 2.5 100.0 0.5
 110 0 0
-155.0 100.0 180.0 100.0 0.5
+215.0 100.0 217.5 100.0 0.5
 110 0 0
 )");
 }

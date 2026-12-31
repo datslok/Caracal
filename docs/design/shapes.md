@@ -83,7 +83,7 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 
 ## Trails
 
-**The user's choice, Dec 31 2026: Caracal remembers where something has been,** and draws it as a trail; built in phase 5, before the planets move on screen, where it had waited for phase 13. Not built yet.
+**The user's choice, Dec 31 2026: Caracal remembers where something has been,** and draws it as a trail; built in phase 5, before the planets move on screen, where it had waited for phase 13. Built the same day.
 
 - **It looks as in the trial the user saw and liked:** a thin line, 1 pixel, grey behind a white dot, equally strong all along, showing the newest year of the planets' run. Mercury, Venus and Earth draw whole circles, Mars about half, Jupiter a twelfth.
 
@@ -105,6 +105,14 @@ Told to the user before the go:
 - **`trail = inf` is the whole run;** left out there is none.
 - **`line` and `box` have none,** as they have no single point to follow.
 - **Whose trail is whose is known by the shapes' order,** so when their number changes all trails start anew.
+
+As built, told to the user, not reviewed:
+
+- **All trails of a simulation lie below all its shapes.**
+- **Where a trail crosses itself it is no brighter,** nor where it crosses the next one of the same colour. One of another colour lies on top.
+- **Without a `time`,** 60 steps are 1, as in `animate`.
+- **A shape whose place is `nan` leaves a gap,** and one that jumps leaves a straight line.
+- **A second `animate` starts with no trails,** and one of a negative length stops the program.
 
 ## One shape or a list of them
 

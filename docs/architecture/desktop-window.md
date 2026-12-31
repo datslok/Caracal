@@ -7,7 +7,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 ## Three layers
 
 - **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
-- **Twelve functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `AddToCurve`, `DrawCurve`, `HasCurve`, `ClearCurve`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **Fourteen functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `AddToCurve`, `DrawCurve`, `HasCurve`, `ClearCurve`, `AddToTrail`, `DrawTrail`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
 ## Joining `window.car`
@@ -44,6 +44,13 @@ For [the live plot](../design/live-plot.md), whose curve is too long to draw ane
 - **Drawn as any stroke is:** `coverStroke` and `drawStroke` share the walk over a stroke's dots (`eachDotOf`), so one stroke looks the same either way, to a step or two of 255.
 - **Lost when the window moves to a screen of another scale,** as its dots are others. `caracalWindowHasCurve` says so, and the whole curve has to be added again.
 - **Cost:** adding grows with the stroke's dots, drawing with the clip's, however long the curve is. The memory, a byte a dot, is taken at the first stroke.
+
+## Trails
+
+A second `Cover`, for [an animation's trails](animate.md#trails), so they never disturb the curve kept beside them. `caracalWindowAddToTrail` adds a stroke; `DrawTrail` mixes a colour into the frame by the cover, then forgets it, so the next trail may have another colour.
+
+- **Only the box its strokes lie in is drawn and cleared** (`trailsBox`), so many small trails in a large window cost what they fill.
+- **Lost with a new scale,** as the curve is, but nothing has to ask: it is empty after every draw.
 
 ## Limits
 
