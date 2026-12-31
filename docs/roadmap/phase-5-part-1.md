@@ -64,3 +64,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] `T*`, none, one or a list: what a function takes, gives back, and a function given gives: `one-or-many` (one-or-many.md)
 - [x] `draw` gives one shape or a list, laid over each other by `animate`: `one-or-many` (animations.md)
 - [x] Its background colour, `background` in `AnimationSettings`, black when left out: `animate-background`
+- [x] A shape's colour may be left out, `color` in `AnimationSettings`: `default-color` (animations.md)

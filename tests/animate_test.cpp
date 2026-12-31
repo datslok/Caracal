@@ -481,6 +481,20 @@ print(count, circle(2), line(4).length)
     CHECK_EQUAL(run.output, "2 12.0 4.0\n");
 }
 
+// The default is worked out in animate.car, whatever the program calls by the same name.
+TEST(aShapeWithoutAColorNeedsNothingOfTheProgram) {
+    const ProgramRun run = animated("animateOwnNoColor", R"(const noColor := 3
+count := 0
+add(mut m: i64) := m += 1
+shapes(n: i64) := [line((0, 0), (1, 1), 0.1), circle((0.5, 0.5), 0.1), circle((0, 0), 0.1, color = (1, 2, 3))]
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+animate(count, add, shapes, settings, until = n => n >= 2)
+print(count, noColor)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "2 3\n");
+}
+
 // A name only animate.car holds tells whether it was joined.
 TEST(aProgramWithAnAnimateOfItsOwnIsNotGivenTheFile) {
     const auto isJoined = [](const std::string& program) {
