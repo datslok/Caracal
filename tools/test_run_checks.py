@@ -51,6 +51,10 @@ class RunChecksTest(unittest.TestCase):
         self.assertEqual(run_checks.scripts_in(self.root),
                          [*run_checks.CHECKS, "tools/hooks/test_c.py", "tools/test_a.py", "tools/test_b.py"])
 
+    def test_only_those_named_run_when_some_are(self):
+        self.write("tools/test_a.py", "")
+        self.assertEqual(run_checks.scripts_in(self.root, ["tools/test_a.py"]), ["tools/test_a.py"])
+
     def test_every_script_passing_passes(self):
         self.write("tools/test_a.py", "print('caf\\u00e9')")
         code, printed = self.run_all()

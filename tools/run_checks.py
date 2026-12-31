@@ -2,6 +2,7 @@
 "Everything at once, in a window").
 
 Run from the repo root: python -I tools/run.py --name Checks -- python -I -X utf8 tools/run_checks.py. Exit code 1 when any fails.
+Scripts named after it run alone: ... tools/run_checks.py tools/docs_check.py
 """
 
 import os
@@ -25,9 +26,11 @@ AT_ONCE = 8
 SCRIPT_SECONDS = 120
 
 
-# The checks, then every test found, not listed, so a new file runs without being added anywhere; sorted by path, the
-# same order every run (rule 9).
-def scripts_in(root):
+# Those named, if any. Else the checks, then every test found, not listed, so a new file runs without being added
+# anywhere; sorted by path, the same order every run (rule 9).
+def scripts_in(root, named=()):
+    if named:
+        return list(named)
     tests = sorted(path.relative_to(root).as_posix() for path in (root / "tools").rglob("test_*.py"))
     return CHECKS + tests
 
@@ -79,4 +82,4 @@ def run_scripts(root, scripts, seconds=SCRIPT_SECONDS):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    sys.exit(run_scripts(root, scripts_in(root)))
+    sys.exit(run_scripts(root, scripts_in(root, sys.argv[1:])))

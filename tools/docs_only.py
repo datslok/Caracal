@@ -1,5 +1,6 @@
-"""Tells from git whether a branch changed only docs, so the docs check is enough, and whether there is anything to test
-at all: for tools/suite.py (docs/architecture/testing.md; the user's choices, Dec 12 and 17 2026).
+"""Tells from git whether a branch changed only docs, so the docs check is enough, or only examples and docs, so what
+reads them is, and whether there is anything to test at all: for tools/suite.py (docs/architecture/testing.md; the
+user's choices, Dec 12, 17 and 31 2026).
 
 Anything unclear counts as needing the whole suite.
 """
@@ -9,6 +10,17 @@ from pathlib import Path
 
 # The docs the C++ tests read and the compiler holds: a change there needs the whole suite.
 TESTED_DOCS = "docs/learn/"
+
+EXAMPLES = "examples/"
+
+# What reads the examples: the C++ tests by name, and the Python scripts. A test finds any that is missing here.
+EXAMPLE_TESTS = (
+    "aBrokenLineOfAnExampleGivesOneMessage",
+    "everyExampleRunsCleanly",
+    "theIdealGasStaysInItsBoxAndFollowsTheGasLaw",
+    "thePlanetsKeepTheirBarycenterStillAndFollowKepler",
+)
+EXAMPLE_SCRIPTS = ("tools/docs_check.py", "tools/test_benchmark.py")
 
 # The options of tests.exe (tests/test.cpp; a test compares them), alone or with a number after.
 PLAIN_OPTIONS = {"--times", "--no-bar"}
@@ -43,8 +55,18 @@ def changed_files(root):
     return sorted({path for path in (changed + new).split("\0") if path})
 
 
+def is_doc(path):
+    return path.endswith(".md") and not path.startswith(TESTED_DOCS)
+
+
 def only_docs(paths):
-    return bool(paths) and all(path.endswith(".md") and not path.startswith(TESTED_DOCS) for path in paths)
+    return bool(paths) and all(is_doc(path) for path in paths)
+
+
+# At least one example, and nothing else but docs.
+def only_examples(paths):
+    others = [path for path in paths if not is_doc(path)]
+    return bool(others) and all(path.startswith(EXAMPLES) for path in others)
 
 
 # The words in the arguments for tests.exe that pick tests, whatever changed. Its options only say how to run them: the

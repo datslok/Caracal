@@ -7,7 +7,7 @@ Nothing reaches `main` unless the whole suite passed on exactly those files (the
 ## How it works
 
 - **The suite records** (`record_pass` in `tools/suite.py`): after a whole pass, the tree, git's name for all of a commit's files, goes in `build/passed-trees.txt`, the last 20 (`MOST_KEPT`). A tree, not a commit, as a merge is a new commit with its branch's files.
-- **What counts as a whole pass:** every part passed, the random programs too unless nothing that frees memory changed; on a docs-only branch, the docs check alone. A run naming tests doesn't count.
+- **What counts as a whole pass:** every part passed, the random programs too unless nothing that frees memory changed; on a docs-only branch, the docs check alone; where only examples and docs changed, [what reads them](testing.md#everything-at-once-in-a-window). A run naming tests doesn't count.
 - **Everything committed, nothing changed during the run,** or nothing is recorded, as it may have tested some old files and some new. The suite says which, just above its last line.
 - **`commit-msg` asks at a merge into `main`:** git has the merged files staged by then, so it sees what `main` would hold, before it does.
 - **`pre-push` asks for `main`'s newest commit,** as a fast-forward makes no commit for the first to see. Other branches, and deleting one, pass.

@@ -105,3 +105,7 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Trails: Caracal remembers where something has been (moved from phase 13, the user's choice, Dec 31 2026)
 - [x] The planets moving on screen with trails, their table and checks kept; the benchmark's source follows
     - [x] Their test runs the animation to its end, unseen
+
+**Phase 5**
+
+- [x] Only examples changed: the suite runs what reads them, nothing else (testing.md)

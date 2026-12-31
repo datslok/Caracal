@@ -11,6 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import docs_only  # noqa: E402
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 class OnlyDocsTest(unittest.TestCase):
     def test_docs_alone_are_docs_only(self):
@@ -26,6 +28,51 @@ class OnlyDocsTest(unittest.TestCase):
 
     def test_no_change_needs_the_suite(self):
         self.assertFalse(docs_only.only_docs([]))
+
+
+class OnlyExamplesTest(unittest.TestCase):
+    def test_examples_alone_or_beside_docs_are_examples_only(self):
+        self.assertTrue(docs_only.only_examples(["examples/planets.car"]))
+        self.assertTrue(docs_only.only_examples(["README.md", "docs/BUILDLOG.md", "examples/fib.car"]))
+
+    def test_any_other_file_needs_the_suite(self):
+        for path in ["src/main.cpp", "tests/lessons_test.cpp", "tools/benchmark.py", "docs/learn/01-hello.md",
+                     "benchmarks/planets.cpp", "src/examples/fib.car"]:
+            self.assertFalse(docs_only.only_examples(["examples/fib.car", path]), path)
+
+    def test_without_an_example_it_is_not(self):
+        self.assertFalse(docs_only.only_examples([]))
+        self.assertFalse(docs_only.only_examples(["README.md"]))
+
+
+# A test that reads the examples and isn't listed would be left out of the short run, and nobody would notice.
+class ExampleReadersTest(unittest.TestCase):
+    READS = re.compile(r'/\s*"examples')
+
+    def test_every_cpp_test_reading_the_examples_is_listed(self):
+        readers = []
+        for path in sorted((ROOT / "tests").iterdir()):
+            if path.suffix != ".h" and not path.name.endswith("_test.cpp"):
+                continue  # compile_speed.cpp is run by hand
+            name = f"{path.name}, outside every test"
+            for line in path.read_text(encoding="utf-8").split("\n"):
+                if begun := re.match(r"TEST\((\w+)\)", line):
+                    name = begun[1]
+                if self.READS.search(line):
+                    readers.append(name)
+                if line == "}":
+                    name = f"{path.name}, outside every test"
+        self.assertEqual(sorted(set(readers)), sorted(docs_only.EXAMPLE_TESTS))
+
+    # A tool reading them has its own tests, test_<tool>.py.
+    def test_every_tool_reading_the_examples_has_its_tests_listed(self):
+        readers = [path.name for path in sorted((ROOT / "tools").rglob("*.py"))
+                   if self.READS.search(path.read_text(encoding="utf-8"))]
+        self.assertTrue(readers)
+        for reader in readers:
+            self.assertIn(f"tools/test_{reader.removeprefix('test_')}", docs_only.EXAMPLE_SCRIPTS)
+        for script in docs_only.EXAMPLE_SCRIPTS:
+            self.assertTrue((ROOT / script).is_file(), script)
 
 
 class NamedTestsTest(unittest.TestCase):
@@ -46,7 +93,7 @@ class NamedTestsTest(unittest.TestCase):
 
     # An option added to tests.exe alone would count as naming tests, and leave the random programs out unseen.
     def test_every_option_of_the_test_program_is_known(self):
-        source = (Path(__file__).resolve().parent.parent / "tests" / "test.cpp").read_text(encoding="utf-8")
+        source = (ROOT / "tests" / "test.cpp").read_text(encoding="utf-8")
         every = set(re.findall(r'"(--[a-z][a-z-]*)"', source))
         numbered = set(re.findall(r'takeNumber\(words, "(--[a-z-]+)"', source))
         self.assertTrue(numbered)
