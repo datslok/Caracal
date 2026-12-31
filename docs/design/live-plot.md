@@ -120,6 +120,19 @@ Told to the user before the go:
 
 As built, told to the user, not reviewed: with [no bounds upwards](#its-bounds) the first second is empty here too, and a piece of the curve is as strong as its newer end, so the newest is always seen whole.
 
+## Numbers along its axes
+
+**The user's choice, Dec 31 2026: a very large or very small axis has its power of ten once, at its end,** seen beside the other way in a real window. Not built yet:
+
+```
+·10¹¹
+  2 ┤
+  1 ┤
+  0 ┤
+```
+
+**Why:** the numbers stay short, so the curve keeps its room and they don't crowd along the bottom. Weighed: the power at every number, `2·10¹¹`, each read on its own, but wider and repeated. Left out: `1.5e11`, as `print` writes it, since only digits, minus and dot are drawn [for now](plotting.md).
+
 ## As built
 
 Told to the user, not reviewed, but for the first two, told before the choice:
