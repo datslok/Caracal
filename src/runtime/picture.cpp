@@ -4,6 +4,9 @@ namespace runtime {
 
 namespace {
 
+// A dot of a Cover that is covered whole.
+constexpr unsigned char fullCover = 255;
+
 unsigned int colorPart(long long part) {
     return static_cast<unsigned int>(part < 0 ? 0 : part > 255 ? 255 : part);
 }
@@ -25,11 +28,11 @@ struct Part {
     int bottom;
 };
 
-Part partWithin(const Picture& picture, const Box& clip, double scale) {
-    return {.left = edgeAt(clip.left * scale, 0, picture.width),
-            .top = edgeAt(clip.top * scale, 0, picture.height),
-            .right = edgeAt(clip.right * scale, 0, picture.width),
-            .bottom = edgeAt(clip.bottom * scale, 0, picture.height)};
+Part partWithin(int width, int height, const Box& clip, double scale) {
+    return {.left = edgeAt(clip.left * scale, 0, width),
+            .top = edgeAt(clip.top * scale, 0, height),
+            .right = edgeAt(clip.right * scale, 0, width),
+            .bottom = edgeAt(clip.bottom * scale, 0, height)};
 }
 
 void fillRow(unsigned int* dots, int from, int to, unsigned int color) {
@@ -151,6 +154,53 @@ unsigned int mixed(unsigned int under, unsigned int over, double covered) {
            mixedPart(under, over, 0, covered);
 }
 
+/*
+ * Every dot of the part that the stroke touches: `shade(row, column, covered)` for one partly covered, and
+ * `fill(row, from, to)` for those covered whole. A dot's cover falls from full to none over one dot at the edge, by its
+ * middle's distance from the path. The dots well inside are filled without asking for it, so a large circle costs about
+ * what a square does.
+ */
+template <typename Shade, typename Fill>
+void eachDotOf(const Stroke& stroke, double scale, const Part& part, const Shade& shade, const Fill& fill) {
+    const Path path = pathOf(stroke, scale);
+    const double radius = stroke.radius * scale;
+    // False for nan too. The length is finite only where both ends are.
+    const bool draws = radius > 0 && __builtin_isfinite(radius) && __builtin_isfinite(path.length);
+    if (!draws) {
+        return;
+    }
+    const double reach = radius + 0.5;
+    // One thinner than a dot is never more than its thickness, so it fades.
+    const double mostCovered = smaller(2 * radius, 1);
+    const int top = edgeAt(smaller(path.startY, path.endY) - reach, part.top, part.bottom);
+    const int bottom = edgeAt(larger(path.startY, path.endY) + reach, part.top, part.bottom);
+    for (int row = top; row < bottom; ++row) {
+        const double y = row + 0.5;
+        const auto shadeEach = [&](int from, int to) {
+            for (int column = from; column < to; ++column) {
+                const double covered = smaller(reach - distanceTo(path, column + 0.5, y), mostCovered);
+                if (covered > 0) {
+                    shade(row, column, covered);
+                }
+            }
+        };
+        const Span touched = spanAt(path, reach, y);
+        const int left = edgeAt(touched.left, part.left, part.right);
+        const int right = edgeAt(touched.right, part.left, part.right);
+        // Empty for a thin stroke, whose every dot is shaded.
+        const Span full = radius > 0.5 ? spanAt(path, radius - 0.5, y) : Span();
+        const int fullLeft = edgeAt(full.left, part.left, part.right);
+        const int fullRight = edgeAt(full.right, part.left, part.right);
+        if (fullLeft >= fullRight) {
+            shadeEach(left, right);
+            continue;
+        }
+        shadeEach(left, fullLeft);
+        fill(row, fullLeft, fullRight);
+        shadeEach(fullRight, right);
+    }
+}
+
 } // namespace
 
 unsigned int colorOf(long long red, long long green, long long blue) {
@@ -163,7 +213,7 @@ void fillBox(const Picture& picture, const Box& box, double scale, unsigned int 
     if (!hasSize) {
         return;
     }
-    const Part part = partWithin(picture, clip, scale);
+    const Part part = partWithin(picture.width, picture.height, clip, scale);
     const int left = edgeAt(box.left * scale, part.left, part.right);
     const int right = edgeAt(box.right * scale, part.left, part.right);
     const int top = edgeAt(box.top * scale, part.top, part.bottom);
@@ -174,49 +224,45 @@ void fillBox(const Picture& picture, const Box& box, double scale, unsigned int 
     }
 }
 
-/*
- * A dot's cover falls from full to none over one dot at the edge, by its middle's distance from the path. The dots
- * well inside are filled without asking for it, so a large circle costs about what a square does.
- */
 void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color, const Box& clip) {
-    const Path path = pathOf(stroke, scale);
-    const double radius = stroke.radius * scale;
-    // False for nan too. The length is finite only where both ends are.
-    const bool draws = radius > 0 && __builtin_isfinite(radius) && __builtin_isfinite(path.length);
-    if (!draws) {
-        return;
-    }
-    const double reach = radius + 0.5;
-    // One thinner than a dot is never more than its thickness, so it fades.
-    const double mostCovered = smaller(2 * radius, 1);
-    const Part part = partWithin(picture, clip, scale);
-    const int top = edgeAt(smaller(path.startY, path.endY) - reach, part.top, part.bottom);
-    const int bottom = edgeAt(larger(path.startY, path.endY) + reach, part.top, part.bottom);
-    for (int row = top; row < bottom; ++row) {
-        unsigned int* dots = picture.dots + static_cast<long long>(row) * picture.width;
-        const double y = row + 0.5;
-        const auto shade = [&](int from, int to) {
+    const auto rowOf = [&picture](int row) { return picture.dots + static_cast<long long>(row) * picture.width; };
+    eachDotOf(
+        stroke, scale, partWithin(picture.width, picture.height, clip, scale),
+        [&](int row, int column, double covered) {
+            unsigned int& dot = rowOf(row)[column];
+            dot = mixed(dot, color, covered);
+        },
+        [&](int row, int from, int to) { fillRow(rowOf(row), from, to, color); });
+}
+
+void coverStroke(const Cover& cover, const Stroke& stroke, double scale, const Box& clip) {
+    const auto rowOf = [&cover](int row) { return cover.parts + static_cast<long long>(row) * cover.width; };
+    eachDotOf(
+        stroke, scale, partWithin(cover.width, cover.height, clip, scale),
+        [&](int row, int column, double covered) {
+            unsigned char& most = rowOf(row)[column];
+            const auto part = static_cast<unsigned char>(covered * fullCover + 0.5);
+            most = part > most ? part : most;
+        },
+        [&](int row, int from, int to) {
             for (int column = from; column < to; ++column) {
-                const double covered = smaller(reach - distanceTo(path, column + 0.5, y), mostCovered);
-                if (covered > 0) {
-                    dots[column] = mixed(dots[column], color, covered);
-                }
+                rowOf(row)[column] = fullCover;
             }
-        };
-        const Span touched = spanAt(path, reach, y);
-        const int left = edgeAt(touched.left, part.left, part.right);
-        const int right = edgeAt(touched.right, part.left, part.right);
-        // Empty for a thin stroke, whose every dot is shaded.
-        const Span full = radius > 0.5 ? spanAt(path, radius - 0.5, y) : Span();
-        const int fullLeft = edgeAt(full.left, part.left, part.right);
-        const int fullRight = edgeAt(full.right, part.left, part.right);
-        if (fullLeft >= fullRight) {
-            shade(left, right);
-            continue;
+        });
+}
+
+void drawCover(const Picture& picture, const Cover& cover, double scale, unsigned int color, const Box& clip) {
+    const Part part = partWithin(picture.width, picture.height, clip, scale);
+    for (int row = part.top; row < part.bottom; ++row) {
+        const long long start = static_cast<long long>(row) * picture.width;
+        for (int column = part.left; column < part.right; ++column) {
+            const unsigned char covered = cover.parts[start + column];
+            // Most dots of a plot hold no curve.
+            if (covered != 0) {
+                unsigned int& dot = picture.dots[start + column];
+                dot = mixed(dot, color, covered / static_cast<double>(fullCover));
+            }
         }
-        shade(left, fullLeft);
-        fillRow(dots, fullLeft, fullRight, color);
-        shade(fullRight, right);
     }
 }
 

@@ -131,8 +131,7 @@ go(x, twice)
 
 ## Drawing a long live plot
 
-- **Lowest and highest per column** (above) suits only a curve that never turns back: a closed loop would be filled in solid. It also reads every point again for each picture. Reasoned, not tried.
-- **Keeping the picture and drawing only the new pieces** costs what is new, but everything is drawn again when the axes change. Against the time they grow at every picture, unless they grow in jumps. Reasoned, not tried.
+Tried on a phase portrait, with times: [LONG_LIVE_PLOT.md](LONG_LIVE_PLOT.md).
 
 ## Still to look at
 

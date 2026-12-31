@@ -1,56 +1,12 @@
 #include "test.h"
 
-#include "build_helpers.h"
-#include "compile_helpers.h"
-#include "process_helpers.h"
-#include "runtime/car_files.h"
-#include "told_window.h"
+#include "animation_helpers.h"
 
 #include <cstddef>
-#include <span>
 #include <string>
 #include <utility>
 
-// `animate` and its shapes (docs/architecture/animate.md), never shown. Frames are due 1,000 times a second, and
-// `speed` is turned up to match, so no test waits.
-
-namespace {
-
-// Closed after so many pictures; 0 leaves it open.
-pipeline::Settings unseen(int pictures = 0) {
-    pipeline::Settings settings;
-    settings.lower.showWindows = false;
-    settings.lower.windowFrames = pictures;
-    return settings;
-}
-
-// Something to animate that only counts, and says which of its states are drawn. 6 steps a picture without a clock.
-const std::string counting = R"(Counter := struct
-    steps: i64 = 0
-stepCounter(mut c: Counter) := c.steps += 1
-drawCounter(c: Counter) :=
-    print(c.steps)
-    return circle((0, 0), 0.5, (255, 0, 0))
-settings := AnimationSettings(x = -1 .. 1, y = -1 .. 1, width = 100, height = 80, framesPerSecond = 1000, speed = 100)
-counter := Counter()
-)";
-
-ProgramRun animated(const std::string& testName, const std::string& program, int pictures = 0) {
-    return buildAndRun(testName, program, {}, unseen(pictures));
-}
-
-// What a program's animations ask the runtime to draw: animate.car itself as the program's own lines, over a window
-// that prints.
-std::string drawnBy(const std::string& testName, const std::string& program) {
-    const std::span<const unsigned char> window = runtime::windowCar();
-    const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" +
-                              toldText(bytesOf(repoFolder() / "src/runtime/animate.car"));
-    const ProgramRun run = buildAndRun(testName, toldFunctions + files + "\n" + program);
-    CHECK_EQUAL(run.errors, "");
-    return run.output;
-}
-
-} // namespace
+// `animate` and its shapes (docs/architecture/animate.md), never shown.
 
 TEST(theFirstPictureShowsTheStateBeforeAnyStep) {
     const ProgramRun run = animated("animateFirst", counting + R"(

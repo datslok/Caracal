@@ -18,6 +18,10 @@ enum class WindowFunction : std::uint8_t {
     fill,
     stroke,
     clip,
+    addToCurve,
+    drawCurve,
+    hasCurve,
+    clearCurve,
     pressed,
     show,
     close,
@@ -44,6 +48,10 @@ inline constexpr std::array fill = {Type::i64, Type::f64, Type::f64, Type::f64,
 inline constexpr std::array stroke = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64,
                                       Type::f64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array clip = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64};
+inline constexpr std::array addToCurve = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64};
+inline constexpr std::array drawCurve = {Type::i64, Type::i64, Type::i64, Type::i64};
+inline constexpr std::array hasCurve = {Type::i64};
+inline constexpr std::array clearCurve = {Type::i64};
 inline constexpr std::array pressed = {Type::i64, Type::i64};
 inline constexpr std::array show = {Type::i64, Type::f64};
 inline constexpr std::array close = {Type::i64};
@@ -56,6 +64,14 @@ inline constexpr std::array windowFunctions = {
     WindowFunctionRow{.name = "caracalWindowFill", .parameters = window_parameters::fill, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowStroke", .parameters = window_parameters::stroke, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowClip", .parameters = window_parameters::clip, .gives = Type::nothing},
+    WindowFunctionRow{
+        .name = "caracalWindowAddToCurve", .parameters = window_parameters::addToCurve, .gives = Type::nothing},
+    WindowFunctionRow{
+        .name = "caracalWindowDrawCurve", .parameters = window_parameters::drawCurve, .gives = Type::nothing},
+    WindowFunctionRow{
+        .name = "caracalWindowHasCurve", .parameters = window_parameters::hasCurve, .gives = Type::boolean},
+    WindowFunctionRow{
+        .name = "caracalWindowClearCurve", .parameters = window_parameters::clearCurve, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowPressed", .parameters = window_parameters::pressed, .gives = Type::boolean},
     WindowFunctionRow{.name = "caracalWindowShow", .parameters = window_parameters::show, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowClose", .parameters = window_parameters::close, .gives = Type::nothing},

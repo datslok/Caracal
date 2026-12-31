@@ -1,14 +1,14 @@
 # Animations
 
-Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/told_window.h`
+Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/live_plot_test.cpp`, `tests/animation_helpers.h`, `tests/told_window.h`
 
-How `animate(state, step, draw, settings)` and `animateAll`, for a list of states, work ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
+How `animate(state, step, draw, settings)` and `animateAll`, for a list of states, work ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [its live plot](../design/live-plot.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
 
 ## Joining `animate.car`
 
 - **When:** the program names `animate` or `animateAll` anywhere, and no line of it outside every block defines that one, a function too (`definesForAll`, `src/pipeline/joined_files.cpp`). A field, a method or a variable inside a function called so keeps nothing out, and one of the program's own leaves the other built in.
 - **`window.car` comes with it,** also when the program has a `Window` of its own, which `animate.car` doesn't see.
-- **The names a program gets** are listed in `joined_files.h`: `animate`, `animateAll`, `overlay`, `line`, `circle`, `dots`, `box`, `Picture`, `AnimationSettings`. Anything else, as `Stroke`, is the file's own.
+- **The names a program gets** are listed in `joined_files.h`: `animate`, `animateAll`, `overlay`, `line`, `circle`, `dots`, `box`, `Picture`, `AnimationSettings`, `PlotSettings`. Anything else, as `Stroke`, is the file's own.
 - **They yield** (`Binding::yields`): whatever the program calls so, a const, a function, a parameter or a loop's variable, hides them, as `Scopes::findTaken` gives none for such a name where one asks whether a name is taken.
 - **Cost:** a program without the names pays two lookups.
 
@@ -22,13 +22,22 @@ How `animate(state, step, draw, settings)` and `animateAll`, for a list of state
 - **A shape given no colour** holds `noColor`, a red no calculation lands on, since a colour faded past black may be below 0. It is made before the settings are known, so `drawInView` puts in the settings' colour, or black or white by the background (`shapeColor`), asked once a picture.
 - **Its window is closed at the end** (`caracalWindowClose`), and its place and number go to the next one opened, so a program may animate any number of times.
 
+## The live plot
+
+- **A `LivePlot` keeps every point,** 16 bytes each: `catchUp` adds one after each step, and `animate` one before the first. `animateAll` hands over one that isn't shown.
+- **An `Axis` holds the lowest and highest value so far** and its own two ends. `grow` moves them only when a value lacks its room: at least twice as long, at the end that ran out, then outwards to a multiple of a round step (`roundStep`: 1, 2 or 5 times a power of ten). Before two values differ it stands around the one there is, and isn't bound by it.
+- **Empty at first** (`emptyFor`), counted in pictures, not timed. An axis showing the time starts `timeShownFirst * speed` long; `isTimeAcross` holds as long as every point's `x` is exactly what `time` gave.
+- **Only what is new is drawn** (`drawPlot`): the points since the last picture go on [the curve the window keeps](desktop-window.md#a-curve-kept). When an axis jumps, or the window lost the curve, it is cleared and every point added again. A picture's cost grows with the new points and the plot's size, the memory with the steps.
+- **Thinned on the way** (`addToCurve`), the new points too: a `Stretch` takes in points while one line from its start passes within a quarter of a pixel of each (`thinnedOff`). It keeps the two directions such a line must lie between, so a point costs the same however long the stretch is. A point nearer the start than the end is begins a new one, as the curve turns back there.
+- **No digits run out:** a value past `endlessValue` counts as endless and leaves a gap, and values within a part in 10^9 count as one.
+
 ## What Caracal has no way to say
 
 Three rows of `windowFunctions` that aren't the runtime's:
 
 - **`caracalStopIfClosed`** writes one line on standard error and ends the program with exit code 0, as closing a window is no error. It writes it always: every program has a terminal or a command window until [the command window's step](../design/window.md#a-command-window-only-for-a-program-that-prints), which has to leave it out where none is open.
 - **`caracalClockMoved`** stops the program with a run-time error when a step didn't move the clock forward, a `nan` too.
-- **`caracalIsLeftOut`** is answered while compiling: whether the function `until` or `time` holds is written in a joined file, so is the default. A default that says `false` for ever couldn't be told from the program's own.
+- **`caracalIsLeftOut`** is answered while compiling: whether the function `until`, `time` or `plot` holds is written in a joined file, so is the default. A default that says `false` for ever couldn't be told from the program's own.
 
 ## Messages
 
@@ -36,4 +45,4 @@ A mistake in a call stands at the program's own line, as at any function's. A he
 
 ## Tests
 
-Nothing is shown and nothing waits: 1,000 frames a second, with `speed` turned up to match. What is drawn when is told by `draw` printing the state. Where it is drawn is tested on `animate.car`'s own text as the program's lines, over a window that prints (`told_window.h`); there no default counts as left out.
+Nothing is shown and nothing waits: 1,000 frames a second, with `speed` turned up to match. What is drawn when is told by `draw` printing the state. Where it is drawn is tested on `animate.car`'s own text as the program's lines, over a window that prints (`told_window.h`). There no default counts as left out, so `drawnBy` tells the text that there is no `plot`, and `plottedBy` that there is. The live plot's tests ask for one picture a second, as its first second is empty; the numbers they expect were worked out by a script.

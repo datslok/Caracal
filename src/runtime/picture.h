@@ -11,6 +11,13 @@ struct Picture {
     int height = 0;
 };
 
+// How much of each dot of a picture is covered, 0 to 255: a curve kept from frame to frame, with no colour yet.
+struct Cover {
+    unsigned char* parts = nullptr;
+    int width = 0;
+    int height = 0;
+};
+
 // Its edges, from the picture's top left corner, in the program's units, which a scaled screen shows as more dots than
 // one.
 struct Box {
@@ -45,5 +52,13 @@ void fillBox(const Picture& picture, const Box& box, double scale, unsigned int 
 // clip. A radius of 0 or less, or any number that is nan or infinite, draws nothing.
 void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsigned int color,
                 const Box& clip = everywhere);
+
+// Adds the stroke to the cover, each dot keeping the most any stroke covered of it, so one drawn over and over stays as
+// smooth as the first time. Otherwise as drawStroke.
+void coverStroke(const Cover& cover, const Stroke& stroke, double scale, const Box& clip = everywhere);
+
+// Mixes the colour into a picture of the cover's size, by how much of each dot is covered.
+void drawCover(const Picture& picture, const Cover& cover, double scale, unsigned int color,
+               const Box& clip = everywhere);
 
 } // namespace runtime

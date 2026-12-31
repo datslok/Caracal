@@ -77,3 +77,11 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] `animateAll`, several simulations at once (animations.md): `animate-all`
     - [x] A window drawn in only within a box, so no shape reaches into the next view (desktop-window.md)
     - [x] `examples/ideal_gas.car` rewritten with `animateAll`, `dots` and `box`
+- [x] Decided: the live plot's axes grow in jumps, only what is new drawn; following a setting (live-plot.md)
+
+**Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves**
+
+- [x] A curve kept on the window from picture to picture, its edges staying smooth (LONG_LIVE_PLOT.md)
+- [x] Decided: half the window each, `portion` and `aspect` in `PlotSettings` (live-plot.md)
+- [x] Decided: a calm start, an empty frame for a second, an axis at least doubling (live-plot.md)
+- [x] `plot` in `animate`, with `portion` and `aspect`, axes growing in jumps, a long curve thinned

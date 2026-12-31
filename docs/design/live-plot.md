@@ -1,8 +1,8 @@
 # The live plot beside an animation
 
-Part of [Caracal's design](../DESIGN.md): what `animate` plots while [a simulation is shown moving](animations.md). Every decision here is the user's, made on Dec 30 2026. A plot alone: [plotting](plotting.md).
+Part of [Caracal's design](../DESIGN.md): what `animate` plots while [a simulation is shown moving](animations.md). Every decision here is the user's, made on Dec 30 2026 unless it says otherwise. A plot alone: [plotting](plotting.md).
 
-**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Not built yet:
+**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Built Dec 31 2026, one line for one simulation:
 
 ```
 animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot = p => (p.time, p.angle))
@@ -34,4 +34,69 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **One line in one colour is built first** (the user's choice, the same day).
 
-**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.
+## How the window is shared
+
+**The user's choice, Dec 31 2026: the picture and the plot get half of the window each, the plot as tall as the window,** seen beside the two others in a real window. The plot stands to the right. Two settings change it, the user's idea:
+
+```
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(portion = 0.6, aspect = 1.5))
+```
+
+- **`portion` is the plot's part of the window's width,** 0.5 when left out. It is exact: a narrow picture leaves its place partly empty, and gives nothing to the plot.
+- **`aspect` is how many times wider than high the plot is.** Left out, the plot fills its part. Said, it is as large as fits, in the middle of its part.
+- **A `portion` outside 0 to 1, or a negative or endless `aspect`,** stops the program where the settings are made (told to the user before the choice).
+
+| Written, in a window of 960 by 540 | Width for the picture | The plot |
+|---|---|---|
+| nothing | 480 | 432 by 492 |
+| `aspect = 1.5` | 480 | 432 by 288 |
+| `aspect = 1` | 480 | 432 by 432 |
+| `portion = 0.6` | 384 | 528 by 492 |
+| `portion = 0.6, aspect = 1.5` | 384 | 528 by 352 |
+
+**Why:** half each works for a view of any shape, and `aspect` calms steep waves, or makes a phase portrait square. Weighed: a plot as tall as the picture, the two in one row, but a flat view then gives a flat plot; and two thirds for the picture, larger, but the waves crowd together soonest. The name `aspect` is ChatGPT's, pasted by the user, over `ratio`: "ratio of what?" (the user's words). In matplotlib, [`set_aspect`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_aspect.html) is the scale of the axes instead, and [`set_box_aspect`](https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_box_aspect.html) the height over the width.
+
+**A square plot doesn't make the units equal:** each axis fits itself, so a circle may look like an ellipse. One scale for both axes is still open (ChatGPT's point).
+
+## How its axes grow
+
+**The user's choice, Dec 31 2026: the plot shows the whole run, and an axis grows in jumps, to a round number with a little room beyond the curve:**
+
+- **The curve stands still between two jumps** and grows into the empty part.
+- **A little room is always left** (the user's wish), so the curve never touches the plot's edge.
+- **An axis never shrinks.**
+- **What is drawn stays drawn:** a picture costs what is new in it, however long the run. Only when an axis jumps is the whole curve drawn again, thinned: points on a nearly straight stretch become one line, a quarter of a pixel off at most, which suits a curve that turns back too. Every point is still kept.
+
+**Why:** a million points then cost a picture under 1 ms instead of 33 to 66 ([measured](../research/LONG_LIVE_PLOT.md)). Weighed: an axis that always ends at the newest point, so the plot is always full, but the whole curve squeezes together all the time and is drawn again at each picture.
+
+**The user's choice, Dec 31 2026: the plot is an empty frame for its first second,** then appears with the curve so far (the user had seen it: "it jumps up in size several time in under a second, so it needs a larger minimum size"). An animation that ends sooner shows its curve at the end. With it (told to the user before the choice):
+
+- **An axis at least doubles when it jumps,** so one showing the time jumps after about 5, 10 and 20 seconds.
+- **An axis showing the time starts 5 seconds of watching long,** which is `5 * speed` in the simulation's own time: 0 to 2.5 for planets in years at `speed = 0.5`. Caracal knows it by `time` giving the same numbers as the plot's across.
+
+**Why:** a pendulum's two axes jumped 19 and 21 times in the first second. Weighed: a hidden copy run 5 seconds ahead, with a curve from the start and no jump in it, but a heavy simulation opens its window later, and a `print` in `step` is seen twice. Left out: one smallest size for every axis, as 1 suits radians, but a vibration of a nanometre would be a flat line.
+
+**The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away. A setting; `follow` is its working name. Not built yet:
+
+```
+settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(follow = 10))    # the newest 10 seconds
+```
+
+- **The room ahead** is a tenth of the time shown, chosen by Caracal; a plot that isn't against the time needs none, as nothing slides.
+- **Only the oldest quarter fades,** the rest keeps its full colour.
+- **The axis upwards grows in jumps** and never shrinks, as above.
+
+**Why:** in a long simulation, watched for 30 minutes, one may only care about the last 10 seconds (the user's reason). It draws only the part shown, and a swing keeps its width. A phase portrait becomes a trail that shows which way it goes.
+
+## As built
+
+Told to the user, not reviewed, but for the first two, told before the choice:
+
+- **The room beyond the curve is at least a twentieth of the axis,** but none beyond zero, so a time from 0 doesn't start below it.
+- **It is a frame, a thin line at zero in each direction, and the curve,** blue and 2 pixels thick. The frame and the lines are the background's colour drawn towards white, or black on a light one. Numbers along the axes are a later step.
+- **24 pixels stay empty around it,** less in a small window.
+- **A value that is `nan` or endless leaves a gap in the curve,** and a point alone between two gaps is a dot.
+- **A value that stands still is a flat line in the middle,** also when it changes in its last digits only, by less than a part in 10^9, as an energy does.
+- **`PlotSettings` without a `plot` changes nothing,** and `animateAll` has no `plot` yet.
+
+**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; one scale for both axes; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

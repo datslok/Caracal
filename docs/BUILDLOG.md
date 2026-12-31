@@ -232,3 +232,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **`examples/ideal_gas.car`** lost 39 lines, of drawing, looping and catching up, and gained 7; its table is the same to the last digit printed. Closed early it prints none, as decided.
 - **Found by the example:** a struct with a broken line, given where an `(x, y)` is asked, was told a second time as no tuple. Mended for an argument and for what a given function gives, as `box` and `dots` need; set, returned or put in a list it still is (phase 7).
 - **No blind reader:** a function of `animate.car`'s, no rule of the language.
+
+### `live-plot` (Dec 31 2026)
+
+- **How a long curve is drawn was tried on a phase portrait first** ([research](research/LONG_LIVE_PLOT.md)): joining nearly straight stretches leaves 1 point in 33 of a pendulum's loop, but still takes 66 ms a picture at a million points, so the curve is kept on the window and only what is new drawn.
+- **Following the newest seconds is the user's idea,** instead of an axis that always ends at the newest point, which would draw everything again at each picture.
+- **A curve kept on the window** ([desktop-window.md](architecture/desktop-window.md)), first of the two steps. For each dot it keeps the most any stroke covered, so a loop gone round a hundred times has the edge it had the first time.
+- **Planted:** six bugs, all caught: the last stroke's cover kept, covers added up, drawn outside the clip, kept at another scale, not cleared, kept by a closed window. The fourth crashed the tests at first, reading past the old curve, so the test moves to a smaller scale.
+- **`plot` in `animate`** ([live-plot.md](design/live-plot.md)), with `portion` and `aspect`, the user's idea. How the window is shared was chosen from three ways running at full size in one window.
+- **The start was janky,** as the user saw at once: 19 and 21 jumps of the two axes in the first second. Every test had passed, and photos after 3 and 20 seconds had shown nothing. Now an empty frame for a second, axes that at least double, and 5 seconds for the time.
+- **The user asked if 5 meant units or seconds:** it is seconds of watching, so `5 * speed` units; five units would be wrong for planets in years.
+- **Planted:** 22 more bugs. Three were missed at first and got a test each: an axis shrinking at the end that still had room, both ends running out at once, and a curve bending the other way, as the test only had a circle; it is a figure eight now.

@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
-- **Then:** Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
+- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves > Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
+- **Next:** Decide first: how they are written, and what a curve reaching past them does
+- **Then:** The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
 
 ---
 
@@ -53,14 +53,17 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
+        - [ ] Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
+            - [ ] Decide first: how they are written, and what a curve reaching past them does
+    - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
         - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
+    - [ ] Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
 - [ ] `T+`, at least one, for `plot` (one-or-many.md)
     - [ ] One thing holding a list, kept in a variable, lent to a `T*` without `[ ]`: `count(shape)`
     - [ ] `shapes: HasArea*` and `p: Pair*`, an interface and a struct with a blank left open

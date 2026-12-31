@@ -144,6 +144,13 @@ void freePicture(Picture& picture) {
     picture = {};
 }
 
+void freeCurve(DesktopWindow& window) {
+    if (window.curve.parts != nullptr) {
+        windowsCalls.free(window.curve.parts, 0, memoryRelease);
+    }
+    window.curve = {};
+}
+
 // Both pictures at a screen's scale, or false with the old ones kept when there is no memory for them.
 bool takeScale(DesktopWindow& window, unsigned int dotsAnInch) {
     const double scale = dotsAnInch / plainDotsAnInch;
@@ -158,6 +165,8 @@ bool takeScale(DesktopWindow& window, unsigned int dotsAnInch) {
     }
     freePicture(window.drawn);
     freePicture(window.shown);
+    // Its dots are the old scale's.
+    freeCurve(window);
     window.drawn = drawn;
     window.shown = shown;
     window.scale = scale;
@@ -189,6 +198,7 @@ void close(DesktopWindow& window) {
     windowsCalls.destroyWindow(handle);
     freePicture(window.drawn);
     freePicture(window.shown);
+    freeCurve(window);
 }
 
 long long handleMessage(WindowHandle handle, unsigned int message, unsigned long long word, long long data) {
@@ -385,6 +395,43 @@ void caracalWindowStroke(long long number, double startX, double startY, double 
 void caracalWindowClip(long long number, double left, double top, double right, double bottom) {
     if (DesktopWindow* window = desktopWindow(number)) {
         window->clip = {.left = left, .top = top, .right = right, .bottom = bottom};
+    }
+}
+
+void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window == nullptr || window->handle == nullptr) {
+        return;
+    }
+    if (window->curve.parts == nullptr) {
+        // Zeroed, so nothing is covered.
+        void* parts = windowsCalls.allocate(nullptr, static_cast<unsigned long long>(dotCount(window->drawn)),
+                                            memoryReserveAndCommit, pageReadWrite);
+        if (parts == nullptr) {
+            return;
+        }
+        window->curve = {
+            .parts = static_cast<unsigned char*>(parts), .width = window->drawn.width, .height = window->drawn.height};
+    }
+    coverStroke(window->curve, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
+                window->scale, window->clip);
+}
+
+void caracalWindowDrawCurve(long long number, long long red, long long green, long long blue) {
+    const DesktopWindow* window = desktopWindow(number);
+    if (window != nullptr && window->curve.parts != nullptr) {
+        drawCover(window->drawn, window->curve, window->scale, colorOf(red, green, blue), window->clip);
+    }
+}
+
+int caracalWindowHasCurve(long long number) {
+    const DesktopWindow* window = desktopWindow(number);
+    return window != nullptr && window->curve.parts != nullptr ? 1 : 0;
+}
+
+void caracalWindowClearCurve(long long number) {
+    if (DesktopWindow* window = desktopWindow(number)) {
+        freeCurve(*window);
     }
 }
 

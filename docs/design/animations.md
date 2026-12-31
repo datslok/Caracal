@@ -4,7 +4,7 @@ Part of [Caracal's design](../DESIGN.md): a simulation shown moving. Every decis
 
 ## One function animates a simulation
 
-**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Built Dec 31 2026, for one simulation and for several, without a live plot; what isn't built says so below.
+**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Built Dec 31 2026, for one simulation and for several; what isn't built says so below.
 
 **Why:** "a physicist shouldnt need to know how to make an animation to be able to do it in caracal" (the user's words). They had noticed that the ideal gas was cluttered with animation code: 32 of its 100 lines that aren't blank only draw. Weighed: the program keeps its loop and Caracal only scales and places what is drawn, 6 lines instead of 32; what happens each frame is then seen in the program, but the loop is still written in every simulation.
 
@@ -132,7 +132,7 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time)
 
 **Why:** the time step decides how accurate the physics is, so it stays in the program's own `step`, and changing it never changes how fast the animation looks. Weighed: the time step in the settings, handed to `step` as `dt`, so Caracal knows the time by itself, but an animation's setting would then change the physics, and a magnet's spins have none; and `stepsPerSecond`, fit for every simulation, but worked out by hand, and beside `speed` one of the two would be ignored in silence ([research](../research/PLOTS.md)).
 
-**A live plot beside the picture,** asked for with `plot`, not built yet: [the live plot](live-plot.md).
+**A live plot beside the picture,** asked for with `plot`, for one simulation so far: [the live plot](live-plot.md).
 
 **What `draw` gives,** `line`, `circle`, `dots` and `box`, one or a list of them: [an animation's shapes](shapes.md).
 
