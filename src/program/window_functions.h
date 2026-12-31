@@ -48,7 +48,7 @@ inline constexpr std::array fill = {Type::i64, Type::f64, Type::f64, Type::f64,
 inline constexpr std::array stroke = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64,
                                       Type::f64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array clip = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64};
-inline constexpr std::array addToCurve = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64};
+inline constexpr std::array addToCurve = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64};
 inline constexpr std::array drawCurve = {Type::i64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array hasCurve = {Type::i64};
 inline constexpr std::array clearCurve = {Type::i64};

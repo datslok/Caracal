@@ -398,7 +398,8 @@ void caracalWindowClip(long long number, double left, double top, double right, 
     }
 }
 
-void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius) {
+void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius,
+                             double strength) {
     DesktopWindow* window = desktopWindow(number);
     if (window == nullptr || window->handle == nullptr) {
         return;
@@ -414,7 +415,7 @@ void caracalWindowAddToCurve(long long number, double startX, double startY, dou
             .parts = static_cast<unsigned char*>(parts), .width = window->drawn.width, .height = window->drawn.height};
     }
     coverStroke(window->curve, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
-                window->scale, window->clip);
+                window->scale, strength, window->clip);
 }
 
 void caracalWindowDrawCurve(long long number, long long red, long long green, long long blue) {

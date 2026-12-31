@@ -153,7 +153,8 @@ void caracalWindowClip(long long number, double left, double top, double right, 
 
 // Adds a stroke to the window's curve, which stays from frame to frame until it is cleared. Counted as above, and kept
 // within the clip.
-void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius);
+void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius,
+                             double strength);
 
 // Draws the curve as it is so far in the frame.
 void caracalWindowDrawCurve(long long number, long long red, long long green, long long blue);

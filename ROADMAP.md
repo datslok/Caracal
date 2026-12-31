@@ -53,7 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] The live plot follows the newest part, the oldest fading, `follow = 10` in the simulation's time (live-plot.md)
+    - [x] The live plot follows the newest part, the oldest fading, `follow = 10` in the simulation's time (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
         - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)

@@ -39,6 +39,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 For [the live plot](../design/live-plot.md), whose curve is too long to draw anew each frame ([measured](../research/LONG_LIVE_PLOT.md)); [`animate.car`](animate.md#the-live-plot) calls it.
 
 - **A window has one curve,** a `Cover`: for each dot, how much of it the curve covers, 0 to 255. `caracalWindowAddToCurve` adds a stroke, `DrawCurve` mixes a colour into the frame by the cover, `ClearCurve` forgets it.
+- **A stroke has a strength,** 0 to 1, that its cover is multiplied by, so an old part of the curve fades and never hides a newer one it crosses.
 - **The most any stroke covered of a dot is kept,** not all of them mixed. Mixed again and again, as by a pendulum going round the same loop, a smooth edge would turn hard.
 - **Drawn as any stroke is:** `coverStroke` and `drawStroke` share the walk over a stroke's dots (`eachDotOf`), so one stroke looks the same either way, to a step or two of 255.
 - **Lost when the window moves to a screen of another scale,** as its dots are others. `caracalWindowHasCurve` says so, and the whole curve has to be added again.

@@ -544,7 +544,7 @@ TEST(aFollowingPlotKeepsItsGaps) {
 add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(y = 0 .. 1, follow = 8))
 moved := 0
-animate(moved, add, m => overlay([]), settings, until = m => m >= 11, time = m => m, plot = m => (m, if m == 3 or m == 5 then nan else m % 2))
+animate(moved, add, m => overlay([]), settings, until = m => m >= 11, time = m => m, plot = m => (m, if m == 3 or m == 5 then nan else (m % 2)))
 )"));
     REQUIRE_EQUAL(pictures.size(), 12u);
     const std::vector<Row>& pieces = pictures.back().pieces;

@@ -54,8 +54,9 @@ void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsi
                 const Box& clip = everywhere);
 
 // Adds the stroke to the cover, each dot keeping the most any stroke covered of it, so one drawn over and over stays as
-// smooth as the first time. Otherwise as drawStroke.
-void coverStroke(const Cover& cover, const Stroke& stroke, double scale, const Box& clip = everywhere);
+// smooth as the first time. The strength, from 0 to 1, is how much a dot well inside is covered. Otherwise as
+// drawStroke.
+void coverStroke(const Cover& cover, const Stroke& stroke, double scale, double strength, const Box& clip = everywhere);
 
 // Mixes the colour into a picture of the cover's size, by how much of each dot is covered.
 void drawCover(const Picture& picture, const Cover& cover, double scale, unsigned int color,

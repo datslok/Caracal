@@ -235,20 +235,19 @@ void drawStroke(const Picture& picture, const Stroke& stroke, double scale, unsi
         [&](int row, int from, int to) { fillRow(rowOf(row), from, to, color); });
 }
 
-void coverStroke(const Cover& cover, const Stroke& stroke, double scale, const Box& clip) {
+void coverStroke(const Cover& cover, const Stroke& stroke, double scale, double strength, const Box& clip) {
     const auto rowOf = [&cover](int row) { return cover.parts + static_cast<long long>(row) * cover.width; };
-    eachDotOf(
-        stroke, scale, partWithin(cover.width, cover.height, clip, scale),
-        [&](int row, int column, double covered) {
-            unsigned char& most = rowOf(row)[column];
-            const auto part = static_cast<unsigned char>(covered * fullCover + 0.5);
-            most = part > most ? part : most;
-        },
-        [&](int row, int from, int to) {
-            for (int column = from; column < to; ++column) {
-                rowOf(row)[column] = fullCover;
-            }
-        });
+    const auto keepMost = [&](int row, int column, double covered) {
+        unsigned char& most = rowOf(row)[column];
+        const auto part = static_cast<unsigned char>(covered * strength * fullCover + 0.5);
+        most = part > most ? part : most;
+    };
+    eachDotOf(stroke, scale, partWithin(cover.width, cover.height, clip, scale), keepMost,
+              [&](int row, int from, int to) {
+                  for (int column = from; column < to; ++column) {
+                      keepMost(row, column, 1);
+                  }
+              });
 }
 
 void drawCover(const Picture& picture, const Cover& cover, double scale, unsigned int color, const Box& clip) {

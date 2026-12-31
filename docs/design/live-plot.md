@@ -95,7 +95,7 @@ plot = PlotSettings(x = 10 .. 12)                    # only across; upwards it f
 
 ## Following the newest part
 
-**The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away:
+**The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away. Built the same day:
 
 ```
 settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSettings(follow = 10))    # the newest 10 seconds
@@ -117,6 +117,8 @@ Told to the user before the go:
 - **Without a `time`** 60 steps are a second, as in `animate`. A plot against the time can't be told from others then, so its axis grows and doesn't slide.
 - **Left out it is `inf`,** the whole run; 0 or less stops the program where the settings are made.
 - **Every point is still kept,** with its time.
+
+As built, told to the user, not reviewed: with [no bounds upwards](#its-bounds) the first second is empty here too, and a piece of the curve is as strong as its newer end, so the newest is always seen whole.
 
 ## As built
 
