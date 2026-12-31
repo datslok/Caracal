@@ -58,16 +58,16 @@ distances := []
 for body in system.bodies[1 .. last] do distances.append(body.position.x)
 
 # The barycenter, the point they all circle, is put at rest in (0, 0). The Sun circles it too.
-mass := 0.0
+total := 0.0
 center := Vec2(0, 0)
 momentum := Vec2(0, 0)
 for body in system.bodies do
-    mass += body.mass
+    total += body.mass
     center += body.position * body.mass
     momentum += body.velocity * body.mass
 for body in mut system.bodies do
-    body.position -= center * (1 / mass)
-    body.velocity -= momentum * (1 / mass)
+    body.position -= center * (1 / total)
+    body.velocity -= momentum * (1 / total)
 
 while system.time < 12 do system.step(0.0005)
 

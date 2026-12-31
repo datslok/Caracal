@@ -200,4 +200,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The planets' masses count in their starting speed and in Kepler's law,** T² = a³ / (M + m), after the user asked why they were left out. Jupiter's year is 11.8620 against Kepler's 11.8625, one step of 0.0005 apart; it was 11.834 against 11.868, a third of that gap being the drift.
 - **Left as it is:** a lap ends at y = 0, not at the Sun's height, so Earth's year reads 1.0005.
 - **The benchmark's three copies start the same way,** and aren't timed again; the README's results link to the version timed ([benchmark.md](design/benchmark.md)).
+- **A small compiler bug found:** a script's variable named as a field, its own line broken, is called ambiguous in the struct's `check` as well, two messages for one mistake (phase 7). The example's sum is called `total`.
 - **Planted:** four bugs, all caught: the drift left in, the barycenter off the middle, a planet's mass left out of its speed, the drift in the Python copy alone.
