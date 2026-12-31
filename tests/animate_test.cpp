@@ -193,7 +193,8 @@ animate(counter, stepCounter, drawCounter, settings, time = c => if c.steps < 3 
     CHECK(run.errors.starts_with("error at run time: a step of the animation didn't move its `time` forward\n"));
 }
 
-// 2 by 1 in a window 100 by 100: 50 to a unit, 25 left empty above and below, covered after the shapes.
+// 2 by 1 in a window 100 by 100: 50 to a unit, 25 left empty above and below, covered after the shapes. Black, as no
+// background is said.
 TEST(aViewIsFittedWholeInTheMiddleOfTheWindow) {
     const std::string drawn = drawnBy("animateWide", R"(
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50)
@@ -202,12 +203,13 @@ add(mut m: i64) := m += 1
 shapes(m: i64) := overlay([circle((1, 0.5), 0.1, ink), line((0, 0), (2, 1), 0.04, (1, 2, 3))])
 animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
 )");
-    const std::string picture = R"(50.0 50.0 50.0 50.0 5.0 255 0 0
+    const std::string picture = R"(0.0 0.0 100.0 100.0 0 0 0
+50.0 50.0 50.0 50.0 5.0 255 0 0
 0.0 75.0 100.0 25.0 1.0 1 2 3
-0.0 0.0 0.0 100.0
-100.0 0.0 100.0 100.0
-0.0 0.0 100.0 25.0
-0.0 75.0 100.0 100.0
+0.0 0.0 0.0 100.0 0 0 0
+100.0 0.0 100.0 100.0 0 0 0
+0.0 0.0 100.0 25.0 0 0 0
+0.0 75.0 100.0 100.0 0 0 0
 1000.0
 )";
     CHECK_EQUAL(drawn, picture + picture + "-1\n");
@@ -220,13 +222,33 @@ moved := 0
 add(mut m: i64) := m += 1
 animate(moved, add, m => circle((0, 0), 1, ink), settings, until = m => m >= 1, time = m => m)
 )");
-    CHECK(drawn.starts_with(R"(150.0 50.0 150.0 50.0 50.0 255 0 0
-0.0 0.0 100.0 200.0
-200.0 0.0 300.0 200.0
-0.0 0.0 300.0 0.0
-0.0 200.0 300.0 200.0
+    CHECK(drawn.starts_with(R"(0.0 0.0 300.0 200.0 0 0 0
+150.0 50.0 150.0 50.0 50.0 255 0 0
+0.0 0.0 100.0 200.0 0 0 0
+200.0 0.0 300.0 200.0 0 0 0
+0.0 0.0 300.0 0.0 0 0 0
+0.0 200.0 300.0 200.0 0 0 0
 1000.0
 )"));
+}
+
+// Under the shapes of every picture, and in what the view leaves of the window.
+TEST(theBackgroundFillsTheWholeWindow) {
+    const std::string drawn = drawnBy("animateBackground", R"(
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 100, framesPerSecond = 1000, speed = 50, background = (250, 240, 230))
+moved := 0
+add(mut m: i64) := m += 1
+animate(moved, add, m => circle((1, 0.5), 0.1, ink), settings, until = m => m >= 1, time = m => m)
+)");
+    const std::string picture = R"(0.0 0.0 100.0 100.0 250 240 230
+50.0 50.0 50.0 50.0 5.0 255 0 0
+0.0 0.0 0.0 100.0 250 240 230
+100.0 0.0 100.0 100.0 250 240 230
+0.0 0.0 100.0 25.0 250 240 230
+0.0 75.0 100.0 100.0 250 240 230
+1000.0
+)";
+    CHECK_EQUAL(drawn, picture + picture + "-1\n");
 }
 
 TEST(settingsNoAnimationCanHaveStopTheProgram) {
@@ -300,8 +322,13 @@ spot(x: f64) := circle((x, 0), 0.5, ink)
 shapes(m: i64) := overlay([spot(0.1), overlay([spot(0.2), spot(0.3)]), spot(0.4)])
 animate(moved, add, shapes, settings, until = m => true, time = m => m)
 )");
-    CHECK(drawn.starts_with("10.0 100.0 10.0 100.0 50.0 255 0 0\n20.0 100.0 20.0 100.0 50.0 255 0 0\n" +
-                            std::string("30.0 100.0 30.0 100.0 50.0 255 0 0\n40.0 100.0 40.0 100.0 50.0 255 0 0\n")));
+    CHECK(drawn.starts_with(
+        "0.0 0.0 100.0 100.0 0 0 0\n10.0 100.0 10.0 100.0 50.0 255 0 0\n" +
+        std::string(
+            "20.0 100.0 20.0 100.0 50.0 255 0 0\n30.0 100.0 30.0 100.0 50.0 255 0 0\n40.0 " "100.0 40.0 100.0 " "50.0 "
+                                                                                                                "255 0 "
+                                                                                                                "0"
+                                                                                                                "\n")));
 }
 
 // `draw` gives none, one or a list (docs/design/one-or-many.md), laid over each other in its order.
@@ -315,9 +342,10 @@ spot(x: f64) := circle((x, 0), 0.5, ink)
     const std::string end = "\nanimate(moved, add, shapes, settings, until = m => true, time = m => m)\n";
     const std::string first = "10.0 100.0 10.0 100.0 50.0 255 0 0\n";
     const std::string second = "20.0 100.0 20.0 100.0 50.0 255 0 0\n";
-    const std::string blackLeft = "0.0 0.0 0.0 100.0\n";
+    const std::string blackAll = "0.0 0.0 100.0 100.0 0 0 0\n";
+    const std::string blackLeft = "0.0 0.0 0.0 100.0 0 0 0\n";
     const std::string both = drawnBy("animateList", settings + "shapes(m) := [spot(0.1), spot(0.2)]" + end);
-    CHECK(both.starts_with(first + second + blackLeft));
+    CHECK(both.starts_with(blackAll + first + second + blackLeft));
     const std::string looped = drawnBy("animateLoopedList", settings + R"(shapes(m) :=
     all := []
     for i in 1 .. 2 do all.append(spot(i / 10))
@@ -326,9 +354,9 @@ spot(x: f64) := circle((x, 0), 0.5, ink)
     const std::string mixed = drawnBy("animateMixed", settings + R"(shapes(m) -> Picture* :=
     if m == 1 then return []
     return spot(0.1))" + end);
-    CHECK(mixed.starts_with(first + blackLeft));
+    CHECK(mixed.starts_with(blackAll + first + blackLeft));
     // The second picture, after one step, is empty.
-    CHECK_EQUAL(mixed.find(first, 1), std::string::npos);
+    CHECK_EQUAL(mixed.rfind(first), mixed.find(first));
 }
 
 // The program's own is moved, whatever it is and wherever it lies.

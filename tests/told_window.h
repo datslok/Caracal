@@ -8,7 +8,7 @@
 inline const std::string toldFunctions = R"(toldOpen(width: i64, height: i64) := 1
 toldIsOpen(number: i64) := true
 toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, green: i64, blue: i64) :=
-    print(left, top, right, bottom)
+    print(left, top, right, bottom, red, green, blue)
 toldStroke(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, red: i64, green: i64, blue: i64) :=
     print(startX, startY, endX, endY, radius, red, green, blue)
 toldPressed(number: i64, key: i64) := false
