@@ -200,6 +200,7 @@
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
 | [architecture/taking-out.md](architecture/taking-out.md) | How `xs.remove(i)` is built, `last` in its brackets, and `xs.removeWhere(f)` |
 | [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
+| [architecture/animate.md](architecture/animate.md) | `animate` and its shapes: `animate.car` joined to a program, whose own names win, its loop, how it ends |
 | [architecture/desktop-window.md](architecture/desktop-window.md) | The window on the screen, `Window(480, 480)`: `window.car` joined to a program, a frame, its keys and beat, tested unseen |
 | [architecture/windows.md](architecture/windows.md) | Slices, `u[1 .. 3]`, "windows" in the code: parsed, a look at its list, its ends checked while running, given to functions and back |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
@@ -239,6 +240,7 @@
 | [buildlog/phase-4-part-16.md](buildlog/phase-4-part-16.md) | The build log's sixteenth part for phase 4: `merge-needs-pass` to `empty-lists-stop`, Dec 24 to 25 |
 | [buildlog/phase-4-part-17.md](buildlog/phase-4-part-17.md) | The build log's seventeenth part for phase 4: `tuple-order` to `trace-unbuilt-examples`, Dec 24 to 27 |
 | [buildlog/phase-4-part-18.md](buildlog/phase-4-part-18.md) | Build log: phase 4, `quick-remove` to `numpy-everywhere`, Dec 28 to 29 |
+| [buildlog/phase-4-part-19.md](buildlog/phase-4-part-19.md) | Build log: phase 4 and 5's first, `docs-review-phase4` to `ideal-gas-window`, Dec 29 to 30 |
 | [../ROADMAP.md](../ROADMAP.md) | The steps ahead, by phase, and where the work stands ("Now") |
 | [roadmap/phase-0.md](roadmap/phase-0.md) | Finished steps of phase 0, design and research |
 | [roadmap/phase-1.md](roadmap/phase-1.md) | Finished steps of phase 1, tooling |

@@ -1,0 +1,37 @@
+# Animations
+
+Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/told_window.h`
+
+How `animate(state, step, draw, settings)` works ([what was decided](../design/animations.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
+
+## Joining `animate.car`
+
+- **When:** the program names `animate` anywhere, and no line of it outside every block defines one, a function too (`definesForAll`, `src/pipeline/joined_files.cpp`). A field, a method or a variable inside a function called `animate` keeps nothing out.
+- **`window.car` comes with it,** also when the program has a `Window` of its own, which `animate.car` doesn't see.
+- **The names a program gets** are listed in `joined_files.h`: `animate`, `overlay`, `line`, `circle`, `Picture`, `AnimationSettings`. Anything else, as `Stroke`, is the file's own.
+- **They yield** (`Binding::yields`): whatever the program calls so, a const, a function, a parameter or a loop's variable, hides them, as `Scopes::findTaken` gives none for such a name where one asks whether a name is taken.
+- **Cost:** a program without the name pays one lookup.
+
+## The loop
+
+- **A `Picture` is a list of strokes,** lines with round ends, a circle being one of no length. `overlay` puts the lists after each other.
+- **Counted, not timed:** picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
+- **The first picture comes before any step,** and the last one shows the state `until` was true for.
+- **The view** (`drawInView`) is scaled by the smaller of the two fits. What reaches out of it is covered in black, the four strips beside it filled after the shapes.
+- **Its window is closed at the end** (`caracalWindowClose`), and its place and number go to the next one opened, so a program may animate any number of times.
+
+## What Caracal has no way to say
+
+Three rows of `windowFunctions` that aren't the runtime's:
+
+- **`caracalStopIfClosed`** writes one line on standard error and ends the program with exit code 0, as closing a window is no error. It writes it always: every program has a terminal or a command window until [the command window's step](../design/window.md#a-command-window-only-for-a-program-that-prints), which has to leave it out where none is open.
+- **`caracalClockMoved`** stops the program with a run-time error when a step didn't move the clock forward, a `nan` too.
+- **`caracalIsLeftOut`** is answered while compiling: whether the function `until` or `time` holds is written in a joined file, so is the default. A default that says `false` for ever couldn't be told from the program's own.
+
+## Messages
+
+A mistake in a call stands at the program's own line, as at any function's. A help that would rewrite the called function's first line is left out when that is a joined file's (`takenBySignature`).
+
+## Tests
+
+Nothing is shown and nothing waits: 1,000 frames a second, with `speed` turned up to match. What is drawn when is told by `draw` printing the state. Where it is drawn is tested on `animate.car`'s own text as the program's lines, over a window that prints (`told_window.h`); there no default counts as left out.

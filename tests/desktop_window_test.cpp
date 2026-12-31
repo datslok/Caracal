@@ -1,9 +1,10 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "runtime/car_files.h"
 #include "runtime/desktop_window.h"
 #include "runtime/picture.h"
-#include "runtime/window_car.h"
+#include "told_window.h"
 
 #include <windows.h>
 
@@ -155,22 +156,8 @@ pipeline::Settings hidden() {
 // in place of the runtime's.
 std::string filledBy(const std::string& testName, const std::string& drawing) {
     const std::span<const unsigned char> file = runtime::windowCar();
-    std::string window(file.begin(), file.end());
-    const std::string runtimesPrefix = "caracalWindow";
-    for (std::size_t at = window.find(runtimesPrefix); at != std::string::npos; at = window.find(runtimesPrefix)) {
-        window.replace(at, runtimesPrefix.size(), "told");
-    }
-    const std::string told = R"(toldOpen(width: i64, height: i64) := 1
-toldIsOpen(number: i64) := true
-toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, green: i64, blue: i64) :=
-    print(left, top, right, bottom)
-toldStroke(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, red: i64, green: i64, blue: i64) :=
-    print(startX, startY, endX, endY, radius, red, green, blue)
-toldPressed(number: i64, key: i64) := false
-toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
-const ink := (255, 0, 0)
-)";
-    const ProgramRun run = buildAndRun(testName, told + window + "\n" + drawing);
+    const std::string window = toldText(std::string(file.begin(), file.end()));
+    const ProgramRun run = buildAndRun(testName, toldFunctions + window + "\n" + drawing);
     CHECK_EQUAL(run.errors, "");
     return run.output;
 }
@@ -386,6 +373,25 @@ TEST(aClosedWindowIsNoLongerOpen) {
     runtime::caracalWindowFill(window.number, 0, 0, 100, 80, 255, 0, 0);
     window.show();
     CHECK(!window.pressed(VK_LEFT));
+}
+
+// As animate does at its end, where the program goes on.
+TEST(aProgramClosesItsOwnWindow) {
+    const HiddenWindow window(100, 80);
+    const HiddenWindow other(100, 80);
+    const HWND handle = window.handle();
+    runtime::caracalWindowClose(window.number);
+    CHECK(runtime::caracalWindowIsOpen(window.number) == 0);
+    CHECK(IsWindow(handle) == 0);
+    CHECK(runtime::caracalWindowIsOpen(other.number) != 0);
+    // One closed already, and a number that is no window's.
+    runtime::caracalWindowClose(window.number);
+    runtime::caracalWindowClose(1000);
+    // Its number goes to the next one opened, never the other's.
+    const HiddenWindow next(60, 40);
+    CHECK_EQUAL(next.number, window.number);
+    CHECK_EQUAL(runtime::desktopWindow(next.number)->shown.width, 60);
+    CHECK_EQUAL(runtime::desktopWindow(other.number)->shown.width, 100);
 }
 
 TEST(aStrokeIsDrawnInItsWindow) {

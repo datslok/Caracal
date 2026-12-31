@@ -9,8 +9,23 @@
 
 namespace program {
 
-// The runtime's functions window.car calls (src/runtime/desktop_window.h), in windowFunctions' order.
-enum class WindowFunction : std::uint8_t { open, isOpen, fill, stroke, pressed, show };
+// The functions window.car and animate.car call, in windowFunctions' order. Those from `stopIfClosed` on are the
+// compiler's own (src/lower/desktop_window.cpp, `isLeftOut` src/check/desktop_window.cpp), the others the runtime's
+// (src/runtime/desktop_window.h).
+enum class WindowFunction : std::uint8_t {
+    open,
+    isOpen,
+    fill,
+    stroke,
+    pressed,
+    show,
+    close,
+    // Stops the program if its animation was closed before its end; and if a step didn't move its clock.
+    stopIfClosed,
+    clockMoved,
+    // Whether a function given to animate is its default; known while compiling, so never an instruction.
+    isLeftOut,
+};
 
 struct WindowFunctionRow {
     // In Caracal and in the runtime alike.
@@ -29,10 +44,9 @@ inline constexpr std::array stroke = {Type::i64, Type::f64, Type::f64, Type::f64
                                       Type::f64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array pressed = {Type::i64, Type::i64};
 inline constexpr std::array show = {Type::i64, Type::f64};
+inline constexpr std::array close = {Type::i64};
+inline constexpr std::array question = {Type::boolean};
 } // namespace window_parameters
-
-// The one name of window.car's that a program sees (docs/design/window.md).
-inline constexpr std::string_view windowName = "Window";
 
 inline constexpr std::array windowFunctions = {
     WindowFunctionRow{.name = "caracalWindowOpen", .parameters = window_parameters::open, .gives = Type::i64},
@@ -41,6 +55,10 @@ inline constexpr std::array windowFunctions = {
     WindowFunctionRow{.name = "caracalWindowStroke", .parameters = window_parameters::stroke, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowPressed", .parameters = window_parameters::pressed, .gives = Type::boolean},
     WindowFunctionRow{.name = "caracalWindowShow", .parameters = window_parameters::show, .gives = Type::nothing},
+    WindowFunctionRow{.name = "caracalWindowClose", .parameters = window_parameters::close, .gives = Type::nothing},
+    WindowFunctionRow{.name = "caracalStopIfClosed", .parameters = window_parameters::question, .gives = Type::nothing},
+    WindowFunctionRow{.name = "caracalClockMoved", .parameters = window_parameters::question, .gives = Type::nothing},
+    WindowFunctionRow{.name = "caracalIsLeftOut", .parameters = {}, .gives = Type::boolean},
 };
 
 } // namespace program

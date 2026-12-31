@@ -1,0 +1,26 @@
+#pragma once
+
+#include <cstddef>
+#include <string>
+
+// A window that only prints what the runtime is asked to draw: window.car's own text, or animate.car's, as a program's
+// lines calling these functions in place of the runtime's.
+inline const std::string toldFunctions = R"(toldOpen(width: i64, height: i64) := 1
+toldIsOpen(number: i64) := true
+toldFill(number: i64, left: f64, top: f64, right: f64, bottom: f64, red: i64, green: i64, blue: i64) :=
+    print(left, top, right, bottom)
+toldStroke(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64, red: i64, green: i64, blue: i64) :=
+    print(startX, startY, endX, endY, radius, red, green, blue)
+toldPressed(number: i64, key: i64) := false
+toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
+toldClose(number: i64) := print(-1)
+const ink := (255, 0, 0)
+)";
+
+inline std::string toldText(std::string file) {
+    const std::string runtimesPrefix = "caracalWindow";
+    for (std::size_t at = file.find(runtimesPrefix); at != std::string::npos; at = file.find(runtimesPrefix)) {
+        file.replace(at, runtimesPrefix.size(), "told");
+    }
+    return file;
+}

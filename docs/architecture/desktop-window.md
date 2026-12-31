@@ -1,13 +1,13 @@
 # The window on the screen
 
-Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/window_file.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`
+Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/joined_files.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`
 
 How a program gets `Window(480, 480)` ([what was decided](../design/window.md), [research](../research/GAME_WINDOW.md)). The compiler also calls slices windows ([windows.md](windows.md)); this one is called the desktop window throughout.
 
 ## Three layers
 
 - **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
-- **Six functions of the runtime,** which `window.car` calls by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Pressed` and `Show`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **Seven functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
 ## Joining `window.car`
@@ -35,7 +35,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 
 ## Limits
 
-- 16 windows a program, counting closed ones; 16384 units a side. `Window`'s own checks say so.
+- 16 windows a program, counting those the user closed, but not `animate`'s, which gives its place back; 16384 units a side. `Window`'s own checks say so.
 - Windows 10 version 1703 at least, for `SetProcessDpiAwarenessContext`: on an older one a program with a window doesn't start.
 - Windows makes no window narrower than its title bar needs, about 130 units; the rest of the inside is then black.
 - A slanted line with an end 10^16 dots away is drawn up to 2 dots beside its place, as an `f64` has no digits left for it; at 10^15, a tenth of a dot.

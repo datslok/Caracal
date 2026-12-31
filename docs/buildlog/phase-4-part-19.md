@@ -1,0 +1,128 @@
+# Build log: phase 4, ownership and structs, part 19
+
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Entries from `docs-review-phase4` to `ideal-gas-window`, Dec 29 to 30, phase 5's first among them.
+
+### `docs-review-phase4` (Dec 29 2026)
+
+- Phase 4 closed. Its milestone, `examples/ideal_gas.car`, ends with exit code 0 on the checked heap, nothing leaked, its four gases within 0.2% of the gas law. With `--set freeLists=false` the same program names 10 blocks and ends with 102, so the report can fail.
+- Four agents, read-only as in phase 3, checked every architecture doc, design file and cheat sheet against the code and some 200 small programs; the language claims and the bugs were run again before a doc was changed. No name was stale and no program crashed or gave a wrong result; some 70 places were out of date, most calling something unbuilt that is built, or giving a list since grown.
+- Compile time against phase 3's own compiler, built again (c728e22) and timed on the same laptop, best of ten, two rounds in turn, each compiler with its own day's examples: `projectile.car` 195 and 225 ms then, 33 and 33 now; `fib.car` 30 and 33, now 42 and 36; `fib_fast.car` 29 and 40, now 39 and 35. LLVM is level on the small ones, linking up from 13–18 ms to 16–19.
+- New since: `ideal_gas.car` 72 ms, `snake.car` 86, `membrane.car` 90, `interference.car` 159, LLVM 60 to 83% of each. Caracal's own checking stays under 0.8 ms.
+- The first timing was thrown away: the agents ran programs beside it, and it came out half as slow again.
+- Decided things and open questions that stood on no roadmap line got one: slices with a step, `x.column` and `reshape`, `xs.tryReserve`, a `check`'s message and its cost, seven "Decide" lines. 12 small bugs and misleading messages went to phase 7.
+- Lessons: some 40 sentences and exercises run by hand, two stale, on what a list may hold and on `keep`.
+- 15 links in this log's older parts led nowhere, written as if from `docs/`; mended.
+- Tuples, built in phase 3, had no lesson; the user chose a page of their own as number 4 ([lessons.md](../design/lessons.md)), the first step of phase 5.
+- Finished steps kept their substeps, though the `docs-review` skill says to cut them: they hold decisions and branch names, and no longer weigh on `ROADMAP.md`.
+
+### `tuple-lesson` (Dec 29 2026)
+
+- Lesson 4, tuples: `split(200)` giving hours and minutes, unpacked, kept whole, its parts named; then `a, b = b, a`, which rids lesson 3's fast Fibonacci of its `next`. The user saw the page before it was built and took it as it was. Every program and exercise on it was run first.
+- Lesson 3 keeps its longer `fib`, as the new page shortens it. Left out for length: tuples in tuples, `==` and `<`, `.values()`, and when to use a struct instead.
+- Lessons 4 to 16 became 5 to 17. Older parts of this log and finished roadmap steps keep the numbers of their day; `lessons.md` and `MISTAKES.md` now name a moved lesson by its topic, so the next move leaves them true.
+- `tuple-needs-brackets` names the lesson; its test failed first.
+
+### `const-tuples` (Dec 29 2026)
+
+- A `const` may be a tuple of numbers, `true`, `false` and other consts, each use as if written there ([consts.md](../architecture/consts.md)). The user's go; a struct follows, its broken `check` told while compiling. I had offered "told while running" as an option for that, though their rule of Dec 2 already ruled it out.
+- **A part read stays a written number,** `x: u8 = green[0]`, and so does `(40, 200)[0]` without a const. First built with the part typed when read, as written tuples had been since phase 3; then `x == pair[0]`, `x` an f32 and `pair` `(0.1, 0.2)`, was false in silence.
+- **The blind reader** found that at once: 60 programs, 15 not as predicted, 12 of them this, and 12 agree since. The others: one also meets an `if` picking between two written tuples, on the roadmap already; one used `by` as a name; one printed as predicted, with a warning. It took about 121,000 tokens, and 14,000 more to compare its cases with the tests: those no test covered are now `aConstTupleMeetsEachPlaceAsWritten`.
+- It also showed that `mut box[0]` on a const didn't say it was a const; it does now, and so does a `mut` argument, for numbers too.
+- **A check taken out and put back:** `needsRunning` looked dead, as a planted bug in it was missed; once a part could be read without making its tuple, `const one := (n, 1)[1]` got through, and a call there would have been lost. The test written for the missed plant caught it.
+- A script's tuple that a function can't see is offered as a const, unless a line changes it or a part of it.
+- Planted bugs: 8 caught of 9, the missed one the check above, caught once it was back.
+
+### `const-structs` (Dec 29 2026)
+
+- A `const` may be a struct, one breaking its own `check` told while compiling, used or not ([consts.md](../architecture/consts.md)). The compiler runs the check's own instructions on the const's values, so there is one meaning of a check, not two.
+- **More than asked, from the same machinery:** a const's formula may use numbers with a type, comparisons, `and`, `or`, `not` and `if`, `const k := h * 2` after `const h: f32 = 9.81`. All were refused, though the rule of Dec 2 allows formulas.
+- **Less than asked:** a struct leaving a field to its default is refused for now, a roadmap line of its own.
+- **The blind reader:** 55 programs, none breaking the rule. Three differed: one leaves a field to its default, two used `by` as a name and agree with another. It took about 118,000 tokens, and 24,000 more to compare its cases with the tests; the uncovered ones that could break on their own became tests, all passing at once.
+- It read "such a struct can't be a `const`" as whatever its numbers; built, only a check that comes to the call is refused. Told to the user.
+- Planted bugs: 22 caught of 24. The two missed work an f32's step or power out as an f64 and round it, which gives the same f32 on every number tried.
+
+### `const-struct-defaults` (Dec 30 2026)
+
+- A `const` struct may leave a field to its default, `const ball := Ball(1)`, worked out while compiling as if written there ([consts.md](../architecture/consts.md)). The user's go; no choice was open, as the rule for defaults and the one for consts already said it.
+- **Which consts come first** is read from the fields left out alone. Taking every default of a struct named would have been simpler, and refused `const size := Ball(1, 3).radius` with `radius: f64 = size`, which worked before.
+- **The defaults run as the program's own instructions,** in small functions of the const's own: the program's may call functions whose bodies aren't checked yet when the consts are worked out.
+- **An older crash went with it:** a default building a struct with a blank defined below it stopped the compiler, as that struct's defaults weren't checked yet. They are now checked when first met.
+- **The help "it can be a const"** now comes for a struct with defaults too, unless one calls a function or holds a list.
+- **The blind reader:** 55 programs, none breaking the rule: 31 printed as predicted, 18 errors as meant, 6 on which the rule says nothing, each answered by an older decision or an "as built" note. It took about 77,000 tokens, and 32,000 more to compare its cases with the tests; the uncovered ones that could break on their own became two tests.
+- Planted bugs: 13 caught of 13.
+- `design/syntax.md` was at its 20 KB, so the rules for consts moved whole to [design/consts.md](../design/consts.md).
+
+### `session-end-cleanup` (Dec 29 2026)
+
+- The user noticed the folder at 6.5 GB: 3.2 the build, 3.2 `build/kept`, seven compilers saved for comparisons at about 400 MB each and a copy of phase 3 with its build. Those went, and `build/kept` is 28 MB.
+- At a session's end only the newest build stays, the user's choice: a step in the `new-session` skill. My first idea, deleting at each merge, would have missed trials that never reach one.
+- The small scripts and notes in `build/kept` stay, as git doesn't have them and `GAME_WINDOW.md` points to some.
+
+### `snake-const-colors` (Dec 30 2026)
+
+- Snake's four colours are `const`s, the last of the step that let a `const` be a tuple or a struct. The game plays as before: into the wall in a hidden window, its score printed.
+
+### `window-shapes` (Dec 30 2026)
+
+- Research on lines and circles, and the first decision: a place is a point ([window.md](../design/window.md)). No code.
+- I had offered points and "anything with an `x` and a `y`" as opposites, having tried the second only with untyped parameters. The user brought ChatGPT's question why both couldn't be had; an interface asking for two fields already takes a `Vec2`. So whether a struct may pass as a tuple became a question of its own, before the ideal gas is drawn.
+
+### `struct-as-tuple` (Dec 30 2026)
+
+- Research and the decision: a struct passes where a tuple with exactly its fields is expected ([struct-as-tuple.md](../design/struct-as-tuple.md)). No code.
+- The first way of asking, with each rule that follows listed, was too much; two lines on one particle, "should this just work?", were enough.
+
+### `struct-passes-as-tuple` (Dec 30 2026)
+
+- A struct passes where a tuple with exactly its fields is expected ([struct-as-tuple.md](../design/struct-as-tuple.md)), in the checker's one question of what a place takes, `meets`, so every such place got it at once. Asked where two values only stand beside each other, `[t, v]`, it says no.
+- **An older double free went with it:** a variable's tuple holding a list, given where a number in it becomes a decimal, was freed by the call and by its owner. The rule opened a second way there, a struct beside a list, so it was fixed here: such a tuple only looks at the list.
+- **Found and left for phase 7:** a function giving back that whole converted tuple crashes the compiler, with plain numbers too.
+- **An operator's versions** are now looked up under each side's struct, not the first one's alone, as a tuple side may take another struct.
+- **The blind reader:** 60 programs: 30 printed as predicted, 18 errors as meant, 11 on which the rule says nothing, 1 against its reading, `ts: List[(x: f64, y: f64)] = [v, w]`, an error as `[n, n]` is for a `List[f64]`: asked of the user. About 98,000 tokens, and 10,000 more to compare its cases with the tests, which gave two tests and eight error cases.
+- Planted bugs: 12 tried. Two were missed at first: one test line didn't reach its code and was replaced, and one guard did nothing and was taken out.
+
+### `written-list-takes-its-type` (Dec 30 2026)
+
+- A list written in place takes the type it is given, element by element ([written-lists.md](../design/written-lists.md)). Every written list now keeps its elements apart until it meets a type, as a written tuple does; before, one with a variable in it was made at its `]`. Converting the finished list was too little: `[v, t]` and `[n, 0.5]` for a `List[f32]` ask each element.
+- **An older bug went with it:** `return Stack()` after `return Stack([1])` was told as two types, as the return went by the type read before it settled. The change would have brought `Stack([n])` there too.
+- **Found and left for phase 7:** a list written in an unnamed function doesn't take the type its function is asked to give, `k => [1, 0]` for `i64 -> List[f64]`.
+- **The blind reader:** 55 programs: 30 printed as predicted, 10 errors as meant, 12 on which the rule says nothing, 3 against its reading: the unnamed function above, a slip of its own, and a list of functions, not built yet. About 63,000 tokens, and 8,000 more to compare its cases with the tests, which gave one test of ten more places and three error cases.
+- Planted bugs: 10 tried, all caught; one was rewritten twice, as it crashed the compiler instead of failing a test.
+
+### `window-names-apart` (Dec 30 2026)
+
+- `window.car` sees none of the program's names, nor the program its, but for `Window` ([modules.md](../design/modules.md)). Each global name is kept with its file, and a body is checked from its own: the first piece of `import`.
+- Found by trying a pendulum at half speed for the user: `const framesPerSecond := 60` was told at a line of `window.car`, and so was `const width := 480`. Phase 7 already listed a function called `Window`; the consts are what ordinary programs write.
+- Weighed: odd names inside `window.car`, but a parameter is named in the call, `show(framesPerSecond = 10)`.
+- **The blind reader:** 58 programs: 31 printed as predicted, 20 errors as meant, 4 on which the rule says nothing, each as `print` is or by an older rule, 3 against its reading. One was a parameter in an interface's line, free for `print` too. Two were variables called `Window`, which my wording of the rule promised and the user never decided: the wording is mended, the question in phase 7. About 81,000 tokens for the reading; comparing its cases with the tests gave one test and two error cases.
+- `blind_reader.py` now runs its programs with their windows hidden.
+- Planted bugs: 11 tried. Three were missed at first, as no test used the program's own names beside a window where nothing calls them, in a first line, or in a const made from another; a new test and a line in another catch them.
+
+### `window-origin` (Dec 30 2026)
+
+- `y` grows up in a window, from an origin the program places, `Window(480, 480, origin = (240, 440))`, and `window.square` takes a point, its bottom left corner ([window.md](../design/window.md)). I had offered `y` down from the top or up from the bottom; the user asked for an origin of the program's own, which beat both.
+- **The runtime is told a box's edges, not its size.** With `y` turned over, `top + side` can miss the next square's edge by a last digit, and so by a dot on the screen.
+- **`window.car` had no test of where it draws,** as a program's picture is in its own process. Its text is now made a program's own struct, over functions that print what the runtime would be told.
+- **Snake** plays as before, but its board is turned over: the food comes in the same places counted from the bottom.
+- No blind reader: the language's rules are as they were, only the built-in window changed.
+- Planted bugs: 3 tried, all caught.
+
+### `window-lines-circles` (Dec 30 2026)
+
+- `window.line(start, end, thickness, color)` and `window.circle(center, radius, color)`, with smooth edges and round line ends ([window.md](../design/window.md)). The user chose round over flat ends from a picture of both.
+- **One function of the runtime draws both,** as a circle is a line of no length with round ends.
+- **Clang called the C library's `sqrt`,** which no program has, so no program with a window linked: it does so to set `errno`. The runtime's flags now say `-fno-math-errno`; the number is the same.
+- **Measured** on the laptop, 1000 by 1000 dots: 0.5 µs a circle of radius 3, 66 µs a line 3 thick across the picture, 140 µs a circle of radius 400, where a square as large takes 70. The large circle took 270 until its filled part shared the square's loop.
+- **A `nan` end drew nothing only by luck:** its length came out as 0, but every row's part was empty. The length is `nan` now, and a test holds it.
+- No blind reader: no rule of the language changed, only the built-in window.
+- Planted bugs: 11 tried, all caught.
+
+### `ideal-gas-window` (Dec 30 2026)
+
+- `examples/ideal_gas.car` shows its four gases side by side while it measures them ([window.md](../design/window.md)). The user chose it over a table first and a gas to look at after, from two programs to run.
+- **How long you watch changes nothing:** my first version measured for as long as its window was open. The user brought ChatGPT's point that the simulation should say when it is done.
+- **Its table is as before,** digit for digit. Nothing in the compiler changed.
+- **The test's own `Window`** stands in for the real one, so what a program draws is counted with no picture read.
+- **A script's `const` can't be called as a parameter is:** `dt` and `radius` were refused beside `step(mut self, dt: f64)`, and are `timeStep` and `dotRadius`.
+- No blind reader: no rule of the language changed.
+- Planted bugs: 3 tried, all caught.

@@ -1,7 +1,7 @@
 #include "check/checker.h"
 
 #include "check/suggest.h"
-#include "program/window_functions.h"
+#include "program/joined_files.h"
 
 #include <algorithm>
 #include <cassert>
@@ -18,8 +18,9 @@ std::uint32_t Context::lineOf(base::Position position) const {
     return files.locate(position).line;
 }
 
-bool Context::isWindow(base::NameId name, base::Position definedAt) const {
-    return names.text(name) == program::windowName && files.fileAt(definedAt) != tokens.file;
+bool Context::isGivenToProgram(base::NameId name, base::Position definedAt) const {
+    const std::string_view text = names.text(name);
+    return files.fileAt(definedAt) != tokens.file && (text == program::windowName || program::isAnimationName(text));
 }
 
 bool Context::isBuiltIn(const Binding& binding) const {

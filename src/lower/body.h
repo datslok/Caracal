@@ -9,6 +9,7 @@
 #include "lower/types.h"
 #include "program/last_uses.h"
 #include "program/program.h"
+#include "program/window_functions.h"
 #include "source/source_files.h"
 
 #include <llvm/IR/BasicBlock.h>
@@ -108,6 +109,8 @@ private:
     llvm::Value* maths(const program::Instruction& instruction);
     // desktop_window.cpp.
     llvm::Value* windowFunction(const program::Instruction& instruction);
+    // Stops the program if the instruction's one bool says so (WindowFunction::stopIfClosed, clockMoved).
+    void stopAnimation(program::WindowFunction function, const program::Instruction& instruction);
     llvm::Value* madeWhole(const program::Instruction& instruction, llvm::Value* value,
                            program::MathsFunction function);
     // The lowest and highest numbers of a type inside an interval's ends, and whether there are none.

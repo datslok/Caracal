@@ -4,7 +4,7 @@ Part of [Caracal's design](../DESIGN.md): a simulation shown moving, and the liv
 
 ## One function animates a simulation
 
-**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Not built yet.
+**Rule (the user's, Dec 30 2026): a simulation is animated by one function of Caracal's, perhaps with some settings, and everything else is handled outside the program.** Built Dec 31 2026 for one simulation, without a live plot; what isn't built says so below.
 
 **Why:** "a physicist shouldnt need to know how to make an animation to be able to do it in caracal" (the user's words). They had noticed that the ideal gas was cluttered with animation code: 32 of its 100 lines that aren't blank only draw. Weighed: the program keeps its loop and Caracal only scales and places what is drawn, 6 lines instead of 32; what happens each frame is then seen in the program, but the loop is still written in every simulation.
 
@@ -37,9 +37,9 @@ settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 108
 animate(gas, stepGas, drawGas, settings)
 ```
 
-It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+It holds what is true for the whole animation: the window's size, frames per second, the speed, and, not built yet, the background and a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
 
-**The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. Not built yet. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
+**The user's choice, Dec 30 2026: the program says how much of the world is shown, for now, in the settings struct;** zooming, panning and the like can come later. **Why:** a view fitted to each picture would change size as a pendulum swings. Weighed: a view that only grows, with nothing to say but a zoom now and then; and running the simulation once unseen to find its reach, steady, but with a wait first and an end that must be known.
 
 **The user's choice, Dec 30 2026: the view is two intervals, from where to where in each direction:**
 
@@ -53,7 +53,7 @@ settings := AnimationSettings(x = -1.5 .. 1.5, y = -1.5 .. 0.5)
 
 **The user's choice, Dec 30 2026: the view must be said,** so `animate` without settings is an error, and so are settings without `x` and `y`. This changes the same day's choice that the settings may be left out. **Why:** nobody gets a half-empty window and wonders why, and it can be loosened later with no old program breaking. Weighed: a standard view from -1 to 1 both ways, so the shortest call works, but half of a gas 2 wide is then out of sight, and planets altogether, with no message. Left out: fitted to the first picture, which a pendulum starting at one side swings out of.
 
-**The user's choice, Dec 30 2026: it ends when a condition on the state is true,** given in the call as `until`. Not built yet:
+**The user's choice, Dec 30 2026: it ends when a condition on the state is true,** given in the call as `until`:
 
 ```
 animate(pendulum, p => p.step(0.01), swing, settings, until = p => p.time >= 20)
@@ -62,7 +62,7 @@ animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
 
 **Why:** it says what is meant, and it can stop at an event, as a ball landing, with no length known beforehand. Weighed: a number of steps in the settings, `steps = 2000`, always exact and fit for a simulation without a time, but worked out by hand from the time step ([research](../research/PLOTS.md)). A sum of time steps is rounded, so a condition on time may take one step more: up to 10 by 0.01 takes 1,001.
 
-**The user's choice, Dec 30 2026: `until` is checked after each step,** never before the first. Not built yet:
+**The user's choice, Dec 30 2026: `until` is checked after each step,** never before the first:
 
 ```
 ball := Ball(0.0, 10.0)      # on the ground, thrown upwards
@@ -73,7 +73,7 @@ animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
 
 **The user's choice, Dec 30 2026: with no `until` it goes on forever,** until the window is closed. **Why:** `animate` has the loop, so nothing else says how many steps there are, and a pendulum or planets have no end of their own. Weighed: an error, as for the view, so that every calculation has a length; but a missing end only means that it keeps moving.
 
-**The user's choice, Dec 30 2026: closed before its `until` is true, the program stops,** and nothing after `animate` runs. Not built yet:
+**The user's choice, Dec 30 2026: closed before its `until` is true, the program stops,** and nothing after `animate` runs:
 
 ```
 animate(ball, b => b.step(0.01), dot, settings, until = b => b.height <= 0)
@@ -101,7 +101,7 @@ animateAll(gases, g => g.step(0.01), show, settings)
 
 **Why:** Caracal should "handle as much of the complexity as possible so the guy trying to look at his physics doesnt have to know about it" (the user's words). Weighed, both with `animate` and a list as its state: `column([row([…]), row([…])])`, laid out like the window, which the user found overly complex; and each picture moved by hand in one world, exact, but the places and gaps are worked out by the program ([research](../research/PLOTS.md)).
 
-**The user's choice, Dec 30 2026: how fast it plays is said by `time` and `speed`, and both may be left out.** Not built yet:
+**The user's choice, Dec 30 2026: how fast it plays is said by `time` and `speed`, and both may be left out:**
 
 ```
 stepPendulum(mut p: Pendulum) := p.step(0.001)
@@ -156,7 +156,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **One line in one colour is built first** (the user's choice, the same day); several wait until a function given may give back one thing or a list of them.
 
-**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`. Not built yet:
+**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
 
 ```
 drawPendulum(p: Pendulum) :=
@@ -169,5 +169,16 @@ drawPendulum(p: Pendulum) :=
 - **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
 
 **Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
+
+**As built,** told to the user, not reviewed:
+
+- **The window is 960 by 540, `framesPerSecond` 60,** when the settings don't say, and the background black.
+- **An empty or endless view, a `speed` or a `framesPerSecond` of 0 or less** stops the program where the settings are made.
+- **What reaches out of the view isn't seen,** also where the window is larger than the view.
+- **The state `until` was true for is drawn** before the window closes.
+- **The clock is checked before `until` is asked,** so a last step that leaves it standing is an error too.
+- **The state may be a part of a variable,** a field or an element, but no slice.
+- **A step that gives a new state back and changes nothing,** `next(k: i64) := k + 1`, is taken: its answer is dropped and the picture stands still, with no message.
+- **Closed early, the program ends with exit code 0,** as closing a window is no error, and says "the window was closed before the animation's `until` was true, so the program stops".
 
 **Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; line or dots, here and in a plot alone; the colour of one curve in a plot alone.

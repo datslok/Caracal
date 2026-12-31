@@ -65,6 +65,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 | `print_decimal.cpp` | Schubfach's shortest digits, then the printed form; `caracalFormatDecimal`, `caracalFormatF32` |
 | `list_text.h`, `print_list.cpp`, `print_rows.cpp`, `print_aligned.cpp` | Printing a list of numbers, one of structs, tuples or lists, and a grid with its columns lined up, its text gathered in 4 KB and written in chunks ([lists.md](lists.md)) |
 | `desktop_window.cpp`, `picture.cpp`, `window.car` | A window on the screen and what is drawn in it ([desktop-window.md](desktop-window.md)) |
+| `animate.car` | A simulation shown moving ([animate.md](animate.md)) |
 | `trigonometry.cpp`, `trigonometry_fused.cpp`, `trigonometry_unfused.cpp` | `caracalSine`, `caracalCosine` and their f32 forms, and the two ways each picks from: LLVM libc's correctly rounded `sin`, `cos`, `sinf`, `cosf`, under our own names so LLVM neither rewrites nor folds them |
 | `processor.h`, `processor.cpp` | Whether the processor and Windows can run FMA, asked once |
 | `stack_probe.cpp` | `__chkstk`, in assembly: touches a frame over 4 KB page by page, so the stack's guard page is met in order, growing the stack or telling that it ran out; its unwind lines let the call stack be walked through it |

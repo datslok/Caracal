@@ -174,7 +174,7 @@ void BodyChecker::defineBlanks(const std::vector<Type>& types) {
     for (std::size_t index = 0; index < blanks.size(); ++index) {
         const Blank& blank = blanks[index];
         // A name taken was told at the first line.
-        if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
+        if (blank.unnamedOf || context.scopes.findTaken(blank.name).kind != BindingKind::none) {
             continue;
         }
         if (types.empty()) {
@@ -676,7 +676,7 @@ std::expected<void, ErrorCause> BodyChecker::functionsFine(const FunctionInfo& c
         const auto open = std::ranges::find_if(inputs, [&](Type input) { return context.holdsBlank(called, input); });
         if (open == inputs.end()) {
             if (const std::expected<void, ErrorCause> taken =
-                    takenBySignature(value, signature, called.parameterNames[index], written);
+                    takenBySignature(value, signature, called, index, written);
                 !taken) {
                 broken = broken.value_or(taken.error());
             }

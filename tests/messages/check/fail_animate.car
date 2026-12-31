@@ -1,0 +1,42 @@
+# `animate` is told as any function is (docs/design/animations.md): its mistakes stand at the program's own lines.
+Ball := struct
+    height: f64
+fall(mut b: Ball) := b.height -= 0.01
+picture(b: Ball) := circle((0, b.height), 0.1, (230, 80, 70))
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1)
+ball := Ball(1.0)
+
+# The view has to be said, and the state has to be a variable, as it is moved on.
+# message at 1: missing-argument: `animate` needs an argument for `settings` (7)
+animate(ball, fall, picture)
+# message at 30: missing-argument: `x` and `y` are missing (17)
+animate(ball, fall, picture, AnimationSettings())
+# message at 9: mut-needs-variable: `animate` changes this, so it needs a variable, or a part of one (9)
+animate(Ball(1.0), fall, picture, settings)
+
+# `draw` gives a picture, and only looks; `until` gives a bool.
+# message at 21: wrong-argument-type: `draw` is a function Ball -> Picture, but `b => b.height` gives an f64, not a Picture (13)
+animate(ball, fall, b => b.height, settings)
+# message at 21: wrong-argument-type: `draw` is a function Ball -> Picture, but `fall` changes `b`, which is only lent to it (4)
+animate(ball, fall, fall, settings)
+# message at 48: wrong-argument-type: `until` is a function Ball -> bool, but `b => b.height` gives an f64, not a bool (13)
+animate(ball, fall, picture, settings, until = b => b.height)
+
+# message at 30: missing-argument: `y` is missing (17)
+animate(ball, fall, picture, AnimationSettings(x = 0 .. 1))
+# message at 47: wrong-argument-type: `time` is a function Ball -> f64, but `b => b.height > 0` gives a bool, not an f64 (17)
+animate(ball, fall, picture, settings, time = b => b.height > 0)
+
+# A shape's place is a point, and its colour is always said.
+# message at 33: wrong-argument-type: `circle` takes a tuple (x: f64, y: f64) here, but this is an f64 (8)
+# note at 21: b is a Ball in this copy, made by the call (41)
+animate(ball, fall, b => circle(b.height, 0.1, (230, 80, 70)), settings)
+# message at 26: missing-argument: `circle` needs an argument for `color` (6)
+# note at 21: b is a Ball in this copy, made by the call (31)
+animate(ball, fall, b => circle((0, b.height), 0.1), settings)
+
+# Its names are built in, but `Stroke`, which only animate.car knows.
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (7)
+overlay = 3
+# message at 7: unknown-name: `Stroke` isn't defined (6)
+print(Stroke)

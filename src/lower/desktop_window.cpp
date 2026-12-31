@@ -16,9 +16,14 @@ namespace lower {
 using program::Type;
 
 llvm::Value* BodyLowerer::windowFunction(const program::Instruction& instruction) {
+    const auto function = static_cast<program::WindowFunction>(instruction.second);
+    if (function == program::WindowFunction::stopIfClosed || function == program::WindowFunction::clockMoved) {
+        stopAnimation(function, instruction);
+        return nullptr;
+    }
     const program::WindowFunctionRow& row = program::windowFunctions[instruction.second];
     std::vector<llvm::Value*> arguments;
-    if (static_cast<program::WindowFunction>(instruction.second) == program::WindowFunction::open) {
+    if (function == program::WindowFunction::open) {
         arguments = {parts.runtime.desktopCalls(builder), builder.getInt32(parts.options.showWindows ? 1 : 0),
                      builder.getInt32(static_cast<std::uint32_t>(parts.options.windowFrames))};
     }
@@ -30,6 +35,24 @@ llvm::Value* BodyLowerer::windowFunction(const program::Instruction& instruction
                                                      : builder.getVoidTy();
     llvm::Value* answer = parts.runtime.callWindowFunction(builder, std::string(row.name), gives, arguments);
     return row.gives == Type::boolean ? builder.CreateICmpNE(answer, builder.getInt32(0)) : answer;
+}
+
+void BodyLowerer::stopAnimation(program::WindowFunction function, const program::Instruction& instruction) {
+    llvm::Value* answer = valueOf(parts.program.arguments[instruction.first].value);
+    if (function == program::WindowFunction::stopIfClosed) {
+        llvm::BasicBlock* fine = startFailure(answer);
+        parts.runtime.stopClosed(builder);
+        enter(fine);
+        return;
+    }
+    llvm::BasicBlock* fine = startFailure(builder.CreateNot(answer));
+    parts.runtime.samePlace(builder, "a step of the animation didn't move its `time` forward", place(instruction.at));
+    enter(fine);
+}
+
+void Runtime::stopClosed(llvm::IRBuilder<>& builder) {
+    writeText(builder, "the window was closed before the animation's `until` was true, so the program stops\n");
+    windows.exitProcess(builder, builder.getInt32(0));
 }
 
 llvm::Value* Runtime::callWindowFunction(llvm::IRBuilder<>& builder, const std::string& name, llvm::Type* gives,

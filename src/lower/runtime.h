@@ -122,6 +122,9 @@ public:
     llvm::Value* callWindowFunction(llvm::IRBuilder<>& builder, const std::string& name, llvm::Type* gives,
                                     const std::vector<llvm::Value*>& arguments);
     llvm::Value* desktopCalls(llvm::IRBuilder<>& builder);
+    // Says that an animation was closed before its end, and ends the program: no error, so exit code 0. It ends the
+    // block it is called in.
+    void stopClosed(llvm::IRBuilder<>& builder);
 
     // Merges in the runtime's C++ functions the program calls, once every body is lowered. Only those and what they
     // use come in, so a program pays for what it calls.

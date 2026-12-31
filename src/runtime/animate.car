@@ -1,0 +1,88 @@
+# A simulation shown moving (docs/design/animations.md), joined with window.car to a program that names animate
+# (src/pipeline/joined_files.cpp). In a file of its own, so it can move to a library once there is `import`.
+
+# How many steps a second of the animation takes when the simulation has no clock.
+const stepsPerSecond := 60
+
+# A line with round ends, everything within the radius of it; a circle where its two ends are one.
+Stroke := struct
+    start: (x: f64, y: f64)
+    end: (x: f64, y: f64)
+    radius: f64
+    color: (red: i64, green: i64, blue: i64)
+
+# The one type for all that can be shown, in the simulation's own units.
+Picture := struct
+    strokes: List[Stroke]
+
+line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64, color: (red: i64, green: i64, blue: i64)) -> Picture :=
+    return Picture([Stroke(start, end, thickness / 2, color)])
+
+circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64)) -> Picture :=
+    return Picture([Stroke(center, center, radius, color)])
+
+# Pictures laid over each other, the last on top.
+overlay(pictures: List[Picture]) -> Picture :=
+    strokes := []
+    for picture in pictures do
+        for stroke in picture.strokes do strokes.append(stroke)
+    return Picture(strokes)
+
+AnimationSettings := struct
+    # How much of the world is shown, from where to where; it has to be said.
+    x: Interval[f64]
+    y: Interval[f64]
+    width: i64 = 960
+    height: i64 = 540
+    framesPerSecond: f64 = 60
+    # How many seconds of the simulation pass in one of the screen's.
+    speed: f64 = 1
+    check x.start < x.end < inf
+    check y.start < y.end < inf
+    check framesPerSecond > 0
+    check speed > 0
+
+# The whole view, as large as the window allows, in its middle; what is left of the window stays empty.
+drawInView(window: Window, picture: Picture, settings: AnimationSettings) :=
+    across := settings.x.end - settings.x.start
+    up := settings.y.end - settings.y.start
+    fitsAcross := settings.width / across
+    fitsUp := settings.height / up
+    scale := if fitsAcross < fitsUp then fitsAcross else fitsUp
+    side := (settings.width - across * scale) / 2
+    strip := (settings.height - up * scale) / 2
+    for stroke in picture.strokes do
+        start := (side + (stroke.start.x - settings.x.start) * scale, strip + (stroke.start.y - settings.y.start) * scale)
+        end := (side + (stroke.end.x - settings.x.start) * scale, strip + (stroke.end.y - settings.y.start) * scale)
+        window.line(start, end, 2 * stroke.radius * scale, stroke.color)
+    # Over the shapes reaching out of the view: left, right, top and bottom.
+    caracalWindowFill(window.number, 0, 0, side, settings.height, 0, 0, 0)
+    caracalWindowFill(window.number, settings.width - side, 0, settings.width, settings.height, 0, 0, 0)
+    caracalWindowFill(window.number, 0, 0, settings.width, strip, 0, 0, 0)
+    caracalWindowFill(window.number, 0, settings.height - strip, settings.width, settings.height, 0, 0, 0)
+
+animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0) -> nothing :=
+    hasClock := not caracalIsLeftOut(time)
+    startedAt := time(state)
+    window := Window(settings.width, settings.height)
+    drawInView(window, draw(state), settings)
+    window.show(settings.framesPerSecond)
+    steps := 0
+    pictures := 0
+    ended := false
+    while not ended and window.isOpen() do
+        pictures += 1
+        # Counted, not timed, so a slow computer plays slower but gives the same numbers.
+        seconds := pictures * settings.speed / settings.framesPerSecond
+        stepsDue := stepsPerSecond * pictures * settings.speed / settings.framesPerSecond
+        while not ended and (if hasClock then (time(state) - startedAt < seconds) else (steps < stepsDue)) do
+            before := time(state)
+            step(state)
+            steps += 1
+            # One standing still would be stepped for ever.
+            caracalClockMoved(not hasClock or time(state) > before)
+            ended = until(state)
+        drawInView(window, draw(state), settings)
+        window.show(settings.framesPerSecond)
+    caracalStopIfClosed(not ended and not caracalIsLeftOut(until))
+    caracalWindowClose(window.number)

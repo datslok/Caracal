@@ -15,7 +15,7 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
+- **Next:** Its background colour and a default style, in `AnimationSettings` (animations.md)
 - **Then:** Decide first: how `dots` is called, and who draws the walls of the gas's box
 
 ---
@@ -53,7 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] `animate(state, step, draw, settings)`, `line`, `circle`, `overlay`, in a Caracal file of their own (PLOTS.md)
+    - [ ] Its background colour and a default style, in `AnimationSettings` (animations.md)
     - [ ] Decide first: how `dots` is called, and who draws the walls of the gas's box
     - [ ] `animateAll` and `dots`; the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
@@ -72,6 +72,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
     - [ ] Decide: what a shape does in `plot` alone, as `plot(circle(…))`, its axes in seconds and radians
     - [ ] Decide first: line or dots, and the colours, where the live plot hasn't settled them
 - [ ] A command window opens at the first print, and stays until closed (window.md); tried small first
+    - [ ] `animate` closed early says why only where one is open already (animate.md)
 - [ ] A lesson on drawing and plotting
 - [ ] The milestone: the pendulum beside its plot, in `examples/`
 
@@ -144,6 +145,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
     - [ ] `(5).copy()` is told of a struct's field; on a variable it works
     - [ ] `check r >= 0, "a radius can't be negative"`: four messages, the first the right one
     - [ ] `return` alone, its value indented below: three messages for one mistake
+    - [ ] A program's own `Picture` given to `animate`: "gives a Picture, not a Picture"
     - [ ] `peek(a: Ends) := a.end()` is told to write `keep a: Ship`, where its fix writes `keep a: Ends`
     - [ ] `if a`, with `a` of a type `T` or an interface, is told to try `a != 0`
     - [ ] `s == r`, both `Stack()` given nothing yet: "can't mix a Stack[T] and a Stack[T]"

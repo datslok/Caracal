@@ -145,7 +145,7 @@ Short lessons, one page each, with programs to predict and then run. To run them
 16. [Interfaces](docs/learn/16-interfaces.md): one function for every type that can do something
 17. [Blanks](docs/learn/17-blanks.md): `[T]`, one function or struct for many types
 
-- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car), a [gas that checks its own law while you watch](examples/ideal_gas.car), [snake](examples/snake.car) and a [quantum wave through two slits](examples/interference.car)
+- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car), a [swinging pendulum](examples/pendulum.car), a [gas that checks its own law while you watch](examples/ideal_gas.car), [snake](examples/snake.car) and a [quantum wave through two slits](examples/interference.car)
 - **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
 
 ## What it's for
@@ -189,6 +189,7 @@ plot(curve(t, θ))
 - **Tables:** `print(grid, aligned = true)` lines up the columns.
 - **Clear about what a function does with a list or struct:** it only reads what it is given, unless its first line says `mut`, to change it, or `keep`, to store it. It can also give back a part of it to change, `row(grid, 1).append(5)`.
 - **A window to draw in:** coloured squares, smooth lines and circles, and the arrow keys, enough for [a game of snake](examples/snake.car).
+- **A simulation shown moving:** `animate(pendulum, step, draw, settings)`, told how it moves and how it looks; the window, the timing and the scaling are Caracal's ([a pendulum](examples/pendulum.car)).
 - **Slices:** a part of a list, used where it lies, with nothing copied:
 
 ```
@@ -202,7 +203,7 @@ double(mut xs: slice List[i64]) :=
 double(u[4 .. 5])               # u is [5, 6, 0, 0, 10, 12]
 ```
 
-**Next:** basic plots and animations, so the examples can be watched. After those sorting, trees and random numbers, then threads and text.
+**Next:** several simulations moving side by side, live plots beside them, and plots alone. After those sorting, trees and random numbers, then threads and text.
 
 **Later:** modules, whole-array maths, a phase for making everything faster, the full plotting library, then Linux and ClowderOS.
 

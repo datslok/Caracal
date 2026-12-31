@@ -110,7 +110,7 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
         const base::Span span = info->parameterSpans[index];
         // A struct's field sharing the script's name is out of its checks' reach, as of its defaults'.
         if (info->builds) {
-            const BindingKind existing = context.scopes.find(name).kind;
+            const BindingKind existing = context.scopes.findTaken(name).kind;
             if (existing != BindingKind::none && existing != BindingKind::partial) {
                 fieldsOutOfReach.push_back(name);
                 addLocal(name, type, LocalRole::parameter);
@@ -624,7 +624,7 @@ void BodyChecker::visit(std::uint32_t node) {
         const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
         const bool isLook = context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword;
         const Operand given = isLook ? asValue(value) : value;
-        const BindingKind taken = context.scopes.find(name).kind;
+        const BindingKind taken = context.scopes.findTaken(name).kind;
         if (taken == BindingKind::none || taken == BindingKind::partial) {
             if (const std::optional<ErrorCause> told = refuseLookWord(binding, given, isLook, declared)) {
                 statementReturns(false);
@@ -694,7 +694,7 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::invalidDefinition: {
         noteNamesUnread(context.node(node).token, context.tree.errorReceipts.at({.value = node}));
         const base::NameId name = context.nameAt(node);
-        const BindingKind kind = context.scopes.find(name).kind;
+        const BindingKind kind = context.scopes.findTaken(name).kind;
         if (kind == BindingKind::none || kind == BindingKind::partial) {
             context.scopes.define(name, Binding::broken(context.tree.errorReceipts.at({.value = node}), span.start));
         }
@@ -1168,7 +1168,7 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
 
 // Whether the name may be defined here: a name is defined once while it lives (docs/design/syntax.md).
 std::expected<void, ErrorCause> BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* value) {
-    const Binding& existing = context.scopes.find(name);
+    const Binding& existing = context.scopes.findTaken(name);
     const std::string_view text = context.names.text(name);
     switch (existing.kind) {
     case BindingKind::none:

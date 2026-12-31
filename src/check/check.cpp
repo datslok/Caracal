@@ -3,6 +3,7 @@
 #include "check/checker.h"
 #include "parse/parse.h"
 #include "parse/precedence.h"
+#include "program/joined_files.h"
 #include "program/window_functions.h"
 
 #include <algorithm>
@@ -35,10 +36,11 @@ void defineBuiltIns(Context& context) {
 
 // Gives a script's function or const its name for the whole file, or reports the name taken; whether it got it.
 bool bindGlobal(Context& context, base::NameId name, base::Span span, BindingKind kind, std::uint32_t id) {
-    const Binding& existing = context.scopes.find(name);
-    const Binding binding = {.kind = kind, .id = id, .definedAt = span.start};
-    // The program comes first, so its own `Window` is there before window.car's, which it then never sees.
-    if (existing.kind == BindingKind::none && context.isWindow(name, span.start)) {
+    const Binding& existing = context.scopes.findTaken(name);
+    Binding binding = {.kind = kind, .id = id, .definedAt = span.start};
+    // For every file; the program's own of that name is found before it.
+    if (existing.kind == BindingKind::none && context.isGivenToProgram(name, span.start)) {
+        binding.yields = program::isAnimationName(context.names.text(name));
         context.scopes.defineEverywhere(name, binding);
         return true;
     }
@@ -254,7 +256,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     for (const std::uint32_t node : brokenDefinitions) {
         context.enterFileOf({.begin = node, .end = node + 1});
         const base::NameId name = context.nameAt(node);
-        if (context.scopes.find(name).kind == BindingKind::none) {
+        if (context.scopes.findTaken(name).kind == BindingKind::none) {
             context.scopes.defineGlobal(
                 name, Binding::broken(context.tree.errorReceipts.at({.value = node}), context.nodeSpan(node).start));
         }
@@ -634,7 +636,7 @@ void readBlanks(Context& context, FunctionInfo& info) {
             }
             continue;
         }
-        const Binding& existing = context.scopes.find(name);
+        const Binding& existing = context.scopes.findTaken(name);
         current = std::nullopt;
         if (existing.kind != BindingKind::none) {
             info.breakSignature(context.reportError(diagnostics::Kind::alreadyDefined, span,
