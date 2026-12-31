@@ -194,3 +194,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `planets-900` (Dec 31 2026)
 
 - **The planets' window is 900 by 900,** the user's choice, where it was 1300: they wanted to send the program to a friend, and 1300 pixels don't fit on a screen 1080 high. The sizes are in AU, so they shrink with it: Mercury is 1.4 pixels across, where it was 2.1.
+
+### `short-run-for-examples` (Dec 31 2026)
+
+- **A branch that changed only examples, or examples and docs, runs what reads them,** and that counts as a pass ([testing.md](architecture/testing.md#everything-at-once-in-a-window)). The user asked why one changed line in `planets.car` needed the whole suite.
+- **Weighed:** always everything, with no list to keep right; and all the Python checks beside the four C++ tests, with a shorter list, but those take 53 s alone.
+- **Its cost** (laptop, one run): 15 s for the C++ tests and 8 s for the checks, an idle build aside.
+- **Planted:** eight bugs, all caught, among them a new test reading the examples without being listed.
+- **No blind reader:** a tool, no rule of the language.

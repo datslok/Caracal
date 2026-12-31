@@ -38,12 +38,17 @@ def python_tool(root, tool, *arguments):
     return [sys.executable, "-I", "-X", "utf8", str(root / "tools" / tool), *arguments]
 
 
-# The parts in turn; `arguments` are for tests.exe. The checks come after the C++ tests, so no more than 8 run at once.
-def jobs_for(root, build, arguments, with_random_programs=True):
+def build_jobs(root, build):
     jobs = []
     if not (root / "build" / build / "build.ninja").exists():  # a fresh clone
         jobs.append(Job("Configure", ["cmake", "--preset", build], needed=True))
     jobs.append(Job("Build", tests_program.build_command(root, build, "all"), needed=True))
+    return jobs
+
+
+# The parts in turn; `arguments` are for tests.exe. The checks come after the C++ tests, so no more than 8 run at once.
+def jobs_for(root, build, arguments, with_random_programs=True):
+    jobs = build_jobs(root, build)
     jobs.append(Job("Tests", tests_program.tests_command(root, build, arguments.split())))
     jobs.append(Job("Checks", python_tool(root, "run_checks.py")))
     if with_random_programs:
@@ -51,9 +56,20 @@ def jobs_for(root, build, arguments, with_random_programs=True):
     return jobs
 
 
+# When only examples and docs changed: what reads them. The rows have names of their own, as the window weighs a row by
+# the time it took last.
+def example_jobs(root, build, arguments):
+    tests = [*arguments.split(), *docs_only.EXAMPLE_TESTS]
+    return [*build_jobs(root, build),
+            Job("Examples' tests", tests_program.tests_command(root, build, tests)),
+            Job("Examples' checks", python_tool(root, "run_checks.py", *docs_only.EXAMPLE_SCRIPTS))]
+
+
 # The last line of a run that passed. It tells what was left out, so a skip never reads as a pass.
-def passed_line(jobs, names, with_random_programs):
+def passed_line(jobs, names, with_random_programs, only_examples):
     parts = ", ".join(job.name for job in jobs)
+    if only_examples:
+        return f"Passed: {parts}. Everything else: not needed, only examples and docs changed"
     if names:
         return f'Passed in part, only tests named "{" ".join(names)}": {parts}. Random programs: left out'
     if not with_random_programs:
@@ -105,12 +121,15 @@ def run_suite(root, build, arguments, anyway):
             print("The docs check passed.")
         return code
     with_random_programs = not names and (anyway or random_programs.is_needed(changed))
-    jobs = jobs_for(root, build, arguments, with_random_programs)
+    only_examples = not anyway and not names and docs_only.only_examples(changed)
+    jobs = (example_jobs(root, build, arguments) if only_examples else
+            jobs_for(root, build, arguments, with_random_programs))
     failed, code = run_jobs(jobs)
     if not failed and not names:
         record_pass(root, before)
     # Last, as the first failure may be far up.
-    print(f"FAILED: {', '.join(failed)}" if failed else passed_line(jobs, names, with_random_programs), flush=True)
+    print(f"FAILED: {', '.join(failed)}" if failed else
+          passed_line(jobs, names, with_random_programs, only_examples), flush=True)
     return code
 
 
