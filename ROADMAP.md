@@ -55,7 +55,10 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
         - [x] Decided: half the window each, `portion` and `aspect` in `PlotSettings` (live-plot.md)
+        - [x] Decided: a calm start, an empty frame for a second, an axis at least doubling (live-plot.md)
         - [ ] `plot` in `animate`, with `portion` and `aspect`, axes growing in jumps, a long curve thinned
+        - [ ] Its bounds set in `PlotSettings`, for both axes or one (the user's ask, Dec 31 2026)
+            - [ ] Decide first: how they are written, and what a curve reaching past them does
     - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept

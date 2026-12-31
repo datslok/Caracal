@@ -37,14 +37,27 @@ inline ProgramRun animated(const std::string& testName, const std::string& progr
     return buildAndRun(testName, program, {}, unseen(pictures));
 }
 
-// What a program's animations ask the runtime to draw: animate.car itself as the program's own lines, over a window
-// that prints.
-inline std::string drawnBy(const std::string& testName, const std::string& program,
-                           const std::string& functions = toldFunctions) {
+// Over the told window every default is the program's own, so none counts as left out: the text says whether there is a
+// plot, and `time` is always given.
+inline std::string toldBy(const std::string& testName, const std::string& program, const std::string& functions,
+                          bool hasPlot) {
     const std::span<const unsigned char> window = runtime::windowCar();
-    const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" +
-                              toldText(bytesOf(repoFolder() / "src/runtime/animate.car"));
+    std::string animate = toldText(bytesOf(repoFolder() / "src/runtime/animate.car"));
+    const std::string question = "caracalIsLeftOut(plot)";
+    animate.replace(animate.find(question), question.size(), hasPlot ? "false" : "true");
+    const std::string files = toldText(std::string(window.begin(), window.end())) + "\n" + animate;
     const ProgramRun run = buildAndRun(testName, functions + files + "\n" + program);
     CHECK_EQUAL(run.errors, "");
     return run.output;
+}
+
+// What a program's animations ask the runtime to draw: animate.car itself as the program's own lines, over a window
+// that prints.
+inline std::string drawnBy(const std::string& testName, const std::string& program) {
+    return toldBy(testName, program, toldFunctions, false);
+}
+
+inline std::string plottedBy(const std::string& testName, const std::string& program,
+                             const std::string& functions = toldFunctions) {
+    return toldBy(testName, program, functions, true);
 }

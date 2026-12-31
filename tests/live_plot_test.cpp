@@ -21,7 +21,7 @@ using Row = std::vector<double>;
 constexpr std::size_t curveNumbers = 5;
 constexpr std::size_t strokeNumbers = 8;
 const Row cleared = {-2};
-const Row shown = {1000};
+const Row shown = {1};
 
 std::vector<Row> rowsOf(const std::string& output) {
     std::vector<Row> rows;
@@ -70,10 +70,11 @@ std::vector<PlotPicture> picturesOf(const std::string& output) {
     return pictures;
 }
 
-// Something that only counts, one step a picture, its view 1 by 1.
+// Something that only counts, one step a picture, its view 1 by 1. One picture a second, which the told window doesn't
+// wait for, so only the first has an empty plot.
 const std::string counts = R"(
 add(mut m: i64) := m += 1
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 1000)
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1)
 moved := 0
 )";
 
@@ -88,10 +89,10 @@ double distanceTo(const Row& piece, double x, double y) {
 
 } // namespace
 
-// The numbers worked out by a script. The first picture's axes stand around the one point.
+// The numbers worked out by a script. The first picture's plot is empty.
 TEST(aLivePlotStandsRightOfThePicture) {
-    const std::string drawn = drawnBy("plotBeside", counts + R"(
-animate(moved, add, m => circle((0.5, 0.5), 0.1, ink), settings, until = m => m >= 1, time = m => m, plot = m => (m, 3 - m))
+    const std::string drawn = plottedBy("plotBeside", counts + R"(
+animate(moved, add, m => circle((0.5, 0.5), 0.1, ink), settings, until = m => m >= 2, time = m => m, plot = m => (m, 3 - m))
 )");
     const std::vector<Row> before = {{0, 0, 960, 540, 0, 0, 0},
                                      {0, 30, 480, 510},
@@ -102,18 +103,19 @@ animate(moved, add, m => circle((0.5, 0.5), 0.1, ink), settings, until = m => m 
                                      {936, 516, 504, 516, 0.5, 204, 204, 204},
                                      {504, 516, 504, 24, 0.5, 204, 204, 204}};
     std::vector<Row> expected = before;
-    // The line at zero, where zero is inside an axis.
-    expected.push_back({720, 24, 720, 516, 0.5, 64, 64, 64});
-    expected.insert(expected.end(), {{504, 24, 936, 516}, cleared, {720, 270, 720, 270, 1}, {90, 170, 240}, shown});
+    expected.push_back(shown);
     expected.insert(expected.end(), before.begin(), before.end());
     expected.insert(expected.end(),
-                    {{504, 24, 936, 516}, cleared, {504, 94.286, 864, 445.714, 1}, {90, 170, 240}, shown, {-1}});
+                    {{504, 24, 936, 516}, cleared, {504, 94.286, 590.4, 445.714, 1}, {90, 170, 240}, shown});
+    expected.insert(expected.end(), before.begin(), before.end());
+    expected.insert(expected.end(),
+                    {{504, 24, 936, 516}, cleared, {504, 94.286, 676.8, 375.429, 1}, {90, 170, 240}, shown, {-1}});
     checkRows(rowsOf(drawn), expected);
 }
 
 // Worked out by a script: the plot's left, top, right and bottom edge.
 TEST(aPlotsPortionAndAspectSayWhereItStands) {
-    const std::string drawn = drawnBy("plotFrames", R"(
+    const std::string drawn = plottedBy("plotFrames", R"(
 told(width: i64, height: i64, plot: PlotSettings) :=
     frame := plotFrame(AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = width, height = height, plot = plot))
     print(frame.left, frame.top, frame.right, frame.bottom)
@@ -136,11 +138,11 @@ told(100, 50, PlotSettings())
 
 TEST(aPictureGetsWhatThePlotsPortionLeaves) {
     const std::string start = R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 1000, plot = PlotSettings(portion = 0.75))
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings(portion = 0.75))
 moved := 0
 add(mut m: i64) := m += 1
-animate(moved, add, m => overlay([]), settings, until = m => true)";
-    const std::vector<Row> beside = rowsOf(drawnBy("plotPortion", start + ", plot = m => (m, m))\n"));
+animate(moved, add, m => overlay([]), settings, until = m => true, time = m => m)";
+    const std::vector<Row> beside = rowsOf(plottedBy("plotPortion", start + ", plot = m => (m, m))\n"));
     REQUIRE(beside.size() > 2);
     CHECK(isClose(beside[1], {0, 150, 240, 390}));
     CHECK(isClose(beside[2], {240, 0, 960, 540}));
@@ -184,14 +186,15 @@ print(true, counter.steps)
 }
 
 // Worked out by a script, the axis after each value: a twentieth of it stays empty beyond the values, but not beyond
-// zero; it goes to a round number, and never shrinks. One value alone stands in the middle, for as long as it is alone.
+// zero; it goes to a round number, at least doubles, and never shrinks. One value alone stands in the middle, for as
+// long as it is alone.
 TEST(anAxisGrowsInJumpsToARoundNumber) {
-    const std::string drawn = drawnBy("plotAxes", R"(
-told(values: List[f64]) :=
+    const std::string drawn = plottedBy("plotAxes", R"(
+told(values: List[f64], least: f64 = 0) :=
     axis := Axis()
     for value in values do
         axis.reach(value)
-        jumped := axis.grow()
+        jumped := axis.grow(least)
         print(axis.low, axis.high, if jumped then 1 else 0)
 told([0, 0.016, 1, 1.13, 1.15, 5, 9.6, 126])
 told([1.2, 1.1, -1.19, 1.21, -30])
@@ -199,12 +202,15 @@ told([0, -1, -2, 1])
 told([5, 5, 5.5])
 told([1000, 1000.5, 999])
 told([2 * 10^9, 7 * 10^9])
+told([0, 1, 4.7, 4.8, 9.6], 5)
+told([2000, 2001], 5)
+told([0, 1, 2, -1, 9])
 )");
     checkRows(rowsOf(drawn), {{-1, 1, 1},
                               {0, 0.02, 1},
                               {0, 1.2, 1},
                               {0, 1.2, 0},
-                              {0, 1.4, 1},
+                              {0, 2.5, 1},
                               {0, 6, 1},
                               {0, 12, 1},
                               {0, 150, 1},
@@ -216,7 +222,7 @@ told([2 * 10^9, 7 * 10^9])
                               {-1, 1, 1},
                               {-1.2, 0, 1},
                               {-2.5, 0, 1},
-                              {-3, 2, 1},
+                              {-3, 3, 1},
                               {2.5, 7.5, 1},
                               {2.5, 7.5, 0},
                               {4.9, 5.6, 1},
@@ -224,7 +230,60 @@ told([2 * 10^9, 7 * 10^9])
                               {999.9, 1000.6, 1},
                               {998.5, 1001, 1},
                               {1000000000, 3000000000, 1},
-                              {1000000000, 8000000000, 1}});
+                              {1000000000, 8000000000, 1},
+                              {-1, 1, 1},
+                              {0, 5, 1},
+                              {0, 5, 0},
+                              {0, 10, 1},
+                              {0, 20, 1},
+                              {1000, 3000, 1},
+                              {1999, 2005, 1},
+                              {-1, 1, 1},
+                              {0, 1.2, 1},
+                              {0, 2.5, 1},
+                              {-3, 3, 1},
+                              {-4, 10, 1}});
+}
+
+// Four pictures a second, so the fifth is the first with a curve, all of it; an animation that ends sooner shows it at
+// its end.
+TEST(aLivePlotIsEmptyForItsFirstSecond) {
+    const auto pictures = [](const std::string& name, int steps) {
+        const std::string drawn =
+            plottedBy(name, R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 4, speed = 4)
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= )" +
+                                std::to_string(steps) + ", time = m => m, plot = m => (m, m % 2))\n");
+        std::vector<std::size_t> pieces;
+        std::size_t curves = 0;
+        for (const Row& row : rowsOf(drawn)) {
+            curves += row.size() == curveNumbers ? 1 : 0;
+            if (row == Row{4}) {
+                pieces.push_back(curves);
+                curves = 0;
+            }
+        }
+        return pieces;
+    };
+    CHECK((pictures("plotEmpty", 6) == std::vector<std::size_t>{0, 0, 0, 0, 4, 1, 1}));
+    CHECK((pictures("plotEndsEarly", 2) == std::vector<std::size_t>{0, 0, 2}));
+}
+
+// Five seconds of watching, 50 of the clock's at ten times the speed; anything else across is fitted to what there is.
+TEST(anAxisShowingTheTimeStartsFiveSecondsLong) {
+    const auto firstEnd = [](const std::string& name, const std::string& plot) {
+        const std::vector<PlotPicture> pictures = picturesOf(plottedBy(name, R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 10)
+moved := 0
+animate(moved, add, m => overlay([]), settings, until = m => m >= 10, time = m => m, plot = )" +
+                                                                                 plot + ")\n"));
+        return pictures.back().pieces.back()[2];
+    };
+    CHECK(std::abs(firstEnd("plotTimeAcross", "m => (m, m % 2)") - (504 + 432 * 10.0 / 50)) < 0.01);
+    CHECK(std::abs(firstEnd("plotTwiceTheTime", "m => (2 * m, m % 2)") - (504 + 432 * 20.0 / 25)) < 0.01);
 }
 
 // Up and down at every step, so no two pieces are one line.
@@ -232,7 +291,7 @@ TEST(onlyWhatIsNewIsAddedUntilAnAxisJumps) {
     const std::string zigzag = counts + R"(
 animate(moved, add, m => overlay([]), settings, until = m => m >= 60, time = m => m, plot = m => (m, m % 2))
 )";
-    const std::vector<PlotPicture> pictures = picturesOf(drawnBy("plotOnlyNew", zigzag));
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotOnlyNew", zigzag));
     REQUIRE_EQUAL(pictures.size(), 61u);
     std::size_t jumps = 0;
     for (std::size_t steps = 1; steps < pictures.size(); ++steps) {
@@ -244,7 +303,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 60, time = m =
             CHECK_EQUAL(pictures[steps].pieces.front()[1], pictures[steps - 1].pieces.back()[3]);
         }
     }
-    CHECK(jumps > 5 && jumps < 25);
+    // Five seconds long, then 10, 20, 40 and 80, and upwards once.
+    CHECK_EQUAL(jumps, 6u);
 }
 
 // As after a move to a screen of another scale.
@@ -252,10 +312,10 @@ TEST(aCurveTheWindowLostIsDrawnAnew) {
     const std::string has = "toldHasCurve(number: i64) := true";
     std::string functions = toldFunctions;
     functions.replace(functions.find(has), has.size(), "toldHasCurve(number: i64) := false");
-    const std::string drawn = drawnBy("plotLost", counts + R"(
+    const std::string drawn = plottedBy("plotLost", counts + R"(
 animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m => m, plot = m => (m, m % 2))
 )",
-                                      functions);
+                                        functions);
     const std::vector<PlotPicture> pictures = picturesOf(drawn);
     REQUIRE_EQUAL(pictures.size(), 21u);
     for (std::size_t steps = 1; steps < pictures.size(); ++steps) {
@@ -268,8 +328,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m =
 // ring by a shortcut.
 TEST(aLongCurveIsThinnedNoFurtherThanAQuarterOfAPixel) {
     const int count = 10000;
-    const std::string drawn = drawnBy("plotThinned", R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 20000000)
+    const std::string drawn = plottedBy("plotThinned", R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 20000)
 moved := 0
 add(mut m: i64) := m += 1
 turn(m: i64) := (cos(4 * pi * m / 10000), sin(4 * pi * m / 10000))
@@ -300,8 +360,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 10000, time = 
 
 // Straight on and back again in one picture: the turning point is kept.
 TEST(aStraightCurveIsOnePieceEachWay) {
-    const std::string drawn = drawnBy("plotStraight", R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 2000000)
+    const std::string drawn = plottedBy("plotStraight", R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 2000)
 moved := 0
 add(mut m: i64) := m += 1
 there(m: i64) := if m <= 700 then (m, m) else (1400 - m, 1400 - m)
@@ -315,11 +375,11 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 1000, time = m
 // A value that is no number, or endless, leaves a gap; a point alone between two is a dot.
 TEST(aValueThatIsNoNumberLeavesAGapInTheCurve) {
     const std::string start = R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 6000)
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 6)
 moved := 0
 add(mut m: i64) := m += 1
 )";
-    const std::string drawn = drawnBy("plotGaps", start + R"(
+    const std::string drawn = plottedBy("plotGaps", start + R"(
 holed(m: i64) -> (x: f64, y: f64) :=
     if m == 2 then return (m, nan)
     if m == 4 then return (inf, 1)
@@ -331,7 +391,7 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m =>
     // Across from 0 to 7, up from 0 to 1.2: 61.714 pixels a step and 410 up.
     checkRows(pictures.back().pieces,
               {{504, 516, 565.714, 106, 1}, {689.143, 106, 689.143, 106, 1}, {812.571, 106, 874.286, 516, 1}});
-    const std::string none = drawnBy("plotNoNumbers", start + R"(
+    const std::string none = plottedBy("plotNoNumbers", start + R"(
 animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m => m, plot = m => (m, nan))
 )");
     for (const PlotPicture& picture : picturesOf(none)) {
@@ -341,34 +401,36 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 6, time = m =>
 
 // As an energy kept to its last digits: rounding is not blown up to fill the plot, nor is all drawn anew for it.
 TEST(aValueThatStandsStillIsAFlatLineInTheMiddle) {
-    const std::vector<PlotPicture> pictures = picturesOf(drawnBy("plotFlat", counts + R"(
+    const std::vector<PlotPicture> pictures = picturesOf(plottedBy("plotFlat", counts + R"(
 animate(moved, add, m => overlay([]), settings, until = m => m >= 60, time = m => m, plot = m => (m, 5 + m * 1e-14))
 )"));
     REQUIRE_EQUAL(pictures.size(), 61u);
     std::size_t jumps = 0;
-    for (const PlotPicture& picture : pictures) {
-        jumps += picture.isCleared ? 1 : 0;
-        CHECK_EQUAL(picture.pieces.size(), 1u);
-        CHECK(std::abs(picture.pieces.front()[1] - 270) < 0.01 && std::abs(picture.pieces.front()[3] - 270) < 0.01);
+    for (std::size_t index = 1; index < pictures.size(); ++index) {
+        jumps += pictures[index].isCleared ? 1 : 0;
+        REQUIRE_EQUAL(pictures[index].pieces.size(), 1u);
+        const Row& piece = pictures[index].pieces.front();
+        CHECK(std::abs(piece[1] - 270) < 0.01 && std::abs(piece[3] - 270) < 0.01);
     }
-    CHECK(jumps < 25);
+    CHECK_EQUAL(jumps, 5u);
 }
 
 // Its frame and its line at zero are the background's own colour drawn towards black; `color` is for shapes alone.
 TEST(onALightBackgroundThePlotsFrameIsDark) {
-    const std::vector<Row> rows = rowsOf(drawnBy("plotLight", R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 1000, background = (255, 255, 255), color = (255, 0, 0))
+    const std::vector<Row> rows = rowsOf(plottedBy("plotLight", R"(
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, background = (255, 255, 255), color = (255, 0, 0))
 moved := 0
 add(mut m: i64) := m += 1
-animate(moved, add, m => overlay([]), settings, until = m => true, time = m => m, plot = m => (m, m))
+animate(moved, add, m => overlay([]), settings, until = m => true, time = m => m, plot = m => (m, 2 * m - 1))
 )"));
     std::vector<Row> strokes;
     std::ranges::copy_if(rows, std::back_inserter(strokes), [](const Row& row) { return row.size() == strokeNumbers; });
-    REQUIRE(strokes.size() >= 6);
-    for (std::size_t index = 0; index < 4; ++index) {
+    // Four for the first picture's frame, four for the second's, and its line at zero.
+    REQUIRE_EQUAL(strokes.size(), 9u);
+    for (std::size_t index = 0; index < 8; ++index) {
         CHECK((Row(strokes[index].begin() + 5, strokes[index].end()) == Row{51, 51, 51}));
     }
-    CHECK((Row(strokes[4].begin() + 5, strokes[4].end()) == Row{191, 191, 191}));
+    CHECK((Row(strokes[8].begin() + 5, strokes[8].end()) == Row{191, 191, 191}));
 }
 
 // Through the runtime's own window, moving the state as with no plot.

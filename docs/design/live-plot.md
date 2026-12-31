@@ -69,6 +69,13 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **Why:** a million points then cost a picture under 1 ms instead of 33 to 66 ([measured](../research/LONG_LIVE_PLOT.md)). Weighed: an axis that always ends at the newest point, so the plot is always full, but the whole curve squeezes together all the time and is drawn again at each picture.
 
+**The user's choice, Dec 31 2026: the plot is an empty frame for its first second,** then appears with the curve so far (the user had seen it: "it jumps up in size several time in under a second, so it needs a larger minimum size"). An animation that ends sooner shows its curve at the end. With it (told to the user before the choice):
+
+- **An axis at least doubles when it jumps,** so one showing the time jumps after about 5, 10 and 20 seconds.
+- **An axis showing the time starts 5 seconds of watching long,** which is `5 * speed` in the simulation's own time: 0 to 2.5 for planets in years at `speed = 0.5`. Caracal knows it by `time` giving the same numbers as the plot's across.
+
+**Why:** a pendulum's two axes jumped 19 and 21 times in the first second. Weighed: a hidden copy run 5 seconds ahead, with a curve from the start and no jump in it, but a heavy simulation opens its window later, and a `print` in `step` is seen twice. Left out: one smallest size for every axis, as 1 suits radians, but a vibration of a nanometre would be a flat line.
+
 **The user's choice, Dec 31 2026, their own idea: the plot may instead follow the newest part of the run,** with room ahead of it, the oldest part fading away. A setting; `follow` is its working name. Not built yet:
 
 ```
