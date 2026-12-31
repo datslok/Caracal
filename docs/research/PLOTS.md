@@ -100,6 +100,8 @@ run(p, stepP, q => q.angle)
 
 - **The background when none is said** (Dec 31 2026): black in VPython ([docs](https://glowscript.org/docs/VPythonDocs/canvas.html)), white in Makie ([a summary, not its own docs](https://deepwiki.com/MakieOrg/Makie.jl/2.4-theming-system)), black in Manim *(from memory)*. The pendulum was drawn on black, dark grey (24, 24, 28) and white with `animate.car`'s own drawing.
 
+- **A shape's colour when none is given** (Dec 31 2026): in Makie each new `scatter!` takes the palette's next colour, and `set_theme!` changes the defaults for all ([scatter](https://docs.makie.org/stable/reference/plots/scatter), [themes](https://docs.makie.org/stable/explanations/theming/themes)). matplotlib's settings give every patch the cycle's first colour, `patch.facecolor: C0` ([customizing](https://matplotlib.org/stable/users/explain/customizing.html)). Manim's circle has a red of its own, and `set_default` changes a class's defaults ([circle](https://docs.manim.community/en/stable/reference/manim.mobject.geometry.arc.Circle.html), [Mobject](https://docs.manim.community/en/stable/reference/manim.mobject.mobject.Mobject.html) *(summaries)*). VPython's sphere is white by its list, cyan by its first line ([docs](https://glowscript.org/docs/VPythonDocs/sphere.html)). One colour and colours in turn were drawn, for a pendulum, one with a dot at its pivot, and 40 dots (stand-ins in Caracal, drawn with PIL).
+
 ## How `animate` can be built
 
 Tried Dec 30 2026 (laptop, window hidden): `animate`, `Picture`, `line`, `circle` and `overlay` written in Caracal over today's `Window`, with `x` and `y` as pairs.

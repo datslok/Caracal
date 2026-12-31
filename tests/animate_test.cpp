@@ -251,6 +251,59 @@ animate(moved, add, m => circle((1, 0.5), 0.1, ink), settings, until = m => m >=
     CHECK_EQUAL(drawn, picture + picture + "-1\n");
 }
 
+// White on the background no one chose, which is black; a shape that says its colour keeps it,
+// also one faded past black.
+TEST(aShapeWithoutAColorIsWhite) {
+    const std::string drawn = drawnBy("animateNoColor", R"(
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50, framesPerSecond = 1000, speed = 50)
+moved := 0
+add(mut m: i64) := m += 1
+shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1), 0.04), circle((1, 0.5), 0.02, ink), circle((0, 0), 0.02, (-1, -1, -1))]
+animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
+)");
+    CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
+50.0 25.0 50.0 25.0 5.0 255 255 255
+0.0 50.0 100.0 0.0 1.0 255 255 255
+50.0 25.0 50.0 25.0 1.0 255 0 0
+0.0 50.0 0.0 50.0 1.0 -1 -1 -1
+)"));
+}
+
+// The settings' colour stands where a shape says none, on any background.
+TEST(theSettingsColorIsForShapesWithoutOne) {
+    const std::string drawn = drawnBy("animateSettingsColor", R"(
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50, framesPerSecond = 1000, speed = 50, background = (250, 240, 230), color = (10, 20, 30))
+moved := 0
+add(mut m: i64) := m += 1
+shapes(m: i64) := [circle((1, 0.5), 0.1), line((0, 0), (2, 1), 0.04), circle((1, 0.5), 0.02, ink)]
+animate(moved, add, shapes, settings, until = m => m >= 1, time = m => m)
+)");
+    CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 250 240 230
+50.0 25.0 50.0 25.0 5.0 10 20 30
+0.0 50.0 100.0 0.0 1.0 10 20 30
+50.0 25.0 50.0 25.0 1.0 255 0 0
+)"));
+}
+
+// By how bright the background looks, 299 parts of red, 587 of green and 114 of blue: black from the middle up.
+TEST(onALightBackgroundAShapeWithoutAColorIsBlack) {
+    const std::string drawn = drawnBy("animateLightBackground", R"(
+told(background: (red: i64, green: i64, blue: i64)) :=
+    print(shapeColor(AnimationSettings(x = 0 .. 1, y = 0 .. 1, background = background)))
+told((255, 255, 255))
+told((128, 128, 128))
+told((127, 127, 127))
+told((0, 255, 0))
+told((255, 0, 0))
+told((0, 0, 255))
+told((255, 0, 255))
+print(shapeColor(AnimationSettings(x = 0 .. 1, y = 0 .. 1, color = (0, 0, 0))))
+)");
+    const std::string black = "(red := 0, green := 0, blue := 0)\n";
+    const std::string white = "(red := 255, green := 255, blue := 255)\n";
+    CHECK_EQUAL(drawn, black + black + white + black + white + white + white + black);
+}
+
 TEST(settingsNoAnimationCanHaveStopTheProgram) {
     const std::string sides = "x = 0 .. 1, y = 0 .. 1";
     const std::pair<std::string, std::string> wrong[] = {
@@ -426,6 +479,20 @@ print(count, circle(2), line(4).length)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, "2 12.0 4.0\n");
+}
+
+// The default is worked out in animate.car, whatever the program calls by the same name.
+TEST(aShapeWithoutAColorNeedsNothingOfTheProgram) {
+    const ProgramRun run = animated("animateOwnNoColor", R"(const noColor := 3
+count := 0
+add(mut m: i64) := m += 1
+shapes(n: i64) := [line((0, 0), (1, 1), 0.1), circle((0.5, 0.5), 0.1), circle((0, 0), 0.1, color = (1, 2, 3))]
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+animate(count, add, shapes, settings, until = n => n >= 2)
+print(count, noColor)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "2 3\n");
 }
 
 // A name only animate.car holds tells whether it was joined.

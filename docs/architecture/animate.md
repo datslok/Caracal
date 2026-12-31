@@ -18,6 +18,7 @@ How `animate(state, step, draw, settings)` works ([what was decided](../design/a
 - **Counted, not timed:** picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
 - **The first picture comes before any step,** and the last one shows the state `until` was true for.
 - **The view** (`drawInView`) is scaled by the smaller of the two fits. The whole window is filled with the `background` before the shapes, and the four strips beside the view again after them, over what reaches out of it.
+- **A shape given no colour** holds `noColor`, a red no calculation lands on, since a colour faded past black may be below 0. It is made before the settings are known, so `drawInView` puts in the settings' colour, or black or white by the background (`shapeColor`), asked once a picture.
 - **Its window is closed at the end** (`caracalWindowClose`), and its place and number go to the next one opened, so a program may animate any number of times.
 
 ## What Caracal has no way to say

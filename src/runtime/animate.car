@@ -4,6 +4,9 @@
 # How many steps a second of the animation takes when the simulation has no clock.
 const stepsPerSecond := 60
 
+# The colour of what was given none. Not -1, which a colour faded past black may reach.
+const noColor := (-9223372036854775807, 0, 0)
+
 # A line with round ends, everything within the radius of it; a circle where its two ends are one.
 Stroke := struct
     start: (x: f64, y: f64)
@@ -15,10 +18,10 @@ Stroke := struct
 Picture := struct
     strokes: List[Stroke]
 
-line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64, color: (red: i64, green: i64, blue: i64)) -> Picture :=
+line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
     return Picture([Stroke(start, end, thickness / 2, color)])
 
-circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64)) -> Picture :=
+circle(center: (x: f64, y: f64), radius: f64, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
     return Picture([Stroke(center, center, radius, color)])
 
 # Pictures laid over each other, the last on top.
@@ -39,10 +42,20 @@ AnimationSettings := struct
     speed: f64 = 1
     # Of the whole window, what the view leaves of it too.
     background: (red: i64, green: i64, blue: i64) = (0, 0, 0)
+    # Of the shapes given none; left out, black or white, whichever the background isn't.
+    color: (red: i64, green: i64, blue: i64) = noColor
     check x.start < x.end < inf
     check y.start < y.end < inf
     check framesPerSecond > 0
     check speed > 0
+
+# What the shapes given no colour are drawn in.
+shapeColor(settings: AnimationSettings) -> (red: i64, green: i64, blue: i64) :=
+    if settings.color != noColor then return settings.color
+    behind := settings.background
+    # How bright the eye finds red, green and blue, in thousandths (ITU-R BT.601).
+    brightness := 299 * behind.red + 587 * behind.green + 114 * behind.blue
+    return if brightness >= 128000 then (0, 0, 0) else (255, 255, 255)
 
 # The whole view, as large as the window allows, in its middle; what is left of the window stays empty.
 drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings) :=
@@ -54,12 +67,13 @@ drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings)
     side := (settings.width - across * scale) / 2
     strip := (settings.height - up * scale) / 2
     fill := settings.background
+    unsaid := shapeColor(settings)
     caracalWindowFill(window.number, 0, 0, settings.width, settings.height, fill.red, fill.green, fill.blue)
     for picture in pictures do
         for stroke in picture.strokes do
             start := (side + (stroke.start.x - settings.x.start) * scale, strip + (stroke.start.y - settings.y.start) * scale)
             end := (side + (stroke.end.x - settings.x.start) * scale, strip + (stroke.end.y - settings.y.start) * scale)
-            window.line(start, end, 2 * stroke.radius * scale, stroke.color)
+            window.line(start, end, 2 * stroke.radius * scale, if stroke.color == noColor then unsaid else stroke.color)
     # Over the shapes reaching out of the view: left, right, top and bottom.
     caracalWindowFill(window.number, 0, 0, side, settings.height, fill.red, fill.green, fill.blue)
     caracalWindowFill(window.number, settings.width - side, 0, settings.width, settings.height, fill.red, fill.green, fill.blue)

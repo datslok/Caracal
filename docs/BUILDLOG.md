@@ -175,3 +175,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `to-check-manim` (Dec 31 2026)
 
 - Docs only: two claims about default backgrounds, in the research of `background`, put on the list to check.
+
+### `default-color` (Dec 31 2026)
+
+- **A shape's colour may be left out** ([animations.md](design/animations.md)): white, black on a light background, or `color` in `AnimationSettings`.
+- **"None given" is a colour far below 0,** not the trial's `(-1, -1, -1)`: the window takes a colour below 0, so one faded past black would have turned white with no message.
+- **Planted:** five bugs, all caught: the settings' colour ignored, the middle grey counted as dark, red and green weighed the wrong way round, every shape in the settings' colour, and any red below 0 taken for none.
+- **No blind reader:** a setting of `animate`, no rule of the language.

@@ -37,7 +37,7 @@ settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 1920, height = 108
 animate(gas, stepGas, drawGas, settings)
 ```
 
-It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, and, not built yet, a default style. A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
+It holds what is true for the whole animation: the window's size, frames per second, the speed, the background, and [the colour of shapes given none](#a-shape-without-a-colour). A shape or a curve says its own colour and label, as [in a window](window.md). **Why:** many more settings are expected; the state, `step` and `draw` stay in sight however many there are, and a set of them is named once and used again. Weighed: settings straight in the call, `stepsPerFrame = 10`, shorter for one or two, but written out again for each animation.
 
 **The user's choice, Dec 31 2026: the background is black when the settings don't say one,** and `background` changes it:
 
@@ -164,7 +164,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **One line in one colour is built first** (the user's choice, the same day).
 
-**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
+**The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call (the colour [may be left out](#a-shape-without-a-colour) since Dec 31), in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
 
 ```
 drawPendulum(p: Pendulum) :=
@@ -177,6 +177,22 @@ drawPendulum(p: Pendulum) :=
 - **A curve in a plot is the exception, its thickness in dots of the screen** (told to the user before the choice): its two axes may be seconds and radians.
 
 **Why:** it is geometry, a circle at `(1, 0)` with radius 0.5 reaching from 0.5 to 1.5 whatever the 1 stands for. Weighed: always SI, the user's first thought, but the planets are in AU, a magnet's spins have no metres, and until [units](numbers.md#units-of-measure) are built nothing could check it. Once they are, a position and a size could be checked to be both lengths.
+
+### A shape without a colour
+
+**The user's choice, Dec 31 2026: a shape's colour may be left out, and all such shapes then have one colour,** white on the black background:
+
+```
+line((0, 0), bob, 0.02)       # white
+circle(bob, 0.08, red)        # its own colour, as before
+```
+
+- **On a light background it is black,** or a white one would hide everything (told to the user before the choice, as the next).
+- **`color` in the settings changes it for the whole animation:** `AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, color = (90, 170, 240))`. A shape's own colour still wins.
+
+**Why:** adding or taking away a shape never changes another's colour, and a gas has one. Weighed, both drawn: the next colour of a list for each shape in turn, so the parts are told apart with nothing written, but a dot added at the pivot changed the rod's and the bob's colours, and a gas is a mix of them ([research](../research/PLOTS.md)). It is set once for the whole animation, so no function can change it halfway, which is why [a window](window.md#each-shape-says-its-colour-and-thickness) has none.
+
+**Still open:** whether a line's thickness may be left out too.
 
 ### One shape or a list of them
 
@@ -201,6 +217,7 @@ drawPendulum(p: Pendulum) :=
 
 - **The window is 960 by 540, `framesPerSecond` 60,** when the settings don't say.
 - **An empty or endless view, a `speed` or a `framesPerSecond` of 0 or less** stops the program where the settings are made.
+- **A background is light when it looks as bright as a grey of 128 or more:** pure green is, pure red and blue aren't.
 - **What reaches out of the view isn't seen,** also where the window is larger than the view.
 - **The state `until` was true for is drawn** before the window closes.
 - **The clock is checked before `until` is asked,** so a last step that leaves it standing is an error too.
