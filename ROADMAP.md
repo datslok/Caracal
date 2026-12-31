@@ -54,6 +54,8 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text
+        - [ ] The digits as lines, and which numbers an axis gets, its power of ten once (live-plot.md)
+        - [ ] Their room and place beside the live plot, wide numbers moving its left side
     - [ ] The drum, the planets with trails and the two slits moving on screen, their calculations and checks kept
         - [ ] The planets' table line split into named steps: `body`, `d`, `measured`, `predicted` (BUILDLOG.md)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
