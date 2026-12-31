@@ -133,6 +133,8 @@ As built, told to the user, not reviewed: with [no bounds upwards](#its-bounds) 
 
 **Why:** the numbers stay short, so the curve keeps its room and they don't crowd along the bottom. Weighed: the power at every number, `2·10¹¹`, each read on its own, but wider and repeated. Left out: `1.5e11`, as `print` writes it, since only digits, minus and dot are drawn [for now](plotting.md).
 
+**The user's choice, the same day: only linear axes for now;** logarithmic ones, and more of what plots can do, come with the full plotting phase, 13. They had asked what happens when an axis goes through several orders of magnitude: its numbers and its power change together as it jumps, but on one curve covering many of them the small values lie flat at zero, which no way of writing numbers helps.
+
 ## As built
 
 Told to the user, not reviewed, but for the first two, told before the choice:

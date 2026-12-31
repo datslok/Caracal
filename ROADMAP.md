@@ -311,6 +311,8 @@ Milestone: a million points read from a file and plotted live.
 - [ ] Text on the axes
     - [ ] Decide first, researched: letters drawn by us from a font, or by Windows
 - [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
+- [ ] Logarithmic axes, in the live plot too (the user's choice, Dec 31 2026; live-plot.md)
+    - [ ] Decide first, researched: how one is asked for, what zero and negative values do, how it grows
 - [ ] Trails in `animate`: Caracal remembers where something has been (the user's go, Dec 30 2026)
 - [ ] An animation saved as a video or a picture; researched first (the user's go, Dec 30 2026)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
