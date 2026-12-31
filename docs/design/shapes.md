@@ -89,7 +89,22 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 
 **Why:** a physicist shouldn't need to know how to make an animation ([the rule](animations.md#one-function-animates-a-simulation)), and every later simulation gets trails. Weighed: kept by the program, nothing new in Caracal, but nine more lines, three of them inside the physics; and no trails until phase 13, the shortest, but the planets are then six dots with no orbits seen ([research](../research/TRAILS.md)).
 
-**Still open:** how a trail is asked for.
+**The user's choice, Dec 31 2026: a trail is asked for on the shape that leaves it, `trail = 1`,** as long as the last 1 of the simulation's own time, as `follow` counts it: a year of the planets', a second of a pendulum's:
+
+```
+drawSystem(s: System) := dots(s.bodies, b => b.position, 5, trail = 1)
+circle(bob, 0.08, red, trail = 1)      # the pendulum's bob; its rod leaves none
+```
+
+**Why:** which shapes leave one, and how long, is said where they are drawn, beside their size and colour, as VPython does. Weighed: a function in the call, `trail = s => s.bodies[5].position`, which can follow what isn't drawn, as the barycenter, but needs a loop for all six bodies, and its length said elsewhere; and one setting for the whole animation, on and off in one place, but all or nothing.
+
+Told to the user before the go:
+
+- **It is 1 pixel thick,** where other lines are 2, in the shape's own colour, dimmed: grey behind white. It doesn't fade towards its end.
+- **It is as smooth however fast it plays:** where there is a trail, Caracal asks `draw` after every step, so a `print` in `draw` prints more often.
+- **`trail = inf` is the whole run;** left out there is none.
+- **`line` and `box` have none,** as they have no single point to follow.
+- **Whose trail is whose is known by the shapes' order,** so when their number changes all trails start anew.
 
 ## One shape or a list of them
 

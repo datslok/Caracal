@@ -1,6 +1,6 @@
 # Animations
 
-Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/live_plot_test.cpp`, `tests/animation_helpers.h`, `tests/told_window.h`
+Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/live_plot_test.cpp`, `tests/trails_test.cpp`, `tests/animation_helpers.h`, `tests/told_window.h`
 
 How `animate(state, step, draw, settings)` and `animateAll`, for a list of states, work ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [its live plot](../design/live-plot.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
 
