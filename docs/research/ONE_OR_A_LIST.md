@@ -23,6 +23,7 @@ Stand-ins, the window hidden, `animate.car` written into the program:
 
 - **Two functions called `animate`** (ChatGPT's idea): the second could be two lines, calling the first with `s => [draw(s)]`, which ran under another name. Left out: a function's name never has several versions ([the user's rule, Dec 8 2026](../design/structs.md#operators-on-your-own-types)), and a second one is "already defined".
 - **Everywhere, with nothing written:** any `List[f64]` takes an `f64`. Left out: `mean(speed)`, meant as `mean(speeds)`, is an error today and would give a number with no message.
-- **Said by the function, which then always sees a list,** one thing becoming a list of one. Two spellings, neither one read by the compiler today:
+- **Said by the function, which then always sees a list,** one thing becoming a list of one. The spellings, of which [`T*` and `T+`](../design/one-or-many.md) were chosen:
   - `draw: T -> Picture or List[Picture]`: read aloud as it means, but `plot(a, b)` needs a second feature.
+  - `draw: T -> Picture*`, the Kleene star of formal languages, as XPath's types have it *(from memory)*: it tells none from at least one, `min(xs: f64+)` beside `sum(xs: f64*)`.
   - `draw: T -> Picture...`: one mark for this and for any number of arguments, `plot(curves: Picture...)`, but it has to be learnt, and is one dot from an interval's `..`.

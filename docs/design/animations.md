@@ -154,7 +154,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **Why:** `animate` still has one settings struct, and what is added to plots later works in both. Weighed: `plotColors = […]` in `AnimationSettings`, which would repeat every plot setting there. A setting with no meaning beside an animation, as the window's width, is to be an error, not ignored (told to the user before the choice).
 
-**One line in one colour is built first** (the user's choice, the same day); several wait until a function given may give back one thing or a list of them.
+**One line in one colour is built first** (the user's choice, the same day).
 
 **The user's choice, Dec 30 2026: a shape's size is in the same units as its position,** and each shape says its size and colour in its own call, in the order of [the window's](window.md): `line(start, end, thickness, color)`, `circle(center, radius, color)`:
 
@@ -185,7 +185,9 @@ drawPendulum(p: Pendulum) :=
 
 **Rule (the user's go, Dec 31 2026, on ChatGPT's idea): what takes something to draw takes one or a list of them,** wherever both make sense.
 
-**Still open:** [how a function says that it takes both](../research/ONE_OR_A_LIST.md); whether `overlay` stays, for several shapes used as one, as a list inside a list is an error.
+**It is written `draw: T -> Picture*`** (the user's choice, the same day): [one or several](one-or-many.md).
+
+**Still open:** whether `overlay` stays, for several shapes used as one, as a list inside a list is an error.
 
 **As built,** told to the user, not reviewed:
 

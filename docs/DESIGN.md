@@ -50,6 +50,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Written lists](design/written-lists.md) | A list written in place taking the type it is given, element by element |
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
 | [Arguments](design/arguments.md) | A call's arguments by position and by name, and defaults |
+| [One or several](design/one-or-many.md) | `T*` and `T+`: a function taking or giving back one thing or a list of them |
 | [Functions as values](design/function-values.md) | Unnamed functions, `x => x^2`, and the variables they use |
 | [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
 | [Lists given back](design/returned-lists.md) | What a function gives back when it is a list: a look at one it was given, or a part of it |
@@ -90,7 +91,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 
 ### Phase 5: basic plots and animations
 
-- *Any number of arguments:* how such a function is written, and what a list given to it means ([arguments](design/arguments.md))
 - *Plots:* line or dots, one curve's colour, several live plots beside one animation, and a live plot whose number of lines changes ([plotting](design/plotting.md), [animations](design/animations.md))
 
 ### Phase 6: everyday lists and functions

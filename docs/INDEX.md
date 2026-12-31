@@ -17,6 +17,7 @@
 | [design/struct-as-tuple.md](design/struct-as-tuple.md) | A struct passing where a tuple with exactly its fields is expected, a `Vec2` as a point |
 | [design/written-lists.md](design/written-lists.md) | A list written in place taking the type it is given, element by element: `ns: List[f64] = [n, n]` |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
+| [design/one-or-many.md](design/one-or-many.md) | `T*` and `T+`: a function taking or giving back one thing or a list of them |
 | [design/arguments.md](design/arguments.md) | A call's arguments: names by name, positions by position, defaults |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
 | [design/returned-lists.md](design/returned-lists.md) | Lists given back by functions: a look at one it was given, or a part of it |
