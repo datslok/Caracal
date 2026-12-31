@@ -81,6 +81,16 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 - **`box(corner, opposite, thickness, color)`,** any two opposite corners, in either order.
 - **Its lines have their middle on the box's sides,** as every line on its ends, so a box as large as the view shows only the inner half of them: a view a little larger shows them whole.
 
+## Trails
+
+**The user's choice, Dec 31 2026: Caracal remembers where something has been,** and draws it as a trail; built in phase 5, before the planets move on screen, where it had waited for phase 13. Not built yet.
+
+- **It looks as in the trial the user saw and liked:** a thin line, 1 pixel, grey behind a white dot, equally strong all along, showing the newest year of the planets' run. Mercury, Venus and Earth draw whole circles, Mars about half, Jupiter a twelfth.
+
+**Why:** a physicist shouldn't need to know how to make an animation ([the rule](animations.md#one-function-animates-a-simulation)), and every later simulation gets trails. Weighed: kept by the program, nothing new in Caracal, but nine more lines, three of them inside the physics; and no trails until phase 13, the shortest, but the planets are then six dots with no orbits seen ([research](../research/TRAILS.md)).
+
+**Still open:** how a trail is asked for.
+
 ## One shape or a list of them
 
 **The user's choice, Dec 31 2026: `draw` gives one shape or a list of them,** and `animate` lays a list over each other itself, the last on top:

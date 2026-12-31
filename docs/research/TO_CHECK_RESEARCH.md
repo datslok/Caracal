@@ -98,4 +98,5 @@ Background only: no decision rests on these.
 | A shape's smooth edge goes from full to no shade over about one dot (Dec 30 2026) | WINDOW_SHAPES.md, smooth edges |
 | VPython's graph fits its axes by itself; matplotlib's line keeps a copy of its lists; in ImPlot the program keeps the points (Dec 30 2026) | PLOTS.md, who keeps a live plot's points |
 | Agents.jl draws its agents' places, with settings for colour and size; Mesa's page has a button to run (Dec 30 2026) | PLOTS.md, one function that animates |
+| Manim's `TracedPath` fades only when `dissipating_time` is given; matplotlib's double pendulum keeps its own trace (Dec 31 2026) | TRAILS.md, others |
 | matplotlib writes an axis's power of ten once, at its end (Dec 31 2026) | GAME_WINDOW.md, large and small numbers on an axis |

@@ -271,3 +271,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `planets-table` (Dec 31 2026)
 
 - **The planets' table line is five short ones now,** `body`, `d`, `measured`, `predicted` and the row, as agreed in `plan-planets-table`. It prints the same, byte for byte.
+
+### `plan-trails` (Dec 31 2026)
+
+- Docs only: trails are Caracal's own, moved from phase 13 to before the planets ([shapes.md](design/shapes.md#trails)). The user chose the look from the trial's pictures, the newest year in a thin grey line.
+- **The step "the drum, the planets and the two slits" is three now:** trails, the planets, and the drum with the slits, which need a coloured surface that `animate` can't draw.
+- **Tried first:** the program keeping its own trail, whole, fell behind; thinned and cut it kept pace ([research](research/TRAILS.md)).
