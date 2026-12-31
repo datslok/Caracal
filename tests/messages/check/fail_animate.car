@@ -53,6 +53,15 @@ animate(ball, fall, b => dots(b, b => (0, b.height)), settings)
 # note at 21: b is a Ball in this copy, made by the call (23)
 animate(ball, fall, b => box((0, b.height)), settings)
 
+# Several are a list in a variable, and the functions are for one of them.
+balls := [Ball(1.0), Ball(2.0)]
+animateAll(balls, fall, picture, settings)
+animateAll(ball, fall, picture, settings)
+animateAll([Ball(1.0)], fall, picture, settings)
+animateAll(balls, fall, picture)
+animateAll(balls, fall, bs => dots(bs, b => (0, b.height)), settings)
+animateAll(balls, fall, picture, settings, until = bs => bs[0].height <= 0)
+
 # Its names are built in, but `Stroke`, which only animate.car knows.
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (7)
 overlay = 3

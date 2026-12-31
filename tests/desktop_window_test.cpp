@@ -17,6 +17,7 @@
 #include <random>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 // A window to draw in (docs/architecture/desktop-window.md), never shown: what is drawn is read from its picture in
@@ -415,6 +416,61 @@ TEST(aStrokeIsDrawnInItsWindow) {
 }
 
 // So a test can run a game nobody is there to close.
+// Until the frame is shown: squares and strokes alike, the dots a square's edges would have.
+TEST(aClippedWindowIsDrawnInOnlyThere) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    // The red dots of the frame shown: how many, and whether any lies outside the box.
+    const auto redsWithin = [&inside](double left, double top, double right, double bottom) {
+        const auto edge = [&inside](double place) { return static_cast<int>(std::floor(place * inside.scale + 0.5)); };
+        int within = 0;
+        int beyond = 0;
+        for (int row = 0; row < inside.shown.height; ++row) {
+            for (int column = 0; column < inside.shown.width; ++column) {
+                const bool isWithin =
+                    column >= edge(left) && column < edge(right) && row >= edge(top) && row < edge(bottom);
+                const bool isRed = inside.shown.dots[row * inside.shown.width + column] != black;
+                within += isRed && isWithin ? 1 : 0;
+                beyond += isRed && !isWithin ? 1 : 0;
+            }
+        }
+        const int all = (edge(right) - edge(left)) * (edge(bottom) - edge(top));
+        return std::pair(within == all, beyond);
+    };
+    const auto draw = [&window](bool square) {
+        if (square) {
+            runtime::caracalWindowFill(window.number, -10, -10, 200, 200, 255, 0, 0);
+        } else {
+            runtime::caracalWindowStroke(window.number, 0, 0, 100, 80, 200, 255, 0, 0);
+        }
+    };
+    for (const bool square : {true, false}) {
+        runtime::caracalWindowClip(window.number, 20, 30, 60, 45);
+        draw(square);
+        window.show();
+        CHECK(redsWithin(20, 30, 60, 45) == std::pair(true, 0));
+        // The next frame is whole again.
+        draw(square);
+        window.show();
+        CHECK(redsWithin(0, 0, 100, 80) == std::pair(true, 0));
+        // One reaching out of the window ends at its edge, and one turned round holds nothing.
+        runtime::caracalWindowClip(window.number, 50, -10, 1e300, 40);
+        draw(square);
+        window.show();
+        CHECK(redsWithin(50, 0, 100, 40) == std::pair(true, 0));
+        runtime::caracalWindowClip(window.number, 60, 45, 20, 30);
+        draw(square);
+        window.show();
+        CHECK(redsWithin(0, 0, 0, 0) == std::pair(true, 0));
+    }
+    // A thin stroke's faded dots stay inside too; and a window that isn't there has nothing to clip.
+    runtime::caracalWindowClip(window.number, 20, 30, 60, 45);
+    runtime::caracalWindowStroke(window.number, 0, 37, 100, 38, 0.3, 255, 0, 0);
+    window.show();
+    CHECK_EQUAL(redsWithin(20, 30, 60, 45).second, 0);
+    runtime::caracalWindowClip(1000, 0, 0, 1, 1);
+}
+
 TEST(aWindowGivenAMostOfFramesClosesAfterThem) {
     const HiddenWindow window(100, 80, 2);
     window.show();
