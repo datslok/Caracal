@@ -17,7 +17,7 @@ How `animate(state, step, draw, settings)` works ([what was decided](../design/a
 - **A `Picture` is a list of strokes,** lines with round ends, a circle being one of no length. `overlay` puts the lists after each other. What `draw` gives, one picture or a list of them ([`Picture*`](one-or-many.md)), is drawn in its order (`drawInView`).
 - **Counted, not timed:** picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
 - **The first picture comes before any step,** and the last one shows the state `until` was true for.
-- **The view** (`drawInView`) is scaled by the smaller of the two fits. What reaches out of it is covered in black, the four strips beside it filled after the shapes.
+- **The view** (`drawInView`) is scaled by the smaller of the two fits. The whole window is filled with the `background` before the shapes, and the four strips beside the view again after them, over what reaches out of it.
 - **Its window is closed at the end** (`caracalWindowClose`), and its place and number go to the next one opened, so a program may animate any number of times.
 
 ## What Caracal has no way to say

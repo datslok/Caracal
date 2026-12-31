@@ -164,3 +164,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `to-check-xpath` (Dec 31 2026)
 
 - Docs only: a claim about XPath, made from memory in the research of `T*`, put on the list to check.
+
+### `animate-background` (Dec 31 2026)
+
+- **`background` in `AnimationSettings`,** black when left out ([animations.md](design/animations.md)): one fill of the window before the shapes, and the strips beside the view in the same colour.
+- **The tests' window prints a fill's colour now,** not only its place, so a square's colour is tested too.
+- **Planted:** four bugs, all caught: the first fill only as wide as the view, a strip left black, red and blue swapped, white as the default.
+- **No blind reader:** a setting of `animate`, no rule of the language.
