@@ -53,7 +53,8 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [ ] `dots`, `box` (shapes.md) and `animateAll` (animations.md); the ideal gas rewritten
+    - [ ] `dots` and `box`: `dots-and-box`, their tests in (shapes.md)
+    - [ ] `animateAll`, several simulations at once (animations.md); the ideal gas rewritten
     - [ ] Decide before the live plot: thinning a long curve that turns back, as a phase portrait (PLOTS.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text

@@ -243,6 +243,78 @@ told(2, 1000)
     CHECK_EQUAL(drawn, small + small + small + picture("1000.0", "125.0"));
 }
 
+// Where the function says for each, in the list's order, and as large in a window ten times as large.
+TEST(manyThingsAreDrawnAsDots) {
+    const std::string drawn = drawnBy("animateDots", R"(
+told(width: i64, height: i64) :=
+    settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = width, height = height)
+    heights := [0, 0.5]
+    none: List[f64] = []
+    shapes := [dots(heights, h => (2 * h, h)), dots(none, h => (h, h)), dots(heights, h => (h, 0), 8, ink), dots([(1, 0.5)], p => p, color = ink)]
+    drawInView(Window(width, height), shapes, settings)
+told(100, 50)
+told(1000, 500)
+)");
+    CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
+0.0 50.0 0.0 50.0 1.5 255 255 255
+50.0 25.0 50.0 25.0 1.5 255 255 255
+0.0 50.0 0.0 50.0 4.0 255 0 0
+25.0 50.0 25.0 50.0 4.0 255 0 0
+50.0 25.0 50.0 25.0 1.5 255 0 0
+0.0 0.0 0.0 50.0 0 0 0
+)"));
+    CHECK(drawn.find("500.0 250.0 500.0 250.0 1.5 255 255 255\n") != std::string::npos);
+    CHECK(drawn.find("250.0 500.0 250.0 500.0 4.0 255 0 0\n") != std::string::npos);
+}
+
+// Its outline only, from any two opposite corners, as thick as a line.
+TEST(aBoxIsTheOutlineBetweenTwoCorners) {
+    const std::string drawn = drawnBy("animateBox", R"(
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50)
+shapes := [box((0.5, 0), (2, 1)), box((2, 0), (0.5, 1), 4, ink), box((0, 0), (1, 1), color = ink)]
+drawInView(Window(100, 50), shapes, settings)
+)");
+    CHECK(drawn.starts_with(R"(0.0 0.0 100.0 50.0 0 0 0
+25.0 50.0 100.0 50.0 1.0 255 255 255
+100.0 50.0 100.0 0.0 1.0 255 255 255
+100.0 0.0 25.0 0.0 1.0 255 255 255
+25.0 0.0 25.0 50.0 1.0 255 255 255
+100.0 50.0 25.0 50.0 2.0 255 0 0
+25.0 50.0 25.0 0.0 2.0 255 0 0
+25.0 0.0 100.0 0.0 2.0 255 0 0
+100.0 0.0 100.0 50.0 2.0 255 0 0
+0.0 50.0 50.0 50.0 1.0 255 0 0
+50.0 50.0 50.0 0.0 1.0 255 0 0
+50.0 0.0 0.0 0.0 1.0 255 0 0
+0.0 0.0 0.0 50.0 1.0 255 0 0
+0.0 0.0 0.0 50.0 0 0 0
+)"));
+}
+
+// The program's own structs, a place of its own type, and its own function saying where, asked once for each picture.
+TEST(aGasIsDrawnInItsBox) {
+    const ProgramRun run = animated("animateGas", R"(Vec2 := struct
+    x: f64
+    y: f64
+Particle := struct
+    position: Vec2
+Gas := struct
+    size: Vec2
+    particles: List[Particle]
+    step(mut self) :=
+        for p in mut self.particles do p.position.x += 0.5
+place(p: Particle) :=
+    print(p.position.x, p.position.y)
+    return p.position
+drawGas(g: Gas) := [box((0, 0), g.size), dots(g.particles, p => p.position), dots(g.particles, place)]
+settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
+gas := Gas(Vec2(2, 1), [Particle(Vec2(0, 0.25)), Particle(Vec2(1, 0.5))])
+animate(gas, g => g.step(), drawGas, settings, until = g => true)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "0.0 0.25\n1.0 0.5\n0.5 0.25\n1.5 0.5\n");
+}
+
 TEST(aTallViewLeavesTheSidesEmpty) {
     const std::string drawn = drawnBy("animateTall", R"(
 settings := AnimationSettings(x = -1 .. 1, y = -3 .. 1, width = 300, height = 200, framesPerSecond = 1000, speed = 50)
@@ -477,6 +549,7 @@ print(mona)
 TEST(aProgramsOwnNamesWinOverTheAnimations) {
     const ProgramRun run = animated("animateOwnNames", counting + R"(
 const overlay := 7
+box(dots: i64) := dots + 1
 Window := struct
     panes: i64
 Stroke := struct
@@ -488,11 +561,12 @@ total(xs: List[i64]) :=
     for circle in xs do line += circle
     return line
 line := 3
-print(overlay, Window(4).panes, Stroke(5).circle, twice(2.5), total([1, 2]), line, (circle => circle + 1)(8))
+dots := 5
+print(box(dots), overlay, Window(4).panes, Stroke(5).circle, twice(2.5), total([1, 2]), line, (circle => circle + 1)(8))
 animate(counter, stepCounter, drawCounter, settings, until = c => c.steps >= 1)
 )");
     CHECK_EQUAL(run.errors, "");
-    CHECK_EQUAL(run.output, "7 4 6 2.5 3 3 9\n0\n1\n");
+    CHECK_EQUAL(run.output, "6 7 4 6 2.5 3 3 9\n0\n1\n");
 }
 
 TEST(aProgramMayHaveACircleOfItsOwnBesideAnimate) {
@@ -513,9 +587,10 @@ print(count, circle(2), line(4).length)
 TEST(aShapesDefaultsNeedNothingOfTheProgram) {
     const ProgramRun run = animated("animateOwnNoColor", R"(const noColor := 3
 const defaultThickness := true
+const defaultDotSize := true
 count := 0
 add(mut m: i64) := m += 1
-shapes(n: i64) := [line((0, 0), (1, 1)), circle((0.5, 0.5), 0.1), circle((0, 0), 0.1, color = (1, 2, 3))]
+shapes(n: i64) := [dots([n], n => (n, n)), box((0, 0), (1, 1)), line((0, 0), (1, 1)), circle((0.5, 0.5), 0.1), circle((0, 0), 0.1, color = (1, 2, 3))]
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1000, speed = 100)
 animate(count, add, shapes, settings, until = n => n >= 2)
 print(count, noColor, defaultThickness)
