@@ -54,7 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] Its live plot, `plot = p => (p.time, p.angle)`, one line in one colour, with axes that fit themselves
-        - [ ] A curve kept on the window from picture to picture, its edges staying smooth (LONG_LIVE_PLOT.md)
+        - [x] A curve kept on the window from picture to picture, its edges staying smooth (LONG_LIVE_PLOT.md)
         - [ ] `plot` in `animate`, beside the picture, its axes growing in jumps, a long curve thinned
     - [ ] The live plot follows the newest seconds, the oldest part fading, `follow = 10` (live-plot.md)
     - [ ] Round numbers along the axes, only digits, minus and dot, drawn by us; titles and labels wait for text

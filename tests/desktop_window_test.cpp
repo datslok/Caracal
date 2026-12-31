@@ -764,8 +764,8 @@ TEST(aCurveLooksAsItsStrokesDo) {
             const double covered = std::max(coveredBy(first, scale, x, y), coveredBy(second, scale, x, y));
             const double wantedRed = 0x20 + (255 - 0x20) * covered;
             const double wantedBlue = 0x60 * (1 - covered);
-            const bool isRight = std::abs((dots[dot] >> 16) - wantedRed) <= 1.5 &&
-                                 std::abs((dots[dot] & 0xFF) - wantedBlue) <= 1.5;
+            const bool isRight =
+                std::abs((dots[dot] >> 16) - wantedRed) <= 1.5 && std::abs((dots[dot] & 0xFF) - wantedBlue) <= 1.5;
             wrong += isRight ? 0 : 1;
         }
     }
@@ -827,13 +827,13 @@ TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
     const HiddenWindow window(100, 80);
     runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5);
     RECT suggested = {.left = 10, .top = 10, .right = 300, .bottom = 300};
-    SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(144, 144), reinterpret_cast<LPARAM>(&suggested));
+    SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(72, 72), reinterpret_cast<LPARAM>(&suggested));
     CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
     runtime::caracalWindowAddToCurve(window.number, 90, 70, 100, 80, 5);
     runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
     window.show();
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
-    CHECK_EQUAL(inside.shown.dots[150 * 120 - 1], red);
+    CHECK_EQUAL(inside.shown.dots[75 * 60 - 1], red);
 }
 
 TEST(aClosedWindowHasNoCurve) {

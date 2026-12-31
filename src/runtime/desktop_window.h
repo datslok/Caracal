@@ -113,6 +113,8 @@ struct DesktopWindow {
     // What the program draws, and the last finished frame, which the screen shows.
     Picture drawn;
     Picture shown;
+    // The curve kept from frame to frame, as large as the pictures; no parts before its first stroke, or once cleared.
+    Cover curve;
     // Where it may draw until the frame is shown, in its own units, as the scale may change meanwhile.
     Box clip = everywhere;
     // Keys pressed since the frame before.
@@ -148,6 +150,19 @@ void caracalWindowStroke(long long number, double startX, double startY, double 
 
 // Keeps what is drawn from now on within the box between these edges, until the frame is shown. Counted as above.
 void caracalWindowClip(long long number, double left, double top, double right, double bottom);
+
+// Adds a stroke to the window's curve, which stays from frame to frame until it is cleared. Counted as above, and kept
+// within the clip.
+void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius);
+
+// Draws the curve as it is so far in the frame.
+void caracalWindowDrawCurve(long long number, long long red, long long green, long long blue);
+
+// Whether there is a curve: 0 before its first stroke, once cleared, and after the window moved to a screen of another
+// scale, where it has to be drawn anew.
+int caracalWindowHasCurve(long long number);
+
+void caracalWindowClearCurve(long long number);
 
 // Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
 int caracalWindowPressed(long long number, long long key);

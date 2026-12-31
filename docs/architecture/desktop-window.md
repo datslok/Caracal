@@ -34,6 +34,16 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 - **Only the dots it touches:** for each row, the shape's outline, two circles and two sides, tells where it starts and ends (`spanAt`), so a long slanted line never pays for the empty box around it. The dots well inside, found the same way half a dot in from the edge, are filled without a distance.
 - **Not on whole dots, unlike a square:** a line 1 thick between two rows of dots is shared by both at half strength. So something moving slowly glides.
 
+## A curve kept
+
+For [the live plot](../design/live-plot.md), whose curve is too long to draw anew each frame ([measured](../research/LONG_LIVE_PLOT.md)). No Caracal code calls it yet.
+
+- **A window has one curve,** a `Cover`: for each dot, how much of it the curve covers, 0 to 255. `caracalWindowAddToCurve` adds a stroke, `DrawCurve` mixes a colour into the frame by the cover, `ClearCurve` forgets it.
+- **The most any stroke covered of a dot is kept,** not all of them mixed. Mixed again and again, as by a pendulum going round the same loop, a smooth edge would turn hard.
+- **Drawn as any stroke is:** `coverStroke` and `drawStroke` share the walk over a stroke's dots (`eachDotOf`), so one stroke looks the same either way, to a step or two of 255.
+- **Lost when the window moves to a screen of another scale,** as its dots are others. `caracalWindowHasCurve` says so, and the whole curve has to be added again.
+- **Cost:** adding grows with the stroke's dots, drawing with the clip's, however long the curve is. The memory, a byte a dot, is taken at the first stroke.
+
 ## Limits
 
 - 16 windows a program, counting those the user closed, but not `animate`'s, which gives its place back; 16384 units a side. `Window`'s own checks say so.
