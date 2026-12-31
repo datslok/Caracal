@@ -126,9 +126,33 @@ class SuiteTest(unittest.TestCase):
         self.run_suite("list")
         self.assertIn("Tests", self.started)
 
+    SHORT = ["Build", "Examples' tests", "Examples' checks"]
+
+    def test_examples_alone_need_only_what_reads_them(self):
+        self.changed = ["README.md", "examples/planets.car"]
+        code, printed = self.run_suite("--timeout 30")
+        self.assertEqual((code, self.started), (0, self.SHORT))
+        self.assertEqual(printed.splitlines()[-1], "Passed: Build, Examples' tests, Examples' checks. Everything else: "
+                                                   "not needed, only examples and docs changed")
+        self.started.clear()
+        self.assertEqual(self.run_suite(**{"Examples'": 1})[0], 1)
+        self.started.clear()
+        self.run_suite("list")
+        self.assertIn("Tests", self.started)
+        self.started.clear()
+        self.run_suite(anyway=True)
+        self.assertEqual(self.started, ["Build", "Tests", "Checks", "Random programs"])
+
+    def test_the_short_runs_commands(self):
+        build, tests, checks = suite.example_jobs(self.root, "release", "--timeout 30")
+        self.assertTrue(build.needed)
+        self.assertEqual(tests.command[1:], ["--timeout", "30", *docs_only.EXAMPLE_TESTS])
+        self.assertEqual([Path(checks.command[-3]).name, *checks.command[-2:]],
+                         ["run_checks.py", *docs_only.EXAMPLE_SCRIPTS])
+
     # What a merge into main asks for (docs/architecture/recorded-pass.md).
     def test_a_whole_pass_is_recorded(self):
-        for self.changed in [["src/check/check.cpp"], ["src/driver/run.cpp"], ["README.md"]]:
+        for self.changed in [["src/check/check.cpp"], ["src/driver/run.cpp"], ["README.md"], ["examples/fib.car"]]:
             (self.root / recorded_pass.PASSES).unlink(missing_ok=True)
             code, printed = self.run_suite("--timeout 30")
             self.assertEqual((code, recorded_pass.passed_trees(self.root)), (0, ["tree"]), self.changed)
@@ -139,6 +163,8 @@ class SuiteTest(unittest.TestCase):
         self.run_suite("list")
         self.changed = ["README.md"]
         self.run_suite(docs=1)
+        self.changed = ["examples/fib.car"]
+        self.run_suite(**{"Examples'": 1})
         self.assertEqual(recorded_pass.passed_trees(self.root), [])
 
     # The run may have tested the old files, the new ones, or some of each.
