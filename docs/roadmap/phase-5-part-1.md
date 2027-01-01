@@ -131,3 +131,5 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
         - [x] The three slit experiments side by side, as the gases (the user's choice, Jan 1 2027; BUILDLOG.md)
             - [x] Their tests
 - [x] The slits' animation runs longer, so the pattern is seen (the user's ask, Jan 1 2027): `longer-slits`
+- [x] Claude's photos of a window taken unseen, and a hook against windows popping up (the user's go, Jan 1 2027): `hidden-photos`
+    - [x] Their tests
