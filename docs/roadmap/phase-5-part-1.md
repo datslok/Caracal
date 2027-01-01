@@ -140,3 +140,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] Several lines, each in a colour of its own, `colors` in `PlotSettings`, and the stop
 - [x] Their cost measured, and their tests quicker: the animations compared are one program
 - [x] Decided: each line the next colour of a list of eight, where no `colors` are said (live-plot.md)
+- [x] Its messages name a point or a list of them, where `plot` gives something else
