@@ -14,9 +14,9 @@ The top open step is the next one; a change of order is made here first (the use
 
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
-- **In:** Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-- **Next:** The drum and the two slits moving on screen, their calculations and checks kept
-- **Then:** Decide first: the number of points changing while it runs, an error or not
+- **In:** Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
+- **Next:** Decide first: the number of points changing while it runs, an error or not
+- **Then:** Decide: several live plots beside one animation; dots instead of a line
 
 ---
 
@@ -52,12 +52,6 @@ Milestone: a pendulum swinging beside its own live plot.
 
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
-- [x] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
-    - [x] The drum and the two slits moving on screen, their calculations and checks kept
-        - [x] The drum: its table first, then watched until closed: `moving-drum-slits`
-        - [x] A box around the drum, as around every boundary (the user's rule, Jan 1 2027; shapes.md)
-        - [x] The three slit experiments side by side, as the gases (the user's choice, Jan 1 2027; BUILDLOG.md)
-            - [x] Their tests
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
