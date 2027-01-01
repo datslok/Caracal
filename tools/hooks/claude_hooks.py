@@ -100,6 +100,18 @@ CLAUDE_TAG = "--set runName=claude"
 TAGGED = re.compile(r"--set[\s'\",]+runName=claude\b")
 CARACAL_PROGRAM = "caracal.exe"
 
+# The program `caracal run` is given, quotes and PowerShell's commas between them as above; what in one opens a window
+# (window.car and animate.car join a program naming these: src/program/joined_files.h); and what keeps it unseen.
+RUN_PROGRAM = re.compile(r"\brun[\s'\",]+([^'\",]+?\.car)\b")
+OPENS_WINDOW = re.compile(r"\b(Window|animate|animateAll)\b")
+CAR_COMMENT = re.compile(r"#.*")
+UNSEEN = "--set showWindows=false"
+UNSEEN_RUN = re.compile(r"showWindows=false\b")
+# Written in a command, as a comment, once the user has asked to see that very window.
+WINDOW_ASKED = "window asked for:"
+# A drive as bash writes it, /c/Code.
+BASH_DRIVE = re.compile(r"^/([a-zA-Z])(?=/|$)")
+
 # Runs every test and check: the script to type, and the one it calls.
 SUITE_SCRIPT = "visible_tests.ps1"
 SUITE_PYTHON_SCRIPT = "suite.py"
@@ -231,6 +243,42 @@ def normal_priority_run(command_line):
     for command in commands_run(command_line):
         if command.program == "caracal" and not command.low_priority:
             return f"caracal runs at low priority (the user's rule): in Bash, 'nice -n 10 {command.bare}'."
+    return None
+
+
+def windows_path(text):
+    return Path(BASH_DRIVE.sub(lambda match: match.group(1) + ":/", text.strip("\"'")))
+
+
+# The program's text, looked for from each folder the line may be in by then; None when no file is found.
+def program_text(name, folders):
+    for folder in folders:
+        try:
+            return (folder / windows_path(name)).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+    return None
+
+
+# Why a command line must not run, or None: a program whose window would pop up over what the user does (their ask, Jan 1
+# 2027). folder: where the line starts. One that can't be read may open a window too.
+def shown_window(command_line, folder):
+    if WINDOW_ASKED in command_line:
+        return None
+    folders = [Path(folder)]
+    for command in commands_run(command_line):
+        if command.program in ("cd", "pushd", "set-location"):
+            folders.insert(0, folders[0] / windows_path(command.bare.partition(" ")[2].strip()))
+        run = RUN_PROGRAM.search(command.bare)
+        if not runs_caracal(command) or run is None or UNSEEN_RUN.search(command.text):
+            continue
+        text = program_text(run.group(1), folders)
+        if text is not None and not OPENS_WINDOW.search(CAR_COMMENT.sub("", text)):
+            continue
+        opens = "can't be read from here, so it may open a window" if text is None else "opens a window"
+        return (f"{run.group(1)} {opens}, which would pop up over what the user does: add '{UNSEEN}', or for a picture "
+                f"of it run 'python -I tools/photo.py <program.car> <seconds>'. Only if the user asked to see it: "
+                f"'# {WINDOW_ASKED} why' at the line's end.")
     return None
 
 
@@ -1087,6 +1135,7 @@ def check_commands(event):
         ("git-hooks-skipped", lambda: skipped_git_hooks(command_line)),
         ("normal-priority", lambda: normal_priority_run(command_line)),
         ("outside-window", lambda: outside_the_window(command_line)),
+        ("shown-window", lambda: shown_window(command_line, event.get("cwd") or project_root())),
         ("piped-suite", lambda: piped_suite(command_line)),
         ("tests-after-build", lambda: tests_after_failed_build(command_line))])
     subcommands = [name for name, _ in git_subcommands(command_line)]

@@ -846,6 +846,7 @@ class ShownWindows(unittest.TestCase):
         (self.folder / "deep").mkdir()
         for name, text in [("game.car", "window := Window(300, 200)\n"), ("one.car", "animate(a, b, c, d)\n"),
                            ("deep/many.car", "print(1)\nanimateAll(a, b, c, d)\n"),
+                           ("deep/plain.car", "print(1)\n"),
                            ("sum.car", "# No Window here, and nothing to animate.\nprint(1 + 1)\n")]:
             (self.folder / name).write_text(text, encoding="utf-8")
 
@@ -876,6 +877,14 @@ class ShownWindows(unittest.TestCase):
     def test_what_opens_no_window_passes(self):
         for line in ["nice -n 10 caracal build game.car", "nice -n 10 caracal run sum.car", "caracal --version",
                      'git commit -m "caracal run game.car"', "grep -n run game.car"]:
+            self.assertIsNone(self.asked(line), line)
+
+    # Found after a cd, and by a drive as bash writes it: what can't be found is blocked.
+    def test_a_program_is_found_where_the_line_has_gone(self):
+        drive, rest = self.folder.as_posix().split(":")
+        for line in ["cd deep && nice -n 10 caracal run plain.car",
+                     f"cd /{drive.lower()}{rest}/deep; nice -n 10 caracal run plain.car",
+                     f"nice -n 10 caracal run /{drive.lower()}{rest}/deep/plain.car"]:
             self.assertIsNone(self.asked(line), line)
 
     def test_one_the_user_asked_to_see_passes(self):
@@ -1292,7 +1301,7 @@ class OneRunAtATime(unittest.TestCase):
     def test_light_commands_pass_beside_a_build(self):
         for line in ["git status", "grep -rn ninja docs", "python -I tools/docs_check.py", "ls build/release/tests.exe",
                      "python -I tools/test_plant.py",
-                     "nice -n 10 build/release/caracal.exe run examples/fib.car --set runName=claude"]:
+                     "nice -n 10 caracal run a.car --set runName=claude --set showWindows=false"]:
             self.assertEqual(self.check(line, self.BUILDING), (0, "", False), line)
 
     # Two sent in one message come before either shows among the processes.

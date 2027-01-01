@@ -46,6 +46,7 @@ RULES = {
     "git-hooks-skipped": "Git's hooks skipped",
     "normal-priority": "caracal at normal priority",
     "outside-window": "A heavy run outside the progress window",
+    "shown-window": "A program's window popping up unasked",
     "piped-suite": "The suite's output piped on",
     "tests-after-build": "Tests after a build without `&&`",
     "main-branch": "A commit on `main`, or a merge without `--no-ff`",

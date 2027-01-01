@@ -224,3 +224,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **The slits' cost** (laptop, processor time, middle of three): 320 pictures in 6.0 s, 3.3 of them the steps, so 19 ms a picture where 16.7 is all there is at 60 a second. Steps are counted, not timed, so it plays slower and the numbers stay. The user: fine for now. With a game running beside it the window was up for 10 to 12 s.
 - **Planted:** eight bugs, all caught; one at first only by the test's time running out, so it was planted anew.
 - **No blind reader:** examples, no rule of the language.
+
+### `hidden-photos` (Jan 1 2027)
+
+- **`tools/photo.py` and a hook** ([how](architecture/desktop-window.md#photographed-unseen)): each look at the drum and the slits had popped up over the user's game.
+- **A hidden window gave only black,** so it is shown where no screen reaches. In one of three trials the window in front changed meanwhile, but not to ours.
+- **Standard Python only:** the trial used Anaconda's pywin32 and PIL, which MSYS2's Python hasn't.
+- **Planted:** seven bugs, all caught.
+- **No blind reader:** tools, no rule of the language.
