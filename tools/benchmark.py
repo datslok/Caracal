@@ -126,7 +126,7 @@ FLIGHT_SECONDS = 2 * 20 * math.sin(math.pi / 4) / 9.81
 
 
 # The size is the finest grid's steps along a side, from the example's 32 on, each twice the last. Every digit is
-# printed.
+# printed, and nothing animated.
 def drum_sizes(largest):
     size = 32
     while size <= largest:
@@ -135,9 +135,9 @@ def drum_sizes(largest):
 
 
 def drum_source(root, largest):
-    return replaced("membrane", example_text(root, "membrane"),
-                    {"[32, 64, 128, 256, 512]": str(list(drum_sizes(largest))),
-                     "previous / now, decimals = 10": "previous / now"})
+    table = cut_before("membrane", example_text(root, "membrane"), "\n# The drum seen from above")
+    return replaced("membrane", table, {"[32, 64, 128, 256, 512]": str(list(drum_sizes(largest))),
+                                        "previous / now, decimals = 10": "previous / now"})
 
 
 # Every point inside the edge, for the two seconds' worth of steps a grid takes; 16 is the first, before the loop.
@@ -212,9 +212,11 @@ def interference_source(root, steps):
                     {"steps := 320": f"steps := {steps}", "total, passed, decimals = 12)": "total, passed)",
                      "print(2, √(residual), decimals = 16)": "print(2, if √(residual) < 1e-9 then 1 else 0)"})
     return cut_before("interference", text, "# Both patterns") + """for mode in 1 .. 3 do
-    seen := experiment(mode)
+    e := prepare(mode)
+    for step in 1 .. steps do e.step()
+    inspect(e)
     total := 0.0
-    for y in 0 ..< height do total += y * seen[y]
+    for y in 0 ..< height do total += y * e.seen[y]
     print(total)
 """
 

@@ -81,6 +81,8 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 - **`box(corner, opposite, thickness, color)`,** any two opposite corners, in either order.
 - **Its lines have their middle on the box's sides,** as every line on its ends, so a box as large as the view shows only the inner half of them: a view a little larger shows them whole.
 
+**Rule (the user's, Jan 1 2027): an example draws a box, or a line, wherever its simulation has a boundary,** as the gas's walls and the drum's fixed edge. **Why:** one then sees exactly where it happens (the user's reason). A drum's edge is at zero, so black on black without it.
+
 ## A coloured surface
 
 **The user's choice, Jan 1 2027: a surface is given as a grid, and a function giving each point's number;** `surface` is its working name. Built the same day:

@@ -17,8 +17,10 @@ EXAMPLES = "examples/"
 EXAMPLE_TESTS = (
     "aBrokenLineOfAnExampleGivesOneMessage",
     "everyExampleRunsCleanly",
+    "theDrumComesFourTimesCloserAndMovesAsItIsSolved",
     "theIdealGasStaysInItsBoxAndFollowsTheGasLaw",
     "thePlanetsKeepTheirBarycenterStillAndFollowKepler",
+    "theTwoSlitsGiveStripesAndLoseNothing",
 )
 EXAMPLE_SCRIPTS = ("tools/docs_check.py", "tools/test_benchmark.py")
 

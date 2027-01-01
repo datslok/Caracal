@@ -212,3 +212,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **A crash of the compiler found on the way,** on a program with a mistake in it: a loop's variable with a function's name. On the roadmap, phase 7.
 - **Planted:** 18 bugs, all caught.
 - **No blind reader:** a shape of `animate`'s, no rule of the language.
+
+### `moving-drum-slits` (Jan 1 2027)
+
+- **The drum and the three slit experiments move on screen,** all printed numbers as before, to the last digit, and the benchmark's answers still C++'s and Python's.
+- **All three experiments side by side,** the user's choice, as only the comparison shows that two slits are needed for stripes. Weighed: the one with both slits alone, larger and quicker.
+- **The drum's table comes first,** then it moves until the window is closed: the table takes a second or so, and closing then loses nothing. The slits' rows come after, as the animation is the calculation.
+- **A box around each,** the user's rule from now on ([shapes.md](design/shapes.md#a-box)): a fixed edge is zero, so black on black.
+- **The slits' names were the wrong way round** once seen: `y` grows upwards on screen, so the one called upper lay below. Only the names changed.
+- **The slits' cost** (laptop, processor time, middle of three): 320 pictures in 6.0 s, 3.3 of them the steps, so 19 ms a picture where 16.7 is all there is at 60 a second. Steps are counted, not timed, so it plays slower and the numbers stay. The user: fine for now. With a game running beside it the window was up for 10 to 12 s.
+- **Planted:** eight bugs, all caught; one at first only by the test's time running out, so it was planted anew.
+- **No blind reader:** examples, no rule of the language.

@@ -121,3 +121,12 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] `surface` built (shapes.md)
     - [x] Its tests
     - [x] The shape itself, its colours drawn by the runtime
+
+**Phase 5**
+
+- [x] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
+    - [x] The drum and the two slits moving on screen, their calculations and checks kept
+        - [x] The drum: its table first, then watched until closed: `moving-drum-slits`
+        - [x] A box around the drum, as around every boundary (the user's rule, Jan 1 2027; shapes.md)
+        - [x] The three slit experiments side by side, as the gases (the user's choice, Jan 1 2027; BUILDLOG.md)
+            - [x] Their tests
