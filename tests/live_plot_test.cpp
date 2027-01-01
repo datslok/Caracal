@@ -119,8 +119,8 @@ add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings()" +
                                           settings + R"())
 moved := 0
-waves(m: i64) := [(m * 1.0, 2.0 + m % 3), (m * 1.0, if m == 5 then nan else 9.0 - m % 2)]
-ending(m: i64) := [(m * 1.0, 2.0 + m % 3), if m > 4 then (nan, nan) else (m * 1.0, 3.0)]
+waves(m: i64) := [(m * 1.0, 2.0 + (m % 3)), (m * 1.0, if m == 7 then nan else (9.0 - (m % 2)))]
+ending(m: i64) := [(m * 1.0, 2.0 + (m % 3)), if m > 4 then (nan, nan) else (m * 1.0, 3.0)]
 many(m: i64) :=
     points := []
     for k in 0 ..< 10 do points.append((m * 1.0, k + 0.5))
@@ -192,7 +192,7 @@ animate(moved, add, m => circle((0.5, 0.5), 0.1, ink), settings, until = m => m 
 // Worked out by a script: the plot's left, top, right and bottom edge.
 TEST(aPlotsPortionAndAspectSayWhereItStands) {
     const std::string drawn = plottedBy("plotFrames", R"(
-told(width: i64, height: i64, plot: PlotSettings) :=
+told(width: i64, height: i64, keep plot: PlotSettings) :=
     frame := plotFrame(AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = width, height = height, plot = plot))
     print(frame.left, frame.top, frame.right, frame.bottom)
 told(960, 540, PlotSettings())
@@ -249,7 +249,7 @@ TEST(plotSettingsNoPlotCanHaveStopTheProgram) {
         const ProgramRun run =
             animated("plotSettings" + std::to_string(number++),
                      "start(a: f64) := AnimationSettings(x = 0 .. 1, y = 0 .. 1, plot = " "PlotSettings(" + settings +
-                         "))\nmade := start(1.0)\nanimate(made, s => print(1), s => overlay([]), " "made)\n");
+                         "))\nmade := start(1.0)\nn := 0\nanimate(n, s => print(1), s => overlay([]), " "made)\n");
         CHECK(run.errors.starts_with("error at run time: check failed: " + check + "\n"));
     }
 }
@@ -553,7 +553,7 @@ add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1)
 moved := 0
 run := Run(0, 0)
-live := LivePlot(true, [], false, Axis(), Axis(), follow = 1)
+live := LivePlot(true, 1, [], false, Axis(), Axis(), follow = 1)
 catchUp(moved, run, live, add, m => overlay([]), m => false, m => 0, m => (m, m), false, 3, settings, 1)
 print(live.times.len(), live.times[59], live.times[179])
 )");
@@ -1054,7 +1054,8 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m =
     CHECK_EQUAL(now, 21);
 }
 
-// Whatever the other does: gaps, jumps of its own, what is new and what fades.
+// Whatever the other does, one with a gap: both bounds, a jump of the time, and what fades. A free axis is an empty
+// frame in the first picture.
 TEST(eachOfSeveralLinesIsDrawnAsItWouldBeAlone) {
     for (const std::string& settings : {std::string("x = 0 .. 12, y = 0 .. 10"), std::string("y = 0 .. 10"),
                                         std::string("y = 0 .. 10, follow = 8")}) {
@@ -1064,7 +1065,7 @@ TEST(eachOfSeveralLinesIsDrawnAsItWouldBeAlone) {
         REQUIRE_EQUAL(both.size(), 13u);
         for (std::size_t picture = 0; picture < both.size(); ++picture) {
             CHECK_EQUAL(both[picture].isCleared, first[picture].isCleared);
-            CHECK(!first[picture].pieces.empty());
+            CHECK(picture == 0 || !first[picture].pieces.empty());
             checkRows(piecesOn(both[picture], 0), first[picture].pieces);
             checkRows(piecesOn(both[picture], 1), second[picture].pieces);
         }

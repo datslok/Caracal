@@ -54,6 +54,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [x] Decided: the number of points changing while it runs stops the program (live-plot.md)
+    - [x] Several lines, each in a colour of its own, `colors` in `PlotSettings`, and the stop
     - [x] Decided: each line the next colour of a list of eight, where no `colors` are said (live-plot.md)
     - [ ] Decide: several live plots beside one animation; dots instead of a line
     - [ ] Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
@@ -188,6 +189,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
     - [ ] Acted on only if it fails again
 - [ ] `Ball(-1)` in ordinary code, its `check` surely broken, told while compiling, as in a `const` (checks.md)
+- [ ] A function given for a `T*`: its list isn't converted as one thing is, `m => [(m, 2)]` of whole numbers
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
 ## Phase 8: Threads, `shared` and text

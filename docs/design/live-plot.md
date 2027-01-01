@@ -15,7 +15,7 @@ animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot
 
 **Why:** the program says what to see and keeps no lists for it, and a graph is just the points `(t, f(t))`. Weighed: only what goes up, `plot = p => p.angle`, always against the time, shorter, but with no phase portrait ([research](../research/PLOTS.md)).
 
-**The user's choice, Dec 30 2026: several lines in the live plot are a list of points,** one for each line. Not built yet:
+**The user's choice, Dec 30 2026: several lines in the live plot are a list of points,** one for each line. Built Jan 1 2027:
 
 ```
 plot = p => (p.time, p.angle)                                      # one line
@@ -39,6 +39,11 @@ Told to the user before the choice:
 - **Fewer `colors` than lines start over too,** so `colors = [red]` makes every line red.
 - **An empty list** is as leaving it out.
 
+As built, told to the user, not reviewed:
+
+- **The lines share both axes,** which fit them all, and a later colour lies above an earlier one.
+- **A list of points needs decimals:** `[(m.time, m.hits), …]` with a whole number `hits` is refused, `m.hits * 1.0` is taken, though one line takes either (phase 7).
+
 **The user's choice, Dec 30 2026: the live plot's settings are a `PlotSettings` inside the animation's,** and may be left out (ChatGPT's idea, pasted by the user):
 
 ```
@@ -47,7 +52,7 @@ settings := AnimationSettings(x = -1.2 .. 1.2, y = -1.2 .. 0.2, plot = PlotSetti
 
 **Why:** `animate` still has one settings struct, and what is added to plots later works in both. Weighed: `plotColors = […]` in `AnimationSettings`, which would repeat every plot setting there. A setting with no meaning beside an animation, as the window's width, is to be an error, not ignored (told to the user before the choice).
 
-**One line in one colour is built first** (the user's choice, the same day).
+**One line in one colour was built first** (the user's choice, the same day).
 
 ## How the window is shared
 
@@ -172,7 +177,7 @@ As built, told to the user, not reviewed:
 Told to the user, not reviewed, but for the first two, told before the choice:
 
 - **The room beyond the curve is at least a twentieth of the axis,** but none beyond zero, so a time from 0 doesn't start below it.
-- **It is a frame, a thin line at zero in each direction, and the curve,** blue and 2 pixels thick. The frame and the lines are the background's colour drawn towards white, or black on a light one. [Its numbers](#numbers-along-its-axes) have the frame's colour.
+- **It is a frame, a thin line at zero in each direction, and the curve,** 2 pixels thick, blue where it is one. The frame and the lines are the background's colour drawn towards white, or black on a light one. [Its numbers](#numbers-along-its-axes) have the frame's colour.
 - **24 pixels stay empty around it and its numbers,** less in a small window. The numbers have 36 more at its left and 24 below.
 - **A value that is `nan` or endless leaves a gap in the curve,** and a point alone between two gaps is a dot.
 - **A value that stands still is a flat line in the middle,** also when it changes in its last digits only, by less than a part in 10^9, as an energy does.

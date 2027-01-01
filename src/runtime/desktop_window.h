@@ -117,8 +117,10 @@ struct DesktopWindow {
     // What the program draws, and the last finished frame, which the screen shows.
     Picture drawn;
     Picture shown;
-    // The curve kept from frame to frame, as large as the pictures; no parts before its first stroke, or once cleared.
-    Cover curve;
+    // The curves kept from frame to frame, each as large as the pictures; one has no parts before its first stroke, and
+    // there are none once cleared.
+    Cover* curves = nullptr;
+    long long curveRoom = 0;
     // The trails added since they were last drawn, as large as the pictures too, and the box all of them lie in, in the
     // program's units: nothing outside it is covered.
     Cover trails;
@@ -165,19 +167,19 @@ void caracalWindowStroke(long long number, double startX, double startY, double 
 // Keeps what is drawn from now on within the box between these edges, until the frame is shown. Counted as above.
 void caracalWindowClip(long long number, double left, double top, double right, double bottom);
 
-// Adds a stroke to the window's curve, which stays from frame to frame until it is cleared. Counted as above, and kept
-// within the clip.
-void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius,
-                             double strength);
+// Adds a stroke to the window's curve of that number, from 0 on, which stays from frame to frame until all are cleared.
+// Counted as above, and kept within the clip.
+void caracalWindowAddToCurve(long long number, long long curve, double startX, double startY, double endX, double endY,
+                             double radius, double strength);
 
 // Draws the curve as it is so far in the frame.
-void caracalWindowDrawCurve(long long number, long long red, long long green, long long blue);
+void caracalWindowDrawCurve(long long number, long long curve, long long red, long long green, long long blue);
 
-// Whether there is a curve: 0 before its first stroke, once cleared, and after the window moved to a screen of another
-// scale, where it has to be drawn anew.
-int caracalWindowHasCurve(long long number);
+// Whether there is any curve: 0 before the first stroke, once cleared, and after the window moved to a screen of
+// another scale, where it has to be drawn anew.
+int caracalWindowHasCurves(long long number);
 
-void caracalWindowClearCurve(long long number);
+void caracalWindowClearCurves(long long number);
 
 // Adds a stroke to the window's trails, which are kept until they are drawn. Counted as above, and kept within the
 // clip.
