@@ -836,6 +836,52 @@ class FormattingChangedFiles(unittest.TestCase):
             self.assertIn("new.cpp:1: a word split across string literals", result.stderr)
 
 
+class ShownWindows(unittest.TestCase):
+    # A window of Claude's pops up over what the user does, so it opens only unseen, or once they asked to see it (their
+    # go, Jan 1 2027).
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        (self.folder / "deep").mkdir()
+        for name, text in [("game.car", "window := Window(300, 200)\n"), ("one.car", "animate(a, b, c, d)\n"),
+                           ("deep/many.car", "print(1)\nanimateAll(a, b, c, d)\n"),
+                           ("sum.car", "# No Window here, and nothing to animate.\nprint(1 + 1)\n")]:
+            (self.folder / name).write_text(text, encoding="utf-8")
+
+    def asked(self, line):
+        return claude_hooks.shown_window(line, self.folder)
+
+    def test_a_window_that_would_show_is_blocked(self):
+        for line in ["nice -n 10 caracal run game.car --set runName=claude",
+                     "timeout 60 nice -n 10 build/release/caracal.exe run one.car --set showWindows=true",
+                     "cd deep; nice -n 10 ../caracal.exe run many.car --set runName=claude",
+                     f'& caracal run "{self.folder / "game.car"}"',
+                     'Start-Process caracal -ArgumentList "run game.car --set runName=claude"',
+                     "nice -n 10 caracal run sum.car && nice -n 10 caracal run game.car"]:
+            self.assertIn("tools/photo.py", self.asked(line) or "", line)
+
+    # It may open one, and only the file could tell.
+    def test_a_program_that_cant_be_read_is_blocked(self):
+        self.assertIn("showWindows=false", self.asked("nice -n 10 caracal run gone.car") or "")
+
+    def test_unseen_windows_pass(self):
+        for line in ["nice -n 10 caracal run game.car --set showWindows=false --set windowFrames=20",
+                     "nice -n 10 caracal run one.car --set 'showWindows=false'",
+                     'Start-Process caracal -ArgumentList "run","game.car","--set","showWindows=false"',
+                     "nice -n 10 caracal run gone.car --set showWindows=false"]:
+            self.assertIsNone(self.asked(line), line)
+
+    # Building opens nothing, a program without a window neither, and naming caracal runs nothing.
+    def test_what_opens_no_window_passes(self):
+        for line in ["nice -n 10 caracal build game.car", "nice -n 10 caracal run sum.car", "caracal --version",
+                     'git commit -m "caracal run game.car"', "grep -n run game.car"]:
+            self.assertIsNone(self.asked(line), line)
+
+    def test_one_the_user_asked_to_see_passes(self):
+        self.assertIsNone(self.asked("nice -n 10 caracal run game.car  # window asked for: they want to see the game"))
+
+
 class ClaudesRuns(unittest.TestCase):
     # Claude's runs of caracal carry the tag, whether run directly, by the call operator or started in the background.
     def test_tagged_runs_pass(self):
@@ -1086,6 +1132,15 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("runName=claude", result.stderr)
 
+    # A window that would show is blocked through the commands check, its program found from the call's own folder.
+    def test_shown_window_blocks(self):
+        line = "nice -n 10 caracal run examples/snake.car --set runName=claude"
+        for folder in [REPO_ROOT, REPO_ROOT / "examples"]:
+            asked = line if folder == REPO_ROOT else line.replace("examples/", "")
+            result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": asked}, "cwd": str(folder)})
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("snake.car opens a window", result.stderr)
+
     # A heredoc with a backslash is blocked through the commands check.
     def test_heredoc_backslash_blocks(self):
         result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "python - <<'EOF'\n'\\n'\nEOF"}})
@@ -1236,7 +1291,8 @@ class OneRunAtATime(unittest.TestCase):
     # Light commands pass while a build runs, and pay for no list of processes.
     def test_light_commands_pass_beside_a_build(self):
         for line in ["git status", "grep -rn ninja docs", "python -I tools/docs_check.py", "ls build/release/tests.exe",
-                     "python -I tools/test_plant.py", "nice -n 10 build/release/caracal.exe run a.car --set runName=claude"]:
+                     "python -I tools/test_plant.py",
+                     "nice -n 10 build/release/caracal.exe run examples/fib.car --set runName=claude"]:
             self.assertEqual(self.check(line, self.BUILDING), (0, "", False), line)
 
     # Two sent in one message come before either shows among the processes.

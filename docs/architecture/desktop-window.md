@@ -1,6 +1,6 @@
 # The window on the screen
 
-Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/joined_files.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`
+Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/joined_files.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`, `tools/test_photo.py`
 
 How a program gets `Window(480, 480)` ([what was decided](../design/window.md), [research](../research/GAME_WINDOW.md)). The compiler also calls slices windows ([windows.md](windows.md)); this one is called the desktop window throughout.
 
