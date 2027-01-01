@@ -54,6 +54,8 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] The drum and the two slits moving on screen, their calculations and checks kept
+        - [ ] The drum: its table first, then watched until closed: `moving-drum-slits`
+        - [ ] The three slit experiments side by side, as the gases (the user's choice, Jan 1 2027; BUILDLOG.md)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line

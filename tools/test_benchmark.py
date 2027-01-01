@@ -54,8 +54,10 @@ class CaracalsProgramsTest(unittest.TestCase):
         self.assertIn("const dt := 0.00025 ", throw)
         self.assertIn("if step % 1000 == 0 then", throw)
 
-    def test_the_drum_stops_at_the_size_asked_for(self):
-        self.assertIn("for size in [32, 64, 128] do", self.source("membrane", 128))
+    def test_the_drum_stops_at_the_size_asked_for_and_is_not_animated(self):
+        drum = self.source("membrane", 128)
+        self.assertIn("for size in [32, 64, 128] do", drum)
+        self.assertNotIn("animate(", drum)
 
     # The example's row first, its exact cube as it is; the second row differs by the cube alone.
     def test_the_planets_fly_the_years_asked_for_with_the_exact_cube_and_the_fast_one(self):

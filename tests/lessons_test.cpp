@@ -8,6 +8,7 @@
 #include <format>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The lessons in docs/learn/ (docs/design/lessons.md): every example is run by the real caracal.exe, and what it
@@ -204,6 +205,33 @@ print(middle.length() < 1e-12, offTheLaw)
     // The distances are the Sun's, not the barycenter's.
     if (!run.output.ends_with(textLines({"[0.387, 0.723, 1.0, 1.524, 5.203]", "true 0"}))) {
         test::recordFailure("examples/planets.car", 1, "it printed:" + run.output);
+    }
+}
+
+// Each grid twice as fine brings the drum some four times closer to the exact answer. The one watched, stopped at t = 1
+// here, has then moved exactly as the one solved. Animated unseen, at 1,000 frames and 8,500 steps a second.
+TEST(theDrumComesFourTimesCloserAndMovesAsItIsSolved) {
+    const std::string checks = R"(
+notCloser := 0
+for size in [16, 32, 64] do
+    if not (3.9 < solve(size) / solve(2 * size) < 4.1) then notCloser += 1
+print(notCloser, watched.steps, watched.time(), error(watched.now) == solve(256), solve(256) < 1e-4)
+)";
+    std::string example = bytesOf(repoFolder() / "examples" / "membrane.car");
+    for (const auto& [asWatched, asTested] : std::vector<std::pair<std::string, std::string>>{
+             {"speed = 1 / 3)", "framesPerSecond = 1000, speed = 1000 / 60)"},
+             {"time = d => d.time())", "time = d => d.time(), until = d => d.time() >= 1)"}}) {
+        REQUIRE(example.find(asWatched) != std::string::npos);
+        example.replace(example.find(asWatched), asWatched.size(), asTested);
+    }
+    const std::filesystem::path folder = freshFolder("drum_checked");
+    std::ofstream(folder / "drum.car", std::ios::binary) << example << checks;
+    const ProgramRun run =
+        runCaracal(folder, L"run drum.car --set color=never --set timeout=10 --set showWindows=false");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+    if (!run.output.ends_with(textLines({"0 512 1.0 true true"}))) {
+        test::recordFailure("examples/membrane.car", 1, "it printed:" + run.output);
     }
 }
 
