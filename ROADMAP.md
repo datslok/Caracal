@@ -58,7 +58,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
             - [x] What it is given: a grid, and a function giving each point's number
             - [x] Where it lies, and whether that may be left out
             - [x] Its colours, chosen from pictures
-            - [ ] Which number gets the strongest colour
+            - [x] Which number gets the strongest colour: `z`, a third axis
             - [ ] Blocks or smooth between the points
         - [ ] `surface` built
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)

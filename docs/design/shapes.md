@@ -117,7 +117,21 @@ surface(d.now, x = 0 .. 1, y = 0 .. 1)    # where it is said to lie
 
 **Why:** it looks cool (the user's reason), and the colour changes along with the brightness, so what is weak is seen and the peaks keep their shape. Weighed, all drawn with the drum and the slits: red and blue, the calmest, but what passes the slits is hard to see; and white and blue, like the white dots and lines, but white looks much stronger than blue.
 
-**Still open:** which number gets the strongest colour, blocks or smooth between the points, choosing other colours, and what zero looks like on a light background.
+**The user's choice, the same day: which numbers the colours cover is said as a third axis, `z`,** their own idea, from where to where as `x` and `y` are:
+
+```
+surface(d.now)                                         # z grows to fit what has been shown
+surface(d.now, z = -1.2 .. 1.2)
+surface(t.wave, w => w.density(), z = 0 .. 0.0003)     # brighter, so the stripes behind the slits are seen
+```
+
+- **Left out, it grows to fit all the numbers shown so far,** and never shrinks.
+- **Black is zero where `z` holds zero,** else the end nearest to it: with `z = 280 .. 300`, 280 is black and 300 the brightest.
+- **A number outside `z` gets the colour of the nearest end.** This and the line above were told to the user before the choice.
+
+**Why:** it is essentially a third axis (the user's reason), so there is nothing new to learn, and it fits numbers far from zero. Weighed: `strongest = 0.0003`, one number, but 280 and 300 then look almost the same. For when it is left out, all drawn: each picture's own strongest number, always bright, but a drum almost flat then looks as strong as at its start; and always said, so a colour means one number through the whole run, but it has to be known before anything is seen. What was chosen has its price: one strong moment dims all that comes after.
+
+**Still open:** blocks or smooth between the points, choosing other colours, and what zero looks like on a light background.
 
 ## Trails
 
