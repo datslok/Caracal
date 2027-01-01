@@ -106,7 +106,18 @@ surface(d.now, x = 0 .. 1, y = 0 .. 1)    # where it is said to lie
 
 **Why:** the whole surface is usually what is looked at, and the settings say the same numbers already. Weighed: always said, so it never lies in the wrong place by accident, but the same numbers are then written twice. Left out: a point for each 1 of the simulation's units, which fits the slits, but of a drum 1 wide only a corner is then seen.
 
-**Still open:** its colours, which number gets the strongest one, and blocks or smooth between the points.
+**The user's choice, the same day, from pictures: its colours are fire and ice when none are said.** Zero is black; above it dark red, orange, then pale yellow, below it dark blue, light blue, then nearly white:
+
+| Part of the strongest | Above zero | Below zero |
+|---|---|---|
+| 0 | (0, 0, 0) | (0, 0, 0) |
+| a third | (150, 25, 10) | (15, 50, 150) |
+| two thirds | (255, 130, 20) | (60, 170, 255) |
+| all | (255, 245, 190) | (235, 250, 255) |
+
+**Why:** it looks cool (the user's reason), and the colour changes along with the brightness, so what is weak is seen and the peaks keep their shape. Weighed, all drawn with the drum and the slits: red and blue, the calmest, but what passes the slits is hard to see; and white and blue, like the white dots and lines, but white looks much stronger than blue.
+
+**Still open:** which number gets the strongest colour, blocks or smooth between the points, choosing other colours, and what zero looks like on a light background.
 
 ## Trails
 

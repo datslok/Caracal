@@ -57,7 +57,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
         - [ ] Decide first, researched: how a coloured surface is drawn in `animate` (shapes.md)
             - [x] What it is given: a grid, and a function giving each point's number
             - [x] Where it lies, and whether that may be left out
-            - [ ] Its colours, chosen from pictures
+            - [x] Its colours, chosen from pictures
             - [ ] Which number gets the strongest colour
             - [ ] Blocks or smooth between the points
         - [ ] `surface` built
