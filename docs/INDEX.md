@@ -112,6 +112,7 @@
 | [research/WINDOW_SHAPES.md](research/WINDOW_SHAPES.md) | Smooth lines and filled circles: how seven drawing tools write them, colour and thickness, smooth edges by distance, a place as numbers or a point tried in Caracal |
 | [research/ONE_OR_A_LIST.md](research/ONE_OR_A_LIST.md) | A function taking one thing or a list of them, for `draw`: four languages and matplotlib, overloads, two spellings |
 | [research/LONG_LIVE_PLOT.md](research/LONG_LIVE_PLOT.md) | Drawing a live plot of very many points: ways of thinning tried on a phase portrait, with times; how an axis grows; what following costs |
+| [research/CHANGING_LINES.md](research/CHANGING_LINES.md) | A live plot whose number of lines changes while it runs: LabVIEW, MATLAB, NetLogo; a pendulum taken out, tried three ways |
 | [research/PLOTS.md](research/PLOTS.md) | How a plot is written: who keeps a live plot's points in five tools, the pendulum beside its plot tried both ways, what many points cost |
 | [research/TRAILS.md](research/TRAILS.md) | Trails behind moving things: who keeps them in four tools, the planets tried with none, all and the newest year, why one point a picture is too few |
 | [research/COLOURED_SURFACES.md](research/COLOURED_SURFACES.md) | A grid of numbers shown as colours: what four tools are given, where it lies, its first row; the drum and the slits tried three ways; what it costs |

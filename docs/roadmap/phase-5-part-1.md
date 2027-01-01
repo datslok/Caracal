@@ -133,3 +133,11 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 - [x] The slits' animation runs longer, so the pattern is seen (the user's ask, Jan 1 2027): `longer-slits`
 - [x] Claude's photos of a window taken unseen, and a hook against windows popping up (the user's go, Jan 1 2027): `hidden-photos`
     - [x] Their tests
+
+**Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)**
+
+- [x] Decided: the number of points changing while it runs stops the program (live-plot.md)
+- [x] Several lines, each in a colour of its own, `colors` in `PlotSettings`, and the stop
+- [x] Their cost measured, and their tests quicker: the animations compared are one program
+- [x] Decided: each line the next colour of a list of eight, where no `colors` are said (live-plot.md)
+- [x] Its messages name a point or a list of them, where `plot` gives something else

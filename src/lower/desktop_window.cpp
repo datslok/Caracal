@@ -21,6 +21,10 @@ llvm::Value* BodyLowerer::windowFunction(const program::Instruction& instruction
         stopAnimation(function, instruction);
         return nullptr;
     }
+    if (function == program::WindowFunction::samePoints) {
+        stopIfPointsDiffer(instruction);
+        return nullptr;
+    }
     const program::WindowFunctionRow& row = program::windowFunctions[instruction.second];
     std::vector<llvm::Value*> arguments;
     if (function == program::WindowFunction::open) {
@@ -47,6 +51,14 @@ void BodyLowerer::stopAnimation(program::WindowFunction function, const program:
     }
     llvm::BasicBlock* fine = startFailure(builder.CreateNot(answer));
     parts.runtime.samePlace(builder, "a step of the animation didn't move its `time` forward", place(instruction.at));
+    enter(fine);
+}
+
+void BodyLowerer::stopIfPointsDiffer(const program::Instruction& instruction) {
+    llvm::Value* before = valueOf(parts.program.arguments[instruction.first].value);
+    llvm::Value* now = valueOf(parts.program.arguments[instruction.first + 1].value);
+    llvm::BasicBlock* fine = startFailure(builder.CreateICmpNE(before, now));
+    parts.runtime.pointsDiffer(builder, before, now, place(instruction.at));
     enter(fine);
 }
 

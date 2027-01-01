@@ -20,8 +20,8 @@ enum class WindowFunction : std::uint8_t {
     clip,
     addToCurve,
     drawCurve,
-    hasCurve,
-    clearCurve,
+    hasCurves,
+    clearCurves,
     addToTrail,
     drawTrail,
     startGrid,
@@ -30,9 +30,11 @@ enum class WindowFunction : std::uint8_t {
     pressed,
     show,
     close,
-    // Stops the program if its animation was closed before its end; and if a step didn't move its clock.
+    // Stops the program if its animation was closed before its end; if a step didn't move its clock; and if its plot
+    // gave another number of points than before.
     stopIfClosed,
     clockMoved,
+    samePoints,
     // Whether a function given to animate is its default; known while compiling, so never an instruction.
     isLeftOut,
 };
@@ -53,10 +55,11 @@ inline constexpr std::array fill = {Type::i64, Type::f64, Type::f64, Type::f64,
 inline constexpr std::array stroke = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64,
                                       Type::f64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array clip = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64};
-inline constexpr std::array addToCurve = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64};
-inline constexpr std::array drawCurve = {Type::i64, Type::i64, Type::i64, Type::i64};
-inline constexpr std::array hasCurve = {Type::i64};
-inline constexpr std::array clearCurve = {Type::i64};
+inline constexpr std::array addToCurve = {Type::i64, Type::i64, Type::f64, Type::f64,
+                                          Type::f64, Type::f64, Type::f64, Type::f64};
+inline constexpr std::array drawCurve = {Type::i64, Type::i64, Type::i64, Type::i64, Type::i64};
+inline constexpr std::array hasCurves = {Type::i64};
+inline constexpr std::array clearCurves = {Type::i64};
 inline constexpr std::array addToTrail = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64};
 inline constexpr std::array drawTrail = {Type::i64, Type::i64, Type::i64, Type::i64};
 inline constexpr std::array startGrid = {Type::i64, Type::i64, Type::i64};
@@ -67,6 +70,7 @@ inline constexpr std::array pressed = {Type::i64, Type::i64};
 inline constexpr std::array show = {Type::i64, Type::f64};
 inline constexpr std::array close = {Type::i64};
 inline constexpr std::array question = {Type::boolean};
+inline constexpr std::array twoCounts = {Type::i64, Type::i64};
 } // namespace window_parameters
 
 inline constexpr std::array windowFunctions = {
@@ -80,9 +84,9 @@ inline constexpr std::array windowFunctions = {
     WindowFunctionRow{
         .name = "caracalWindowDrawCurve", .parameters = window_parameters::drawCurve, .gives = Type::nothing},
     WindowFunctionRow{
-        .name = "caracalWindowHasCurve", .parameters = window_parameters::hasCurve, .gives = Type::boolean},
+        .name = "caracalWindowHasCurves", .parameters = window_parameters::hasCurves, .gives = Type::boolean},
     WindowFunctionRow{
-        .name = "caracalWindowClearCurve", .parameters = window_parameters::clearCurve, .gives = Type::nothing},
+        .name = "caracalWindowClearCurves", .parameters = window_parameters::clearCurves, .gives = Type::nothing},
     WindowFunctionRow{
         .name = "caracalWindowAddToTrail", .parameters = window_parameters::addToTrail, .gives = Type::nothing},
     WindowFunctionRow{
@@ -98,6 +102,7 @@ inline constexpr std::array windowFunctions = {
     WindowFunctionRow{.name = "caracalWindowClose", .parameters = window_parameters::close, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalStopIfClosed", .parameters = window_parameters::question, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalClockMoved", .parameters = window_parameters::question, .gives = Type::nothing},
+    WindowFunctionRow{.name = "caracalSamePoints", .parameters = window_parameters::twoCounts, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalIsLeftOut", .parameters = {}, .gives = Type::boolean},
 };
 

@@ -15,8 +15,8 @@ The top open step is the next one; a change of order is made here first (the use
 - **Phase:** 5: Basic plots and animations
 - **Milestone:** a pendulum swinging beside its own live plot.
 - **In:** Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
-- **Next:** Decide first: the number of points changing while it runs, an error or not
-- **Then:** Decide: several live plots beside one animation; dots instead of a line
+- **Next:** Decide: several live plots beside one animation; dots instead of a line
+- **Then:** Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
 
 ---
 
@@ -53,7 +53,6 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
-    - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
     - [ ] Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
 - [ ] `T+`, at least one, for `plot` (one-or-many.md)
@@ -187,6 +186,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] The test `oneHelperAtATimeFindsTheSame` failed twice, on a busy laptop: its inner run gives each test 1 s
     - [ ] Acted on only if it fails again
 - [ ] `Ball(-1)` in ordinary code, its `check` surely broken, told while compiling, as in a `const` (checks.md)
+- [ ] A function given for a `T*`: its list isn't converted as one thing is, `m => [(m, 2)]` of whole numbers
 - [ ] Go looking for more, how planned when the phase starts; each one found gets its line here
 
 ## Phase 8: Threads, `shared` and text

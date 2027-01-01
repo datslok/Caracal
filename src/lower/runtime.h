@@ -171,6 +171,8 @@ public:
     // "… `xs` has 2 elements, but `ys` has 3", both i64s, the texts around them as the check says.
     void lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before, llvm::Value* left, std::string_view between,
                        llvm::Value* right, std::string_view place);
+    // "… the animation's `plot` gave 3 points, then 2", both i64s.
+    void pointsDiffer(llvm::IRBuilder<>& builder, llvm::Value* before, llvm::Value* now, std::string_view place);
     // "… `xs` and `ys` are both empty, so `<` has nothing to compare".
     void nothingToCompare(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place);
     // "… `a[1]` has 2 elements, but `b[1]` has 1", and "… `a[1]` and `b[1]` are both empty, so `<` has nothing to
@@ -275,7 +277,7 @@ private:
     // caracal.writeError(bytes, length): to standard error, for the runtime's C++ to call.
     llvm::Function* errorWriter();
     void writeSteps(llvm::IRBuilder<>& builder, std::string_view before, const std::vector<llvm::Value*>& steps);
-    void writeElementCount(llvm::IRBuilder<>& builder, llvm::Value* count);
+    void writeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view counted);
     // caracal.writeOutput(bytes, length): to standard output, for the runtime's C++ to call.
     llvm::Function* outputWriter();
     void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
@@ -321,6 +323,7 @@ private:
     llvm::Function* windowError = nullptr;
     llvm::Function* windowLengthError = nullptr;
     llvm::Function* lengthsError = nullptr;
+    llvm::Function* pointsError = nullptr;
     llvm::Function* emptyError = nullptr;
     llvm::Function* stepWriter = nullptr;
     llvm::Function* rowLengthsEnd = nullptr;

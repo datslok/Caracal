@@ -111,6 +111,8 @@ private:
     llvm::Value* windowFunction(const program::Instruction& instruction);
     // Stops the program if the instruction's one bool says so (WindowFunction::stopIfClosed, clockMoved).
     void stopAnimation(program::WindowFunction function, const program::Instruction& instruction);
+    // Stops it if the instruction's two numbers of points differ (WindowFunction::samePoints).
+    void stopIfPointsDiffer(const program::Instruction& instruction);
     llvm::Value* madeWhole(const program::Instruction& instruction, llvm::Value* value,
                            program::MathsFunction function);
     // The lowest and highest numbers of a type inside an interval's ends, and whether there are none.

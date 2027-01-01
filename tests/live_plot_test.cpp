@@ -18,6 +18,7 @@ namespace {
 using Row = std::vector<double>;
 
 // What the told window prints, a row a call; the calls it is asked are told apart by how many numbers they have.
+constexpr std::size_t colorNumbers = 3;
 constexpr std::size_t curveNumbers = 5;
 constexpr std::size_t fadingNumbers = 6;
 constexpr std::size_t strokeNumbers = 8;
@@ -32,6 +33,8 @@ constexpr double plotBottom = 492;
 constexpr double plotWidth = plotRight - plotLeft;
 constexpr double plotMiddle = (plotTop + plotBottom) / 2;
 const Row cleared = {-2};
+// Before what is done with a curve that isn't the first, and its number.
+constexpr double otherCurve = -4;
 const Row shown = {1};
 
 bool isOfADigit(const Row& row) {
@@ -73,15 +76,25 @@ void checkRows(const std::vector<Row>& actual, const std::vector<Row>& expected)
 struct PlotPicture {
     bool isCleared = false;
     std::vector<Row> pieces;
+    // The number of the curve each piece is on, and the colours the curves are drawn in.
+    std::vector<int> curves;
+    std::vector<Row> colors;
 };
 
 std::vector<PlotPicture> picturesOf(const std::string& output) {
     std::vector<PlotPicture> pictures(1);
+    int curve = 0;
     for (const Row& row : rowsOf(output)) {
         if (row == cleared) {
             pictures.back().isCleared = true;
+        } else if (row.size() == 2 && row[0] == otherCurve) {
+            curve = static_cast<int>(row[1]);
         } else if (row.size() == curveNumbers || row.size() == fadingNumbers) {
             pictures.back().pieces.push_back(row);
+            pictures.back().curves.push_back(std::exchange(curve, 0));
+        } else if (row.size() == colorNumbers) {
+            pictures.back().colors.push_back(row);
+            curve = 0;
         } else if (row == shown) {
             pictures.emplace_back();
         }
@@ -98,6 +111,54 @@ add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1)
 moved := 0
 )";
+
+// What is seen of something counting to 12 with each of these plots, one animation after the other, all in one program
+// as building one takes longest.
+std::vector<std::vector<PlotPicture>> countedTo12(const std::string& name, const std::vector<std::string>& plots,
+                                                  const std::string& settings) {
+    std::string program = R"(
+add(mut m: i64) := m += 1
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1, plot = PlotSettings()" +
+                          settings + R"())
+waves(m: i64) := [(m * 1.0, 2.0 + (m % 3)), (m * 1.0, if m == 7 then nan else (9.0 - (m % 2)))]
+ending(m: i64) := [(m * 1.0, 2.0 + (m % 3)), if m > 4 then (nan, nan) else (m * 1.0, 3.0)]
+many(m: i64) :=
+    points := []
+    for k in 0 ..< 10 do points.append((m * 1.0, k + 0.5))
+    return points
+noLines(m: i64) :=
+    points: List[(f64, f64)] = []
+    return points
+moved := 0
+)";
+    for (const std::string& plot : plots) {
+        program +=
+            "moved = 0\nanimate(moved, add, m => overlay([]), settings, until = m => m >= 12, time = m => m, plot = " +
+            plot + ")\n";
+    }
+    const std::string output = plottedBy(name, program);
+    const std::string closed = "\n-1\n";
+    std::vector<std::vector<PlotPicture>> animations;
+    for (std::size_t start = 0; start < output.size();) {
+        const std::size_t end = output.find(closed, start);
+        REQUIRE(end != std::string::npos);
+        animations.push_back(picturesOf(output.substr(start, end - start)));
+        start = end + closed.size();
+    }
+    REQUIRE_EQUAL(animations.size(), plots.size());
+    return animations;
+}
+
+// The pieces on one of a picture's curves.
+std::vector<Row> piecesOn(const PlotPicture& picture, int curve) {
+    std::vector<Row> pieces;
+    for (std::size_t index = 0; index < picture.pieces.size(); ++index) {
+        if (picture.curves[index] == curve) {
+            pieces.push_back(picture.pieces[index]);
+        }
+    }
+    return pieces;
+}
 
 double distanceTo(const Row& piece, double x, double y) {
     const double wide = piece[2] - piece[0];
@@ -148,7 +209,7 @@ animate(moved, add, m => circle((0.5, 0.5), 0.1, ink), settings, until = m => m 
 // Worked out by a script: the plot's left, top, right and bottom edge.
 TEST(aPlotsPortionAndAspectSayWhereItStands) {
     const std::string drawn = plottedBy("plotFrames", R"(
-told(width: i64, height: i64, plot: PlotSettings) :=
+told(width: i64, height: i64, keep plot: PlotSettings) :=
     frame := plotFrame(AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = width, height = height, plot = plot))
     print(frame.left, frame.top, frame.right, frame.bottom)
 told(960, 540, PlotSettings())
@@ -205,7 +266,7 @@ TEST(plotSettingsNoPlotCanHaveStopTheProgram) {
         const ProgramRun run =
             animated("plotSettings" + std::to_string(number++),
                      "start(a: f64) := AnimationSettings(x = 0 .. 1, y = 0 .. 1, plot = " "PlotSettings(" + settings +
-                         "))\nmade := start(1.0)\nanimate(made, s => print(1), s => overlay([]), " "made)\n");
+                         "))\nmade := start(1.0)\nn := 0\nanimate(n, s => print(1), s => overlay([]), " "made)\n");
         CHECK(run.errors.starts_with("error at run time: check failed: " + check + "\n"));
     }
 }
@@ -509,7 +570,7 @@ add(mut m: i64) := m += 1
 settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, framesPerSecond = 1, speed = 1)
 moved := 0
 run := Run(0, 0)
-live := LivePlot(true, [], false, Axis(), Axis(), follow = 1)
+live := LivePlot(true, 1, [], false, Axis(), Axis(), follow = 1)
 catchUp(moved, run, live, add, m => overlay([]), m => false, m => 0, m => (m, m), false, 3, settings, 1)
 print(live.times.len(), live.times[59], live.times[179])
 )");
@@ -623,9 +684,9 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 60, time = m =
 
 // As after a move to a screen of another scale.
 TEST(aCurveTheWindowLostIsDrawnAnew) {
-    const std::string has = "toldHasCurve(number: i64) := true";
+    const std::string has = "toldHasCurves(number: i64) := true";
     std::string functions = toldFunctions;
-    functions.replace(functions.find(has), has.size(), "toldHasCurve(number: i64) := false");
+    functions.replace(functions.find(has), has.size(), "toldHasCurves(number: i64) := false");
     const std::string drawn = plottedBy("plotLost", counts + R"(
 animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m => m, plot = m => (m, m % 2))
 )",
@@ -1008,4 +1069,112 @@ animate(moved, add, m => overlay([]), settings, until = m => m >= 20, time = m =
         }
     }
     CHECK_EQUAL(now, 21);
+}
+
+// Whatever the other does, one with a gap: both bounds, a jump of the time, and what fades. A free axis is an empty
+// frame in the first picture.
+TEST(eachOfSeveralLinesIsDrawnAsItWouldBeAlone) {
+    for (const std::string& settings : {std::string("x = 0 .. 12, y = 0 .. 10"), std::string("y = 0 .. 10"),
+                                        std::string("y = 0 .. 10, follow = 8")}) {
+        const std::vector<std::vector<PlotPicture>> animations =
+            countedTo12("plotApart", {"waves", "m => waves(m)[0]", "m => waves(m)[1]"}, settings);
+        const std::vector<PlotPicture>& both = animations[0];
+        const std::vector<PlotPicture>& first = animations[1];
+        const std::vector<PlotPicture>& second = animations[2];
+        REQUIRE_EQUAL(both.size(), 13u);
+        for (std::size_t picture = 0; picture < both.size(); ++picture) {
+            CHECK_EQUAL(both[picture].isCleared, first[picture].isCleared);
+            CHECK(picture == 0 || !first[picture].pieces.empty());
+            checkRows(piecesOn(both[picture], 0), first[picture].pieces);
+            checkRows(piecesOn(both[picture], 1), second[picture].pieces);
+        }
+    }
+}
+
+TEST(severalLinesShareAxesThatFitThemAll) {
+    const std::vector<PlotPicture> pictures =
+        countedTo12("plotSharedAxes", {"m => [(m * 1.0, 1.0 * m), (m * 1.0, -10.0 * m)]"}, "").front();
+    REQUIRE_EQUAL(pictures.size(), 13u);
+    const PlotPicture& last = pictures.back();
+    CHECK(!piecesOn(last, 0).empty());
+    CHECK(!piecesOn(last, 1).empty());
+    for (const Row& piece : last.pieces) {
+        CHECK(piece[3] > plotTop && piece[3] < plotBottom);
+    }
+    // At 12 the one is 12 and the other -120, so far apart that they fill more than half of the plot, however it grew.
+    CHECK(piecesOn(last, 1).back()[3] - piecesOn(last, 0).back()[3] > (plotBottom - plotTop) / 2);
+}
+
+// Line by line, from the first again after the eighth; lines of one colour are on one curve, drawn once.
+TEST(severalLinesTakeTheListsColoursInTurn) {
+    const std::vector<Row> listed = {{90, 170, 240}, {231, 102, 36}, {0, 168, 136},   {210, 142, 5},
+                                     {226, 77, 139}, {10, 172, 35},  {152, 135, 239}, {235, 98, 99}};
+    const std::string bounds = "x = 0 .. 12, y = 0 .. 10";
+    for (const std::string& settings : {bounds, bounds + ", colors = []"}) {
+        const auto animations = countedTo12("plotListed", {"many", "waves", "m => (m, 1)"}, settings);
+        const PlotPicture& ten = animations[0].back();
+        checkRows(ten.colors, listed);
+        REQUIRE_EQUAL(ten.curves.size(), 10u);
+        for (int line = 0; line < 10; ++line) {
+            CHECK_EQUAL(std::ranges::count(ten.curves, line % 8), line % 8 < 2 ? 2 : 1);
+            // Half a step of the axis upwards above the line before it.
+            const std::vector<Row> pieces = piecesOn(ten, line % 8);
+            const double height = plotBottom - (line + 0.5) * (plotBottom - plotTop) / 10;
+            CHECK(std::ranges::any_of(pieces, [&](const Row& piece) { return std::abs(piece[3] - height) < 0.01; }));
+        }
+        checkRows(animations[1].back().colors, {listed[0], listed[1]});
+        checkRows(animations[2].back().colors, {listed[0]});
+    }
+}
+
+TEST(severalLinesTakeTheColoursGiven) {
+    const std::string bounds = "x = 0 .. 12, y = 0 .. 10, colors = ";
+    const PlotPicture two = countedTo12("plotGiven", {"many"}, bounds + "[(1, 2, 3), (4, 5, 6)]")[0].back();
+    checkRows(two.colors, {{1, 2, 3}, {4, 5, 6}});
+    CHECK_EQUAL(std::ranges::count(two.curves, 0), 5);
+    CHECK_EQUAL(std::ranges::count(two.curves, 1), 5);
+    const PlotPicture same = countedTo12("plotSame", {"waves"}, bounds + "[(1, 2, 3)]")[0].back();
+    checkRows(same.colors, {{1, 2, 3}});
+    CHECK_EQUAL(std::ranges::count(same.curves, 0), 2);
+}
+
+// Its points no numbers from then on, the time neither; the other goes on, and the axis still shows the time.
+TEST(aLineThatEndsLeavesTheOthersAsTheyAre) {
+    for (const std::string& settings : {std::string("y = 0 .. 10"), std::string("y = 0 .. 10, follow = 8")}) {
+        const auto animations = countedTo12("plotEnding", {"ending", "m => waves(m)[0]"}, settings);
+        const std::vector<PlotPicture>& ending = animations[0];
+        const std::vector<PlotPicture>& alone = animations[1];
+        REQUIRE_EQUAL(ending.size(), 13u);
+        for (std::size_t picture = 0; picture < ending.size(); ++picture) {
+            checkRows(piecesOn(ending[picture], 0), alone[picture].pieces);
+        }
+        CHECK(!piecesOn(ending[4], 1).empty());
+    }
+}
+
+TEST(aPlotOfNoLinesIsAnEmptyFrame) {
+    const auto animations = countedTo12("plotNoLines", {"noLines"}, "x = 0 .. 12, y = 0 .. 10");
+    CHECK_EQUAL(animations[0].size(), 13u);
+    for (const PlotPicture& picture : animations[0]) {
+        CHECK(picture.pieces.empty());
+    }
+}
+
+// Joined by their places, one line would go on as another.
+TEST(aPlotThatGivesAnotherNumberOfPointsStopsTheProgram) {
+    const auto errorsOf = [](const std::string& name, const std::string& before, const std::string& after) {
+        const ProgramRun run = animated(name, counting + R"(
+points(c: Counter) :=
+    given: List[(f64, f64)] = []
+    for k in 0 ..< (if c.steps < 3 then )" + before +
+                                                  " else " + after + R"() do given.append((c.steps / 1000, k * 1.0))
+    return given
+animate(counter, stepCounter, drawCounter, settings, time = c => c.steps / 1000, plot = points)
+)");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        CHECK(run.errors.find("called from program.car:") != std::string::npos);
+        return run.errors.substr(0, run.errors.find('\n'));
+    };
+    CHECK_EQUAL(errorsOf("plotFewer", "3", "2"), "error at run time: the animation's `plot` gave 3 points, then 2");
+    CHECK_EQUAL(errorsOf("plotMore", "1", "2"), "error at run time: the animation's `plot` gave 1 point, then 2");
 }

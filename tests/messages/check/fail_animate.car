@@ -28,9 +28,9 @@ animate(ball, fall, picture, AnimationSettings(x = 0 .. 1))
 animate(ball, fall, picture, settings, time = b => b.height > 0)
 
 # `plot` gives a point, across and up.
-# message at 47: wrong-argument-type: `plot` is a function Ball -> (x: f64, y: f64), but `b => b.height` gives an f64, not a tuple (x: f64, y: f64) (13)
+# message at 47: wrong-argument-type: `plot` is a function Ball -> (f64, f64)*, but `b => b.height` gives an f64, not a tuple (f64, f64) or a list of them (13)
 animate(ball, fall, picture, settings, plot = b => b.height)
-# message at 47: wrong-argument-type: `plot` is a function Ball -> (x: f64, y: f64), but `b => (b.height, b.height > 0)` gives a tuple (f64, bool), not a tuple (x: f64, y: f64) (29)
+# message at 47: wrong-argument-type: `plot` is a function Ball -> (f64, f64)*, but `b => (b.height, b.height > 0)` gives a tuple (f64, bool), not a tuple (f64, f64) or a list of them (29)
 animate(ball, fall, picture, settings, plot = b => (b.height, b.height > 0))
 
 # A shape's place is a point, and a circle's size is always said; a line's thickness may be left out, any colour too.

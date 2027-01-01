@@ -163,8 +163,48 @@ bool hasCover(const DesktopWindow& window, Cover& cover) {
     return cover.parts != nullptr;
 }
 
+// The curve of that number, none where it was never added to.
+Cover* curveOf(const DesktopWindow& window, long long curve) {
+    return curve >= 0 && curve < window.curveRoom ? &window.curves[curve] : nullptr;
+}
+
+// The same, made where there is none; null when there is no memory for it.
+Cover* madeCurve(DesktopWindow& window, long long curve) {
+    if (curve >= window.curveRoom) {
+        // At least doubled, so adding them one by one costs no more the more there are.
+        const long long room = curve < 2 * window.curveRoom ? 2 * window.curveRoom : curve + 1;
+        // Zeroed, so each new one has no parts.
+        auto* curves = static_cast<Cover*>(windowsCalls.allocate(
+            nullptr, static_cast<unsigned long long>(room) * sizeof(Cover), memoryReserveAndCommit, pageReadWrite));
+        if (curves == nullptr) {
+            return nullptr;
+        }
+        for (long long index = 0; index < window.curveRoom; ++index) {
+            curves[index] = window.curves[index];
+        }
+        if (window.curves != nullptr) {
+            windowsCalls.free(window.curves, 0, memoryRelease);
+        }
+        window.curves = curves;
+        window.curveRoom = room;
+    }
+    Cover* made = curveOf(window, curve);
+    return made != nullptr && hasCover(window, *made) ? made : nullptr;
+}
+
+void freeCurves(DesktopWindow& window) {
+    for (long long index = 0; index < window.curveRoom; ++index) {
+        freeCover(window.curves[index]);
+    }
+    if (window.curves != nullptr) {
+        windowsCalls.free(window.curves, 0, memoryRelease);
+    }
+    window.curves = nullptr;
+    window.curveRoom = 0;
+}
+
 void freeCovers(DesktopWindow& window) {
-    freeCover(window.curve);
+    freeCurves(window);
     freeCover(window.trails);
     window.trailsBox = nowhere;
 }
@@ -425,31 +465,34 @@ void caracalWindowClip(long long number, double left, double top, double right, 
     }
 }
 
-void caracalWindowAddToCurve(long long number, double startX, double startY, double endX, double endY, double radius,
-                             double strength) {
+void caracalWindowAddToCurve(long long number, long long curve, double startX, double startY, double endX, double endY,
+                             double radius, double strength) {
     DesktopWindow* window = desktopWindow(number);
-    if (window == nullptr || window->handle == nullptr || !hasCover(*window, window->curve)) {
+    if (window == nullptr || window->handle == nullptr) {
         return;
     }
-    coverStroke(window->curve, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
-                window->scale, strength, window->clip);
-}
-
-void caracalWindowDrawCurve(long long number, long long red, long long green, long long blue) {
-    const DesktopWindow* window = desktopWindow(number);
-    if (window != nullptr && window->curve.parts != nullptr) {
-        drawCover(window->drawn, window->curve, window->scale, colorOf(red, green, blue), window->clip);
+    if (const Cover* cover = madeCurve(*window, curve)) {
+        coverStroke(*cover, {.startX = startX, .startY = startY, .endX = endX, .endY = endY, .radius = radius},
+                    window->scale, strength, window->clip);
     }
 }
 
-int caracalWindowHasCurve(long long number) {
+void caracalWindowDrawCurve(long long number, long long curve, long long red, long long green, long long blue) {
     const DesktopWindow* window = desktopWindow(number);
-    return window != nullptr && window->curve.parts != nullptr ? 1 : 0;
+    const Cover* cover = window != nullptr ? curveOf(*window, curve) : nullptr;
+    if (cover != nullptr && cover->parts != nullptr) {
+        drawCover(window->drawn, *cover, window->scale, colorOf(red, green, blue), window->clip);
+    }
 }
 
-void caracalWindowClearCurve(long long number) {
+int caracalWindowHasCurves(long long number) {
+    const DesktopWindow* window = desktopWindow(number);
+    return window != nullptr && window->curves != nullptr ? 1 : 0;
+}
+
+void caracalWindowClearCurves(long long number) {
     if (DesktopWindow* window = desktopWindow(number)) {
-        freeCover(window->curve);
+        freeCurves(*window);
     }
 }
 

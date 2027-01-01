@@ -373,7 +373,7 @@ TEST(settingsNoAnimationCanHaveStopTheProgram) {
         const ProgramRun run =
             animated("animateSettings" + std::to_string(number++),
                      "start(a: f64) := AnimationSettings(" + settings +
-                         ")\nmade := start(1.0)\nanimate(made, s => print(1), " "s => overlay([]), made)\n");
+                         ")\nmade := start(1.0)\nn := 0\nanimate(n, s => print(1), " "s => overlay([]), made)\n");
         CHECK(run.errors.starts_with("error at run time: check failed: " + check + "\n"));
         CHECK(run.errors.find("called from program.car:2:9") != std::string::npos);
     }

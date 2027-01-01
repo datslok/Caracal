@@ -779,26 +779,57 @@ TEST(aCurveStaysFromFrameToFrame) {
     const HiddenWindow window(100, 80);
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
     const auto shownAt = [&](double x, double y) {
-        runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+        runtime::caracalWindowDrawCurve(window.number, 0, 255, 0, 0);
         window.show();
         return inside.shown
             .dots[static_cast<int>(y * inside.scale) * inside.shown.width + static_cast<int>(x * inside.scale)];
     };
-    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    CHECK(runtime::caracalWindowHasCurves(window.number) == 0);
     CHECK_EQUAL(shownAt(30, 20), black);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 40, 20, 5, 1);
-    CHECK(runtime::caracalWindowHasCurve(window.number) != 0);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 20, 40, 20, 5, 1);
+    CHECK(runtime::caracalWindowHasCurves(window.number) != 0);
     CHECK_EQUAL(shownAt(30, 20), red);
-    runtime::caracalWindowAddToCurve(window.number, 40, 20, 60, 20, 5, 1);
+    runtime::caracalWindowAddToCurve(window.number, 0, 40, 20, 60, 20, 5, 1);
     CHECK_EQUAL(shownAt(30, 20), red);
     CHECK_EQUAL(shownAt(50, 20), red);
-    runtime::caracalWindowClearCurve(window.number);
-    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    runtime::caracalWindowClearCurves(window.number);
+    CHECK(runtime::caracalWindowHasCurves(window.number) == 0);
     CHECK_EQUAL(shownAt(30, 20), black);
     // Begun again after that, with nothing of the old one.
-    runtime::caracalWindowAddToCurve(window.number, 40, 60, 60, 60, 5, 1);
+    runtime::caracalWindowAddToCurve(window.number, 0, 40, 60, 60, 60, 5, 1);
     CHECK_EQUAL(shownAt(50, 60), red);
     CHECK_EQUAL(shownAt(50, 20), black);
+}
+
+// Each in its own colour, the one drawn last above, and all gone at once.
+TEST(aWindowKeepsSeveralCurves) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    constexpr std::uint32_t blue = 0x0000FF;
+    const auto shownAt = [&](double x, double y) {
+        runtime::caracalWindowDrawCurve(window.number, 0, 255, 0, 0);
+        runtime::caracalWindowDrawCurve(window.number, 20, 0, 0, 255);
+        // One with no stroke, and one past them all.
+        runtime::caracalWindowDrawCurve(window.number, 7, 0, 255, 0);
+        runtime::caracalWindowDrawCurve(window.number, 1000, 0, 255, 0);
+        window.show();
+        return inside.shown
+            .dots[static_cast<int>(y * inside.scale) * inside.shown.width + static_cast<int>(x * inside.scale)];
+    };
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 20, 80, 20, 5, 1);
+    CHECK_EQUAL(shownAt(30, 20), red);
+    // Far past the first, which is still there.
+    runtime::caracalWindowAddToCurve(window.number, 20, 50, 10, 50, 70, 5, 1);
+    CHECK_EQUAL(shownAt(30, 20), red);
+    CHECK_EQUAL(shownAt(50, 60), blue);
+    CHECK_EQUAL(shownAt(50, 20), blue);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 40, 30, 40, 5, 1);
+    CHECK_EQUAL(shownAt(25, 40), red);
+    CHECK_EQUAL(shownAt(50, 60), blue);
+    runtime::caracalWindowClearCurves(window.number);
+    CHECK(runtime::caracalWindowHasCurves(window.number) == 0);
+    CHECK_EQUAL(shownAt(30, 20), black);
+    CHECK_EQUAL(shownAt(50, 60), black);
 }
 
 TEST(aCurveStaysWithinTheClip) {
@@ -809,16 +840,16 @@ TEST(aCurveStaysWithinTheClip) {
                                  static_cast<int>(x * inside.scale)] == red;
     };
     runtime::caracalWindowClip(window.number, 20, 0, 60, 80);
-    runtime::caracalWindowAddToCurve(window.number, 0, 20, 100, 20, 5, 1);
+    runtime::caracalWindowAddToCurve(window.number, 0, 0, 20, 100, 20, 5, 1);
     window.show();
-    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    runtime::caracalWindowDrawCurve(window.number, 0, 255, 0, 0);
     window.show();
     CHECK(!redAt(10, 20));
     CHECK(redAt(30, 20));
     CHECK(!redAt(70, 20));
     // Shown through a narrower one, the curve itself unchanged.
     runtime::caracalWindowClip(window.number, 40, 0, 100, 80);
-    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    runtime::caracalWindowDrawCurve(window.number, 0, 255, 0, 0);
     window.show();
     CHECK(!redAt(30, 20));
     CHECK(redAt(50, 20));
@@ -947,12 +978,12 @@ TEST(aClosedWindowHasNoGrid) {
 // On another screen the dots are others, so the curve has to be drawn again, and the program can ask.
 TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
     const HiddenWindow window(100, 80);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5, 1);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 20, 60, 20, 5, 1);
     RECT suggested = {.left = 10, .top = 10, .right = 300, .bottom = 300};
     SendMessageW(window.handle(), WM_DPICHANGED, MAKEWPARAM(72, 72), reinterpret_cast<LPARAM>(&suggested));
-    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
-    runtime::caracalWindowAddToCurve(window.number, 90, 70, 100, 80, 5, 1);
-    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
+    CHECK(runtime::caracalWindowHasCurves(window.number) == 0);
+    runtime::caracalWindowAddToCurve(window.number, 0, 90, 70, 100, 80, 5, 1);
+    runtime::caracalWindowDrawCurve(window.number, 0, 255, 0, 0);
     window.show();
     const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
     CHECK_EQUAL(inside.shown.dots[75 * 60 - 1], red);
@@ -960,16 +991,16 @@ TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
 
 TEST(aClosedWindowHasNoCurve) {
     const HiddenWindow window(100, 80);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5, 1);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 20, 60, 20, 5, 1);
     runtime::caracalWindowClose(window.number);
-    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
-    runtime::caracalWindowAddToCurve(window.number, 20, 20, 60, 20, 5, 1);
-    runtime::caracalWindowDrawCurve(window.number, 255, 0, 0);
-    CHECK(runtime::caracalWindowHasCurve(window.number) == 0);
+    CHECK(runtime::caracalWindowHasCurves(window.number) == 0);
+    runtime::caracalWindowAddToCurve(window.number, 0, 20, 20, 60, 20, 5, 1);
+    runtime::caracalWindowDrawCurve(window.number, 0, 255, 0, 0);
+    CHECK(runtime::caracalWindowHasCurves(window.number) == 0);
     // The next window in its place starts with none; and a window that isn't there has none.
     const HiddenWindow next(60, 40);
-    CHECK(runtime::caracalWindowHasCurve(next.number) == 0);
-    runtime::caracalWindowAddToCurve(1000, 20, 20, 60, 20, 5, 1);
-    runtime::caracalWindowClearCurve(1000);
-    CHECK(runtime::caracalWindowHasCurve(1000) == 0);
+    CHECK(runtime::caracalWindowHasCurves(next.number) == 0);
+    runtime::caracalWindowAddToCurve(1000, 0, 20, 20, 60, 20, 5, 1);
+    runtime::caracalWindowClearCurves(1000);
+    CHECK(runtime::caracalWindowHasCurves(1000) == 0);
 }

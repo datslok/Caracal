@@ -884,12 +884,11 @@ void Runtime::windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* wind
     callError(builder, windowLengthError, {windowLength, givenLength}, place);
 }
 
-// "2 elements", "1 element".
-void Runtime::writeElementCount(llvm::IRBuilder<>& builder, llvm::Value* count) {
+// "2 elements", "1 element", `counted` being " elements".
+void Runtime::writeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view counted) {
     builder.CreateCall(writeInteger(),
                        {windows.streamNumber(builder, Stream::error), count, builder.getFalse(), builder.getTrue()});
-    // One element is written without its last letter.
-    constexpr std::string_view counted = " elements";
+    // One is written without the last letter.
     const auto length = static_cast<std::uint32_t>(counted.size());
     llvm::Value* isOne = builder.CreateICmpEQ(count, builder.getInt64(1));
     writeText(builder, text(counted),
@@ -908,7 +907,7 @@ void Runtime::lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before,
         llvm::Value* stream = windows.streamNumber(body, Stream::error);
         writeText(body, errorStart);
         writeText(body, lengthsError->getArg(0), lengthsError->getArg(1));
-        writeElementCount(body, lengthsError->getArg(2));
+        writeCount(body, lengthsError->getArg(2), " elements");
         writeText(body, lengthsError->getArg(3), lengthsError->getArg(4));
         body.CreateCall(writeInteger(), {stream, lengthsError->getArg(5), body.getFalse(), body.getTrue()});
         writeText(body, "\n");
@@ -920,6 +919,24 @@ void Runtime::lengthsDiffer(llvm::IRBuilder<>& builder, std::string_view before,
     };
     callError(builder, lengthsError, {text(before), length(before), left, text(between), length(between), right},
               place);
+}
+
+// caracal.pointsDiffer(before, now, place, placeLength).
+void Runtime::pointsDiffer(llvm::IRBuilder<>& builder, llvm::Value* before, llvm::Value* now, std::string_view place) {
+    if (!pointsError) {
+        llvm::Type* i64 = builder.getInt64Ty();
+        pointsError = errorFunction("caracal.pointsDiffer", {i64, i64, builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&pointsError->getEntryBlock());
+        writeText(body, std::string(errorStart) + "the animation's `plot` gave ");
+        writeCount(body, pointsError->getArg(0), " points");
+        writeText(body, ", then ");
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), pointsError->getArg(1),
+                                         body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, pointsError->getArg(2), pointsError->getArg(3));
+        stop(body);
+    }
+    callError(builder, pointsError, {before, now}, place);
 }
 
 void Runtime::nothingToCompare(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place) {
@@ -977,7 +994,7 @@ void Runtime::rowLengthsDiffer(llvm::IRBuilder<>& builder, const program::RowChe
     };
     writeSteps(builder, std::string(errorStart) + told.before, steps);
     builder.CreateCall(errorWriter(), {text(told.leftCount), length(told.leftCount)});
-    writeElementCount(builder, left);
+    writeCount(builder, left, " elements");
     writeSteps(builder, told.between, steps);
     callError(builder, rowLengthsEnd, {text(told.rightCount), length(told.rightCount), right}, place);
 }
