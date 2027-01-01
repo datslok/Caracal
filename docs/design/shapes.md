@@ -81,6 +81,21 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 - **`box(corner, opposite, thickness, color)`,** any two opposite corners, in either order.
 - **Its lines have their middle on the box's sides,** as every line on its ends, so a box as large as the view shows only the inner half of them: a view a little larger shows them whole.
 
+## A coloured surface
+
+**The user's choice, Jan 1 2027: a surface is given as a grid, and a function giving each point's number;** `surface` is its working name. Not built yet:
+
+```
+surface(d.now)                          # a drum's heights, numbers already
+surface(t.wave, z => z.density())       # a wave of complex numbers
+```
+
+**Why:** a simulation on a surface has a grid already, each point worked out from its neighbours (the user's reason). Weighed: a function of the place, `(x, y) => …`, but on a screen of so many pixels that only makes such a grid; and the numbers of columns and rows with a function of both, for a grid stored in another way, but the size is then written by hand ([research](../research/COLOURED_SURFACES.md)).
+
+**A formula gets no way of its own, later either** (the user's choice, the same day): the program fills a grid from it and hands that over.
+
+**Still open:** where it lies, its colours, which number gets the strongest one, and blocks or smooth between the points.
+
 ## Trails
 
 **The user's choice, Dec 31 2026: Caracal remembers where something has been,** and draws it as a trail; built in phase 5, before the planets move on screen, where it had waited for phase 13. Built the same day.

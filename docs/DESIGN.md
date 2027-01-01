@@ -79,7 +79,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Plotting](design/plotting.md) | Our own plotting library |
 | [Animations](design/animations.md) | A simulation shown moving |
-| [An animation's shapes](design/shapes.md) | `line`, `circle`, `dots`, `box`: sizes, colours, one or a list |
+| [An animation's shapes](design/shapes.md) | `line`, `circle`, `dots`, `box`, a coloured surface: sizes, colours, one or a list |
 | [The live plot](design/live-plot.md) | What `animate` plots beside the picture while it runs |
 | [A window](design/window.md) | A window to draw in: the program has the loop, nothing only for games built in |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try`; the compiler's messages |
