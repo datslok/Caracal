@@ -900,6 +900,50 @@ TEST(trailsAreLostWithTheirWindowsDots) {
     runtime::caracalWindowDrawTrail(1000, 255, 0, 0);
 }
 
+// The newest grid alone is drawn, whether larger or smaller than the one before it, and one short of a number isn't.
+TEST(aGridIsDrawnInItsWindow) {
+    const HiddenWindow window(100, 80);
+    const runtime::DesktopWindow& inside = *runtime::desktopWindow(window.number);
+    const auto drawnWith = [&](long long columns, long long rows, int numbers) {
+        runtime::caracalWindowStartGrid(window.number, columns, rows);
+        for (int number = 0; number < numbers; ++number) {
+            runtime::caracalWindowAddToGrid(window.number, 3);
+        }
+        runtime::caracalWindowDrawGrid(window.number, 20, 20, 60, 60, -3, 3, 1);
+        window.show();
+        const auto at = [&inside](double x, double y) {
+            return inside.shown
+                .dots[static_cast<int>(y * inside.scale) * inside.shown.width + static_cast<int>(x * inside.scale)];
+        };
+        CHECK_EQUAL(at(10, 30), black);
+        CHECK_EQUAL(at(70, 70), black);
+        return at(30, 30);
+    };
+    constexpr std::uint32_t strongest = 0xFFF5BE;
+    CHECK_EQUAL(drawnWith(2, 2, 4), strongest);
+    CHECK_EQUAL(drawnWith(300, 200, 60000), strongest);
+    CHECK_EQUAL(drawnWith(1, 1, 1), strongest);
+    // One more than the grid has points is no part of it.
+    CHECK_EQUAL(drawnWith(1, 1, 2), strongest);
+    CHECK_EQUAL(drawnWith(2, 2, 3), black);
+    CHECK_EQUAL(drawnWith(0, 0, 0), black);
+}
+
+TEST(aClosedWindowHasNoGrid) {
+    const HiddenWindow window(100, 80);
+    runtime::caracalWindowStartGrid(window.number, 1, 1);
+    CHECK(runtime::desktopWindow(window.number)->gridNumbers != nullptr);
+    runtime::caracalWindowClose(window.number);
+    CHECK(runtime::desktopWindow(window.number)->gridNumbers == nullptr);
+    runtime::caracalWindowStartGrid(window.number, 1, 1);
+    runtime::caracalWindowAddToGrid(window.number, 3);
+    runtime::caracalWindowDrawGrid(window.number, 0, 0, 100, 80, 0, 3, 1);
+    CHECK(runtime::desktopWindow(window.number)->gridNumbers == nullptr);
+    runtime::caracalWindowStartGrid(1000, 1, 1);
+    runtime::caracalWindowAddToGrid(1000, 3);
+    runtime::caracalWindowDrawGrid(1000, 0, 0, 100, 80, 0, 3, 1);
+}
+
 // On another screen the dots are others, so the curve has to be drawn again, and the program can ask.
 TEST(aCurveIsLostWhenTheWindowsScaleChanges) {
     const HiddenWindow window(100, 80);

@@ -183,6 +183,7 @@ add_executable(tests
     animate_test.cpp
     live_plot_test.cpp
     trails_test.cpp
+    surface_test.cpp
     one_or_many_test.cpp
     desktop_window_test.cpp
     stack_table_test.cpp
