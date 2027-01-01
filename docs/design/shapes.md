@@ -94,7 +94,19 @@ surface(t.wave, z => z.density())       # a wave of complex numbers
 
 **A formula gets no way of its own, later either** (the user's choice, the same day): the program fills a grid from it and hands that over.
 
-**Still open:** where it lies, its colours, which number gets the strongest one, and blocks or smooth between the points.
+**The user's choice, the same day: where it lies may be left out, and it then fills the view:**
+
+```
+surface(d.now)                            # from edge to edge of the view
+surface(d.now, x = 0 .. 1, y = 0 .. 1)    # where it is said to lie
+```
+
+- **In a view larger than the surface it is stretched, with no message,** until `x` and `y` are said.
+- **`x` and `y` are written as in the settings,** the first and the last points lie exactly on the edges, and the first row is at the bottom, as `y` grows upwards (told to the user before the choice).
+
+**Why:** the whole surface is usually what is looked at, and the settings say the same numbers already. Weighed: always said, so it never lies in the wrong place by accident, but the same numbers are then written twice. Left out: a point for each 1 of the simulation's units, which fits the slits, but of a drum 1 wide only a corner is then seen.
+
+**Still open:** its colours, which number gets the strongest one, and blocks or smooth between the points.
 
 ## Trails
 
