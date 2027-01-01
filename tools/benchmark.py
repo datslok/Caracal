@@ -209,7 +209,7 @@ def integral_source(line):
 # in it. The error after running time backwards is rounding alone, so only whether it is small is an answer.
 def interference_source(root, steps):
     text = replaced("interference", example_text(root, "interference"),
-                    {"steps := 320": f"steps := {steps}", "total, passed, decimals = 12)": "total, passed)",
+                    {"steps := 460 ": f"steps := {steps} ", "total, passed, decimals = 12)": "total, passed)",
                      "print(2, √(residual), decimals = 16)": "print(2, if √(residual) < 1e-9 then 1 else 0)"})
     return cut_before("interference", text, "# Both patterns") + """for mode in 1 .. 3 do
     e := prepare(mode)

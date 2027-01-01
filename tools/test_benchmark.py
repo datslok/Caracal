@@ -88,7 +88,7 @@ class CaracalsProgramsTest(unittest.TestCase):
 
     def test_the_wave_takes_the_steps_asked_for(self):
         wave = self.source("interference", 9)
-        self.assertIn("const steps := 9\n", wave)
+        self.assertIn("const steps := 9 ", wave)
         self.assertNotIn("compare(", wave)
         self.assertNotIn("animateAll(", wave)
         self.assertIn("for step in 1 .. steps do e.step()", wave)
