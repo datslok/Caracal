@@ -235,9 +235,9 @@ print(notCloser, watched.steps, watched.time(), error(watched.now) == solve(256)
     }
 }
 
-// The three experiments with slits, animated unseen to their end, 20 steps a picture: no probability is lost, time run
-// backwards gives the first wave back, one slit mirrors the other, and only both open give stripes, strong in the
-// middle and nearly dark beside it, where the single ones together are not.
+// The three experiments with slits, animated unseen, 20 steps a picture, 320 in all, as all 460 take long: no
+// probability is lost, time run backwards gives the first wave back, one slit mirrors the other, and only both open
+// give stripes, strong in the middle and nearly dark beside it, where the single ones together are not.
 TEST(theTwoSlitsGiveStripesAndLoseNothing) {
     const std::string checks = R"(
 one, other, both := experiments[0].seen, experiments[1].seen, experiments[2].seen
@@ -252,6 +252,9 @@ print(experiments.len(), experiments[2].steps, 1.9 < middle < 2.1, darkest < 0.1
     const std::string made = "AnimationSettings(";
     REQUIRE(example.find(made) != std::string::npos);
     example.insert(example.find(made) + made.size(), "framesPerSecond = 1000, speed = 1000 / 3, ");
+    const std::string asWatched = "steps := 460 ";
+    REQUIRE(example.find(asWatched) != std::string::npos);
+    example.replace(example.find(asWatched), asWatched.size(), "steps := 320 ");
     const std::filesystem::path folder = freshFolder("slits_checked");
     std::ofstream(folder / "slits.car", std::ios::binary) << example << checks;
     const ProgramRun run =

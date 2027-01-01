@@ -12,7 +12,7 @@ const screen := 180
 const halfGap := 14
 const radius := 4
 const dt := 0.4
-const steps := 320
+const steps := 460                        # much longer, and the right edge's echo spoils the pattern
 
 Complex := struct
     re: f64
