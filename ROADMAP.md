@@ -53,7 +53,7 @@ Milestone: a pendulum swinging beside its own live plot.
 Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026). Phase 13 may replace anything here.
 
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
-    - [ ] Decide first: the number of points changing while it runs, an error or not
+    - [x] Decided: the number of points changing while it runs stops the program (live-plot.md)
     - [ ] Decide: several live plots beside one animation; dots instead of a line
     - [ ] Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
 - [ ] `T+`, at least one, for `plot` (one-or-many.md)

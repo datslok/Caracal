@@ -24,6 +24,14 @@ plot = p => [(p.time, p.kinetic()), (p.time, p.potential())]       # several lin
 
 **Why:** `( )` is one point and `[ ]` several of the same thing, as `plot` takes a list of curves; a loop can make one point for each pendulum, however many there are; and each line has its own value across, so two pendulums' phase portraits fit in one plot. One line stays as it was. Weighed: a tuple of points, `((…), (…))`, written down first, until the user asked why it wasn't a list, but its length has to stand in the program; more numbers in one row, `(p.time, p.kinetic(), p.potential())`, shorter, but it reads as a point in 3D and all lines share what goes across; and `[point(p.time, p.kinetic(), red), …]`, each colour beside its line, but one line then needs the list too ([research](../research/PLOTS.md)).
 
+**The user's choice, Jan 1 2027: the number of points stays the same for the whole run.** A step giving fewer or more stops the program, which says how many there were and are. A line that ends gives `nan` from then on, and the others go on:
+
+```
+for p in r.pendulums do points.append((r.time, if p.isGone then nan else p.angle))
+```
+
+**Why:** a line is then the same thing in the same colour all the way, and a plot that quietly shows the wrong pendulum is worse than one that stops. Allowing more later breaks no program. Weighed: every line broken at the change and new ones begun, so things come and go freely, but the third pendulum goes on in the second's colour and nothing says so. Left out: joining them by their place in the list, with a false jump as well ([research](../research/CHANGING_LINES.md)).
+
 **The user's choice, Dec 30 2026: the live plot's settings are a `PlotSettings` inside the animation's,** and may be left out (ChatGPT's idea, pasted by the user):
 
 ```
@@ -163,4 +171,4 @@ Told to the user, not reviewed, but for the first two, told before the choice:
 - **A value that stands still is a flat line in the middle,** also when it changes in its last digits only, by less than a part in 10^9, as an energy does.
 - **`PlotSettings` without a `plot` changes nothing,** and `animateAll` has no `plot` yet.
 
-**Still open:** what happens when the number of points changes while it runs, as one pendulum taken out would join the next one's line to another's (ChatGPT's question; its proposal is an error); several live plots beside one animation; one scale for both axes; line or dots, here and in a plot alone; the colour of one curve in a plot alone.
+**Still open:** several live plots beside one animation; one scale for both axes; line or dots, here and in a plot alone; the colour of one curve in a plot alone.
