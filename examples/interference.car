@@ -1,4 +1,5 @@
 # A wave packet meets a wall with two slits: quantum interference, and two checks that it's right.
+# Side by side: one slit open, the other, then both. Only both give stripes.
 # Units: ħ = 2m = grid spacing = 1, so i ∂ψ/∂t = -∇²ψ. All edges are hard walls.
 # Each printed row starts with its kind. 1: mode, step, total probability, probability past the barrier.
 # 2: error after running time backwards. 4: mirror error. 5: detector offset, one slit at a time, both, difference.
@@ -28,12 +29,12 @@ Complex := struct
 (a: Complex) * (b: Complex) := Complex(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re)
 (a: Complex) * (s: f64) := Complex(a.re * s, a.im * s)
 
-# Mode 1 opens the upper slit, 2 the lower, 3 both.
+# Mode 1 opens the lower slit, 2 the upper, 3 both.
 isOpen(x: i64, y: i64, mode: i64) :=
     d := y - 120
-    upper := mode != 2 and -radius <= d + halfGap <= radius
-    lower := mode != 1 and -radius <= d - halfGap <= radius
-    return x != barrier or upper or lower
+    lower := mode != 2 and -radius <= d + halfGap <= radius
+    upper := mode != 1 and -radius <= d - halfGap <= radius
+    return x != barrier or lower or upper
 
 # A smooth packet moving right. It starts entirely left of the wall, and fades to nothing at its own edges.
 packet(x: i64, y: i64) :=
@@ -117,46 +118,83 @@ fill(mode: i64) :=
         for z in mut row do z *= scale
     return tank
 
-# Gives back what the screen saw: the density there, added up over time.
-experiment(mode: i64) :=
-    tank := fill(mode)
-    start := tank.wave.copy()
+Experiment := struct
+    mode: i64
+    tank: Tank
+    seen: List[f64]                       # by the screen, at each y: the density there, added up over time
+    steps: i64 = 0
+
+    step(mut self) :=
+        self.tank.advance(dt)
+        for y in 0 ..< height do self.seen[y] += dt * self.tank.wave[y][screen].density()
+        self.steps += 1
+
+prepare(mode: i64) :=
     seen := []
     for y in 0 ..< height do seen.append(0.0)
+    return Experiment(mode, fill(mode), seen)
 
-    tank.report(mode, 0)
-    for step in 1 .. steps do
-        tank.advance(dt)
-        for y in 0 ..< height do seen[y] += dt * tank.wave[y][screen].density()
-    tank.report(mode, steps)
-
-    # Time run backwards should give the first wave back.
-    if mode == 3 then
-        for step in 1 .. steps do tank.advance(-dt)
+# The probability before and after. Then time run backwards, which should give the first wave back.
+inspect(mut e: Experiment) :=
+    start := fill(e.mode)
+    start.report(e.mode, 0)
+    e.tank.report(e.mode, e.steps)
+    if e.mode == 3 then
+        for step in 1 .. e.steps do e.tank.advance(-dt)
         residual := 0.0
         for y in 0 ..< height do
             for x in 0 ..< width do
-                residual += (tank.wave[y][x] - start[y][x]).density()
+                residual += (e.tank.wave[y][x] - start.wave[y][x]).density()
         print(2, √(residual), decimals = 16)
-    return seen
 
 # Both patterns, scaled to the same total, and their difference. The two single slits should mirror each other.
-compare(upper: List[f64], lower: List[f64], both: List[f64]) :=
+compare(lower: List[f64], upper: List[f64], both: List[f64]) :=
     separateTotal := 0.0
     togetherTotal := 0.0
     mismatch := 0.0
     for y in 0 ..< height do
-        separateTotal += upper[y] + lower[y]
+        separateTotal += lower[y] + upper[y]
         togetherTotal += both[y]
-        mismatch += (upper[y] - lower[height - 1 - y])²
+        mismatch += (lower[y] - upper[height - 1 - y])²
     print(4, √(mismatch), decimals = 16)
     distance := 0.0
     for y in 0 ..< height do
-        separate := (upper[y] + lower[y]) / separateTotal
+        separate := (lower[y] + upper[y]) / separateTotal
         together := both[y] / togetherTotal
         difference := together - separate
         distance += √(difference²) / 2
         print(5, y - 120, separate, together, difference, decimals = 12)
     print(6, distance, decimals = 12)
 
-compare(experiment(1), experiment(2), experiment(3))
+# The wall with its openings: where one piece of it ends and the next starts, from the bottom up.
+wall(mode: i64) :=
+    ends := [-1]
+    for slit in [1, 2] do
+        middle := 120 + (if slit == 1 then -halfGap else halfGap)
+        if mode == slit or mode == 3 then
+            ends.append(middle - radius - 1)
+            ends.append(middle + radius + 1)
+    ends.append(height)
+    pieces := []
+    for i in 0 ..< ends.len() by 2 do pieces.append(line((barrier, ends[i]), (barrier, ends[i + 1])))
+    return overlay(pieces)
+
+# The screen is a green line, which bulges by 6000 times what it has seen. The strongest density shown, 0.0003, is weaker
+# than the wave's own, so the little that gets through is seen.
+drawExperiment(e: Experiment) :=
+    wave := surface(e.tank.wave, w => w.density(), x = 0 .. width - 1, y = 0 .. height - 1, z = 0 .. 0.0003)
+    shapes := [wave, wall(e.mode), box((-1, -1), (width, height))]
+    for y in 1 ..< height do
+        before, here := screen + 6000 * e.seen[y - 1], screen + 6000 * e.seen[y]
+        shapes.append(line((before, y - 1), (here, y), color = (120, 255, 160)))
+    return shapes
+
+stepExperiment(mut e: Experiment) := e.step()
+isDone(e: Experiment) := e.steps >= steps
+
+experiments := [prepare(1), prepare(2), prepare(3)]
+settings := AnimationSettings(x = -3 .. width + 2, y = -3 .. height + 2, width = 1500, height = 480)
+animateAll(experiments, stepExperiment, drawExperiment, settings, until = isDone)
+
+for e in mut experiments do inspect(e)
+compare(experiments[0].seen, experiments[1].seen, experiments[2].seen)

@@ -20,6 +20,7 @@ EXAMPLE_TESTS = (
     "theDrumComesFourTimesCloserAndMovesAsItIsSolved",
     "theIdealGasStaysInItsBoxAndFollowsTheGasLaw",
     "thePlanetsKeepTheirBarycenterStillAndFollowKepler",
+    "theTwoSlitsGiveStripesAndLoseNothing",
 )
 EXAMPLE_SCRIPTS = ("tools/docs_check.py", "tools/test_benchmark.py")
 
