@@ -131,7 +131,18 @@ surface(t.wave, w => w.density(), z = 0 .. 0.0003)     # brighter, so the stripe
 
 **Why:** it is essentially a third axis (the user's reason), so there is nothing new to learn, and it fits numbers far from zero. Weighed: `strongest = 0.0003`, one number, but 280 and 300 then look almost the same. For when it is left out, all drawn: each picture's own strongest number, always bright, but a drum almost flat then looks as strong as at its start; and always said, so a colour means one number through the whole run, but it has to be known before anything is seen. What was chosen has its price: one strong moment dims all that comes after.
 
-**Still open:** blocks or smooth between the points, choosing other colours, and what zero looks like on a light background.
+**The user's choice, the same day, from pictures: it is smooth between the points, with a setting for blocks,** `smooth = false` as a working name:
+
+```
+surface(d.now)                       # the numbers blend from one point to the next
+surface(s.spins, smooth = false)     # each pixel has the nearest point's number
+```
+
+With blocks, those along the edges are cut in half, as the first and the last points lie on the edges (told to the user before the choice).
+
+**Why:** most of what is drawn so is continuous, a drum, a wave, heat, and looks it with few points too. Weighed: blocks when nothing is said, showing only what was calculated, as a magnet's spins need, where smooth puts black lines between up and down; but a coarse drum is then a mosaic.
+
+**Still open:** choosing other colours, and what zero looks like on a light background.
 
 ## Trails
 
