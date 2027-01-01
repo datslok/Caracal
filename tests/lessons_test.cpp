@@ -235,6 +235,40 @@ print(notCloser, watched.steps, watched.time(), error(watched.now) == solve(256)
     }
 }
 
+// The three experiments with slits, animated unseen to their end, 20 steps a picture: no probability is lost, time run
+// backwards gives the first wave back, one slit mirrors the other, and only both open give stripes, strong in the
+// middle and nearly dark beside it, where the single ones together are not.
+TEST(theTwoSlitsGiveStripesAndLoseNothing) {
+    const std::string checks = R"(
+one, other, both := experiments[0].seen, experiments[1].seen, experiments[2].seen
+darkest := 1.0
+for y in 120 .. 150 do
+    share := both[y] / (one[y] + other[y])
+    if share < darkest then darkest = share
+middle := both[120] / (one[120] + other[120])
+print(experiments.len(), experiments[2].steps, 1.9 < middle < 2.1, darkest < 0.1)
+)";
+    std::string example = bytesOf(repoFolder() / "examples" / "interference.car");
+    const std::string made = "AnimationSettings(";
+    REQUIRE(example.find(made) != std::string::npos);
+    example.insert(example.find(made) + made.size(), "framesPerSecond = 1000, speed = 1000 / 3, ");
+    const std::filesystem::path folder = freshFolder("slits_checked");
+    std::ofstream(folder / "slits.car", std::ios::binary) << example << checks;
+    const ProgramRun run =
+        runCaracal(folder, L"run slits.car --set color=never --set timeout=30 --set showWindows=false");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+    // All of the wave after 320 steps, and how much is past the wall: both slits let through twice what one does, but
+    // for what meets in the middle. Then the error after running backwards, and the two single slits' mirror error.
+    for (const std::string line :
+         {"1 1 320 1.000000000000 0.090893359015", "1 2 320 1.000000000000 0.090893359015",
+          "1 3 320 1.000000000000 0.181750157124", "2 0.000000000000", "4 0.000000000000", "3 320 true true"}) {
+        if (run.output.find("\n" + line) == std::string::npos) {
+            test::recordFailure("examples/interference.car", 1, "no line starts with " + line + ":" + run.output);
+        }
+    }
+}
+
 // The particle box tests itself on 1,000 particles: none outside, each as fast as it started, exactly, as a wall only
 // turns a speed round. Then every gas's pressure is within 1% of the gas law's. A leak would end with exit code 102.
 // Animated to its end unseen, at 1,000 frames and 60,000 steps a second.

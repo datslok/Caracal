@@ -90,6 +90,8 @@ class CaracalsProgramsTest(unittest.TestCase):
         wave = self.source("interference", 9)
         self.assertIn("const steps := 9\n", wave)
         self.assertNotIn("compare(", wave)
+        self.assertNotIn("animateAll(", wave)
+        self.assertIn("for step in 1 .. steps do e.step()", wave)
         self.assertNotIn("decimals =", wave)
 
     def test_an_example_without_the_text_to_change_is_told(self):
