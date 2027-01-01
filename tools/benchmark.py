@@ -126,7 +126,7 @@ FLIGHT_SECONDS = 2 * 20 * math.sin(math.pi / 4) / 9.81
 
 
 # The size is the finest grid's steps along a side, from the example's 32 on, each twice the last. Every digit is
-# printed.
+# printed, and nothing animated.
 def drum_sizes(largest):
     size = 32
     while size <= largest:
@@ -135,9 +135,9 @@ def drum_sizes(largest):
 
 
 def drum_source(root, largest):
-    return replaced("membrane", example_text(root, "membrane"),
-                    {"[32, 64, 128, 256, 512]": str(list(drum_sizes(largest))),
-                     "previous / now, decimals = 10": "previous / now"})
+    table = cut_before("membrane", example_text(root, "membrane"), "\n# The drum seen from above")
+    return replaced("membrane", table, {"[32, 64, 128, 256, 512]": str(list(drum_sizes(largest))),
+                                        "previous / now, decimals = 10": "previous / now"})
 
 
 # Every point inside the edge, for the two seconds' worth of steps a grid takes; 16 is the first, before the loop.

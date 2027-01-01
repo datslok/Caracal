@@ -12,17 +12,6 @@ Mode := struct
 
 exact(x: f64, y: f64, t: f64) := Mode(1, 1, 1.0).height(x, y, t) + Mode(3, 2, 0.35).height(x, y, t)
 
-# The drum as it starts: n steps along each side, the edge at rest.
-drum(n: i64) :=
-    u := []
-    for j in 0 .. n do
-        row := []
-        for i in 0 .. n do
-            inside := 0 < i < n and 0 < j < n
-            row.append(if inside then exact(i / n, j / n, 0.0) else 0.0)
-        u.append(row)
-    return u
-
 # One step in time: each point of `old` becomes the next one, from `u` and its four neighbours there.
 advance(mut old: List[List[f64]], u: List[List[f64]], factor: f64) :=
     for j in 1 ..< u.len() - 1 do
@@ -41,14 +30,34 @@ error(u: List[List[f64]]) :=
             total += (u[j][i] - exact(i / n, j / n, 1.0))²
     return √(total) / n
 
-# Steps of half a grid step in time, so (dt/h)² = 1/4. The first gets half of that, as the drum starts at rest.
+Drum := struct
+    now: List[List[f64]]                  # the heights, a row for each y
+    before: List[List[f64]]               # the same, one step earlier
+    steps: i64 = 0
+
+    # Half a grid step in time, so (dt/h)² = 1/4. The first step gets half of that, as the drum starts at rest.
+    step(mut self) :=
+        advance(self.before, self.now, if self.steps == 0 then 0.125 else 0.25)
+        self.before, self.now = self.now, self.before
+        self.steps += 1
+
+    time(self) := self.steps / (2 * (self.now.len() - 1))
+
+# The drum as it starts: n grid steps along each side, the edge at rest.
+drum(n: i64) :=
+    u := []
+    for j in 0 .. n do
+        row := []
+        for i in 0 .. n do
+            inside := 0 < i < n and 0 < j < n
+            row.append(if inside then exact(i / n, j / n, 0.0) else 0.0)
+        u.append(row)
+    return Drum(u.copy(), u)
+
 solve(n: i64) :=
-    u := drum(n)
-    old := u.copy()
-    for step in 1 .. 2 * n do
-        advance(old, u, if step == 1 then 0.125 else 0.25)
-        old, u = u, old
-    return error(u)
+    d := drum(n)
+    for step in 1 .. 2 * n do d.step()
+    return error(d.now)
 
 # Each doubling should make the error about four times smaller.
 previous := solve(16)
@@ -56,3 +65,11 @@ for size in [32, 64, 128, 256, 512] do
     now := solve(size)
     print(size, now, previous / now, decimals = 10)
     previous = now
+
+# The drum seen from above, three times slower than it is, until the window is closed. Up is orange, down is blue.
+stepDrum(mut d: Drum) := d.step()
+drawDrum(d: Drum) := surface(d.now)
+
+watched := drum(256)
+settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = 800, height = 800, speed = 1 / 3)
+animate(watched, stepDrum, drawDrum, settings, time = d => d.time())

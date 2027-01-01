@@ -17,6 +17,7 @@ EXAMPLES = "examples/"
 EXAMPLE_TESTS = (
     "aBrokenLineOfAnExampleGivesOneMessage",
     "everyExampleRunsCleanly",
+    "theDrumComesFourTimesCloserAndMovesAsItIsSolved",
     "theIdealGasStaysInItsBoxAndFollowsTheGasLaw",
     "thePlanetsKeepTheirBarycenterStillAndFollowKepler",
 )
