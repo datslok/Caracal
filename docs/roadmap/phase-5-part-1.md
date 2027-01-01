@@ -118,3 +118,6 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
     - [x] Its colours, chosen from pictures
     - [x] Which number gets the strongest colour: `z`, a third axis
     - [x] Blocks or smooth between the points: smooth, with a setting for blocks
+- [x] `surface` built (shapes.md)
+    - [x] Its tests
+    - [x] The shape itself, its colours drawn by the runtime
