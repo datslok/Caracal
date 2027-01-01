@@ -130,3 +130,4 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
         - [x] A box around the drum, as around every boundary (the user's rule, Jan 1 2027; shapes.md)
         - [x] The three slit experiments side by side, as the gases (the user's choice, Jan 1 2027; BUILDLOG.md)
             - [x] Their tests
+- [x] The slits' animation runs longer, so the pattern is seen (the user's ask, Jan 1 2027): `longer-slits`
