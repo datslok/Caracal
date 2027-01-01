@@ -32,6 +32,13 @@ for p in r.pendulums do points.append((r.time, if p.isGone then nan else p.angle
 
 **Why:** a line is then the same thing in the same colour all the way, and a plot that quietly shows the wrong pendulum is worse than one that stops. Allowing more later breaks no program. Weighed: every line broken at the change and new ones begun, so things come and go freely, but the third pendulum goes on in the second's colour and nothing says so. Left out: joining them by their place in the list, with a false jump as well ([research](../research/CHANGING_LINES.md)).
 
+**The user's choice, Jan 1 2027, from pictures: where no colours are said, each line takes the next of a list:** blue, orange, green, yellow, pink, a brighter green, violet and red, then from the first again. One line is blue as before. **Why:** several lines are mostly asked for to be compared, and the three energies of a pendulum are told apart with nothing written. Weighed: all in one blue, as shapes have one colour, so a hundred pendulums look like one group, but the energies can't be told apart; and shades of one blue from light to dark, which show the order of any number of lines, but neighbours look alike and the last are hard to see on black. Any two neighbours differ for the colour-blind too (checked by a script); three of the eight are pale on white.
+
+Told to the user before the choice:
+
+- **Fewer `colors` than lines start over too,** so `colors = [red]` makes every line red.
+- **An empty list** is as leaving it out.
+
 **The user's choice, Dec 30 2026: the live plot's settings are a `PlotSettings` inside the animation's,** and may be left out (ChatGPT's idea, pasted by the user):
 
 ```
