@@ -22,3 +22,18 @@ Stand-ins, each cell a circle, in `build/kept/plot/surface/` (git doesn't have i
 - **The grid and a function giving each element's number ran for both,** `surface(d.now, h => h)` and `surface(t.wave, z => z.density())`. With `value: T -> f64 = v => v` the drum needs no function. Left out for the wave, the compiler says that `value` gives a `Complex`, not an `f64`.
 - **A function of the place, or of the column and row, can't be written yet:** "keeping a struct holding a list in an unnamed function isn't built yet", a step of phase 6. Both ran with the state handed over beside it, `(d, x, y) => …`.
 - **One fixed scale for the slits** leaves what passed them faint: the wave left of the wall is many times stronger.
+
+## What it costs
+
+As built, processor time a picture in milliseconds, of the 16.7 there are at 60 a second. The window hidden, one surface filling it, a step that does next to nothing; the middle of three runs (`cost_surface.py`, laptop, Jan 1 2027):
+
+| Points | 771 by 771 dots | 1300 by 1300 dots |
+|---|---|---|
+| no surface, one circle | 0.6 | 1.3 |
+| 20 by 20 | 5.3 | 13.3 |
+| 257 by 257 | 5.8 | 14.1 |
+| 257 by 257, blocks | 5.2 | 14.2 |
+| 1000 by 1000 | 14.4 | 23.8 |
+
+- **About 7.5 ns a dot, and some 9 ns a point.** So a surface over a window of 1300 by 1300 leaves little of a picture's time for the simulation.
+- **First built, each dot by itself, it took 11.2 and 30.8 ms** for 257 by 257 points. Working out a cell's numbers once brought 7.8 and 20.6, mixing a colour's parts together the rest.

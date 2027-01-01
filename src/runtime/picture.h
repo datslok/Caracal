@@ -26,6 +26,20 @@ struct Cover {
     int height = 0;
 };
 
+// Numbers shown as colours, row by row from the bottom; `nan` where there is none.
+struct Grid {
+    const double* numbers = nullptr;
+    int columns = 0;
+    int rows = 0;
+};
+
+// The numbers a grid's colours go from and to, and whether those between two points are blended or the nearest's.
+struct GridLook {
+    double low;
+    double high;
+    bool isSmooth;
+};
+
 // Its edges, from the picture's top left corner, in the program's units, which a scaled screen shows as more dots than
 // one.
 struct Box {
@@ -69,6 +83,11 @@ void coverStroke(const Cover& cover, const Stroke& stroke, double scale, double 
 // Mixes the colour into a picture of the cover's size, by how much of each dot is covered.
 void drawCover(const Picture& picture, const Cover& cover, double scale, unsigned int color,
                const Box& clip = everywhere);
+
+// Fills the box with the grid's colours, black at zero or the end nearest to it, its outermost points on the box's
+// edges. Where a number is nan, what was there stays. Otherwise as fillBox; one endlessly large draws nothing.
+void drawGrid(const Picture& picture, const Grid& grid, const Box& box, double scale, const GridLook& look,
+              const Box& clip = everywhere);
 
 // Nothing within the box is covered any longer.
 void clearCover(const Cover& cover, double scale, const Box& box);

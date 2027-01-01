@@ -273,15 +273,15 @@ animate(moved, add, show, settings, until = m => m >= 2, time = m => m)
 
 TEST(severalSimulationsKeepTheirSurfacesZApart) {
     const std::string grids = gridsDrawnBy("surfaceSeveral", R"(
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = 205, height = 100, framesPerSecond = 1000, speed = 1000)
+settings := AnimationSettings(x = 0 .. 20, y = 0 .. 20, width = 410, height = 200, framesPerSecond = 1000, speed = 1000)
 add(mut m: f64) := m += 1
 states := [0.0, 5.0]
 animateAll(states, add, m => surface([[m]]), settings, until = m => m == 1 or m == 6, time = m => m)
 )");
-    CHECK_EQUAL(grids, R"(-3 0.0 0.0 100.0 100.0 0.0 0.0 1
--3 105.0 0.0 205.0 100.0 5.0 5.0 1
--3 0.0 0.0 100.0 100.0 0.0 1.0 1
--3 105.0 0.0 205.0 100.0 5.0 6.0 1
+    CHECK_EQUAL(grids, R"(-3 0.0 0.0 200.0 200.0 0.0 0.0 1
+-3 210.0 0.0 410.0 200.0 5.0 5.0 1
+-3 0.0 0.0 200.0 200.0 0.0 1.0 1
+-3 210.0 0.0 410.0 200.0 5.0 6.0 1
 )");
 }
 
@@ -329,10 +329,11 @@ animate(moved, add, show, settings, until = m => true, time = m => m)
 
 TEST(aSurfaceWithoutPointsDrawsNothing) {
     for (const std::string rows : {"[]", "[[], []]"}) {
-        const std::string drawn = drawnBy("surfaceEmpty", counted + "rows: List[List[f64]] = " + rows + R"(
+        const std::string program = counted + "rows: List[List[f64]] = " + rows + R"(
 show(r: List[List[f64]]) := surface(r)
 animate(rows, r => print(7), show, settings, until = r => true)
-)");
+)";
+        const std::string drawn = toldBy("surfaceEmpty", program, toldFunctions, false, false);
         CHECK(drawn.starts_with(pictureStart + "1000.0\n"));
     }
 }

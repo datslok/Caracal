@@ -83,7 +83,7 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 
 ## A coloured surface
 
-**The user's choice, Jan 1 2027: a surface is given as a grid, and a function giving each point's number;** `surface` is its working name. Not built yet:
+**The user's choice, Jan 1 2027: a surface is given as a grid, and a function giving each point's number;** `surface` is its working name. Built the same day:
 
 ```
 surface(d.now)                          # a drum's heights, numbers already
@@ -142,6 +142,15 @@ With blocks, those along the edges are cut in half, as the first and the last po
 
 **Why:** most of what is drawn so is continuous, a drum, a wave, heat, and looks it with few points too. Weighed: blocks when nothing is said, showing only what was calculated, as a magnet's spins need, where smooth puts black lines between up and down; but a coarse drum is then a mosaic.
 
+As built, told to the user, not reviewed:
+
+- **Rows of different lengths stop the program,** and so do bounds that run backwards. A grid with no points draws nothing.
+- **A point that is `nan` leaves a gap,** what lies under it seen; where it is smooth, all the way to the points around it. One that is `inf` is as strong as `z` lets it be, and doesn't stretch `z`.
+- **Only what is shown stretches `z`,** not the steps between two pictures. Each surface has its own, known by the surfaces' order, and keeps it when it isn't drawn for a while; a second `animate` starts anew.
+- **Where all numbers are one and the same, all is black.**
+- **A trail lies over the surfaces that are under every other shape,** else a surface filling the view would hide it. Under all other shapes, as before.
+- **More points than pixels:** each pixel asks the points nearest to it, so what is finer than a pixel may be missed.
+
 **Still open:** choosing other colours, and what zero looks like on a light background.
 
 ## Trails
@@ -171,7 +180,7 @@ Told to the user before the go:
 
 As built, told to the user, not reviewed:
 
-- **All trails of a simulation lie below all its shapes.**
+- **All trails of a simulation lie below all its shapes,** but [over a surface](#a-coloured-surface) under them all.
 - **Where a trail crosses itself it is no brighter,** nor where it crosses the next one of the same colour. One of another colour lies on top.
 - **Without a `time`,** 60 steps are 1, as in `animate`.
 - **A shape whose place is `nan` leaves a gap,** and one that jumps leaves a straight line.

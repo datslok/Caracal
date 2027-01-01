@@ -35,6 +35,15 @@ Part partWithin(int width, int height, const Box& clip, double scale) {
             .bottom = edgeAt(clip.bottom * scale, 0, height)};
 }
 
+// The dots that a box fills.
+Part partOf(const Picture& picture, const Box& box, double scale, const Box& clip) {
+    const Part part = partWithin(picture.width, picture.height, clip, scale);
+    return {.left = edgeAt(box.left * scale, part.left, part.right),
+            .top = edgeAt(box.top * scale, part.top, part.bottom),
+            .right = edgeAt(box.right * scale, part.left, part.right),
+            .bottom = edgeAt(box.bottom * scale, part.top, part.bottom)};
+}
+
 void fillRow(unsigned int* dots, int from, int to, unsigned int color) {
     for (int column = from; column < to; ++column) {
         dots[column] = color;
@@ -193,6 +202,72 @@ void eachDotOf(const Stroke& stroke, double scale, const Part& part, const Shade
     }
 }
 
+// A colour's three parts apart in one number, 21 bits each, so that two colours are mixed in one go and not part by
+// part as `mixed` does: a surface has a colour to mix for every dot of the window.
+constexpr int partBits = 21;
+
+constexpr unsigned long long spread(unsigned int color) {
+    return static_cast<unsigned long long>(color >> 16 & 0xFF) << 2 * partBits |
+           static_cast<unsigned long long>(color >> 8 & 0xFF) << partBits | (color & 0xFF);
+}
+
+// A grid's colours at zero, a third, two thirds and all of the strongest (docs/design/shapes.md).
+constexpr unsigned long long fire[] = {spread(0x000000), spread(0x96190A), spread(0xFF8214), spread(0xFFF5BE)};
+constexpr unsigned long long ice[] = {spread(0x000000), spread(0x0F3296), spread(0x3CAAFF), spread(0xEBFAFF)};
+constexpr int colorSteps = 3;
+
+// From -1, the strongest ice, to 1, the strongest fire.
+unsigned int fireOrIce(double strength) {
+    const unsigned long long* colors = strength < 0 ? ice : fire;
+    const double place = colorSteps * __builtin_fabs(strength);
+    const int below = place < colorSteps ? static_cast<int>(place) : colorSteps - 1;
+    // In 4,096ths, which leaves each part room in its bits.
+    constexpr int shareBits = 12;
+    constexpr unsigned long long whole = 1 << shareBits;
+    constexpr unsigned long long halves = (1ull << 2 * partBits | 1ull << partBits | 1) * (whole / 2);
+    const auto share = static_cast<unsigned long long>(static_cast<int>((place - below) * whole + 0.5));
+    const unsigned long long sum = colors[below] * (whole - share) + colors[below + 1] * share + halves;
+    const auto part = [sum](int shift) { return static_cast<unsigned int>(sum >> (shift + shareBits) & 0xFF); };
+    return part(2 * partBits) << 16 | part(partBits) << 8 | part(0);
+}
+
+// The two of a grid's rows or columns that a place lies between, and how far it is towards the second; one alone where
+// the numbers aren't blended.
+struct Between {
+    int first;
+    int second;
+    double part;
+};
+
+// How a grid's rows or columns lie over the picture's dots: where the first dot's middle is, counted in them, and how
+// far it is to the next dot's. Worked out once, as a division for every dot would take most of the time.
+struct GridSide {
+    double start;
+    double step;
+    int last;
+};
+
+Between betweenAt(const GridSide& side, int dot, bool isSmooth) {
+    const int last = side.last;
+    const double place = larger(0, smaller(side.start + side.step * dot, last));
+    if (!isSmooth) {
+        const int nearest = static_cast<int>(place + 0.5);
+        return {.first = nearest, .second = nearest, .part = 0};
+    }
+    const int first = static_cast<int>(place);
+    return {.first = first, .second = first < last ? first + 1 : last, .part = place - first};
+}
+
+// Kept so that endless ones can be blended; nan stays nan.
+double blendable(double number) {
+    constexpr double most = 1e300;
+    return number > most ? most : number < -most ? -most : number;
+}
+
+double blended(double first, double second, double part) {
+    return first * (1 - part) + second * part;
+}
+
 } // namespace
 
 unsigned int colorOf(long long red, long long green, long long blue) {
@@ -205,14 +280,57 @@ void fillBox(const Picture& picture, const Box& box, double scale, unsigned int 
     if (!hasSize) {
         return;
     }
-    const Part part = partWithin(picture.width, picture.height, clip, scale);
-    const int left = edgeAt(box.left * scale, part.left, part.right);
-    const int right = edgeAt(box.right * scale, part.left, part.right);
-    const int top = edgeAt(box.top * scale, part.top, part.bottom);
-    const int bottom = edgeAt(box.bottom * scale, part.top, part.bottom);
-    for (int row = top; row < bottom; ++row) {
+    const Part part = partOf(picture, box, scale, clip);
+    for (int row = part.top; row < part.bottom; ++row) {
         unsigned int* dots = picture.dots + static_cast<long long>(row) * picture.width;
-        fillRow(dots, left, right, color);
+        fillRow(dots, part.left, part.right, color);
+    }
+}
+
+void drawGrid(const Picture& picture, const Grid& grid, const Box& box, double scale, const GridLook& look,
+              const Box& clip) {
+    const double width = box.right - box.left;
+    const double height = box.bottom - box.top;
+    // False for nan too.
+    const bool hasSize = width > 0 && height > 0 && __builtin_isfinite(width) && __builtin_isfinite(height);
+    if (!hasSize || grid.columns < 1 || grid.rows < 1) {
+        return;
+    }
+    const double darkest = larger(look.low, smaller(0, look.high));
+    const double strongest = larger(look.high - darkest, darkest - look.low);
+    const int lastColumn = grid.columns - 1;
+    const int lastRow = grid.rows - 1;
+    const GridSide across = {.start = (0.5 / scale - box.left) / width * lastColumn,
+                             .step = lastColumn / (width * scale),
+                             .last = lastColumn};
+    const GridSide up = {
+        .start = (box.bottom - 0.5 / scale) / height * lastRow, .step = -lastRow / (height * scale), .last = lastRow};
+    const Part part = partOf(picture, box, scale, clip);
+    for (int row = part.top; row < part.bottom; ++row) {
+        const Between rows = betweenAt(up, row, look.isSmooth);
+        const double* lower = grid.numbers + static_cast<long long>(rows.first) * grid.columns;
+        const double* upper = grid.numbers + static_cast<long long>(rows.second) * grid.columns;
+        const auto numberIn = [&](int column) {
+            return blended(blendable(lower[column]), blendable(upper[column]), rows.part);
+        };
+        unsigned int* dots = picture.dots + static_cast<long long>(row) * picture.width;
+        // Of the two columns the dots lie between, asked for only when they change.
+        int first = -1;
+        double left = 0;
+        double right = 0;
+        for (int column = part.left; column < part.right; ++column) {
+            const Between columns = betweenAt(across, column, look.isSmooth);
+            if (columns.first != first) {
+                first = columns.first;
+                left = numberIn(columns.first);
+                right = numberIn(columns.second);
+            }
+            const double number = blended(left, right, columns.part);
+            if (!__builtin_isnan(number)) {
+                const double kept = larger(look.low, smaller(number, look.high));
+                dots[column] = fireOrIce(strongest > 0 ? (kept - darkest) / strongest : 0);
+            }
+        }
     }
 }
 

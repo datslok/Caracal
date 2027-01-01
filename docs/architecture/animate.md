@@ -1,6 +1,6 @@
 # Animations
 
-Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/live_plot_test.cpp`, `tests/trails_test.cpp`, `tests/animation_helpers.h`, `tests/told_window.h`
+Covers: `src/runtime/animate.car`, `src/program/joined_files.h`, `tests/animate_test.cpp`, `tests/live_plot_test.cpp`, `tests/trails_test.cpp`, `tests/surface_test.cpp`, `tests/animation_helpers.h`, `tests/told_window.h`
 
 How `animate(state, step, draw, settings)` and `animateAll`, for a list of states, work ([what was decided](../design/animations.md), [its shapes](../design/shapes.md), [its live plot](../design/live-plot.md), [research](../research/PLOTS.md)). It is Caracal code over the built-in window, and a file apart for the same reason as `window.car` ([desktop-window.md](desktop-window.md)).
 
@@ -8,18 +8,18 @@ How `animate(state, step, draw, settings)` and `animateAll`, for a list of state
 
 - **When:** the program names `animate` or `animateAll` anywhere, and no line of it outside every block defines that one, a function too (`definesForAll`, `src/pipeline/joined_files.cpp`). A field, a method or a variable inside a function called so keeps nothing out, and one of the program's own leaves the other built in.
 - **`window.car` comes with it,** also when the program has a `Window` of its own, which `animate.car` doesn't see.
-- **The names a program gets** are listed in `joined_files.h`: `animate`, `animateAll`, `overlay`, `line`, `circle`, `dots`, `box`, `Picture`, `AnimationSettings`, `PlotSettings`. Anything else, as `Stroke`, is the file's own.
+- **The names a program gets** are listed in `joined_files.h`: `animate`, `animateAll`, `overlay`, `line`, `circle`, `dots`, `box`, `surface`, `Picture`, `AnimationSettings`, `PlotSettings`. Anything else, as `Stroke`, is the file's own.
 - **They yield** (`Binding::yields`): whatever the program calls so, a const, a function, a parameter or a loop's variable, hides them, as `Scopes::findTaken` gives none for such a name where one asks whether a name is taken.
 - **Cost:** a program without the names pays two lookups.
 
 ## The loop
 
-- **A `Picture` is a list of strokes,** lines with round ends, a circle and a dot being one of no length, a box four. Each says whether its radius is in pixels, as a line's and a dot's are, or in the simulation's units, as a circle's (`radiusInPixels`); only the second is scaled with the view. `overlay` puts the lists after each other. What `draw` gives, one picture or a list of them ([`Picture*`](one-or-many.md)), is drawn in its order (`drawInView`).
+- **A `Picture` is a list of strokes,** and one of [surfaces](#surfaces): lines with round ends, a circle and a dot being one of no length, a box four. Each says whether its radius is in pixels, as a line's and a dot's are, or in the simulation's units, as a circle's (`radiusInPixels`); only the second is scaled with the view. `overlay` puts the lists after each other. What `draw` gives, one picture or a list of them ([`Picture*`](one-or-many.md)), is drawn in its order (`drawRun`).
 - **Counted, not timed** (`catchUp`, the same for one and for each of several, which a `Run` holds the start, steps and end of): picture number `n` is due `n * speed / framesPerSecond` seconds into the animation. Steps are taken until the simulation's clock is there; without a clock, until 60 for each such second (`stepsPerSecond`) are. The window's own beat makes it real time.
 - **The first picture comes before any step,** and the last one shows the state `until` was true for.
 - **The views' places** (`layOut`), once an animation: every number of columns up to the number of simulations is tried, and the one with the largest scale kept, a single one being one column. The gap is a part of the view (`gapPart`), not of the window, so there is room however many there are. The cost grows with the number of simulations.
-- **A view** (`viewOf`, `drawInView`): the whole window is filled with the `background` once a picture, then each view's shapes are drawn with the window clipped to its place (`caracalWindowClip`), so none reaches into the next view or beside it.
-- **A shape given no colour** holds `noColor`, a red no calculation lands on, since a colour faded past black may be below 0. It is made before the settings are known, so `drawInView` puts in the settings' colour, or black or white by the background (`shapeColor`), asked once a picture.
+- **A view** (`viewOf`, `drawRun`): the whole window is filled with the `background` once a picture, then each view's shapes are drawn with the window clipped to its place (`caracalWindowClip`), so none reaches into the next view or beside it.
+- **A shape given no colour** holds `noColor`, a red no calculation lands on, since a colour faded past black may be below 0. It is made before the settings are known, so `drawRun` puts in the settings' colour, or black or white by the background (`shapeColor`), asked once a picture.
 - **Its window is closed at the end** (`caracalWindowClose`), and its place and number go to the next one opened, so a program may animate any number of times.
 
 ## Trails
@@ -28,8 +28,15 @@ How `animate(state, step, draw, settings)` and `animateAll`, for a list of state
 - **`draw` is asked after every step** while there is a trail (`catchUp`), and once a picture while there is none, so a program without trails pays nothing.
 - **Thinned as it is kept,** unlike the plot's points: a view never changes its scale, so a `Stretch` that takes in the points as they come, a twentieth of a pixel off at most, is final. A `Trail` is a list of straight pieces with their times, and the one being drawn out.
 - **Its oldest end lies within a piece,** placed as if the piece had been flown at an even speed. So a piece lasts at most 1/32 of the trail's length (`trailPieces`), or a falling ball's trail, one straight line, would end in the wrong place. With `trail = inf` nothing is cut and nothing limits a piece.
-- **Drawn before the shapes** (`drawTrails`), in the window's own [cover for trails](desktop-window.md#trails), once for each colour that follows another. The colour is the shape's, 0.43 of the way from the background (`trailStrength`).
+- **Drawn right before the first stroke** (`drawTrails`), so over a surface under them all, in the window's own [cover for trails](desktop-window.md#trails), once for each colour that follows another. The colour is the shape's, 0.43 of the way from the background (`trailStrength`).
 - **Cost:** a picture grows with the pieces shown and the steps it takes, `trail = inf` with the whole run ([measured](../research/TRAILS.md#what-it-costs)).
+
+## Surfaces
+
+- **A `Surface` holds its numbers in one list,** row by row, `value` asked once for each point where `surface` is called. `strokesBelow` says how many of its picture's strokes come before it, so the order is kept without one type for both, and a picture of a million strokes pays for no surface. `overlay` counts it on.
+- **The colours are chosen when it is drawn,** not made, as `z` left out depends on what was shown before: each `Run` keeps, for each surface by its order, an `Axis` holding the lowest and highest number so far (`shown`).
+- **The numbers are handed to the window one at a time** (`drawSurface`), as its functions take numbers only, and [the window](desktop-window.md#a-grid-of-numbers) colours the dots.
+- **Cost:** a picture grows with the points and with the dots covered ([measured](../research/COLOURED_SURFACES.md#what-it-costs)).
 
 ## The live plot
 

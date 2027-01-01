@@ -114,7 +114,7 @@
 | [research/LONG_LIVE_PLOT.md](research/LONG_LIVE_PLOT.md) | Drawing a live plot of very many points: ways of thinning tried on a phase portrait, with times; how an axis grows; what following costs |
 | [research/PLOTS.md](research/PLOTS.md) | How a plot is written: who keeps a live plot's points in five tools, the pendulum beside its plot tried both ways, what many points cost |
 | [research/TRAILS.md](research/TRAILS.md) | Trails behind moving things: who keeps them in four tools, the planets tried with none, all and the newest year, why one point a picture is too few |
-| [research/COLOURED_SURFACES.md](research/COLOURED_SURFACES.md) | A grid of numbers shown as colours: what four tools are given, where it lies, its first row; the drum and the slits tried three ways |
+| [research/COLOURED_SURFACES.md](research/COLOURED_SURFACES.md) | A grid of numbers shown as colours: what four tools are given, where it lies, its first row; the drum and the slits tried three ways; what it costs |
 | [research/WRITTEN_LISTS.md](research/WRITTEN_LISTS.md) | Does a written list convert its elements to the type it is given: C#, Java, Go, Rust, C++, Swift; what Caracal did before |
 | [research/STRUCT_AS_TUPLE.md](research/STRUCT_AS_TUPLE.md) | May a `Vec2` pass where `(x: f64, y: f64)` is expected: Go, TypeScript, D, Scala, C#, Swift, Nim, Zig; what Caracal does today; what follows from decided rules |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |

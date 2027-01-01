@@ -54,8 +54,9 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 
 - [ ] Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md)
     - [ ] The drum and the two slits moving on screen, their calculations and checks kept
-        - [ ] `surface` built
+        - [x] `surface` built (shapes.md)
             - [x] Its tests
+            - [x] The shape itself, its colours drawn by the runtime
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [ ] Decide first: the number of points changing while it runs, an error or not
     - [ ] Decide: several live plots beside one animation; dots instead of a line
@@ -120,6 +121,7 @@ A phase of its own, as it may grow a lot once we go looking (the user's choice, 
 - [ ] A function changing what a call of itself gives back, `down(fleet, n - 1).fuel = 1` in `down`, no type written
 - [ ] A mistake in `mass := 0.0 $` also calls `mass` ambiguous in a struct's `check mass > 0` (structs.md)
 - [ ] A struct with a broken line, set, returned or put in a list as an `(x, y)`, gives a second message
+- [ ] `for other in xs`, `other` a function's name, then `all.append(n)` in a second loop: the compiler crashes
 - [ ] The help for `x.start` on a `T` offers an interface with `start`, which no interval fits (intervals.md)
 - [ ] Fix: `at(g, 0) = x` in a function with a `[T]`, refused when `at` gives back a bare `T`
 - [ ] `cell(u, 0) = cell(u, 1)`, `middle(u)[0] += middle(u)[1]`: refused, though `u` keeps its size
