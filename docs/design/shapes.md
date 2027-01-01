@@ -151,6 +151,8 @@ As built, told to the user, not reviewed:
 - **A trail lies over the surfaces that are under every other shape,** else a surface filling the view would hide it. Under all other shapes, as before.
 - **More points than pixels:** each pixel asks the points nearest to it, so what is finer than a pixel may be missed.
 
+**The user's choice, Jan 1 2027: its speed is fine for now,** one processor core colouring every dot, as only the basics are wanted here ([measured](../research/COLOURED_SURFACES.md#what-it-costs)). Several dots at a time, all the cores or the graphics card wait.
+
 **Still open:** choosing other colours, and what zero looks like on a light background.
 
 ## Trails
