@@ -1,6 +1,6 @@
 # The window on the screen
 
-Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/joined_files.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`
+Covers: `src/runtime/desktop_window.cpp`, `src/runtime/picture.cpp`, `src/runtime/window.car`, `src/pipeline/joined_files.cpp`, `src/check/desktop_window.cpp`, `src/lower/desktop_window.cpp`, `src/program/window_functions.h`, `tests/desktop_window_test.cpp`, `tools/photo.py`, `tools/test_photo.py`
 
 How a program gets `Window(480, 480)` ([what was decided](../design/window.md), [research](../research/GAME_WINDOW.md)). The compiler also calls slices windows ([windows.md](windows.md)); this one is called the desktop window throughout.
 
@@ -67,6 +67,16 @@ For [an animation's surfaces](animate.md#surfaces). `caracalWindowStartGrid` beg
 - Windows makes no window narrower than its title bar needs, about 130 units; the rest of the inside is then black.
 - A slanted line with an end 10^16 dots away is drawn up to 2 dots beside its place, as an `f64` has no digits left for it; at 10^15, a tenth of a dot.
 - The window answers only during `show` ([why](../design/window.md)).
+
+## Photographed unseen
+
+`python -I tools/photo.py <program.car> <seconds> [seconds ...]` writes what a program's window shows at those moments to `build/photos/`, with nothing seen on the screen: Claude's windows popped up over the user's game (their ask, Jan 1 2027).
+
+- **Made hidden, then shown outside:** Windows gives only black for a hidden window. So the tool builds with `showWindows` off, moves the window to -30,000 by -30,000 and shows it there, as a tool's window, which has no button in the taskbar, and as one never active, so it takes no keys.
+- **Only its own program's window,** found by its process, never the user's copy.
+- **The program is always stopped,** after the last picture, on any error, and by a timer if it hangs.
+- **The seconds are real ones,** from the program's start, so a slow moment gives an earlier picture.
+- **Weighed:** saving the picture from inside the program, as GameEngine's `screenshot` command does, exact to the frame, but the runtime would then need a way to write files for this alone.
 
 ## Tests
 
