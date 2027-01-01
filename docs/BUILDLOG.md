@@ -232,3 +232,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Standard Python only:** the trial used Anaconda's pywin32 and PIL, which MSYS2's Python hasn't.
 - **Planted:** seven bugs, all caught.
 - **No blind reader:** tools, no rule of the language.
+
+### `several-lines` (Jan 1 2027)
+
+- **Several lines in the live plot,** `plot = p => [(…), (…)]`, and `colors` ([live-plot.md](design/live-plot.md)). Both choices were the user's, from pictures: another number of points stops the program, and lines said no colours take the next of eight.
+- **The spelling chosen didn't compile as planned:** a list of unnamed points is refused where named ones, `(x: f64, y: f64)*`, are asked, though one unnamed point is taken. `plot` asks for `(f64, f64)*` instead. Points of whole numbers in a list stay refused: on the roadmap, phase 7.
+- **A curve of the window for each colour,** not each line, as each costs the window's size ([measured](architecture/animate.md#the-live-plot)). Tried on paper and dropped: all lines in one picture kept with its colours, where a line drawn anew would change which lies above.
+- **A list in `PlotSettings` makes the settings moved, not copied.** Two test programs had to change: one gave its settings as the thing animated too, one stored a `PlotSettings` it was lent.
+- **The first measurement was of an empty frame:** at 1,000 pictures a second the plot's empty first second is the first 1,000.
+- **Planted:** nine bugs, all caught.
+- **No blind reader:** an argument of `animate`'s, no rule of the language.

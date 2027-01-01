@@ -2,7 +2,7 @@
 
 Part of [Caracal's design](../DESIGN.md): what `animate` plots while [a simulation is shown moving](animations.md). Every decision here is the user's, made on Dec 30 2026 unless it says otherwise. A plot alone: [plotting](plotting.md).
 
-**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Built Dec 31 2026, one line for one simulation:
+**The user's choice, Dec 30 2026: a live plot beside the picture is asked for with `plot`, and Caracal keeps its points.** Built Dec 31 2026, for one simulation:
 
 ```
 animate(pendulum, stepPendulum, drawPendulum, settings, time = p => p.time, plot = p => (p.time, p.angle))
@@ -43,6 +43,7 @@ As built, told to the user, not reviewed:
 
 - **The lines share both axes,** which fit them all, and a later colour lies above an earlier one.
 - **A list of points needs decimals:** `[(m.time, m.hits), …]` with a whole number `hits` is refused, `m.hits * 1.0` is taken, though one line takes either (phase 7).
+- **The settings hold a list now,** so they are lent and moved, not copied: a function that puts a `PlotSettings` it was given into an `AnimationSettings` says `keep`, which the message tells.
 
 **The user's choice, Dec 30 2026: the live plot's settings are a `PlotSettings` inside the animation's,** and may be left out (ChatGPT's idea, pasted by the user):
 

@@ -55,6 +55,7 @@ Quick and basic, so the examples can be watched (the user's choice, Dec 29 2026)
 - [ ] Several lines in the live plot, `[(x, y), (x, z)]` (live-plot.md)
     - [x] Decided: the number of points changing while it runs stops the program (live-plot.md)
     - [x] Several lines, each in a colour of its own, `colors` in `PlotSettings`, and the stop
+    - [x] Their cost measured, and their tests quicker: the animations compared are one program
     - [x] Decided: each line the next colour of a list of eight, where no `colors` are said (live-plot.md)
     - [ ] Decide: several live plots beside one animation; dots instead of a line
     - [ ] Decide: one scale for both axes, so a circle is round and a planet's path true (live-plot.md)
