@@ -109,3 +109,12 @@ Moved here from `ROADMAP.md` by `tools/roadmap.py`, each under the steps it belo
 **Phase 5**
 
 - [x] Only examples changed: the suite runs what reads them, nothing else (testing.md)
+
+**Animations, before a plot alone (the user's choice, Dec 30 2026; animations.md) > The drum and the two slits moving on screen, their calculations and checks kept**
+
+- [x] Decide first, researched: how a coloured surface is drawn in `animate` (shapes.md)
+    - [x] What it is given: a grid, and a function giving each point's number
+    - [x] Where it lies, and whether that may be left out
+    - [x] Its colours, chosen from pictures
+    - [x] Which number gets the strongest colour: `z`, a third axis
+    - [x] Blocks or smooth between the points: smooth, with a setting for blocks
