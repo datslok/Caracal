@@ -68,8 +68,9 @@ for size in [32, 64, 128, 256, 512] do
 
 # The drum seen from above, three times slower than it is, until the window is closed. Up is orange, down is blue.
 stepDrum(mut d: Drum) := d.step()
-drawDrum(d: Drum) := surface(d.now)
+drawDrum(d: Drum) := [surface(d.now, x = 0 .. 1, y = 0 .. 1), box((0, 0), (1, 1))]
 
+# A little more than the drum, so the box around it, where it is held still, is seen whole.
 watched := drum(256)
-settings := AnimationSettings(x = 0 .. 1, y = 0 .. 1, width = 800, height = 800, speed = 1 / 3)
+settings := AnimationSettings(x = -0.03 .. 1.03, y = -0.03 .. 1.03, width = 800, height = 800, speed = 1 / 3)
 animate(watched, stepDrum, drawDrum, settings, time = d => d.time())
