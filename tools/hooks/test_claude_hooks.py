@@ -1143,12 +1143,12 @@ class EndToEnd(unittest.TestCase):
 
     # A window that would show is blocked through the commands check, its program found from the call's own folder.
     def test_shown_window_blocks(self):
-        line = "nice -n 10 caracal run examples/snake.car --set runName=claude"
-        for folder in [REPO_ROOT, REPO_ROOT / "examples"]:
-            asked = line if folder == REPO_ROOT else line.replace("examples/", "")
-            result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": asked}, "cwd": str(folder)})
-            self.assertEqual(result.returncode, 2)
-            self.assertIn("snake.car opens a window", result.stderr)
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "game.car").write_text("window := Window(300, 200)\n", encoding="utf-8")
+            line = "nice -n 10 caracal run game.car --set runName=claude"
+            result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": line}, "cwd": folder})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("game.car opens a window", result.stderr)
 
     # A heredoc with a backslash is blocked through the commands check.
     def test_heredoc_backslash_blocks(self):
