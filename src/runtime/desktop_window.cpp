@@ -169,6 +169,14 @@ void freeCovers(DesktopWindow& window) {
     window.trailsBox = nowhere;
 }
 
+void freeGrid(DesktopWindow& window) {
+    if (window.gridNumbers != nullptr) {
+        windowsCalls.free(window.gridNumbers, 0, memoryRelease);
+    }
+    window.gridNumbers = nullptr;
+    window.gridRoom = 0;
+}
+
 // Both pictures at a screen's scale, or false with the old ones kept when there is no memory for them.
 bool takeScale(DesktopWindow& window, unsigned int dotsAnInch) {
     const double scale = dotsAnInch / plainDotsAnInch;
@@ -217,6 +225,7 @@ void close(DesktopWindow& window) {
     freePicture(window.drawn);
     freePicture(window.shown);
     freeCovers(window);
+    freeGrid(window);
 }
 
 long long handleMessage(WindowHandle handle, unsigned int message, unsigned long long word, long long data) {
@@ -467,6 +476,44 @@ void caracalWindowDrawTrail(long long number, long long red, long long green, lo
         clearCover(window->trails, window->scale, window->trailsBox);
         window->trailsBox = nowhere;
     }
+}
+
+void caracalWindowStartGrid(long long number, long long columns, long long rows) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window == nullptr || window->handle == nullptr) {
+        return;
+    }
+    const long long points = columns * rows;
+    if (points > window->gridRoom) {
+        freeGrid(*window);
+        window->gridNumbers = static_cast<double*>(windowsCalls.allocate(
+            nullptr, static_cast<unsigned long long>(points) * sizeof(double), memoryReserveAndCommit, pageReadWrite));
+        // With no memory for it, it is never drawn.
+        window->gridRoom = window->gridNumbers != nullptr ? points : 0;
+    }
+    window->gridCount = 0;
+    window->gridColumns = static_cast<int>(columns);
+    window->gridRows = static_cast<int>(rows);
+}
+
+void caracalWindowAddToGrid(long long number, double value) {
+    DesktopWindow* window = desktopWindow(number);
+    if (window != nullptr && window->gridCount < window->gridRoom) {
+        window->gridNumbers[window->gridCount++] = value;
+    }
+}
+
+void caracalWindowDrawGrid(long long number, double left, double top, double right, double bottom, double low,
+                           double high, long long smooth) {
+    const DesktopWindow* window = desktopWindow(number);
+    // A closed one has none.
+    if (window == nullptr || window->gridNumbers == nullptr ||
+        window->gridCount < static_cast<long long>(window->gridColumns) * window->gridRows) {
+        return;
+    }
+    drawGrid(window->drawn, {.numbers = window->gridNumbers, .columns = window->gridColumns, .rows = window->gridRows},
+             {.left = left, .top = top, .right = right, .bottom = bottom}, window->scale,
+             {.low = low, .high = high, .isSmooth = smooth != 0}, window->clip);
 }
 
 int caracalWindowPressed(long long number, long long key) {

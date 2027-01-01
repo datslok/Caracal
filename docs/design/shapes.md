@@ -81,6 +81,78 @@ Its thickness and colour are a line's, 2 pixels and the shapes' colour when left
 - **`box(corner, opposite, thickness, color)`,** any two opposite corners, in either order.
 - **Its lines have their middle on the box's sides,** as every line on its ends, so a box as large as the view shows only the inner half of them: a view a little larger shows them whole.
 
+## A coloured surface
+
+**The user's choice, Jan 1 2027: a surface is given as a grid, and a function giving each point's number;** `surface` is its working name. Built the same day:
+
+```
+surface(d.now)                          # a drum's heights, numbers already
+surface(t.wave, z => z.density())       # a wave of complex numbers
+```
+
+**Why:** a simulation on a surface has a grid already, each point worked out from its neighbours (the user's reason). Weighed: a function of the place, `(x, y) => …`, but on a screen of so many pixels that only makes such a grid; and the numbers of columns and rows with a function of both, for a grid stored in another way, but the size is then written by hand ([research](../research/COLOURED_SURFACES.md)).
+
+**A formula gets no way of its own, later either** (the user's choice, the same day): the program fills a grid from it and hands that over.
+
+**The user's choice, the same day: where it lies may be left out, and it then fills the view:**
+
+```
+surface(d.now)                            # from edge to edge of the view
+surface(d.now, x = 0 .. 1, y = 0 .. 1)    # where it is said to lie
+```
+
+- **In a view larger than the surface it is stretched, with no message,** until `x` and `y` are said.
+- **`x` and `y` are written as in the settings,** the first and the last points lie exactly on the edges, and the first row is at the bottom, as `y` grows upwards (told to the user before the choice).
+
+**Why:** the whole surface is usually what is looked at, and the settings say the same numbers already. Weighed: always said, so it never lies in the wrong place by accident, but the same numbers are then written twice. Left out: a point for each 1 of the simulation's units, which fits the slits, but of a drum 1 wide only a corner is then seen.
+
+**The user's choice, the same day, from pictures: its colours are fire and ice when none are said.** Zero is black; above it dark red, orange, then pale yellow, below it dark blue, light blue, then nearly white:
+
+| Part of the strongest | Above zero | Below zero |
+|---|---|---|
+| 0 | (0, 0, 0) | (0, 0, 0) |
+| a third | (150, 25, 10) | (15, 50, 150) |
+| two thirds | (255, 130, 20) | (60, 170, 255) |
+| all | (255, 245, 190) | (235, 250, 255) |
+
+**Why:** it looks cool (the user's reason), and the colour changes along with the brightness, so what is weak is seen and the peaks keep their shape. Weighed, all drawn with the drum and the slits: red and blue, the calmest, but what passes the slits is hard to see; and white and blue, like the white dots and lines, but white looks much stronger than blue.
+
+**The user's choice, the same day: which numbers the colours cover is said as a third axis, `z`,** their own idea, from where to where as `x` and `y` are:
+
+```
+surface(d.now)                                         # z grows to fit what has been shown
+surface(d.now, z = -1.2 .. 1.2)
+surface(t.wave, w => w.density(), z = 0 .. 0.0003)     # brighter, so the stripes behind the slits are seen
+```
+
+- **Left out, it grows to fit all the numbers shown so far,** and never shrinks.
+- **Black is zero where `z` holds zero,** else the end nearest to it: with `z = 280 .. 300`, 280 is black and 300 the brightest.
+- **A number outside `z` gets the colour of the nearest end.** This and the line above were told to the user before the choice.
+
+**Why:** it is essentially a third axis (the user's reason), so there is nothing new to learn, and it fits numbers far from zero. Weighed: `strongest = 0.0003`, one number, but 280 and 300 then look almost the same. For when it is left out, all drawn: each picture's own strongest number, always bright, but a drum almost flat then looks as strong as at its start; and always said, so a colour means one number through the whole run, but it has to be known before anything is seen. What was chosen has its price: one strong moment dims all that comes after.
+
+**The user's choice, the same day, from pictures: it is smooth between the points, with a setting for blocks,** `smooth = false` as a working name:
+
+```
+surface(d.now)                       # the numbers blend from one point to the next
+surface(s.spins, smooth = false)     # each pixel has the nearest point's number
+```
+
+With blocks, those along the edges are cut in half, as the first and the last points lie on the edges (told to the user before the choice).
+
+**Why:** most of what is drawn so is continuous, a drum, a wave, heat, and looks it with few points too. Weighed: blocks when nothing is said, showing only what was calculated, as a magnet's spins need, where smooth puts black lines between up and down; but a coarse drum is then a mosaic.
+
+As built, told to the user, not reviewed:
+
+- **Rows of different lengths stop the program,** and so do bounds that run backwards. A grid with no points draws nothing.
+- **A point that is `nan` leaves a gap,** what lies under it seen; where it is smooth, all the way to the points around it. One that is `inf` is as strong as `z` lets it be, and doesn't stretch `z`.
+- **Only what is shown stretches `z`,** not the steps between two pictures. Each surface has its own, known by the surfaces' order, and keeps it when it isn't drawn for a while; a second `animate` starts anew.
+- **Where all numbers are one and the same, all is black.**
+- **A trail lies over the surfaces that are under every other shape,** else a surface filling the view would hide it. Under all other shapes, as before.
+- **More points than pixels:** each pixel asks the points nearest to it, so what is finer than a pixel may be missed.
+
+**Still open:** choosing other colours, and what zero looks like on a light background.
+
 ## Trails
 
 **The user's choice, Dec 31 2026: Caracal remembers where something has been,** and draws it as a trail; built in phase 5, before the planets move on screen, where it had waited for phase 13. Built the same day.
@@ -108,7 +180,7 @@ Told to the user before the go:
 
 As built, told to the user, not reviewed:
 
-- **All trails of a simulation lie below all its shapes.**
+- **All trails of a simulation lie below all its shapes,** but [over a surface](#a-coloured-surface) under them all.
 - **Where a trail crosses itself it is no brighter,** nor where it crosses the next one of the same colour. One of another colour lies on top.
 - **Without a `time`,** 60 steps are 1, as in `animate`.
 - **A shape whose place is `nan` leaves a gap,** and one that jumps leaves a straight line.

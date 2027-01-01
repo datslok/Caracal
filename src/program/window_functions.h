@@ -24,6 +24,9 @@ enum class WindowFunction : std::uint8_t {
     clearCurve,
     addToTrail,
     drawTrail,
+    startGrid,
+    addToGrid,
+    drawGrid,
     pressed,
     show,
     close,
@@ -56,6 +59,10 @@ inline constexpr std::array hasCurve = {Type::i64};
 inline constexpr std::array clearCurve = {Type::i64};
 inline constexpr std::array addToTrail = {Type::i64, Type::f64, Type::f64, Type::f64, Type::f64, Type::f64};
 inline constexpr std::array drawTrail = {Type::i64, Type::i64, Type::i64, Type::i64};
+inline constexpr std::array startGrid = {Type::i64, Type::i64, Type::i64};
+inline constexpr std::array addToGrid = {Type::i64, Type::f64};
+inline constexpr std::array drawGrid = {Type::i64, Type::f64, Type::f64, Type::f64,
+                                        Type::f64, Type::f64, Type::f64, Type::i64};
 inline constexpr std::array pressed = {Type::i64, Type::i64};
 inline constexpr std::array show = {Type::i64, Type::f64};
 inline constexpr std::array close = {Type::i64};
@@ -80,6 +87,12 @@ inline constexpr std::array windowFunctions = {
         .name = "caracalWindowAddToTrail", .parameters = window_parameters::addToTrail, .gives = Type::nothing},
     WindowFunctionRow{
         .name = "caracalWindowDrawTrail", .parameters = window_parameters::drawTrail, .gives = Type::nothing},
+    WindowFunctionRow{
+        .name = "caracalWindowStartGrid", .parameters = window_parameters::startGrid, .gives = Type::nothing},
+    WindowFunctionRow{
+        .name = "caracalWindowAddToGrid", .parameters = window_parameters::addToGrid, .gives = Type::nothing},
+    WindowFunctionRow{
+        .name = "caracalWindowDrawGrid", .parameters = window_parameters::drawGrid, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowPressed", .parameters = window_parameters::pressed, .gives = Type::boolean},
     WindowFunctionRow{.name = "caracalWindowShow", .parameters = window_parameters::show, .gives = Type::nothing},
     WindowFunctionRow{.name = "caracalWindowClose", .parameters = window_parameters::close, .gives = Type::nothing},

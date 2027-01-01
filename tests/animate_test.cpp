@@ -179,7 +179,8 @@ told(reach: f64, size: i64) :=
     shapes := [line(start, end), line(start, end, 3), line(start, end, color = ink), line(start, end, 0.5, ink), circle(start, reach / 8, ink)]
     window := Window(size, size)
     fillBackground(window, settings)
-    drawInView(window, shapes, settings, layOut(1, settings), 0)
+    run := Run(0, 0)
+    drawRun(window, shapes, run, settings, layOut(1, settings), 0)
 told(0.0009765625, 100)
 told(2, 100)
 told(1099511627776, 100)
@@ -207,7 +208,8 @@ told(width: i64, height: i64) :=
     shapes := [dots(heights, h => (2 * h, h)), dots(none, h => (h, h)), dots(heights, h => (h, 0), 8, ink), dots([(1, 0.5)], p => p, color = ink)]
     window := Window(width, height)
     fillBackground(window, settings)
-    drawInView(window, shapes, settings, layOut(1, settings), 0)
+    run := Run(0, 0)
+    drawRun(window, shapes, run, settings, layOut(1, settings), 0)
 told(100, 50)
 told(1000, 500)
 )");
@@ -229,7 +231,8 @@ TEST(aBoxIsTheOutlineBetweenTwoCorners) {
     const std::string drawn = drawnBy("animateBox", R"(
 settings := AnimationSettings(x = 0 .. 2, y = 0 .. 1, width = 100, height = 50)
 shapes := [box((0.5, 0), (2, 1)), box((2, 0), (0.5, 1), 4, ink), box((0, 0), (1, 1), color = ink)]
-drawInView(Window(100, 50), shapes, settings, layOut(1, settings), 0)
+run := Run(0, 0)
+drawRun(Window(100, 50), shapes, run, settings, layOut(1, settings), 0)
 )");
     CHECK_EQUAL(drawn, R"(0.0 0.0 100.0 50.0
 25.0 50.0 100.0 50.0 1.0 255 255 255
@@ -555,7 +558,7 @@ print(count, noColor, defaultThickness)
 // A name only animate.car holds tells whether it was joined.
 TEST(aProgramWithAnAnimateOfItsOwnIsNotGivenTheFile) {
     const auto isJoined = [](const std::string& program) {
-        return runFrontEnd(program)->names.find("drawInView").has_value();
+        return runFrontEnd(program)->names.find("drawRun").has_value();
     };
     const std::string own = "animate(times: i64) :=\n    return times * 2\nprint(animate(21))\n";
     CHECK_EQUAL(animated("ownAnimate", own).output, "42\n");
@@ -752,7 +755,7 @@ print(drums)
 // Either name brings the file, unless the program defines it; one of its own leaves the other built in.
 TEST(aProgramsOwnAnimateAllWins) {
     const auto isJoined = [](const std::string& program) {
-        return runFrontEnd(program)->names.find("drawInView").has_value();
+        return runFrontEnd(program)->names.find("drawRun").has_value();
     };
     const std::string own = "animateAll(times: i64) :=\n    return times * 2\nprint(animateAll(21))\n";
     CHECK_EQUAL(animated("ownAnimateAll", own).output, "42\n");

@@ -21,6 +21,10 @@ toldClearCurve(number: i64) := print(-2)
 toldAddToTrail(number: i64, startX: f64, startY: f64, endX: f64, endY: f64, radius: f64) :=
     print(startX, startY, endX, endY, radius)
 toldDrawTrail(number: i64, red: i64, green: i64, blue: i64) := print(red, green, blue)
+toldStartGrid(number: i64, columns: i64, rows: i64) := print(columns, rows)
+toldAddToGrid(number: i64, value: f64) := print(value)
+toldDrawGrid(number: i64, left: f64, top: f64, right: f64, bottom: f64, low: f64, high: f64, smooth: i64) :=
+    print(-3, left, top, right, bottom, low, high, smooth)
 toldPressed(number: i64, key: i64) := false
 toldShow(number: i64, framesPerSecond: f64) := print(framesPerSecond)
 toldClose(number: i64) := print(-1)

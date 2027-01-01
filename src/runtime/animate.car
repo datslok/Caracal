@@ -128,9 +128,29 @@ Stroke := struct
     trail: f64 = 0
     check trail >= 0
 
+# A grid of numbers shown as colours. Each of its axes is `inf .. inf` where the program didn't say it.
+Surface := struct
+    # How many of its picture's strokes lie below it.
+    strokesBelow: i64
+    columns: i64
+    # Row by row, the lowest first.
+    numbers: List[f64]
+    rowsAreAsLong: bool
+    # Where it lies.
+    x: Interval[f64]
+    y: Interval[f64]
+    # The numbers its colours go from and to.
+    z: Interval[f64]
+    smooth: bool
+    check rowsAreAsLong
+    check x.start == inf or -inf < x.start < x.end < inf
+    check y.start == inf or -inf < y.start < y.end < inf
+    check z.start == inf or -inf < z.start < z.end < inf
+
 # The one type for all that can be shown.
 Picture := struct
     strokes: List[Stroke]
+    surfaces: List[Surface] = []
 
 line(start: (x: f64, y: f64), end: (x: f64, y: f64), thickness: f64 = defaultThickness, color: (red: i64, green: i64, blue: i64) = noColor) -> Picture :=
     return Picture([Stroke(start, end, thickness / 2, true, color)])
@@ -158,12 +178,27 @@ box(corner: (x: f64, y: f64), opposite: (x: f64, y: f64), thickness: f64 = defau
         Stroke(above, corner, radius, true, color)
     ])
 
+# A colour for each point of a grid, by the number that `value` says it has: a simulation's own rows, the first at the
+# bottom.
+surface[T](rows: List[List[T]], value: T -> f64 = v => v, x: Interval[f64] = inf .. inf, y: Interval[f64] = inf .. inf, z: Interval[f64] = inf .. inf, smooth: bool = true) -> Picture :=
+    columns := if rows.len() > 0 then rows[0].len() else 0
+    numbers := []
+    rowsAreAsLong := true
+    for row in rows do
+        if row.len() != columns then rowsAreAsLong = false
+        for point in row do numbers.append(value(point))
+    return Picture([], [Surface(0, columns, numbers, rowsAreAsLong, x, y, z, smooth)])
+
 # Pictures laid over each other, the last on top.
 overlay(pictures: List[Picture]) -> Picture :=
     strokes := []
+    surfaces := []
     for picture in pictures do
+        for grid in picture.surfaces do
+            surfaces.append(grid.copy())
+            surfaces[last].strokesBelow += strokes.len()
         for stroke in picture.strokes do strokes.append(stroke)
-    return Picture(strokes)
+    return Picture(strokes, surfaces)
 
 # Of the plot beside an animation.
 PlotSettings := struct
@@ -273,17 +308,30 @@ viewOf(settings: AnimationSettings, layout: Layout, number: i64) -> View :=
     bottom := top + (settings.y.end - settings.y.start) * layout.scale
     return View(left, top, right, bottom, layout.scale, settings.x.start, settings.y.start)
 
-drawInView(window: Window, pictures: List[Picture], settings: AnimationSettings, layout: Layout, number: i64) :=
-    view := viewOf(settings, layout, number)
-    view.clip(window)
-    unsaid := shapeColor(settings)
-    for picture in pictures do
-        for stroke in picture.strokes do
-            # The window counts from its bottom.
-            start := (view.x(stroke.start.x), settings.height - view.y(stroke.start.y))
-            end := (view.x(stroke.end.x), settings.height - view.y(stroke.end.y))
-            radius := if stroke.radiusInPixels then stroke.radius else (stroke.radius * view.scale)
-            window.line(start, end, 2 * radius, if stroke.color == noColor then unsaid else stroke.color)
+drawStroke(window: Window, stroke: Stroke, settings: AnimationSettings, view: View, unsaid: (red: i64, green: i64, blue: i64)) :=
+    # The window counts from its bottom.
+    start := (view.x(stroke.start.x), settings.height - view.y(stroke.start.y))
+    end := (view.x(stroke.end.x), settings.height - view.y(stroke.end.y))
+    radius := if stroke.radiusInPixels then stroke.radius else (stroke.radius * view.scale)
+    window.line(start, end, 2 * radius, if stroke.color == noColor then unsaid else stroke.color)
+
+# `shown` holds all the numbers of this surface so far, which its colours cover where the program didn't say.
+drawSurface(window: Window, grid: Surface, mut shown: Axis, view: View) :=
+    if grid.numbers.len() == 0 then return
+    caracalWindowStartGrid(window.number, grid.columns, grid.numbers.len() // grid.columns)
+    for number in grid.numbers do
+        caracalWindowAddToGrid(window.number, number)
+        if -endlessValue < number < endlessValue then shown.reach(number)
+    left := if grid.x.start == inf then view.left else view.x(grid.x.start)
+    right := if grid.x.start == inf then view.right else view.x(grid.x.end)
+    bottom := if grid.y.start == inf then view.bottom else view.y(grid.y.start)
+    top := if grid.y.start == inf then view.top else view.y(grid.y.end)
+    z := 0.0 .. 0.0
+    if grid.z.start < inf then
+        z = grid.z
+    elif shown.isKnown() then
+        z = shown.lowest .. shown.highest
+    caracalWindowDrawGrid(window.number, left, top, right, bottom, z.start, z.end, if grid.smooth then 1 else 0)
 
 # A straight piece of a trail, in the simulation's units and its own time.
 TrailPiece := struct
@@ -366,10 +414,9 @@ addToTrails(mut trails: List[Trail], pictures: List[Picture], time: f64, scale: 
                 trails[number].add(stroke.start, time, stroke.trail, thinnedOffFollowing / scale)
                 number += 1
 
-# Of the pictures `addToTrails` was given last; before the shapes, so they lie on top.
+# Of the pictures `addToTrails` was given last.
 drawTrails(window: Window, mut trails: List[Trail], pictures: List[Picture], settings: AnimationSettings, view: View, time: f64) :=
     if trails.len() == 0 then return
-    view.clip(window)
     unsaid := shapeColor(settings)
     number := 0
     # Of the trails added and not yet drawn: those of one colour are drawn as one, so where they cross is no brighter.
@@ -901,6 +948,8 @@ Run := struct
     ended: bool = false
     # Of its shapes that leave one.
     trails: List[Trail] = []
+    # The numbers each of its surfaces has shown, by the surfaces' order.
+    shown: List[Axis] = []
 
 # Steps until the simulation is where picture number `pictures` shows it, or at its end; a point for its plot and its
 # trails after each.
@@ -920,11 +969,27 @@ catchUp[T](mut state: T, mut run: Run, mut live: LivePlot, step: mut T -> nothin
         if run.trails.len() > 0 then addToTrails(run.trails, draw(state), run.now, scale)
         run.ended = until(state)
 
-# What the simulation with that number looks like now, its trails below it.
+# What the simulation with that number looks like now. Its trails lie below every shape but the surfaces under them all,
+# which would hide them.
 drawRun(window: Window, pictures: List[Picture], mut run: Run, settings: AnimationSettings, layout: Layout, number: i64) :=
     addToTrails(run.trails, pictures, run.now, layout.scale)
-    drawTrails(window, run.trails, pictures, settings, viewOf(settings, layout, number), run.now)
-    drawInView(window, pictures, settings, layout, number)
+    view := viewOf(settings, layout, number)
+    view.clip(window)
+    unsaid := shapeColor(settings)
+    hasTrails := false
+    surfaces := 0
+    for picture in pictures do
+        next := 0
+        for i in 0 .. picture.strokes.len() do
+            while next < picture.surfaces.len() and picture.surfaces[next].strokesBelow == i do
+                if surfaces == run.shown.len() then run.shown.append(Axis())
+                drawSurface(window, picture.surfaces[next], run.shown[surfaces], view)
+                next += 1
+                surfaces += 1
+            if i < picture.strokes.len() then
+                if not hasTrails then drawTrails(window, run.trails, pictures, settings, view, run.now)
+                hasTrails = true
+                drawStroke(window, picture.strokes[i], settings, view, unsaid)
 
 animate[T](mut state: T, step: mut T -> nothing, draw: T -> Picture*, settings: AnimationSettings, until: T -> bool = s => false, time: T -> f64 = s => 0, plot: T -> (x: f64, y: f64) = s => (0, 0)) -> nothing :=
     hasClock := not caracalIsLeftOut(time)

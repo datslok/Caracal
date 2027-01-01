@@ -202,3 +202,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - **Its cost** (laptop, one run): 15 s for the C++ tests and 8 s for the checks, an idle build aside.
 - **Planted:** eight bugs, all caught, among them a new test reading the examples without being listed.
 - **No blind reader:** a tool, no rule of the language.
+
+### `coloured-surface` (Jan 1 2027)
+
+- **`surface(rows)` in `animate`** ([shapes.md](design/shapes.md#a-coloured-surface)): a grid of numbers as colours, smooth or as blocks, `z` growing to fit. Every look was the user's choice, from pictures of the drum and the slits; `z`, a third axis, was their own idea.
+- **Its order among the other shapes is a count,** the strokes below it, not one type for strokes and surfaces alike, which would make each dot of a gas as large as a surface.
+- **A trail would have been hidden** by a surface filling the view, as all trails lay below all shapes: they now come right before the first other shape.
+- **Too slow at first,** 31 ms a picture at 1300 by 1300, where 16.7 is all there is; 14 after two changes ([measured](research/COLOURED_SURFACES.md#what-it-costs)).
+- **A crash of the compiler found on the way,** on a program with a mistake in it: a loop's variable with a function's name. On the roadmap, phase 7.
+- **Planted:** 18 bugs, all caught.
+- **No blind reader:** a shape of `animate`'s, no rule of the language.

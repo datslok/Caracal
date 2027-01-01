@@ -7,7 +7,7 @@ How a program gets `Window(480, 480)` ([what was decided](../design/window.md), 
 ## Three layers
 
 - **`window.car`, in Caracal:** the struct `Window` with all its methods. In a file of its own, to move to a library once there is `import` (phase 9).
-- **Fourteen functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `AddToCurve`, `DrawCurve`, `HasCurve`, `ClearCurve`, `AddToTrail`, `DrawTrail`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
+- **Seventeen functions of the runtime,** which `window.car` and [`animate.car`](animate.md) call by name: `caracalWindowOpen`, `IsOpen`, `Fill`, `Stroke`, `Clip`, `AddToCurve`, `DrawCurve`, `HasCurve`, `ClearCurve`, `AddToTrail`, `DrawTrail`, `StartGrid`, `AddToGrid`, `DrawGrid`, `Pressed`, `Show` and `Close`. The table in `window_functions.h` gives each one's types, and the checker and lowering both read it, as one instruction, `windowFunction`.
 - **The runtime's C++** (`desktop_window.cpp`): the pictures, the keys, the beat, and the calls to Windows, which the program passes in as `DesktopCalls`, so they are all listed by `windows_calls.cpp`.
 
 ## Joining `window.car`
@@ -51,6 +51,14 @@ A second `Cover`, for [an animation's trails](animate.md#trails), so they never 
 
 - **Only the box its strokes lie in is drawn and cleared** (`trailsBox`), so many small trails in a large window cost what they fill.
 - **Lost with a new scale,** as the curve is, but nothing has to ask: it is empty after every draw.
+
+## A grid of numbers
+
+For [an animation's surfaces](animate.md#surfaces). `caracalWindowStartGrid` begins one, `AddToGrid` adds its numbers row by row from the bottom, `DrawGrid` colours a box by them. In the code it is a grid, as Windows calls what it paints on a surface.
+
+- **Every dot of the box is coloured** (`drawGrid`, `picture.cpp`) by the number where its middle lies, blended from the four points around it, or the nearest one's. The box is rounded to dots as a square is, the points are not, so nothing shifts.
+- **What is the same for many dots is worked out once:** how far a dot is from the next, counted in points, for the whole grid; the two rows blended, for each pair of columns. A colour's three parts are mixed in one multiplication (`spread`), not by `mixed`, which is for a shape's few edge dots.
+- **The numbers' memory is kept** from picture to picture, and grows when a larger grid comes. A grid short of numbers isn't drawn.
 
 ## Limits
 

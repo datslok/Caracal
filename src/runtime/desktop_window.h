@@ -123,6 +123,12 @@ struct DesktopWindow {
     // program's units: nothing outside it is covered.
     Cover trails;
     Box trailsBox = nowhere;
+    // The numbers of the grid to be drawn next, row by row; its memory is kept for the one after it.
+    double* gridNumbers = nullptr;
+    long long gridRoom = 0;
+    long long gridCount = 0;
+    int gridColumns = 0;
+    int gridRows = 0;
     // Where it may draw until the frame is shown, in its own units, as the scale may change meanwhile.
     Box clip = everywhere;
     // Keys pressed since the frame before.
@@ -179,6 +185,15 @@ void caracalWindowAddToTrail(long long number, double startX, double startY, dou
 
 // Draws the trails added so far in the frame, as one however often they cross, and forgets them.
 void caracalWindowDrawTrail(long long number, long long red, long long green, long long blue);
+
+// Begins a grid of numbers in place of the one before, and adds its next number: row by row, the lowest row first.
+void caracalWindowStartGrid(long long number, long long columns, long long rows);
+void caracalWindowAddToGrid(long long number, double value);
+
+// Draws the grid, once it has all its numbers, in the box between these edges, counted as above. Its colours go from
+// `low` to `high`; where `smooth` is 0, each dot has the nearest point's.
+void caracalWindowDrawGrid(long long number, double left, double top, double right, double bottom, double low,
+                           double high, long long smooth);
 
 // Whether the key, by Windows' number, was pressed since the frame before; one held down counts once.
 int caracalWindowPressed(long long number, long long key);
